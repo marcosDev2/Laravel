@@ -32,8 +32,15 @@ services:
             POSTGRES_DB: '${DB_DATABASE}'
             POSTGRES_USER: '${DB_USERNAME}'
             POSTGRES_PASSWORD: '${DB_PASSWORD:-secret}'
+            POSTGRES_INITDB_ARGS: "--locale-provider=icu --icu-locale=pt-BR --encoding=UTF8"
             TZ: 'America/Campo_Grande'
             PGTZ: 'America/Campo_Grande'
+            command: >
+                postgres
+                -c timezone=America/Campo_Grande
+                -c lc_time=pt-BR
+                -c lc_numeric=pt-BR
+                -c lc_monetary=pt-BR
         volumes:
             - 'sail-pgsql:/var/lib/postgresql/data'
             - './vendor/laravel/sail/database/pgsql/create-testing-database.sql:/docker-entrypoint-initdb.d/10-create-testing-database.sql'
