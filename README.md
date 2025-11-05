@@ -8,7 +8,7 @@
 
 5 - echo "alias sail='[ -f sail ] && sh sail || sh vendor/bin/sail'" >> ~/.bashrc && source ~/.bashrc 
 
-6 - sail build 
+6 - sail build --no-cache pgsql 
 
 7 - sail up -d 
 
