@@ -1,0 +1,41 @@
+app/
+├─ Http/
+│  ├─ Controllers/
+│  │  └─ Pessoa/
+│  │     └─ BandeiraController.php
+│  └─ Requests/
+│     └─ Pessoa/
+│        └─ Bandeira/
+│           ├─ StoreBandeiraRequest.php
+│           └─ UpdateBandeiraRequest.php
+│
+├─ Actions/
+│  └─ Pessoa/
+│     └─ Bandeira/
+│        ├─ CreateBandeiraAction.php
+│        ├─ UpdateBandeiraAction.php
+│        └─ DeleteBandeiraAction.php
+│
+├─ Services/
+│  └─ Pessoa/
+│     └─ Bandeira/
+│        └─ BandeiraValidator.php
+│
+├─ Repositories/
+│  └─ Pessoa/
+│     └─ Bandeira/
+│        └─ BandeiraRepository.php
+│
+├─ Models/
+│  └─ BandeiraPosto.php
+│
+└─ Providers/
+   └─ RepositoryServiceProvider.php
+   *COMANDOS*
+Migration + Model
+php artisan make:r BandeiraPosto -m
+   Requests
+php artisan make:request Pessoa/Bandeira/StoreBandeiraRequest
+php artisan make:request Pessoa/Bandeira/UpdateBandeiraRequest
+   Controller
+php artisan make:controller Pessoa/BandeiraController
