@@ -32,7 +32,7 @@ services:
         image: custom-postgres:17-ptbr
         container_name: sail-pgsql
         ports:
-            - '${FORWARD_DB_PORT:-5435}:5432'
+            - '${FORWARD_DB_PORT:-5432}:5432'
         environment:
             POSTGRES_DB: '${DB_DATABASE}'
             POSTGRES_USER: '${DB_USERNAME}'

@@ -23,7 +23,7 @@ class CreateBandeiraAction
       $this->validator->validarNomeUnico($nome);
 
       return $this->repo->create([
-            'uuid_bandeira' => Str::uuid(),
+            'uuid' => Str::uuid(),
             'nome_bandeira' => $data['nome_bandeira'],
       ]);
     });
