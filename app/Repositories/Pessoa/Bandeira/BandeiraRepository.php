@@ -22,7 +22,7 @@ class BandeiraRepository
   public function existsByNome(string $nome, ?int $ignoreId = null): bool
   {
     return BandeiraPosto::query()
-      ->whereRaw('lower(nome) = lower(?)', [$nome])
+      ->whereRaw('lower(nome_bandeira) = lower(?)', [$nome])
       ->when($ignoreId, fn($q) => $q->where('id', '!=', $ignoreId))
       ->exists();
   }
