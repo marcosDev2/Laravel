@@ -11,7 +11,7 @@ class StoreBandeiraRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return false;
+        return true;
     }
 
     /**
@@ -22,20 +22,26 @@ class StoreBandeiraRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'nome_bandeira' => [
+            'nome' => [
                 'required',
                 'string',
                 'max:100',
-                'unique:tb_bandeira,nome_bandeira'
+                'unique:bandeira,nome'
+            ],
+            'ativo' => [
+                'required',
+                'boolean'
             ],
         ];
     }
         public function messages(): array
     {
         return [
-            'nome_bandeira.required' => 'O nome da bandeira é obrigatório.',
-            'nome_bandeira.max'      => 'O nome da bandeira deve ter no máximo 100 caracteres.',
-            'nome_bandeira.unique'   => 'Já existe uma bandeira cadastrada com esse nome.',
+            'nome.required' => 'O nome da bandeira é obrigatório.',
+            'nome.max'      => 'O nome da bandeira deve ter no máximo 100 caracteres.',
+            'nome.unique'   => 'Já existe uma bandeira cadastrada com esse nome.',
+            'ativo.required'         => 'O campo ativo é obrigatório.',
+            'ativo.boolean'          => 'O campo ativo deve ser verdadeiro ou falso.',
         ];
     }
 
@@ -45,7 +51,7 @@ class StoreBandeiraRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $this->merge([
-            'nome_bandeira' => trim($this->nome_bandeira),
+            'nome' => trim($this->nome),
         ]);
     }
 }

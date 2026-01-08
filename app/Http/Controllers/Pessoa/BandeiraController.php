@@ -7,6 +7,7 @@ use App\Actions\Pessoa\Bandeira\UpdateBandeiraAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Pessoa\Bandeira\StoreBandeiraRequest;
 use App\Http\Requests\Pessoa\Bandeira\UpdateBandeiraRequest;
+use App\Models\Pessoa\BandeiraPosto;
 use App\Repositories\Pessoa\Bandeira\BandeiraRepository;
 use DomainException;
 use Illuminate\Http\JsonResponse;
@@ -22,9 +23,9 @@ class BandeiraController extends Controller
     return response()->json($repo->paginate($q, $perPage));
   }
 
-  public function show(int $id, BandeiraRepository $repo): JsonResponse
+  public function show(string $uuid, BandeiraRepository $repo): JsonResponse
   {
-    return response()->json($repo->findOrFail($id));
+    return response()->json($repo->findByUuidOrFail($uuid));
   }
 
   public function store(StoreBandeiraRequest $request, CreateBandeiraAction $action): JsonResponse
@@ -37,19 +38,19 @@ class BandeiraController extends Controller
     }
   }
 
-  public function update(int $id, UpdateBandeiraRequest $request, UpdateBandeiraAction $action): JsonResponse
+  public function update(string $uuid, UpdateBandeiraRequest $request, UpdateBandeiraAction $action): JsonResponse
   {
     try {
-      $bandeira = $action->execute($id, $request->validated());
+      $bandeira = $action->execute($uuid, $request->validated());
       return response()->json($bandeira);
     } catch (DomainException $e) {
       return response()->json(['message' => $e->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
     }
   }
 
-  public function destroy(int $id, DeleteBandeiraAction $action): JsonResponse
+  public function destroy(BandeiraPosto $bandeira): JsonResponse
   {
-    $action->execute($id);
-    return response()->json(null, Response::HTTP_NO_CONTENT);
+    $bandeira->delete();
+    return  response()->json(null, Response::HTTP_NO_CONTENT);
   }
 }
