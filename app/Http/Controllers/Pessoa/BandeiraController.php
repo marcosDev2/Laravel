@@ -14,18 +14,12 @@ use Symfony\Component\HttpFoundation\Response;
 
 class BandeiraController extends Controller
 {
-  public function consulta(BandeiraRepository $repo): JsonResponse
+  public function index(BandeiraRepository $repo): JsonResponse
   {
-    // return response()->json(['debug' => 'oi'], 200);
-    $q = request()->query('q'); //  pega o que foi passado na query string
-    $perPage = max(1, min(
-      (int) request()->query('per_page', 15),
-      100
-    ));// pega uma quantidade por pagina ou 15 padrao
+    $q = request()->query('q');
+    $perPage = (int) request()->query('per_page', 15);
 
-    return response()->json(
-      $repo->paginate($q, $perPage)
-    );
+    return response()->json($repo->paginate($q, $perPage));
   }
 
   public function show(int $id, BandeiraRepository $repo): JsonResponse
@@ -33,7 +27,7 @@ class BandeiraController extends Controller
     return response()->json($repo->findOrFail($id));
   }
 
-  public function cadastro(StoreBandeiraRequest $request, CreateBandeiraAction $action): JsonResponse
+  public function store(StoreBandeiraRequest $request, CreateBandeiraAction $action): JsonResponse
   {
     try {
       $bandeira = $action->execute($request->validated());

@@ -11,7 +11,7 @@ class StoreBandeiraRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return true;
+        return false;
     }
 
     /**
@@ -26,7 +26,7 @@ class StoreBandeiraRequest extends FormRequest
                 'required',
                 'string',
                 'max:100',
-                'unique:bandeira,nome_bandeira'
+                'unique:tb_bandeira,nome_bandeira'
             ],
         ];
     }
