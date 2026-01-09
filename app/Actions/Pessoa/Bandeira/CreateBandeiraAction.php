@@ -14,18 +14,28 @@ class CreateBandeiraAction
   public function __construct(
     private BandeiraRepository $repo,
     private BandeiraValidator $validator
-  ) {}
-
-  public function execute(array $data): BandeiraPosto
-  {
-    return DB::transaction(function () use ($data) {
-      $nome = trim($data['nome_bandeira']);
-      $this->validator->validarNomeUnico($nome);
-
-      return $this->repo->create([
-            'uuid_bandeira' => Str::uuid(),
-            'nome_bandeira' => $data['nome_bandeira'],
-      ]);
-    });
+  ) {
   }
+
+public function execute(array $data): array
+{
+    return DB::transaction(function () use ($data) {
+
+        $uuid = (string) Str::uuid();
+
+        DB::table('bandeira')->insert([
+            'uuid'       => $uuid,
+            'nome'       => $data['nome'],
+            'ativo'      => $data['ativo'],
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return [
+            'uuid'  => $uuid,
+            'nome'  => $data['nome'],
+            'ativo' => $data['ativo'],
+        ];
+    });
+}
 }

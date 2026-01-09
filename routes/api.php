@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+require __DIR__ . '/api/api_pessoas.php';
 
 // outras rotas...
 Route::get('/health', function () {
@@ -10,4 +11,3 @@ Route::get('/health', function () {
     'timestamp' => now(),
   ]);
 });
-require __DIR__ . '/api/api_pessoas.php';

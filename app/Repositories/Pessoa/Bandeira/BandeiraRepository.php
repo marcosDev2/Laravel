@@ -9,14 +9,14 @@ class BandeiraRepository
   public function paginate(?string $q, int $perPage = 15): LengthAwarePaginator
   {
     return BandeiraPosto::query()
-      ->when($q, fn($query) => $query->where('nome_bandeira', 'ilike', "%{$q}%"))
-      ->orderBy('nome_bandeira')
+      ->when($q, fn($query) => $query->where('nome', 'ilike', "%{$q}%"))
+      ->orderBy('nome')
       ->paginate($perPage);
   }
 
-  public function findOrFail(int $id): BandeiraPosto
+  public function findByUuidOrFail(string $uuid): BandeiraPosto
   {
-    return BandeiraPosto::query()->findOrFail($id);
+    return BandeiraPosto::where('uuid', $uuid)->firstOrFail();
   }
 
   public function existsByNome(string $nome, ?int $ignoreId = null): bool
