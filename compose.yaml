@@ -1,28 +1,29 @@
 services:
     laravel.test:
         build:
-            context: './vendor/laravel/sail/runtimes/8.4'
+            context: "./vendor/laravel/sail/runtimes/8.4"
             dockerfile: Dockerfile
             args:
-                WWWGROUP: '${WWWGROUP}'
-        image: 'sail-8.4/app'
+                WWWGROUP: "${WWWGROUP}"
+        image: "sail-8.4/app"
         extra_hosts:
-            - 'host.docker.internal:host-gateway'
+            - "host.docker.internal:host-gateway"
         ports:
-            - '${APP_PORT:-80}:80'
-            - '${VITE_PORT:-5173}:${VITE_PORT:-5173}'
+            - "${APP_PORT:-80}:80"
+            - "${VITE_PORT:-5173}:${VITE_PORT:-5173}"
         environment:
-            WWWUSER: '${WWWUSER}'
+            WWWUSER: "${WWWUSER}"
             LARAVEL_SAIL: 1
-            XDEBUG_MODE: '${SAIL_XDEBUG_MODE:-off}'
-            XDEBUG_CONFIG: '${SAIL_XDEBUG_CONFIG:-client_host=host.docker.internal}'
-            IGNITION_LOCAL_SITES_PATH: '${PWD}'
+            XDEBUG_MODE: "${SAIL_XDEBUG_MODE:-off}"
+            XDEBUG_CONFIG: "${SAIL_XDEBUG_CONFIG:-client_host=host.docker.internal}"
+            IGNITION_LOCAL_SITES_PATH: "${PWD}"
         volumes:
-            - '.:/var/www/html'
+            - ".:/var/www/html"
         networks:
             - sail
         depends_on:
             - pgsql
+            - pgsql_audit
 
     pgsql:
         # 👇 adicionamos build customizado mantendo compatibilidade com Sail
@@ -32,11 +33,11 @@ services:
         image: custom-postgres:17-ptbr
         container_name: sail-pgsql
         ports:
-            - '${FORWARD_DB_PORT:-5435}:5432'
+            - "${FORWARD_DB_PORT:-5435}:5432"
         environment:
-            POSTGRES_DB: '${DB_DATABASE}'
-            POSTGRES_USER: '${DB_USERNAME}'
-            POSTGRES_PASSWORD: '${DB_PASSWORD:-secret}'
+            POSTGRES_DB: "${DB_DATABASE}"
+            POSTGRES_USER: "${DB_USERNAME}"
+            POSTGRES_PASSWORD: "${DB_PASSWORD:-secret}"
             # 👇 usamos ICU provider (funciona em Postgres 17)
             POSTGRES_INITDB_ARGS: "--locale-provider=icu --icu-locale=pt-BR --encoding=UTF8"
             TZ: America/Campo_Grande
@@ -44,19 +45,19 @@ services:
             postgres
             -c timezone=America/Campo_Grande
         volumes:
-            - 'sail-pgsql:/var/lib/postgresql/data'
-            - './vendor/laravel/sail/database/pgsql/create-testing-database.sql:/docker-entrypoint-initdb.d/10-create-testing-database.sql'
+            - "sail-pgsql:/var/lib/postgresql/data"
+            - "./vendor/laravel/sail/database/pgsql/create-testing-database.sql:/docker-entrypoint-initdb.d/10-create-testing-database.sql"
         networks:
             - sail
         healthcheck:
             test:
                 - CMD
                 - pg_isready
-                - '-q'
-                - '-d'
-                - '${DB_DATABASE}'
-                - '-U'
-                - '${DB_USERNAME}'
+                - "-q"
+                - "-d"
+                - "${DB_DATABASE}"
+                - "-U"
+                - "${DB_USERNAME}"
             retries: 3
             timeout: 5s
 
@@ -66,13 +67,13 @@ services:
             context: ./docker/pgsql
             dockerfile: Dockerfile
         image: custom-postgres:17-ptbr
-        container_name: sail-pgsql
+        container_name: sail-pgsql-audit
         ports:
-            - '${FORWARD_DB_PORT:-5435}:5432'
+            - "${FORWARD_DB_AUDIT_PORT:-5433}:5432"
         environment:
-            POSTGRES_DB: '${DB_DATABASE}'
-            POSTGRES_USER: '${DB_USERNAME}'
-            POSTGRES_PASSWORD: '${DB_PASSWORD:-secret}'
+            POSTGRES_DB: "${DB_AUDIT_DATABASE}"
+            POSTGRES_USER: "${DB_AUDIT_USERNAME}"
+            POSTGRES_PASSWORD: "${DB_AUDIT_PASSWORD:-secret}"
             # 👇 usamos ICU provider (funciona em Postgres 17)
             POSTGRES_INITDB_ARGS: "--locale-provider=icu --icu-locale=pt-BR --encoding=UTF8"
             TZ: America/Campo_Grande
@@ -80,19 +81,19 @@ services:
             postgres
             -c timezone=America/Campo_Grande
         volumes:
-            - 'sail-pgsql:/var/lib/postgresql/data'
-            - './vendor/laravel/sail/database/pgsql/create-testing-database.sql:/docker-entrypoint-initdb.d/10-create-testing-database.sql'
+            - "sail-pgsql-audit:/var/lib/postgresql/data"
+            - "./vendor/laravel/sail/database/pgsql/create-testing-database.sql:/docker-entrypoint-initdb.d/10-create-testing-database.sql"
         networks:
             - sail
         healthcheck:
             test:
                 - CMD
                 - pg_isready
-                - '-q'
-                - '-d'
-                - '${DB_DATABASE}'
-                - '-U'
-                - '${DB_USERNAME}'
+                - "-q"
+                - "-d"
+                - "${DB_AUDIT_DATABASE}"
+                - "-U"
+                - "${DB_AUDIT_USERNAME}"
             retries: 3
             timeout: 5s
 
@@ -102,4 +103,6 @@ networks:
 
 volumes:
     sail-pgsql:
+        driver: local
+    sail-pgsql-audit:
         driver: local
