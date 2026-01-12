@@ -7,6 +7,7 @@ use App\Actions\Pessoa\Rede\UpdateRedeAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Pessoa\Rede\StoreRedeRequest;
 use App\Http\Requests\Pessoa\Rede\UpdateRedeRequest;
+use App\Models\Pessoa\Rede;
 use App\Models\Pessoa\RedePosto;
 use App\Repositories\Pessoa\Rede\RedeRepository;
 use DomainException;
@@ -48,7 +49,7 @@ class RedeController extends Controller
     }
   }
 
-  public function destroy(RedePosto $rede): JsonResponse
+  public function destroy(Rede $rede): JsonResponse
   {
     $rede->delete();
     return response()->json(null, Response::HTTP_NO_CONTENT);

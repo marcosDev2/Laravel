@@ -2,10 +2,8 @@
 
 namespace Database\Seeders;
 
+use App\Models\Pessoa\Classificacao;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
-use Carbon\Carbon;
 
 class ClassificacaoSeeder extends Seeder
 {
@@ -14,27 +12,6 @@ class ClassificacaoSeeder extends Seeder
      */
     public function run(): void
     {
-        $now = Carbon::now();
-
-        DB::table('pessoa.classificacao')->insert([
-            [
-                'uuid' => Str::uuid(),
-                'nome' => 'Premium',
-                'created_at' => $now,
-                'updated_at' => $now,
-            ],
-            [
-                'uuid' => Str::uuid(),
-                'nome' => 'Comum',
-                'created_at' => $now,
-                'updated_at' => $now,
-            ],
-            [
-                'uuid' => Str::uuid(),
-                'nome' => 'Econômica',
-                'created_at' => $now,
-                'updated_at' => $now,
-            ],
-        ]);
+        Classificacao::factory()->count(200)->create();
     }
 }

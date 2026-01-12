@@ -6,6 +6,7 @@ use App\Actions\Pessoa\Classificacao\UpdateClassificacaoAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Pessoa\Classificacao\StoreClassificacaoRequest;
 use App\Http\Requests\Pessoa\Classificacao\UpdateClassificacaoRequest;
+use App\Http\Responses\PaginatedResponse;
 use App\Models\Pessoa\ClassificacaoPosto;
 use App\Repositories\Pessoa\Classificacao\ClassificacaoRepository;
 use DomainException;
@@ -19,7 +20,8 @@ class ClassificacaoController extends Controller
     $q = request()->query('q');
     $perPage = (int) request()->query('per_page', 15);
 
-    return response()->json($repo->paginate($q, $perPage));
+    $paginator = $repo->paginate($q, $perPage);
+    return PaginatedResponse::make($paginator);
   }
 
   public function show(string $uuid, ClassificacaoRepository $repo): JsonResponse
