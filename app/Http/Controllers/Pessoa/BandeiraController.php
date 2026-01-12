@@ -2,12 +2,12 @@
 namespace App\Http\Controllers\Pessoa;
 
 use App\Actions\Pessoa\Bandeira\CreateBandeiraAction;
-use App\Actions\Pessoa\Bandeira\DeleteBandeiraAction;
 use App\Actions\Pessoa\Bandeira\UpdateBandeiraAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Pessoa\Bandeira\StoreBandeiraRequest;
 use App\Http\Requests\Pessoa\Bandeira\UpdateBandeiraRequest;
-use App\Models\Pessoa\BandeiraPosto;
+use App\Http\Responses\PaginatedResponse;
+use App\Models\Pessoa\Bandeira;
 use App\Repositories\Pessoa\Bandeira\BandeiraRepository;
 use DomainException;
 use Illuminate\Http\JsonResponse;
@@ -15,12 +15,14 @@ use Symfony\Component\HttpFoundation\Response;
 
 class BandeiraController extends Controller
 {
-  public function index(BandeiraRepository $repo): JsonResponse
+  public function index(BandeiraRepository $repo)
   {
     $q = request()->query('q');
     $perPage = (int) request()->query('per_page', 15);
 
-    return response()->json($repo->paginate($q, $perPage));
+    $paginator = $repo->paginate($q, $perPage);
+
+    return PaginatedResponse::make($paginator);
   }
 
   public function show(string $uuid, BandeiraRepository $repo): JsonResponse
@@ -48,9 +50,9 @@ class BandeiraController extends Controller
     }
   }
 
-  public function destroy(BandeiraPosto $bandeira): JsonResponse
+  public function destroy(Bandeira $bandeira): JsonResponse
   {
     $bandeira->delete();
-    return  response()->json(null, Response::HTTP_NO_CONTENT);
+    return response()->json(null, Response::HTTP_NO_CONTENT);
   }
 }

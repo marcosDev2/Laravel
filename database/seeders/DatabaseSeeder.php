@@ -26,6 +26,9 @@ class DatabaseSeeder extends Seeder
             BandeiraSeeder::class,
             ClassificacaoSeeder::class,
             RedeSeeder::class,
+            QualificacaoSocioSeeder::class,
+            GrupoEmpresarialSeeder::class,
+            TmsSeeder::class,
         ]);
     }
 }

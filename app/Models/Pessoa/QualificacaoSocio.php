@@ -2,13 +2,16 @@
 
 namespace App\Models\Pessoa;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-class ClassificacaoPosto extends Model
+class QualificacaoSocio extends Model
 {
     use SoftDeletes;
-    protected $table = 'pessoa.classificacao';
+    use HasFactory;
+    protected $table = 'pessoa.qualificacao_socio';
+    protected $guarded = [];
 
     public function getRouteKeyName(): string
     {

@@ -1,8 +1,8 @@
 <?php
 namespace App\Actions\Pessoa\Rede;
 
+use App\Models\Pessoa\Rede;
 use App\Repositories\Pessoa\Rede\RedeRepository;
-use App\Models\Pessoa\RedePosto;
 use Illuminate\Support\Facades\DB;
 
 class DeleteRedeAction
@@ -12,7 +12,7 @@ class DeleteRedeAction
   public function execute(int $id): void
   {
     DB::transaction(function () use ($id) {
-      $rede = RedePosto::findOrFail($id);
+      $rede = Rede::findOrFail($id);
       $this->repo->delete($rede);
     });
   }

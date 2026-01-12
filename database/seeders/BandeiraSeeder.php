@@ -2,10 +2,8 @@
 
 namespace Database\Seeders;
 
+use App\Models\Pessoa\Bandeira;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
-use Carbon\Carbon;
 
 class BandeiraSeeder extends Seeder
 {
@@ -14,39 +12,6 @@ class BandeiraSeeder extends Seeder
      */
     public function run(): void
     {
-        $now = Carbon::now();
-
-        DB::table('pessoa.bandeira')->insert([
-            [
-                'uuid' => Str::uuid(),
-                'nome' => 'Shell',
-                'created_at' => $now,
-                'updated_at' => $now,
-            ],
-            [
-                'uuid' => Str::uuid(),
-                'nome' => 'Ipiranga',
-                'created_at' => $now,
-                'updated_at' => $now,
-            ],
-            [
-                'uuid' => Str::uuid(),
-                'nome' => 'Petrobras',
-                'created_at' => $now,
-                'updated_at' => $now,
-            ],
-            [
-                'uuid' => Str::uuid(),
-                'nome' => 'Raízen',
-                'created_at' => $now,
-                'updated_at' => $now,
-            ],
-            [
-                'uuid' => Str::uuid(),
-                'nome' => 'Bandeira Branca',
-                'created_at' => $now,
-                'updated_at' => $now,
-            ],
-        ]);
+        Bandeira::factory()->count(150)->create();
     }
 }

@@ -2,18 +2,16 @@
 
 namespace App\Models\Pessoa;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-class RedePosto extends Model
+class GrupoEmpresarial extends Model
 {
     use SoftDeletes;
-    protected $table = 'pessoa.rede';
-
-    // protected $fillable = [
-    //     'uuid',
-    //     'nome',
-    // ];
+    use HasFactory;
+    protected $table = 'pessoa.grupo_empresarial';
+    protected $guarded = [];
 
     public function getRouteKeyName(): string
     {

@@ -1,45 +1,45 @@
 <?php
 namespace App\Repositories\Pessoa\Rede;
 
-use App\Models\Pessoa\RedePosto;
+use App\Models\Pessoa\Rede;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 class RedeRepository
 {
   public function paginate(?string $q, int $perPage = 15): LengthAwarePaginator
   {
-    return RedePosto::query()
+    return Rede::query()
       ->when($q, fn($query) => $query->where('nome', 'ilike', "%{$q}%"))
       ->orderBy('nome')
       ->paginate($perPage);
   }
 
-  public function findByUuidOrFail(string $uuid): RedePosto
+  public function findByUuidOrFail(string $uuid): Rede
   {
-    return RedePosto::where('uuid', $uuid)->firstOrFail();
+    return Rede::where('uuid', $uuid)->firstOrFail();
   }
 
   public function existsByNome(string $nome, ?int $ignoreId = null): bool
   {
-    return RedePosto::query()
+    return Rede::query()
       ->whereRaw('lower(nome) = lower(?)', [$nome])
       ->when($ignoreId, fn($q) => $q->where('id', '!=', $ignoreId))
       ->exists();
   }
 
-  public function create(array $data): RedePosto
+  public function create(array $data): Rede
   {
-    return RedePosto::query()->create($data);
+    return Rede::query()->create($data);
   }
 
-  public function update(RedePosto $rede, array $data): RedePosto
+  public function update(Rede $rede, array $data): Rede
   {
     $rede->fill($data);
     $rede->save();
     return $rede->refresh();
   }
 
-  public function delete(RedePosto $rede): void
+  public function delete(Rede $rede): void
   {
     $rede->delete();
   }
