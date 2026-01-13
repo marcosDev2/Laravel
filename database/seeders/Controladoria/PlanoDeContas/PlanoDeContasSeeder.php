@@ -1,0 +1,38 @@
+<?php
+
+namespace Database\Seeders\Controladoria\PlanoDeContas;
+
+use App\Models\Controladoria\PlanoDeContas;
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Str;
+
+class PlanoDeContasSeeder extends Seeder
+{
+    public function run(): void
+    {
+        $planos = [
+            // indice, descricao, natureza, sintetica, fluxo, bancaria, ativo
+            ['1', 'Ativo', 1, true, false, false, true],
+            ['1.1', 'Ativo Circulante', 1, true, false, false, true],
+            ['1.1.1', 'Caixa', 1, false, true, true, true],
+            ['1.1.2', 'Bancos', 1, true, true, true, true],
+            ['1.1.2.1', 'Banco do Brasil', 1, false, true, true, true],
+            ['2', 'Passivo', 2, true, false, false, true],
+        ];
+
+        foreach ($planos as [$indice, $descricao, $natureza, $sint, $fluxo, $banc, $ativo]) {
+            PlanoDeContas::query()->updateOrCreate(
+                ['indice' => $indice],
+                [
+                    'uuid' => (string) Str::uuid(),
+                    'descricao' => $descricao,
+                    'natureza_da_conta' => $natureza,
+                    'conta_sintetica' => $sint,
+                    'conta_fluxo' => $fluxo,
+                    'conta_bancaria' => $banc,
+                    'ativo' => $ativo,
+                ]
+            );
+        }
+    }
+}

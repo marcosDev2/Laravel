@@ -23,8 +23,13 @@ class StorePlanoDeContasRequest extends FormRequest
             'conta_sintetica' => ['required', 'boolean'],
             'conta_fluxo' => ['required', 'boolean'],
             'conta_bancaria' => ['required', 'boolean'],
-            'saldo_inicial' => ['nullable', 'numeric'],
-            'data_saldo_inicial' => ['nullable', 'date'],
+
+            // novo: array de saldos por empresa
+            'saldos_iniciais' => ['nullable', 'array'],
+            'saldos_iniciais.*.uuid_empresa' => ['required', 'uuid'],
+            'saldos_iniciais.*.saldo_inicial' => ['required', 'numeric'],
+            'saldos_iniciais.*.data_saldo_inicial' => ['required', 'date'],
+
             'ativo' => ['required', 'boolean'],
         ];
     }
@@ -45,16 +50,18 @@ class StorePlanoDeContasRequest extends FormRequest
                 );
             }
 
-            // saldo inicial exige data
-            if (
-                isset($data['saldo_inicial']) &&
-                $data['saldo_inicial'] > 0 &&
-                empty($data['data_saldo_inicial'])
-            ) {
-                $validator->errors()->add(
-                    'data_saldo_inicial',
-                    'Data do saldo inicial é obrigatória quando há saldo inicial.'
-                );
+            // saldo inicial exige data -> valida cada item em saldos_iniciais
+            if (!empty($data['saldos_iniciais']) && is_array($data['saldos_iniciais'])) {
+                foreach ($data['saldos_iniciais'] as $i => $item) {
+                    $saldo = $item['saldo_inicial'] ?? null;
+                    $dataRef = $item['data_saldo_inicial'] ?? null;
+                    if (isset($saldo) && $saldo > 0 && empty($dataRef)) {
+                        $validator->errors()->add(
+                            "saldos_iniciais.{$i}.data_saldo_inicial",
+                            'Data do saldo inicial é obrigatória quando há saldo inicial.'
+                        );
+                    }
+                }
             }
         });
     }

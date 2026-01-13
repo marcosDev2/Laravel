@@ -1,0 +1,88 @@
+<?php
+
+namespace App\Actions\Controladoria\PlanoDeContas;
+
+use App\Repositories\Controladoria\PlanoDeContaRepository;
+use App\Repositories\Controladoria\EmpresaPlanoDeContasRepository;
+use App\Repositories\Controladoria\SaldoInicialContaRepository;
+use App\Repositories\Pessoa\Empresa\EmpresaRepository;
+use Carbon\Carbon;
+use DomainException;
+use Illuminate\Support\Facades\DB;
+
+class UpdatePlanoDeContasAction
+{
+    public function __construct(
+        private PlanoDeContaRepository $planoRepo,
+        private EmpresaPlanoDeContasRepository $vinculoRepo,
+        private SaldoInicialContaRepository $saldoRepo,
+        private EmpresaRepository $empresaRepo
+    ) {
+    }
+
+    public function execute(string $uuidPlano, array $data): void
+    {
+        DB::transaction(function () use ($uuidPlano, $data) {
+            $uuids = isset($data['uuid_empresa']) ? (array) $data['uuid_empresa'] : [];
+            $uuids = array_values(array_unique(array_filter($uuids)));
+
+            // resolve empresas EXISTENTES (NÃO CRIAR). se faltar, aborta.
+            $empresaIds = [];
+            $missing = [];
+            foreach ($uuids as $u) {
+                $empresa = $this->empresaRepo->findByUuid($u);
+                if (!$empresa) {
+                    $missing[] = $u;
+                    continue;
+                }
+                $empresaIds[] = $empresa->id;
+            }
+            if (!empty($missing)) {
+                throw new DomainException('Empresas não encontradas: ' . implode(', ', $missing));
+            }
+
+            $plano = $this->planoRepo->findByUuid($uuidPlano);
+            if (!$plano) {
+                throw new DomainException('Plano de contas não encontrado.');
+            }
+
+            // usa repository para sincronizar vínculos
+            $this->vinculoRepo->syncByPlanoId($plano->id, $empresaIds);
+
+            // atualiza dados do plano
+            $plano->update([
+                'indice' => $data['indice'],
+                'descricao' => $data['descricao'] ?? $plano->descricao,
+                'natureza_da_conta' => $data['natureza_da_conta'] ?? $plano->natureza_da_conta,
+                'conta_sintetica' => $data['conta_sintetica'] ?? $plano->conta_sintetica,
+                'conta_fluxo' => $data['conta_fluxo'] ?? $plano->conta_fluxo,
+                'conta_bancaria' => $data['conta_bancaria'] ?? $plano->conta_bancaria,
+                'ativo' => $data['ativo'] ?? $plano->ativo,
+            ]);
+
+            // tratar saldos iniciais por empresa (array de objetos) usando repositories
+            if (!empty($data['saldos_iniciais']) && is_array($data['saldos_iniciais'])) {
+                foreach ($data['saldos_iniciais'] as $item) {
+                    $uuidEmpresa = $item['uuid_empresa'] ?? null;
+                    $valor = $item['saldo_inicial'] ?? null;
+                    $dataRef = $item['data_saldo_inicial'] ?? null;
+
+                    if (empty($uuidEmpresa) || $valor === null || empty($dataRef)) {
+                        continue;
+                    }
+
+                    $empresa = $this->empresaRepo->findByUuid($uuidEmpresa);
+                    if (!$empresa) {
+                        throw new DomainException("Empresa não encontrada para saldo inicial: {$uuidEmpresa}");
+                    }
+
+                    // garante vínculo (repo) e obtém id
+                    $vinculo = $this->vinculoRepo->firstOrCreateByEmpresaAndPlano($empresa->id, $plano->id);
+
+                    $date = Carbon::parse($dataRef)->toDateString();
+                    $this->saldoRepo->upsertByEmpresaPlanoId($vinculo->id, (float) $valor, $date);
+                }
+            }
+        });
+    }
+}

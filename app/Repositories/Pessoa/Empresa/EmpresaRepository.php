@@ -3,22 +3,28 @@
 // App/Repositories/Pessoa/EmpresaRepository.php
 namespace App\Repositories\Pessoa\Empresa;
 
-use Illuminate\Support\Facades\DB;
+use App\Models\Pessoa\Empresa;
 use DomainException;
 
 class EmpresaRepository
 {
-    public function getIdByUuid(string $uuid): int
+    public function getByUuid(string $uuid): Empresa
     {
-        $empresa = DB::table('pessoa.empresa')
-            ->select('id')
+        return Empresa::query()
+            ->where('uuid', $uuid)
+            ->first()
+            ?? throw new DomainException("Empresa não encontrada: {$uuid}");
+    }
+
+    public function findByUuid(string $uuid): Empresa
+    {
+        return Empresa::query()
             ->where('uuid', $uuid)
             ->first();
+    }
 
-        if (!$empresa) {
-            throw new DomainException('Empresa não encontrada.');
-        }
-
-        return $empresa->id;
+    public function getIdByUuid(string $uuid): int
+    {
+        return $this->getByUuid($uuid)->id;
     }
 }

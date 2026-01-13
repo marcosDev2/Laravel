@@ -3,13 +3,26 @@
 namespace App\Http\Controllers\Controladoria;
 
 use App\Actions\Controladoria\PlanoDeContas\CreatePlanoDeContasAction;
+use App\Actions\Controladoria\PlanoDeContas\DeletePlanoDeContasAction;
+use App\Actions\Controladoria\PlanoDeContas\ListPlanoDeContasTreeAction;
+use App\Actions\Controladoria\PlanoDeContas\UpdatePlanoDeContasAction;
 use App\Http\Requests\Controladoria\PlanoDeContas\StorePlanoDeContasRequest;
+use App\Http\Requests\Controladoria\PlanoDeContas\UpdatePlanoDeContasRequest;
+use App\Repositories\Controladoria\PlanoDeContaRepository;
 use DomainException;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
+use App\Models\Controladoria\PlanoDeContas;
 
-class PlanoDeContasController  
+class PlanoDeContasController
 {
+
+    public function __construct(
+        private PlanoDeContaRepository $repo
+    ) {
+    }
+
     public function store(StorePlanoDeContasRequest $request, CreatePlanoDeContasAction $action): JsonResponse
     {
         try {
@@ -20,4 +33,29 @@ class PlanoDeContasController
         }
     }
 
+    public function index(Request $request, ListPlanoDeContasTreeAction $action)
+    {
+        return response()->json(
+            $action->execute(
+                $request->query('q'),
+                (int) $request->query('per_page', 15)
+            )
+        );
+    }
+
+    public function update(UpdatePlanoDeContasRequest $request, UpdatePlanoDeContasAction $action, string $uuid)
+    {
+        $action->execute($uuid, $request->all());
+
+        return response()->json([
+            'message' => 'Plano atualizado com sucesso'
+        ], 204);
+    }
+
+    public function destroy(string $uuid, DeletePlanoDeContasAction $deleteAction): JsonResponse
+    {
+        $plano = PlanoDeContas::where('uuid', $uuid)->firstOrFail();
+        $deleteAction->execute((int) $plano->id);
+        return response()->json(null, Response::HTTP_NO_CONTENT);
+    }
 }

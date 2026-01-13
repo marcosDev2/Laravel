@@ -12,13 +12,16 @@ return new class extends Migration {
     {
         Schema::create('controladoria.plano_de_contas', function (Blueprint $table) {
             $table->id();
+            $table->uuid('uuid')->unique();
+
             $table->integer('natureza_da_conta');
             $table->string('indice', 20);
             $table->text('descricao');
             $table->boolean('conta_sintetica')->default(false);
             $table->boolean('conta_fluxo')->default(false);
             $table->boolean('conta_bancaria')->default(false);
-
+            
+            $table->softDeletes();
             $table->timestamps();
         });
     }

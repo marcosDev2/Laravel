@@ -8,26 +8,27 @@ return new class extends Migration {
     public function up(): void
     {
         Schema::create('controladoria.saldo_inicial_conta', function (Blueprint $table) {
-        $table->id();
+            $table->id();
 
-            $table->foreignId('id_empresa')
-                ->constrained('pessoa.empresa')
-                ->cascadeOnDelete();
-
-            $table->foreignId('plano_de_contas_id')
-                ->constrained('controladoria.plano_de_contas')
-                ->cascadeOnDelete();
+            $table->unsignedBigInteger('empresa_plano_de_contas_id');
 
             $table->decimal('saldo', 15, 2);
             $table->date('data_referencia');
 
             $table->timestamps();
 
-            // garante 1 saldo por conta / empresa / data
             $table->unique(
-                ['id_empresa', 'plano_de_contas_id', 'data_referencia'],
-                'saldo_inicial_conta_unique'
+                ['empresa_plano_de_contas_id', 'data_referencia'],
+                'saldo_inicial_unique'
             );
+
+            $table->foreign('empresa_plano_de_contas_id')
+                ->references('id')
+                ->on('controladoria.empresa_plano_de_contas')
+                ->cascadeOnDelete();
+
+            $table->softDeletes();
+
         });
     }
 
