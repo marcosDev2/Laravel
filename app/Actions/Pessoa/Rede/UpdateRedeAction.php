@@ -20,7 +20,7 @@ class UpdateRedeAction
 
       $this->validator->validarNomeUnico($data['nome'], $rede->id);
 
-      DB::table('rede')
+      DB::table('pessoa.rede')
         ->where('uuid', $uuid)
         ->update([
           'nome'       => $data['nome'],

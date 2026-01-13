@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Pessoa\Tms;
 
+use App\Models\Pessoa\Tms;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 

@@ -15,5 +15,5 @@ Route::prefix('pessoas')->group(function () {
     Route::apiResource('redes', RedeController::class);
     Route::apiResource('qualificacao-socios', QualificacaoSocioController::class)->parameters(['qualificacao-socios' => 'qualificacao_socio']);
     Route::apiResource('grupos-empresariais', GrupoEmpresarialController::class)->parameters(['grupos-empresariais' => 'grupo_empresarial']);
-    Route::apiResource('tms', TmsController::class);
+    Route::apiResource('tms', TmsController::class)->parameters(['tms' => 'tms']);
 });
