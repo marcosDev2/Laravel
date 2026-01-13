@@ -1,57 +1,62 @@
 <?php
-
 namespace App\Http\Controllers\Pessoa;
 
+use App\Actions\Pessoa\GrupoEmpresarial\CreateGrupoEmpresarialAction;
+use App\Actions\Pessoa\GrupoEmpresarial\UpdateGrupoEmpresarialAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Pessoa\GrupoEmpresarial\StoreGrupoEmpresarialRequest;
 use App\Http\Requests\Pessoa\GrupoEmpresarial\UpdateGrupoEmpresarialRequest;
-use App\Models\Pessoa\GrupoEmpresarial;
+use App\Http\Responses\PaginatedResponse;
+use App\Repositories\Pessoa\GrupoEmpresarial\GrupoEmpresarialRepository;
+use DomainException;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
 class GrupoEmpresarialController extends Controller
 {
-    public function index(): JsonResponse
-    {
-        $q = request()->query('q');
-        $perPage = (int) request()->query('per_page', 15);
+  public function __construct(
+    private readonly GrupoEmpresarialRepository $repository,
+    private readonly CreateGrupoEmpresarialAction $createAction,
+    private readonly UpdateGrupoEmpresarialAction $updateAction
+  ) {}
 
-        $query = GrupoEmpresarial::query();
-        if ($q) {
-            $query->where('nome', 'ILIKE', "%{$q}%");
-        }
+  public function index(): JsonResponse
+  {
+    $q = request()->query('q');
+    $perPage = (int) request()->query('per_page', 15);
 
-        $paginator = $query->paginate($perPage);
-        return response()->json($paginator);
+    return PaginatedResponse::make($this->repository->paginate($q, $perPage));
+  }
+
+  public function show(string $uuid): JsonResponse
+  {
+    return response()->json($this->repository->findByUuidOrFail($uuid));
+  }
+
+  public function store(StoreGrupoEmpresarialRequest $request): JsonResponse
+  {
+    try {
+      $item = $this->createAction->execute($request->validated());
+      return response()->json($item, Response::HTTP_CREATED);
+    } catch (DomainException $e) {
+      return response()->json(['message' => $e->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
     }
+  }
 
-    public function show(string $uuid): JsonResponse
-    {
-        $item = GrupoEmpresarial::where('uuid', $uuid)->firstOrFail();
-        return response()->json($item);
+  public function update(string $uuid, UpdateGrupoEmpresarialRequest $request): JsonResponse
+  {
+    try {
+      $item = $this->updateAction->execute($uuid, $request->validated());
+      return response()->json($item);
+    } catch (DomainException $e) {
+      return response()->json(['message' => $e->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
     }
+  }
 
-    public function store(StoreGrupoEmpresarialRequest $request): JsonResponse
-    {
-        $data = $request->validated();
-        $data['uuid'] = (string) Str::uuid();
-
-        $item = GrupoEmpresarial::create($data);
-        return response()->json($item, Response::HTTP_CREATED);
-    }
-
-    public function update(string $uuid, UpdateGrupoEmpresarialRequest $request): JsonResponse
-    {
-        $item = GrupoEmpresarial::where('uuid', $uuid)->firstOrFail();
-        $item->update($request->validated());
-        return response()->json($item);
-    }
-
-    public function destroy(string $uuid): JsonResponse
-    {
-        $item = GrupoEmpresarial::where('uuid', $uuid)->firstOrFail();
-        $item->delete();
-        return response()->json(null, Response::HTTP_NO_CONTENT);
-    }
+  public function destroy(string $uuid): JsonResponse
+  {
+    $item = $this->repository->findByUuidOrFail($uuid);
+    $item->delete();
+    return response()->json(null, Response::HTTP_NO_CONTENT);
+  }
 }

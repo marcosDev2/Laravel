@@ -18,7 +18,7 @@ class UpdateBandeiraAction
   {
     return DB::transaction(function () use ($uuid, $data) {
 
-      DB::table('bandeira')
+      DB::table('pessoa.bandeira')
         ->where('uuid', $uuid)
         ->update([
           'nome'       => $data['nome'],

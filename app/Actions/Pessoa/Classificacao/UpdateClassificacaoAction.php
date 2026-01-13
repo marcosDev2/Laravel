@@ -15,7 +15,7 @@ class UpdateClassificacaoAction
   public function execute(string $uuid, array $data): array
   {
     return DB::transaction(function () use ($uuid, $data) {
-      DB::table('classificacao')
+      DB::table('pessoa.classificacao')
         ->where('uuid', $uuid)
         ->update([
           'nome'       => $data['nome'],
