@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 require __DIR__ . '/api/api_pessoas.php';
+require __DIR__ . '/api/api_controladoria.php';
 
 // outras rotas...
 Route::get('/health', function () {

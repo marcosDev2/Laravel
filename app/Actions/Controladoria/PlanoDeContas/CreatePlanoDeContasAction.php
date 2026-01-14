@@ -1,0 +1,151 @@
+<?php
+
+namespace App\Actions\Controladoria\PlanoDeContas;
+
+use App\Repositories\Controladoria\PlanoDeContaRepository;
+use App\Repositories\Controladoria\SaldoInicialContaRepository;
+use App\Repositories\Controladoria\EmpresaPlanoDeContasRepository;
+use App\Repositories\Pessoa\Empresa\EmpresaRepository;
+use Carbon\Carbon;
+use DomainException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+
+class CreatePlanoDeContasAction
+{
+    public function __construct(
+        private PlanoDeContaRepository $planoRepo,
+        private EmpresaPlanoDeContasRepository $vinculoRepo,
+        private SaldoInicialContaRepository $saldoRepo,
+        private EmpresaRepository $empresaRepo
+    ) {
+    }
+
+    public function execute(array $data): array
+    {
+        $uuidsEmpresa = $this->normalizeEmpresas($data);
+
+        return DB::transaction(function () use ($data, $uuidsEmpresa) {
+            $plano = $this->getOrCreatePlano($data);
+
+            $vinculos = [];
+            foreach ($uuidsEmpresa as $uuidEmpresa) {
+                $empresa = $this->getEmpresaOrFail($uuidEmpresa);
+
+                $vinculo = $this->getOrCreateVinculoAtivo($empresa->id, $plano->id);
+
+                $this->applySaldosIniciais(
+                    vinculoId: $vinculo->id,
+                    uuidEmpresa: $uuidEmpresa,
+                    saldosIniciais: $data['saldos_iniciais'] ?? []
+                );
+
+                $vinculos[] = [
+                    'empresa_id' => $empresa->id,
+                    'uuid_empresa' => $uuidEmpresa,
+                    'empresa_plano_de_contas_id' => $vinculo->id,
+                ];
+            }
+
+            return [
+                'plano' => $plano,
+                'vinculos' => $vinculos,
+            ];
+        });
+    }
+
+    private function normalizeEmpresas(array $data): array
+    {
+        $uuids = $data['uuid_empresa'] ?? null;
+
+        if (empty($uuids)) {
+            throw new DomainException('uuid_empresa é obrigatório.');
+        }
+
+        $uuids = is_array($uuids) ? $uuids : [$uuids];
+
+        // remove vazios + unique + reindex
+        $uuids = array_values(array_unique(array_filter($uuids)));
+
+        if (empty($uuids)) {
+            throw new DomainException('uuid_empresa é obrigatório.');
+        }
+
+        return $uuids;
+    }
+
+    private function getOrCreatePlano(array $data)
+    {
+        $indice = $data['indice'] ?? null;
+        if (empty($indice)) {
+            throw new DomainException('indice é obrigatório.');
+        }
+
+        $plano = $this->planoRepo->findByIndice($indice);
+        if ($plano) {
+            return $plano;
+        }
+
+        return $this->planoRepo->create([
+            'uuid' => $data['uuid'] ?? Str::uuid()->toString(),
+            'indice' => $indice,
+            'descricao' => $data['descricao'] ?? null,
+            'natureza_da_conta' => $data['natureza_da_conta'] ?? 0,
+            'conta_sintetica' => (bool) ($data['conta_sintetica'] ?? false),
+            'conta_fluxo' => (bool) ($data['conta_fluxo'] ?? false),
+            'conta_bancaria' => (bool) ($data['conta_bancaria'] ?? false),
+            'ativo' => (bool) ($data['ativo'] ?? true),
+        ]);
+    }
+
+    private function getEmpresaOrFail(string $uuidEmpresa)
+    {
+        $empresa = $this->empresaRepo->findByUuid($uuidEmpresa);
+
+        if (!$empresa) {
+            throw new DomainException("Empresa não encontrada para uuid_empresa: {$uuidEmpresa}");
+        }
+
+        return $empresa;
+    }
+
+    private function getOrCreateVinculoAtivo(int $empresaId, int $planoId)
+    {
+        $vinculo = $this->vinculoRepo->firstOrCreateByEmpresaAndPlano($empresaId, $planoId);
+
+        if (!$vinculo->ativo) {
+            $vinculo->ativo = true;
+            $vinculo->save();
+        }
+
+        return $vinculo;
+    }
+
+    private function applySaldosIniciais(int $vinculoId, string $uuidEmpresa, array $saldosIniciais): void
+    {
+        if (empty($saldosIniciais)) {
+            return;
+        }
+
+        foreach ($saldosIniciais as $item) {
+            if (($item['uuid_empresa'] ?? null) !== $uuidEmpresa) {
+                continue;
+            }
+
+            $valor = $item['saldo_inicial'] ?? null;
+            $dataRef = $item['data_saldo_inicial'] ?? null;
+
+            if ($valor === null || empty($dataRef)) {
+                continue;
+            }
+
+            $date = Carbon::parse($dataRef)->toDateString();
+
+            $this->saldoRepo->upsertByEmpresaPlanoId(
+                $vinculoId,
+                (float) $valor,
+                $date
+            );
+        }
+    }
+}

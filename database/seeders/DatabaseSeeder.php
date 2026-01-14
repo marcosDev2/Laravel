@@ -3,6 +3,10 @@
 namespace Database\Seeders;
 
 use App\Models\User;
+use Database\Seeders\Controladoria\PlanoDeContas\EmpresaPlanoDeContasSeeder;
+use Database\Seeders\Controladoria\PlanoDeContas\PlanoDeContasSeeder;
+use Database\Seeders\Controladoria\PlanoDeContas\SaldoInicialContaSeeder;
+use Hash;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
@@ -10,17 +14,15 @@ class DatabaseSeeder extends Seeder
 {
     use WithoutModelEvents;
 
-    /**
-     * Seed the application's database.
-     */
     public function run(): void
     {
-        // User::factory(10)->create();
-
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        User::query()->updateOrCreate(
+            ['email' => 'test@example.com'],
+            [
+                'name' => 'Test User',
+                'password' => Hash::make('12345678'),
+            ]
+        );
 
         $this->call([
             BandeiraSeeder::class,
@@ -29,6 +31,11 @@ class DatabaseSeeder extends Seeder
             QualificacaoSocioSeeder::class,
             GrupoEmpresarialSeeder::class,
             TmsSeeder::class,
+
+            EmpresaSeeder::class,
+            PlanoDeContasSeeder::class,
+            EmpresaPlanoDeContasSeeder::class,
+            SaldoInicialContaSeeder::class,
         ]);
     }
 }
