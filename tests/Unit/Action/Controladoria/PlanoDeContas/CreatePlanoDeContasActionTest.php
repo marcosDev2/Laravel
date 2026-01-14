@@ -1,0 +1,158 @@
+<?php
+
+namespace Tests\Unit\Action\Controladoria\PlanoDeContas;
+
+use Tests\TestCase;
+use App\Actions\Controladoria\PlanoDeContas\CreatePlanoDeContasAction;
+use App\Repositories\Controladoria\PlanoDeContaRepository;
+use App\Repositories\Controladoria\EmpresaPlanoDeContasRepository;
+use App\Repositories\Controladoria\SaldoInicialContaRepository;
+use App\Repositories\Pessoa\Empresa\EmpresaRepository;
+use Illuminate\Support\Facades\DB;
+use DomainException;
+
+class CreatePlanoDeContasActionTest extends TestCase
+{
+    public function test_it_throws_when_uuid_empresa_missing()
+    {
+        $planoRepo = $this->createMock(PlanoDeContaRepository::class);
+        $vincRepo = $this->createMock(EmpresaPlanoDeContasRepository::class);
+        $saldoRepo = $this->createMock(SaldoInicialContaRepository::class);
+        $empresaRepo = $this->createMock(EmpresaRepository::class);
+
+        $action = new CreatePlanoDeContasAction($planoRepo, $vincRepo, $saldoRepo, $empresaRepo);
+
+        $this->expectException(DomainException::class);
+        $action->execute([]);
+    }
+
+    public function test_it_creates_plano_and_vinculos_and_applies_saldos()
+    {
+        DB::shouldReceive('transaction')->once()->andReturnUsing(function ($closure) {
+            return $closure();
+        });
+
+        $planoRepo = $this->createMock(PlanoDeContaRepository::class);
+        $vincRepo = $this->createMock(EmpresaPlanoDeContasRepository::class);
+        $saldoRepo = $this->getMockBuilder(SaldoInicialContaRepository::class)
+            ->onlyMethods(['upsertByEmpresaPlanoId'])
+            ->getMock();
+        $empresaRepo = $this->createMock(EmpresaRepository::class);
+
+        $plano = new \App\Models\Controladoria\PlanoDeContas();
+        $plano->id = 123;
+        $plano->uuid = 'plano-uuid';
+        $plano->indice = '1.1';
+        $plano->descricao = 'Teste';
+        $plano->natureza_da_conta = 1;
+        $plano->conta_sintetica = true;
+        $plano->conta_fluxo = true;
+        $plano->conta_bancaria = false;
+        $plano->ativo = true;
+
+        $planoRepo->expects($this->once())->method('findByIndice')->with('1.1')->willReturn(null);
+        $planoRepo->expects($this->once())->method('create')->with($this->arrayHasKey('indice'))->willReturn($plano);
+
+        $empresa1 = new \App\Models\Pessoa\Empresa();
+        $empresa1->id = 11;
+        $empresa2 = new \App\Models\Pessoa\Empresa();
+        $empresa2->id = 22;
+
+        $empresaRepo->expects($this->exactly(2))->method('findByUuid')
+            ->willReturnOnConsecutiveCalls($empresa1, $empresa2);
+
+        $vinc1 = new \App\Models\Controladoria\EmpresaPlanoDeContas();
+        $vinc1->id = 201;
+        $vinc1->ativo = true;
+        $vinc2 = new \App\Models\Controladoria\EmpresaPlanoDeContas();
+        $vinc2->id = 202;
+        $vinc2->ativo = true;
+
+        $vincRepo->expects($this->exactly(2))->method('firstOrCreateByEmpresaAndPlano')
+            ->willReturnOnConsecutiveCalls($vinc1, $vinc2);
+
+        $calls = [];
+        $saldoRepo->expects($this->exactly(2))->method('upsertByEmpresaPlanoId')
+            ->willReturnCallback(function ($vinculoId, $valor, $date) use (&$calls) {
+                $calls[] = [$vinculoId, $valor, $date];
+            });
+
+        $action = new CreatePlanoDeContasAction($planoRepo, $vincRepo, $saldoRepo, $empresaRepo);
+
+        $data = [
+            'indice' => '1.1',
+            'uuid' => 'plano-uuid',
+            'uuid_empresa' => [
+                '11111111-1111-1111-1111-111111111111',
+                '22222222-2222-2222-2222-222222222222'
+            ],
+            'saldos_iniciais' => [
+                ['uuid_empresa' => '11111111-1111-1111-1111-111111111111', 'saldo_inicial' => 1000, 'data_saldo_inicial' => '2023-01-01'],
+                ['uuid_empresa' => '22222222-2222-2222-2222-222222222222', 'saldo_inicial' => 500.5, 'data_saldo_inicial' => '2023-01-01']
+            ]
+        ];
+
+        $result = $action->execute($data);
+
+        $this->assertIsArray($result);
+        $this->assertArrayHasKey('plano', $result);
+        $this->assertSame($plano, $result['plano']);
+        $this->assertCount(2, $result['vinculos']);
+        $this->assertEquals([
+            [201, 1000.0, '2023-01-01'],
+            [202, 500.5, '2023-01-01']
+        ], $calls);
+    }
+
+    public function test_it_throws_when_indice_missing()
+    {
+        DB::shouldReceive('transaction')->once()->andReturnUsing(function ($closure) {
+            return $closure();
+        });
+
+        $planoRepo = $this->createMock(PlanoDeContaRepository::class);
+        $vincRepo = $this->createMock(EmpresaPlanoDeContasRepository::class);
+        $saldoRepo = $this->createMock(SaldoInicialContaRepository::class);
+        $empresaRepo = $this->createMock(EmpresaRepository::class);
+
+        $action = new CreatePlanoDeContasAction($planoRepo, $vincRepo, $saldoRepo, $empresaRepo);
+
+        $this->expectException(DomainException::class);
+        $this->expectExceptionMessage('indice é obrigatório.');
+
+        // provide uuid_empresa so normalizeEmpresas passes, but omit 'indice'
+        $action->execute(['uuid_empresa' => '11111111-1111-1111-1111-111111111111']);
+    }
+
+    public function test_it_throws_when_empresa_not_found()
+    {
+        DB::shouldReceive('transaction')->once()->andReturnUsing(function ($closure) {
+            return $closure();
+        });
+
+        $planoRepo = $this->createMock(PlanoDeContaRepository::class);
+        $vincRepo = $this->createMock(EmpresaPlanoDeContasRepository::class);
+        $saldoRepo = $this->createMock(SaldoInicialContaRepository::class);
+        $empresaRepo = $this->createMock(EmpresaRepository::class);
+
+        $plano = new \App\Models\Controladoria\PlanoDeContas();
+        $plano->id = 999;
+        $plano->indice = '1.2';
+
+        // return existing plano so code reaches getEmpresaOrFail
+        $planoRepo->method('findByIndice')->willReturn($plano);
+
+        // empresa not found -> make repo throw DomainException (mock cannot return null for typed method)
+        $empresaRepo->method('findByUuid')->willThrowException(new DomainException("Empresa não encontrada para uuid_empresa: 00000000-0000-0000-0000-000000000000"));
+
+        $action = new CreatePlanoDeContasAction($planoRepo, $vincRepo, $saldoRepo, $empresaRepo);
+
+        $this->expectException(DomainException::class);
+        $this->expectExceptionMessageMatches('/^Empresa não encontrada para uuid_empresa: /');
+
+        $action->execute([
+            'indice' => '1.2',
+            'uuid_empresa' => '00000000-0000-0000-0000-000000000000'
+        ]);
+    }
+}

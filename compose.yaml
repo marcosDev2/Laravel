@@ -9,7 +9,7 @@ services:
         extra_hosts:
             - "host.docker.internal:host-gateway"
         ports:
-            - '${APP_PORT:-8080}:80'
+            - '8080:80'
             - '${VITE_PORT:-5173}:${VITE_PORT:-5173}'
         environment:
             WWWUSER: "${WWWUSER}"
@@ -23,7 +23,7 @@ services:
             - sail
         depends_on:
             - pgsql
-            - pgsql_audit
+            # - pgsql_audit (disabled: not defined in this compose file)
 
     pgsql:
         # 👇 adicionamos build customizado mantendo compatibilidade com Sail

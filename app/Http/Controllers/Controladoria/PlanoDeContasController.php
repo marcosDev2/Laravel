@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Controladoria;
 
 use App\Actions\Controladoria\PlanoDeContas\CreatePlanoDeContasAction;
 use App\Actions\Controladoria\PlanoDeContas\DeletePlanoDeContasAction;
+use App\Actions\Controladoria\PlanoDeContas\ListPlanoDeContasByUiid;
 use App\Actions\Controladoria\PlanoDeContas\ListPlanoDeContasTreeAction;
 use App\Actions\Controladoria\PlanoDeContas\UpdatePlanoDeContasAction;
 use App\Http\Requests\Controladoria\PlanoDeContas\StorePlanoDeContasRequest;
@@ -41,6 +42,11 @@ class PlanoDeContasController
                 (int) $request->query('per_page', 15)
             )
         );
+    }
+
+    public function show(ListPlanoDeContasByUiid $action, string $uuid): JsonResponse
+    {
+        return response()->json($action->execute($uuid));
     }
 
     public function update(UpdatePlanoDeContasRequest $request, UpdatePlanoDeContasAction $action, string $uuid)
