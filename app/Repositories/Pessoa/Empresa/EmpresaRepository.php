@@ -16,7 +16,7 @@ class EmpresaRepository
             ?? throw new DomainException("Empresa não encontrada: {$uuid}");
     }
 
-    public function findByUuid(string $uuid): Empresa
+    public function findByUuid(string $uuid): ?Empresa
     {
         return Empresa::query()
             ->where('uuid', $uuid)

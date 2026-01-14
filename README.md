@@ -17,3 +17,7 @@
 8 - sail artisan key:generate 
 
 9 - sail artisan migrate
+
+## 🧪 Como rodar os testes (ambiente local)
+
+sail test tests/Unit/Action/Controladoria/PlanoDeContas

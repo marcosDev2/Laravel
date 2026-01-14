@@ -128,24 +128,7 @@ class ListPlanoDeContasTreeAction
             }
         }
 
-        // garante que uuid_empresa exista como array no nó root retornado
-        if (!isset($map[$rootIndice])) {
-            return [
-                'uuid' => null,
-                'uuid_empresa' => [],
-                // 'uuids_por_empresa' => [],
-                'saldos_iniciais' => [],
-                'ativo' => true,
-                'natureza_da_conta' => 0,
-                'indice' => $rootIndice,
-                'descricao' => '',
-                'conta_sintetica' => false,
-                'conta_fluxo' => false,
-                'conta_bancaria' => false,
-                'sub_contas' => [],
-            ];
-        }
-
+        // retorna o nó root já montado (assume-se que $map[$rootIndice] existe)
         return $map[$rootIndice];
     }
 }
