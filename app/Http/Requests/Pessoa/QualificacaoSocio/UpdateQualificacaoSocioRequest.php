@@ -15,7 +15,6 @@ class UpdateQualificacaoSocioRequest extends FormRequest
     public function rules(): array
     {
         $uuid = $this->route('qualificacao_socio');
-
         return [
             'qualificacao_socio' => ['required', 'uuid'],
             'nome' => [

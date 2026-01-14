@@ -23,7 +23,7 @@ public function execute(array $data): array
 
         $uuid = (string) Str::uuid();
 
-        DB::table('bandeira')->insert([
+        DB::table('pessoa.bandeira')->insert([
             'uuid'       => $uuid,
             'nome'       => $data['nome'],
             'ativo'      => $data['ativo'],

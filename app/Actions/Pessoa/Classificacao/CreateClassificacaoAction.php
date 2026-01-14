@@ -18,7 +18,7 @@ class CreateClassificacaoAction
     return DB::transaction(function () use ($data) {
       $uuid = (string) Str::uuid();
 
-      DB::table('classificacao')->insert([
+      DB::table('pessoa.classificacao')->insert([
         'uuid'       => $uuid,
         'nome'       => $data['nome'],
         'ativo'      => $data['ativo'],
