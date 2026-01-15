@@ -33,75 +33,17 @@ jobs:
         run: |
           if [ -f ./vendor/bin/sail ]; then ./vendor/bin/sail composer install --no-interaction --prefer-dist --optimize-autoloader; else composer install --no-interaction --prefer-dist --optimize-autoloader; fi
 
-      - name: Generate APP_KEY
-        run: |
-          if [ -f ./vendor/bin/sail ]; then ./vendor/bin/sail artisan key:generate --force; else php artisan key:generate --force; fi
-
-      - name: Run tests with Sail
-        # Este passo executa os testes unitários usando Sail (usa Docker)
+      - name: Start Sail, generate APP_KEY and run tests
+        # Sobe os containers antes de executar comandos artisan
         run: |
           set -o errexit
           if [ -f ./vendor/bin/sail ]; then
             ./vendor/bin/sail up -d --build
+            ./vendor/bin/sail artisan key:generate --force
             ./vendor/bin/sail test tests/Unit
             ./vendor/bin/sail down --volumes --remove-orphans || true
           else
+            # Sem Sail, executa localmente (ex.: runner com PHP instalado)
+            php artisan key:generate --force
             ./vendor/bin/phpunit --configuration phpunit.xml tests/Unit
           fi
-
-  deploy:
-    name: Deploy to Production (SSH)
-    runs-on: ubuntu-latest
-    needs: tests
-    # Só roda o deploy em push para a branch main
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-
-    steps:
-      - name: Checkout (no-op for context)
-        uses: actions/checkout@v4
-
-      - name: Deploy via SSH
-        # usa appleboy/ssh-action para executar comandos remotos via SSH
-        uses: appleboy/ssh-action@v0.1.7
-        with:
-          host: ${{ secrets.PROD_HOST }}
-          username: ${{ secrets.PROD_USER }}
-          key: ${{ secrets.PROD_SSH_KEY }}
-          port: ${{ secrets.PROD_PORT }}
-          # timeout em segundos
-          timeout: 600
-          script: |
-            # Fail fast: encerra em erro se qualquer comando falhar
-            set -e
-
-            # Caminho do deploy fornecido via secret PROD_PATH
-            cd ${{ secrets.PROD_PATH }}
-
-            # Atualiza código para a branch main do origin
-            git fetch --all --prune
-            git reset --hard origin/main
-
-            # Atualiza imagens (se estiver usando registry)
-            docker compose pull || true
-
-            # Reconstrói o serviço de aplicação (evita cache para garantir nova imagem)
-            docker compose build --no-cache laravel.test || docker compose build laravel.test
-
-            # Subir containers em background
-            docker compose up -d
-
-            # Executar rotinas do Laravel dentro do container
-            docker compose exec -T laravel.test php artisan migrate --force
-            docker compose exec -T laravel.test php artisan config:cache
-            docker compose exec -T laravel.test php artisan route:cache
-            docker compose exec -T laravel.test php artisan view:cache
-            docker compose exec -T laravel.test php artisan queue:restart || true
-
-            echo "Deploy concluído com sucesso"
-
-# Secrets necessários (crie-os no repositório / organização):
-# - PROD_HOST: endereço IP ou host do servidor (ex: 1.2.3.4)
-# - PROD_USER: usuário SSH para conexão (ex: deploy)
-# - PROD_SSH_KEY: chave privada SSH (PEM) para autenticação
-# - PROD_PORT: porta SSH (opcional, default 22)
-# - PROD_PATH: caminho absoluto no servidor onde o repositório está (ex: /var/www/my-app)
