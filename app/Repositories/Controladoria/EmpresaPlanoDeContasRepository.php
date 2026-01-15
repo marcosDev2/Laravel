@@ -28,16 +28,23 @@ class EmpresaPlanoDeContasRepository
             ->get();
     }
 
-    // new: sincroniza vínculos (ativa os informados, desativa os restantes, cria os faltantes)
-    public function syncByPlanoId(int $planoId, array $empresaIds): void
+    // new: sincroniza vínculos (mantém apenas os informados). Retorna IDs removidos.
+    public function syncByPlanoId(int $planoId, array $empresaIds): array
     {
         $existing = $this->getByPlanoId($planoId);
         $existingEmpresaIds = $existing->pluck('empresa_id')->all();
 
+        $removedIds = [];
+
         foreach ($existing as $v) {
-            $shouldBeActive = in_array($v->empresa_id, $empresaIds, true);
-            if ($v->ativo !== $shouldBeActive) {
-                $v->ativo = $shouldBeActive;
+            if (!in_array($v->empresa_id, $empresaIds, true)) {
+                $removedIds[] = $v->id;
+                $v->delete();
+                continue;
+            }
+
+            if (!$v->ativo) {
+                $v->ativo = true;
                 $v->save();
             }
         }
@@ -50,6 +57,8 @@ class EmpresaPlanoDeContasRepository
                 'ativo' => true,
             ]);
         }
+
+        return $removedIds;
     }
 
     // new: garante e retorna o vínculo (firstOrCreate)

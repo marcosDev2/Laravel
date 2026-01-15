@@ -46,8 +46,12 @@ class UpdatePlanoDeContasAction
                 throw new DomainException('Plano de contas não encontrado.');
             }
 
-            // usa repository para sincronizar vínculos
-            $this->vinculoRepo->syncByPlanoId($plano->id, $empresaIds);
+            // usa repository para sincronizar vínculos e remover os não informados
+            $removedVinculos = $this->vinculoRepo->syncByPlanoId($plano->id, $empresaIds);
+
+            if (!empty($removedVinculos)) {
+                $this->saldoRepo->deleteByEmpresaPlanoDeContasIds($removedVinculos);
+            }
 
             // atualiza dados do plano
             $plano->update([
