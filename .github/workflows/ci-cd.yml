@@ -6,11 +6,9 @@ concurrency:
 
 on:
   pull_request:
-    branches:
-      - main
+    branches: [main]
   push:
-    branches:
-      - main
+    branches: [main]
 
 jobs:
   tests:
@@ -22,7 +20,11 @@ jobs:
 
       - name: Copy env
         run: |
-          if [ -f .env.ci ]; then cp .env.ci .env; else cp .env.example .env; fi
+          if [ -f .env.ci ]; then
+            cp .env.ci .env
+          else
+            cp .env.example .env
+          fi
 
       - name: Cache Composer
         uses: actions/cache@v4
@@ -31,13 +33,31 @@ jobs:
             ~/.composer/cache/files
             vendor
           key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-composer-
 
-      - name: Install dependencies
-        run: docker run --rm \
-          -v ${{ github.workspace }}:/var/www/html \
-          -w /var/www/html \
-          laravelsail/php82-composer:latest \
-          composer install --no-interaction --prefer-dist --optimize-autoloader
+      - name: Install dependencies (Composer in container)
+        run: |
+          docker run --rm \
+            -v "${{ github.workspace }}:/var/www/html" \
+            -w /var/www/html \
+            laravelsail/php82-composer:latest \
+            composer install --no-interaction --prefer-dist --optimize-autoloader
+
+      - name: Debug vendor/bin (if needed)
+        run: |
+          echo "== vendor contents =="
+          ls -la vendor || true
+          echo "== vendor/bin contents =="
+          ls -la vendor/bin || true
+
+      - name: Ensure Sail exists
+        run: |
+          if [ ! -f ./vendor/bin/sail ]; then
+            echo "ERROR: ./vendor/bin/sail not found. Check composer install output and whether laravel/sail is installed."
+            exit 1
+          fi
+          chmod +x ./vendor/bin/sail
 
       - name: Start Sail
         run: ./vendor/bin/sail up -d
@@ -50,4 +70,9 @@ jobs:
 
       - name: Shutdown Sail
         if: always()
-        run: ./vendor/bin/sail down --remove-orphans
+        run: |
+          if [ -f ./vendor/bin/sail ]; then
+            ./vendor/bin/sail down --remove-orphans
+          else
+            echo "Sail not found, skipping shutdown."
+          fi
