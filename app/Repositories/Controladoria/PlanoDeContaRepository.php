@@ -43,16 +43,21 @@ class PlanoDeContaRepository
     public function getSubContas(string $indiceRaiz): Collection
     {
         return PlanoDeContas::query()
-            ->leftJoin('controladoria.empresa_plano_de_contas', 'controladoria.empresa_plano_de_contas.plano_de_contas_id', '=', 'controladoria.plano_de_contas.id')
-            ->leftJoin('pessoa.empresa as e', 'e.id', '=', 'controladoria.empresa_plano_de_contas.empresa_id')
+            ->leftJoin('controladoria.empresa_plano_de_contas as ep', function ($join) {
+                $join->on('ep.plano_de_contas_id', '=', 'controladoria.plano_de_contas.id');
+                $join->whereNull('ep.deleted_at');
+                $join->where('ep.ativo', true);
+            })
+            ->leftJoin('pessoa.empresa as e', 'e.id', '=', 'ep.empresa_id')
             ->leftJoin('controladoria.saldo_inicial_conta as sic', function ($join) {
-                $join->on('sic.empresa_plano_de_contas_id', '=', 'controladoria.empresa_plano_de_contas.id');
+                $join->on('sic.empresa_plano_de_contas_id', '=', 'ep.id');
+                $join->whereNull('sic.deleted_at');
             })
             ->where('controladoria.plano_de_contas.indice', 'like', $indiceRaiz . '.%')
             ->select(
                 'controladoria.plano_de_contas.*',
                 'e.uuid as uuid_empresa',
-                'controladoria.empresa_plano_de_contas.empresa_id',
+                'ep.empresa_id',
                 'sic.saldo as saldo_inicial',
                 'sic.data_referencia as data_saldo_inicial'
             )
@@ -70,10 +75,15 @@ class PlanoDeContaRepository
     public function getVinculosByIndice(string $indice)
     {
         return DB::table('controladoria.plano_de_contas as p')
-            ->leftJoin('controladoria.empresa_plano_de_contas as ep', 'ep.plano_de_contas_id', '=', 'p.id')
+            ->leftJoin('controladoria.empresa_plano_de_contas as ep', function ($join) {
+                $join->on('ep.plano_de_contas_id', '=', 'p.id');
+                $join->whereNull('ep.deleted_at');
+                $join->where('ep.ativo', true);
+            })
             ->leftJoin('pessoa.empresa as e', 'e.id', '=', 'ep.empresa_id')
             ->leftJoin('controladoria.saldo_inicial_conta as sic', function ($join) {
                 $join->on('sic.empresa_plano_de_contas_id', '=', 'ep.id');
+                $join->whereNull('sic.deleted_at');
             })
             ->where('p.indice', $indice)
             ->select(
