@@ -148,7 +148,7 @@ class CreatePlanoDeContasActionTest extends TestCase
         $action = new CreatePlanoDeContasAction($planoRepo, $vincRepo, $saldoRepo, $empresaRepo);
 
         $this->expectException(DomainException::class);
-        $this->expectExceptionMessageMatches('/^Empresa não encontrada para uuid_empresa: /');
+        $this->expectExceptionMessageMatches('/^Empresa não encontrada para uuid_empresa:a /');
 
         $action->execute([
             'indice' => '1.2',
