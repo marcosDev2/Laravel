@@ -57,22 +57,22 @@ jobs:
             echo "ERROR: ./vendor/bin/sail not found. Check composer install output and whether laravel/sail is installed."
             exit 1
           fi
-          chmod +x ./vendor/bin/sail
+          echo "Note: skipping chmod; will invoke sail via 'bash ./vendor/bin/sail' to avoid permission errors"
 
       - name: Start Sail
-        run: ./vendor/bin/sail up -d
+        run: bash ./vendor/bin/sail up -d
 
       - name: Generate APP_KEY
-        run: ./vendor/bin/sail artisan key:generate --force
+        run: bash ./vendor/bin/sail artisan key:generate --force
 
       - name: Run Unit tests
-        run: ./vendor/bin/sail test tests/Unit
+        run: bash ./vendor/bin/sail test tests/Unit
 
       - name: Shutdown Sail
         if: always()
         run: |
           if [ -f ./vendor/bin/sail ]; then
-            ./vendor/bin/sail down --remove-orphans
+            bash ./vendor/bin/sail down --remove-orphans
           else
             echo "Sail not found, skipping shutdown."
           fi
