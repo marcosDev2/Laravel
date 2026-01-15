@@ -1,13 +1,16 @@
-name: CI/CD (Sail + SSH deploy)
+name: CI - Tests (Sail)
 
-# Cancela runs antigos na mesma branch para evitar concorrência desnecessária
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 on:
-  push: {}
-  pull_request: {}
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
 
 jobs:
   tests:
@@ -15,35 +18,36 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Use Node and Docker (preinstalled runner has Docker)
-        run: echo "Using runner with Docker available"
-
-      - name: Copy environment file
-        # Usa .env.ci se existir, caso contrário copia .env.example -> .env
+      - name: Copy env
         run: |
           if [ -f .env.ci ]; then cp .env.ci .env; else cp .env.example .env; fi
 
-      - name: Ensure executable sail script
-        run: chmod +x ./vendor/bin/sail || true
+      - name: Cache Composer
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.composer/cache/files
+            vendor
+          key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
 
-      - name: Install Composer dependencies (via Sail if available)
-        run: |
-          if [ -f ./vendor/bin/sail ]; then ./vendor/bin/sail composer install --no-interaction --prefer-dist --optimize-autoloader; else composer install --no-interaction --prefer-dist --optimize-autoloader; fi
+      - name: Install dependencies
+        run: docker run --rm \
+          -v ${{ github.workspace }}:/var/www/html \
+          -w /var/www/html \
+          laravelsail/php82-composer:latest \
+          composer install --no-interaction --prefer-dist --optimize-autoloader
 
-      - name: Start Sail, generate APP_KEY and run tests
-        # Sobe os containers antes de executar comandos artisan
-        run: |
-          set -o errexit
-          if [ -f ./vendor/bin/sail ]; then
-            ./vendor/bin/sail up -d --build
-            ./vendor/bin/sail artisan key:generate --force
-            ./vendor/bin/sail test tests/Unit
-            ./vendor/bin/sail down --volumes --remove-orphans || true
-          else
-            # Sem Sail, executa localmente (ex.: runner com PHP instalado)
-            php artisan key:generate --force
-            ./vendor/bin/phpunit --configuration phpunit.xml tests/Unit
-          fi
+      - name: Start Sail
+        run: ./vendor/bin/sail up -d
+
+      - name: Generate APP_KEY
+        run: ./vendor/bin/sail artisan key:generate --force
+
+      - name: Run Unit tests
+        run: ./vendor/bin/sail test tests/Unit
+
+      - name: Shutdown Sail
+        if: always()
+        run: ./vendor/bin/sail down --remove-orphans
