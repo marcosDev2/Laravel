@@ -37,6 +37,7 @@ class DatabaseSeeder extends Seeder
             EmpresaPlanoDeContasSeeder::class,
             SaldoInicialContaSeeder::class,
             \Database\Seeders\HistoricoSeeder::class,
+            \Database\Seeders\CentroDeCustoSeeder::class,
         ]);
     }
 }
