@@ -11,6 +11,7 @@ class Classificacao extends Model
     use SoftDeletes;
     use HasFactory;
     protected $table = 'pessoa.classificacao';
+    protected $guarded = [];
 
     public function getRouteKeyName(): string
     {

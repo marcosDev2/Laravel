@@ -11,6 +11,7 @@ class Rede extends Model
     use SoftDeletes;
     use HasFactory;
     protected $table = 'pessoa.rede';
+    protected $guarded = [];
 
     public function getRouteKeyName(): string
     {

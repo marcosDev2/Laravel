@@ -1,28 +1,24 @@
 <?php
 namespace App\Actions\Pessoa\QualificacaoSocio;
 
-use Illuminate\Support\Facades\DB;
+use App\Models\Pessoa\QualificacaoSocio;
+use App\Repositories\Pessoa\QualificacaoSocio\QualificacaoSocioRepository;
 
 class UpdateQualificacaoSocioAction
 {
-  public function execute(string $uuid, array $data): array
-  {
-    return DB::transaction(function () use ($uuid, $data) {
-      DB::table('pessoa.qualificacao_socio')
-        ->where('uuid', $uuid)
-        ->update([
-          'nome'       => $data['nome'],
-          'ativo'      => $data['ativo'],
-          'updated_at' => now(),
+    public function __construct(
+        private QualificacaoSocioRepository $repo
+    ) {}
+
+    public function execute(string $uuid, array $data): QualificacaoSocio
+    {
+        $qualificacaoSocio = $this->repo->findByUuidOrFail($uuid);
+
+        $qualificacaoSocio->update([
+            'nome' => $data['nome'],
+            'ativo' => $data['ativo'],
         ]);
 
-      $updated = DB::table('pessoa.qualificacao_socio')->where('uuid', $uuid)->first();
-
-      return [
-        'uuid'  => $updated->uuid,
-        'nome'  => $updated->nome,
-        'ativo' => $updated->ativo,
-      ];
-    });
-  }
+        return $qualificacaoSocio->fresh();
+    }
 }

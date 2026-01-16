@@ -14,7 +14,7 @@ class UpdateRedeRequest extends FormRequest
 
     public function rules(): array
     {
-        $uuid = $this->route('rede');
+        $uuid = $this->route('uuid');
 
         return [
             'rede' => [
@@ -61,7 +61,7 @@ class UpdateRedeRequest extends FormRequest
     public function validationData(): array
     {
         return array_merge($this->all(), [
-            'rede' => $this->route('rede'),
+            'rede' => $this->route('uuid'),
         ]);
     }
 }

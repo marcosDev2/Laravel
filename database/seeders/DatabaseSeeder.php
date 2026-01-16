@@ -25,6 +25,9 @@ class DatabaseSeeder extends Seeder
         );
 
         $this->call([
+            // Lookups básicos (sem dependências)
+            BancoSeeder::class,
+            RegiaoSeeder::class,
             BandeiraSeeder::class,
             ClassificacaoSeeder::class,
             RedeSeeder::class,
@@ -32,6 +35,10 @@ class DatabaseSeeder extends Seeder
             GrupoEmpresarialSeeder::class,
             TmsSeeder::class,
 
+            // Pessoas (depende de lookups)
+            PessoaSeeder::class,
+
+            // Empresas e Controladoria
             EmpresaSeeder::class,
             PlanoDeContasSeeder::class,
             EmpresaPlanoDeContasSeeder::class,

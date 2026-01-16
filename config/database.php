@@ -94,7 +94,7 @@ return [
             'charset' => env('DB_CHARSET', 'utf8'),
             'prefix' => '',
             'prefix_indexes' => true,
-            'search_path' => 'public,pessoa',
+            'search_path' => 'public,pessoa,controladoria',
             'sslmode' => 'prefer',
         ],
 

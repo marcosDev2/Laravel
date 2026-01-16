@@ -1,29 +1,19 @@
 <?php
+
 namespace App\Actions\Pessoa\Tms;
 
-use Illuminate\Support\Facades\DB;
+use App\Models\Pessoa\Tms;
 use Illuminate\Support\Str;
 
 class CreateTmsAction
 {
-  public function execute(array $data): array
-  {
-    return DB::transaction(function () use ($data) {
-      $uuid = (string) Str::uuid();
-
-      DB::table('pessoa.tms')->insert([
-        'uuid'       => $uuid,
-        'nome'       => $data['nome'],
-        'ativo'      => $data['ativo'],
-        'created_at' => now(),
-        'updated_at' => now(),
-      ]);
-
-      return [
-        'uuid'  => $uuid,
-        'nome'  => $data['nome'],
-        'ativo' => $data['ativo'],
-      ];
-    });
-  }
+    public function execute(array $data): Tms
+    {
+        return Tms::create([
+            'uuid' => (string) Str::uuid(),
+            'nome' => $data['nome'],
+            'link_validacao' => $data['link_validacao'] ?? null,
+            'ativo' => $data['ativo'] ?? true,
+        ]);
+    }
 }

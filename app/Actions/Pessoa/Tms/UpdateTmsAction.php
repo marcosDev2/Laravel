@@ -1,28 +1,24 @@
 <?php
 namespace App\Actions\Pessoa\Tms;
 
-use Illuminate\Support\Facades\DB;
+use App\Models\Pessoa\Tms;
+use App\Repositories\Pessoa\Tms\TmsRepository;
 
 class UpdateTmsAction
 {
-  public function execute(string $uuid, array $data): array
-  {
-    return DB::transaction(function () use ($uuid, $data) {
-      DB::table('pessoa.tms')
-        ->where('uuid', $uuid)
-        ->update([
-          'nome'       => $data['nome'],
-          'ativo'      => $data['ativo'],
-          'updated_at' => now(),
+    public function __construct(
+        private TmsRepository $repo
+    ) {}
+
+    public function execute(string $uuid, array $data): Tms
+    {
+        $tms = $this->repo->findByUuidOrFail($uuid);
+
+        $tms->update([
+            'nome' => $data['nome'],
+            'ativo' => $data['ativo'],
         ]);
 
-      $updated = DB::table('pessoa.tms')->where('uuid', $uuid)->first();
-
-      return [
-        'uuid'  => $updated->uuid,
-        'nome'  => $updated->nome,
-        'ativo' => $updated->ativo,
-      ];
-    });
-  }
+        return $tms->fresh();
+    }
 }

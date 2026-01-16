@@ -14,7 +14,7 @@ class UpdateQualificacaoSocioRequest extends FormRequest
 
     public function rules(): array
     {
-        $uuid = $this->route('qualificacao_socio');
+        $uuid = $this->route('uuid');
         return [
             'qualificacao_socio' => ['required', 'uuid'],
             'nome' => [
@@ -47,6 +47,6 @@ class UpdateQualificacaoSocioRequest extends FormRequest
 
     public function validationData(): array
     {
-        return array_merge($this->all(), ['qualificacao_socio' => $this->route('qualificacao_socio')]);
+        return array_merge($this->all(), ['qualificacao_socio' => $this->route('uuid')]);
     }
 }

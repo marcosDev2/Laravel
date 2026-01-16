@@ -14,7 +14,7 @@ class UpdateGrupoEmpresarialRequest extends FormRequest
 
     public function rules(): array
     {
-        $uuid = $this->route('grupo_empresarial');
+        $uuid = $this->route('uuid');
 
         return [
             'grupo_empresarial' => ['required', 'uuid'],
@@ -48,6 +48,6 @@ class UpdateGrupoEmpresarialRequest extends FormRequest
 
     public function validationData(): array
     {
-        return array_merge($this->all(), ['grupo_empresarial' => $this->route('grupo_empresarial')]);
+        return array_merge($this->all(), ['grupo_empresarial' => $this->route('uuid')]);
     }
 }

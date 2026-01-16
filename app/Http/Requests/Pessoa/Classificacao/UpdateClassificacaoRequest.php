@@ -14,7 +14,7 @@ class UpdateClassificacaoRequest extends FormRequest
 
     public function rules(): array
     {
-        $uuid = $this->route('classificacao');
+        $uuid = $this->route('uuid');
 
         return [
             'classificacao' => [
@@ -61,7 +61,7 @@ class UpdateClassificacaoRequest extends FormRequest
     public function validationData(): array
     {
         return array_merge($this->all(), [
-            'classificacao' => $this->route('classificacao'),
+            'classificacao' => $this->route('uuid'),
         ]);
     }
 }
