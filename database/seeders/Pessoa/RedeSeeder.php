@@ -1,6 +1,6 @@
 <?php
 
-namespace Database\Seeders;
+namespace  Database\Seeders\Pessoa;
 
 use App\Models\Pessoa\Rede;
 use Illuminate\Database\Seeder;

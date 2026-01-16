@@ -1,30 +1,83 @@
 <?php
 
-// App/Repositories/Pessoa/EmpresaRepository.php
 namespace App\Repositories\Pessoa\Empresa;
 
 use App\Models\Pessoa\Empresa;
 use DomainException;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Collection;
 
 class EmpresaRepository
 {
-    public function getByUuid(string $uuid): Empresa
+    public function all(): Collection
     {
         return Empresa::query()
-            ->where('uuid', $uuid)
-            ->first()
-            ?? throw new DomainException("Empresa não encontrada: {$uuid}");
+            ->with('pessoa')
+            ->orderBy('id')
+            ->get();
+    }
+
+    public function paginate(?string $q, int $perPage = 15): LengthAwarePaginator
+    {
+        return Empresa::query()
+            ->with('pessoa')
+            ->when($q, fn($query) => $query->whereHas('pessoa', fn($q2) => 
+                $q2->where('nome', 'ilike', "%{$q}%")
+                   ->orWhere('cpf_cnpj', 'ilike', "%{$q}%")
+            ))
+            ->orderBy('id')
+            ->paginate($perPage);
     }
 
     public function findByUuid(string $uuid): ?Empresa
     {
         return Empresa::query()
+            ->with('pessoa')
             ->where('uuid', $uuid)
             ->first();
+    }
+
+    public function findByUuidOrFail(string $uuid): Empresa
+    {
+        return Empresa::query()
+            ->with('pessoa')
+            ->where('uuid', $uuid)
+            ->firstOrFail();
+    }
+
+    public function getByUuid(string $uuid): Empresa
+    {
+        return $this->findByUuid($uuid)
+            ?? throw new DomainException("Empresa não encontrada: {$uuid}");
     }
 
     public function getIdByUuid(string $uuid): int
     {
         return $this->getByUuid($uuid)->id;
+    }
+
+    public function existsByPessoaId(int $pessoaId, ?int $ignoreId = null): bool
+    {
+        return Empresa::query()
+            ->where('pessoa_id', $pessoaId)
+            ->when($ignoreId, fn($q) => $q->where('id', '!=', $ignoreId))
+            ->exists();
+    }
+
+    public function create(array $data): Empresa
+    {
+        return Empresa::query()->create($data);
+    }
+
+    public function update(Empresa $empresa, array $data): Empresa
+    {
+        $empresa->fill($data);
+        $empresa->save();
+        return $empresa->refresh()->load('pessoa');
+    }
+
+    public function delete(Empresa $empresa): void
+    {
+        $empresa->delete();
     }
 }
