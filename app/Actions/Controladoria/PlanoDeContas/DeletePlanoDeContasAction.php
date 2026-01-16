@@ -3,8 +3,10 @@
 namespace App\Actions\Controladoria\PlanoDeContas;
 
 use App\Repositories\Controladoria\EmpresaPlanoDeContasRepository;
+use App\Repositories\Controladoria\HistoricoRepository;
 use App\Repositories\Controladoria\PlanoDeContaRepository;
 use App\Repositories\Controladoria\SaldoInicialContaRepository;
+use DomainException;
 use Illuminate\Support\Facades\DB;
 
 class DeletePlanoDeContasAction
@@ -18,6 +20,12 @@ class DeletePlanoDeContasAction
 
     public function execute(int $planoDeContasId): void
     {
+        // impedir remoção se houver históricos referenciando esta conta
+        $historicoRepo = app(HistoricoRepository::class);
+        if ($historicoRepo->existsByContaId($planoDeContasId)) {
+            throw new DomainException('Não é possível apagar plano vinculado a um histórico.');
+        }
+
         DB::transaction(function () use ($planoDeContasId) {
             // obtém ids dos vínculos (empresa_plano_de_contas)
             $ids = $this->repoEmpresaPlanoDeContas->getIdsByPlanoDeContasId($planoDeContasId);

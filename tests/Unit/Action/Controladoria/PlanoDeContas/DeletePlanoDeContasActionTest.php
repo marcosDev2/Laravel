@@ -8,6 +8,8 @@ use App\Repositories\Controladoria\PlanoDeContaRepository;
 use App\Repositories\Controladoria\EmpresaPlanoDeContasRepository;
 use App\Repositories\Controladoria\SaldoInicialContaRepository;
 use Illuminate\Support\Facades\DB;
+use App\Repositories\Controladoria\HistoricoRepository;
+use DomainException;
 
 class DeletePlanoDeContasActionTest extends TestCase
 {
@@ -155,6 +157,33 @@ class DeletePlanoDeContasActionTest extends TestCase
         $repo->expects($this->once())->method('deleteById')->with($planoId);
 
         $action = new DeletePlanoDeContasAction($repo, $repoEmpresa, $repoSaldo);
+        $action->execute($planoId);
+    }
+
+    public function test_it_prevents_deleting_plano_when_historico_exists()
+    {
+        DB::shouldReceive('transaction')->never();
+
+        $repo = $this->createMock(PlanoDeContaRepository::class);
+        $repoEmpresa = $this->createMock(EmpresaPlanoDeContasRepository::class);
+        $repoSaldo = $this->createMock(SaldoInicialContaRepository::class);
+
+        $planoId = 321;
+
+        // bind a mock HistoricoRepository into the container that reports existence
+        $histRepo = $this->createMock(HistoricoRepository::class);
+        $histRepo->expects($this->once())
+            ->method('existsByContaId')
+            ->with($planoId)
+            ->willReturn(true);
+
+        $this->app->instance(HistoricoRepository::class, $histRepo);
+
+        $action = new DeletePlanoDeContasAction($repo, $repoEmpresa, $repoSaldo);
+
+        $this->expectException(DomainException::class);
+        $this->expectExceptionMessage('Não é possível apagar plano vinculado a um histórico.');
+
         $action->execute($planoId);
     }
 }

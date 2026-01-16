@@ -104,4 +104,15 @@ class HistoricoRepository
         }
         return $historico;
     }
+
+    /**
+     * Verifica se existe algum histórico que referencia a conta (como débito ou crédito).
+     */
+    public function existsByContaId(int $planoId): bool
+    {
+        return Historico::query()
+            ->where('conta_debito_id', $planoId)
+            ->orWhere('conta_credito_id', $planoId)
+            ->exists();
+    }
 }
