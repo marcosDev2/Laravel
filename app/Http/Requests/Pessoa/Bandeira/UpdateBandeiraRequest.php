@@ -22,7 +22,7 @@ class UpdateBandeiraRequest extends FormRequest
      */
     public function rules(): array
     {
-        $uuid = $this->route('bandeira');
+        $uuid = $this->route('uuid');
 
         return [
             // valida o parâmetro de rota {bandeira} como UUID
@@ -76,7 +76,7 @@ class UpdateBandeiraRequest extends FormRequest
     public function validationData(): array
     {
         return array_merge($this->all(), [
-            'bandeira' => $this->route('bandeira'),
+            'bandeira' => $this->route('uuid'),
         ]);
     }
 }

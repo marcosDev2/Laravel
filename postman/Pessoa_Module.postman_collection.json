@@ -1,0 +1,1113 @@
+{
+	"info": {
+		"_postman_id": "pessoa-module-collection",
+		"name": "Módulo de Pessoa - API Laravel",
+		"description": "Collection com todas as rotas do módulo de pessoa incluindo cadastro principal, especializações e tabelas auxiliares.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://localhost/api",
+			"type": "string"
+		},
+		{
+			"key": "token",
+			"value": "",
+			"type": "string"
+		}
+	],
+	"item": [
+		{
+			"name": "Pessoas (Principal)",
+			"description": "CRUD principal de pessoas com especializações",
+			"item": [
+				{
+					"name": "Listar Pessoas",
+					"request": {
+						"method": "GET",
+						"header": [
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"url": {
+							"raw": "{{base_url}}/pessoas?tipo=cliente",
+							"host": ["{{base_url}}"],
+							"path": ["pessoas"],
+							"query": [
+								{"key": "q", "value": "", "disabled": true},
+								{"key": "tipo", "value": "cliente", "description": "Filtrar por tipo: cliente, fornecedor, transportadora, posto, motorista, frota, prospect, socio"},
+								{"key": "page", "value": "1", "disabled": true},
+								{"key": "per_page", "value": "15", "disabled": true}
+							]
+						},
+						"description": "Lista todas as pessoas. Pode filtrar por tipo e busca textual."
+					}
+				},
+				{
+					"name": "Criar Pessoa (PF - Cliente)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{"key": "Content-Type", "value": "application/json"},
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"nome\": \"João da Silva\",\n    \"cpf_cnpj\": \"123.456.789-00\",\n    \"pf_pj\": \"PF\",\n    \"internacional\": false,\n    \"cliente\": true,\n    \"fornecedor\": false,\n    \"pessoa_fisica\": {\n        \"rg\": \"12.345.678-9\",\n        \"orgao_emissor\": \"SSP/SP\",\n        \"data_nascimento\": \"1990-05-15\"\n    },\n    \"enderecos\": [\n        {\n            \"tipo\": \"principal\",\n            \"cep\": \"01310-100\",\n            \"uf\": \"SP\",\n            \"cidade\": \"São Paulo\",\n            \"logradouro\": \"Av. Paulista\",\n            \"numero\": \"1000\",\n            \"bairro\": \"Bela Vista\"\n        }\n    ],\n    \"telefones\": [\n        {\"tipo\": \"celular\", \"telefone\": \"(11) 99999-9999\"}\n    ],\n    \"emails\": [\n        {\"tipo\": \"principal\", \"email\": \"joao@email.com\"}\n    ]\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/pessoas",
+							"host": ["{{base_url}}"],
+							"path": ["pessoas"]
+						},
+						"description": "Cria uma pessoa física do tipo cliente"
+					}
+				},
+				{
+					"name": "Criar Pessoa (PJ - Fornecedor)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{"key": "Content-Type", "value": "application/json"},
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"nome\": \"Empresa ABC Ltda\",\n    \"cpf_cnpj\": \"12.345.678/0001-90\",\n    \"pf_pj\": \"PJ\",\n    \"internacional\": false,\n    \"fornecedor\": true,\n    \"grupo_empresarial_id\": 1,\n    \"classificacao_id\": 1,\n    \"pessoa_juridica\": {\n        \"nome_fantasia\": \"ABC\",\n        \"ie\": \"123.456.789.000\",\n        \"im\": \"12345678\",\n        \"enquadramento_fiscal\": \"Simples Nacional\",\n        \"data_fundacao\": \"2010-01-01\"\n    },\n    \"enderecos\": [\n        {\n            \"tipo\": \"sede\",\n            \"cep\": \"01310-100\",\n            \"uf\": \"SP\",\n            \"cidade\": \"São Paulo\",\n            \"logradouro\": \"Av. Paulista\",\n            \"numero\": \"2000\",\n            \"bairro\": \"Bela Vista\"\n        }\n    ],\n    \"telefones\": [\n        {\"tipo\": \"comercial\", \"telefone\": \"(11) 3333-4444\"}\n    ],\n    \"emails\": [\n        {\"tipo\": \"financeiro\", \"email\": \"financeiro@empresa.com\"},\n        {\"tipo\": \"comercial\", \"email\": \"comercial@empresa.com\"}\n    ],\n    \"contatos\": [\n        {\n            \"nome\": \"Maria Responsável\",\n            \"telefone_celular\": \"(11) 98888-7777\",\n            \"email\": \"maria@empresa.com\",\n            \"departamento_funcao\": \"Gerente Financeiro\"\n        }\n    ],\n    \"dados_bancarios\": [\n        {\n            \"banco_id\": 1,\n            \"agencia\": \"1234\",\n            \"conta\": \"56789-0\",\n            \"tipo_conta\": \"corrente\",\n            \"principal\": true,\n            \"ativo\": true\n        }\n    ]\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/pessoas",
+							"host": ["{{base_url}}"],
+							"path": ["pessoas"]
+						},
+						"description": "Cria uma pessoa jurídica do tipo fornecedor com todos os relacionamentos"
+					}
+				},
+				{
+					"name": "Criar Pessoa (PJ - Transportadora)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{"key": "Content-Type", "value": "application/json"},
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"nome\": \"Transportadora XYZ Ltda\",\n    \"cpf_cnpj\": \"98.765.432/0001-10\",\n    \"pf_pj\": \"PJ\",\n    \"transportadora\": true,\n    \"pessoa_juridica\": {\n        \"nome_fantasia\": \"Trans XYZ\",\n        \"ie\": \"987.654.321.000\"\n    },\n    \"pessoa_transportadora\": {\n        \"tms_id\": 1,\n        \"rntrc\": \"12345678\",\n        \"separar_fatura\": true,\n        \"enviar_protocolo\": true\n    }\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/pessoas",
+							"host": ["{{base_url}}"],
+							"path": ["pessoas"]
+						},
+						"description": "Cria uma transportadora com dados específicos"
+					}
+				},
+				{
+					"name": "Criar Pessoa (PJ - Posto)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{"key": "Content-Type", "value": "application/json"},
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"nome\": \"Posto Estrela Ltda\",\n    \"cpf_cnpj\": \"11.222.333/0001-44\",\n    \"pf_pj\": \"PJ\",\n    \"posto\": true,\n    \"pessoa_juridica\": {\n        \"nome_fantasia\": \"Posto Estrela\"\n    },\n    \"pessoa_posto\": {\n        \"bandeira_id\": 1,\n        \"rede_id\": 1\n    },\n    \"enderecos\": [\n        {\n            \"tipo\": \"posto\",\n            \"cep\": \"12345-678\",\n            \"uf\": \"SP\",\n            \"cidade\": \"Campinas\",\n            \"logradouro\": \"Rod. Anhanguera\",\n            \"numero\": \"KM 100\",\n            \"latitude\": -23.0095,\n            \"longitude\": -47.0587\n        }\n    ]\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/pessoas",
+							"host": ["{{base_url}}"],
+							"path": ["pessoas"]
+						},
+						"description": "Cria um posto com bandeira e rede"
+					}
+				},
+				{
+					"name": "Criar Pessoa (PF - Motorista)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{"key": "Content-Type", "value": "application/json"},
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"nome\": \"Carlos Motorista\",\n    \"cpf_cnpj\": \"111.222.333-44\",\n    \"pf_pj\": \"PF\",\n    \"motorista\": true,\n    \"pessoa_fisica\": {\n        \"rg\": \"11.222.333-4\",\n        \"orgao_emissor\": \"SSP/MG\",\n        \"data_nascimento\": \"1985-03-20\"\n    },\n    \"pessoa_motorista\": {\n        \"cnh\": \"12345678900\",\n        \"cnh_validade\": \"2028-12-31\",\n        \"toxicologico_validade\": \"2026-06-30\"\n    }\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/pessoas",
+							"host": ["{{base_url}}"],
+							"path": ["pessoas"]
+						},
+						"description": "Cria um motorista com dados de CNH"
+					}
+				},
+				{
+					"name": "Criar Pessoa (PF - Sócio)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{"key": "Content-Type", "value": "application/json"},
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"nome\": \"Pedro Sócio\",\n    \"cpf_cnpj\": \"555.666.777-88\",\n    \"pf_pj\": \"PF\",\n    \"socio\": true,\n    \"pessoa_fisica\": {\n        \"rg\": \"55.666.777-8\",\n        \"data_nascimento\": \"1975-08-10\"\n    },\n    \"pessoa_socio\": {\n        \"pessoa_juridica_id\": 1,\n        \"qualificacao_socio_id\": 1,\n        \"cota\": 50.00,\n        \"qsa\": \"49\"\n    }\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/pessoas",
+							"host": ["{{base_url}}"],
+							"path": ["pessoas"]
+						},
+						"description": "Cria um sócio vinculado a uma PJ"
+					}
+				},
+				{
+					"name": "Criar Pessoa (Internacional com RUC)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{"key": "Content-Type", "value": "application/json"},
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"nome\": \"Empresa Internacional S.A.\",\n    \"ruc\": \"20123456789\",\n    \"pf_pj\": \"PJ\",\n    \"internacional\": true,\n    \"fornecedor\": true,\n    \"pessoa_juridica\": {\n        \"nome_fantasia\": \"Internacional SA\"\n    }\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/pessoas",
+							"host": ["{{base_url}}"],
+							"path": ["pessoas"]
+						},
+						"description": "Cria uma pessoa internacional usando RUC ao invés de CNPJ (CADOC 3040)"
+					}
+				},
+				{
+					"name": "Buscar Pessoa",
+					"request": {
+						"method": "GET",
+						"header": [
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"url": {
+							"raw": "{{base_url}}/pessoas/:uuid",
+							"host": ["{{base_url}}"],
+							"path": ["pessoas", ":uuid"],
+							"variable": [
+								{"key": "uuid", "value": "uuid-da-pessoa", "description": "UUID da pessoa"}
+							]
+						},
+						"description": "Busca uma pessoa pelo UUID com todos os relacionamentos"
+					}
+				},
+				{
+					"name": "Atualizar Pessoa",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{"key": "Content-Type", "value": "application/json"},
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"nome\": \"Nome Atualizado\",\n    \"ativo\": true,\n    \"cliente\": true,\n    \"fornecedor\": true,\n    \"enderecos\": [\n        {\n            \"uuid\": \"uuid-endereco-existente\",\n            \"tipo\": \"principal\",\n            \"cep\": \"01310-200\",\n            \"cidade\": \"São Paulo\"\n        },\n        {\n            \"tipo\": \"filial\",\n            \"cep\": \"04567-890\",\n            \"cidade\": \"Rio de Janeiro\"\n        }\n    ]\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/pessoas/:uuid",
+							"host": ["{{base_url}}"],
+							"path": ["pessoas", ":uuid"],
+							"variable": [
+								{"key": "uuid", "value": "uuid-da-pessoa"}
+							]
+						},
+						"description": "Atualiza uma pessoa. Use uuid nos itens de array para atualizar, omita para criar novos."
+					}
+				},
+				{
+					"name": "Excluir Pessoa",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"url": {
+							"raw": "{{base_url}}/pessoas/:uuid",
+							"host": ["{{base_url}}"],
+							"path": ["pessoas", ":uuid"],
+							"variable": [
+								{"key": "uuid", "value": "uuid-da-pessoa"}
+							]
+						},
+						"description": "Exclui uma pessoa (soft delete)"
+					}
+				}
+			]
+		},
+		{
+			"name": "Bancos",
+			"description": "Tabela auxiliar de bancos para dados bancários",
+			"item": [
+				{
+					"name": "Listar Bancos",
+					"request": {
+						"method": "GET",
+						"header": [
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"url": {
+							"raw": "{{base_url}}/pessoas/bancos",
+							"host": ["{{base_url}}"],
+							"path": ["pessoas", "bancos"],
+							"query": [
+								{"key": "q", "value": "", "disabled": true},
+								{"key": "page", "value": "1", "disabled": true},
+								{"key": "per_page", "value": "15", "disabled": true}
+							]
+						}
+					}
+				},
+				{
+					"name": "Criar Banco",
+					"request": {
+						"method": "POST",
+						"header": [
+							{"key": "Content-Type", "value": "application/json"},
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"nome\": \"Banco do Brasil\",\n    \"codigo\": \"001\",\n    \"ativo\": true\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/pessoas/bancos",
+							"host": ["{{base_url}}"],
+							"path": ["pessoas", "bancos"]
+						}
+					}
+				},
+				{
+					"name": "Buscar Banco",
+					"request": {
+						"method": "GET",
+						"header": [
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"url": {
+							"raw": "{{base_url}}/pessoas/bancos/:uuid",
+							"host": ["{{base_url}}"],
+							"path": ["pessoas", "bancos", ":uuid"],
+							"variable": [{"key": "uuid", "value": ""}]
+						}
+					}
+				},
+				{
+					"name": "Atualizar Banco",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{"key": "Content-Type", "value": "application/json"},
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"nome\": \"Banco do Brasil S.A.\",\n    \"ativo\": true\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/pessoas/bancos/:uuid",
+							"host": ["{{base_url}}"],
+							"path": ["pessoas", "bancos", ":uuid"],
+							"variable": [{"key": "uuid", "value": ""}]
+						}
+					}
+				},
+				{
+					"name": "Excluir Banco",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"url": {
+							"raw": "{{base_url}}/pessoas/bancos/:uuid",
+							"host": ["{{base_url}}"],
+							"path": ["pessoas", "bancos", ":uuid"],
+							"variable": [{"key": "uuid", "value": ""}]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Regiões",
+			"description": "Tabela auxiliar de regiões",
+			"item": [
+				{
+					"name": "Listar Regiões",
+					"request": {
+						"method": "GET",
+						"header": [
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"url": {
+							"raw": "{{base_url}}/pessoas/regioes",
+							"host": ["{{base_url}}"],
+							"path": ["pessoas", "regioes"],
+							"query": [
+								{"key": "q", "value": "", "disabled": true}
+							]
+						}
+					}
+				},
+				{
+					"name": "Criar Região",
+					"request": {
+						"method": "POST",
+						"header": [
+							{"key": "Content-Type", "value": "application/json"},
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"nome\": \"Sudeste\",\n    \"ativo\": true\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/pessoas/regioes",
+							"host": ["{{base_url}}"],
+							"path": ["pessoas", "regioes"]
+						}
+					}
+				},
+				{
+					"name": "Buscar Região",
+					"request": {
+						"method": "GET",
+						"header": [
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"url": {
+							"raw": "{{base_url}}/pessoas/regioes/:uuid",
+							"host": ["{{base_url}}"],
+							"path": ["pessoas", "regioes", ":uuid"],
+							"variable": [{"key": "uuid", "value": ""}]
+						}
+					}
+				},
+				{
+					"name": "Atualizar Região",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{"key": "Content-Type", "value": "application/json"},
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"nome\": \"Região Sudeste\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/pessoas/regioes/:uuid",
+							"host": ["{{base_url}}"],
+							"path": ["pessoas", "regioes", ":uuid"],
+							"variable": [{"key": "uuid", "value": ""}]
+						}
+					}
+				},
+				{
+					"name": "Excluir Região",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"url": {
+							"raw": "{{base_url}}/pessoas/regioes/:uuid",
+							"host": ["{{base_url}}"],
+							"path": ["pessoas", "regioes", ":uuid"],
+							"variable": [{"key": "uuid", "value": ""}]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Bandeiras",
+			"description": "Bandeiras de postos",
+			"item": [
+				{
+					"name": "Listar Bandeiras",
+					"request": {
+						"method": "GET",
+						"header": [
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"url": {
+							"raw": "{{base_url}}/pessoas/bandeiras",
+							"host": ["{{base_url}}"],
+							"path": ["pessoas", "bandeiras"]
+						}
+					}
+				},
+				{
+					"name": "Criar Bandeira",
+					"request": {
+						"method": "POST",
+						"header": [
+							{"key": "Content-Type", "value": "application/json"},
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"nome\": \"Petrobras\",\n    \"ativo\": true\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/pessoas/bandeiras",
+							"host": ["{{base_url}}"],
+							"path": ["pessoas", "bandeiras"]
+						}
+					}
+				},
+				{
+					"name": "Buscar Bandeira",
+					"request": {
+						"method": "GET",
+						"header": [
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"url": {
+							"raw": "{{base_url}}/pessoas/bandeiras/:uuid",
+							"host": ["{{base_url}}"],
+							"path": ["pessoas", "bandeiras", ":uuid"],
+							"variable": [{"key": "uuid", "value": ""}]
+						}
+					}
+				},
+				{
+					"name": "Atualizar Bandeira",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{"key": "Content-Type", "value": "application/json"},
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"nome\": \"Petrobras Distribuidora\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/pessoas/bandeiras/:uuid",
+							"host": ["{{base_url}}"],
+							"path": ["pessoas", "bandeiras", ":uuid"],
+							"variable": [{"key": "uuid", "value": ""}]
+						}
+					}
+				},
+				{
+					"name": "Excluir Bandeira",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"url": {
+							"raw": "{{base_url}}/pessoas/bandeiras/:uuid",
+							"host": ["{{base_url}}"],
+							"path": ["pessoas", "bandeiras", ":uuid"],
+							"variable": [{"key": "uuid", "value": ""}]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Redes",
+			"description": "Redes de postos",
+			"item": [
+				{
+					"name": "Listar Redes",
+					"request": {
+						"method": "GET",
+						"header": [
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"url": {
+							"raw": "{{base_url}}/pessoas/redes",
+							"host": ["{{base_url}}"],
+							"path": ["pessoas", "redes"]
+						}
+					}
+				},
+				{
+					"name": "Criar Rede",
+					"request": {
+						"method": "POST",
+						"header": [
+							{"key": "Content-Type", "value": "application/json"},
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"nome\": \"Rede Premium\",\n    \"ativo\": true\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/pessoas/redes",
+							"host": ["{{base_url}}"],
+							"path": ["pessoas", "redes"]
+						}
+					}
+				},
+				{
+					"name": "Buscar Rede",
+					"request": {
+						"method": "GET",
+						"header": [
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"url": {
+							"raw": "{{base_url}}/pessoas/redes/:uuid",
+							"host": ["{{base_url}}"],
+							"path": ["pessoas", "redes", ":uuid"],
+							"variable": [{"key": "uuid", "value": ""}]
+						}
+					}
+				},
+				{
+					"name": "Atualizar Rede",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{"key": "Content-Type", "value": "application/json"},
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"nome\": \"Rede Premium Plus\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/pessoas/redes/:uuid",
+							"host": ["{{base_url}}"],
+							"path": ["pessoas", "redes", ":uuid"],
+							"variable": [{"key": "uuid", "value": ""}]
+						}
+					}
+				},
+				{
+					"name": "Excluir Rede",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"url": {
+							"raw": "{{base_url}}/pessoas/redes/:uuid",
+							"host": ["{{base_url}}"],
+							"path": ["pessoas", "redes", ":uuid"],
+							"variable": [{"key": "uuid", "value": ""}]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Classificações",
+			"description": "Classificações de pessoas",
+			"item": [
+				{
+					"name": "Listar Classificações",
+					"request": {
+						"method": "GET",
+						"header": [
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"url": {
+							"raw": "{{base_url}}/pessoas/classificacoes",
+							"host": ["{{base_url}}"],
+							"path": ["pessoas", "classificacoes"]
+						}
+					}
+				},
+				{
+					"name": "Criar Classificação",
+					"request": {
+						"method": "POST",
+						"header": [
+							{"key": "Content-Type", "value": "application/json"},
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"nome\": \"VIP\",\n    \"ativo\": true\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/pessoas/classificacoes",
+							"host": ["{{base_url}}"],
+							"path": ["pessoas", "classificacoes"]
+						}
+					}
+				},
+				{
+					"name": "Buscar Classificação",
+					"request": {
+						"method": "GET",
+						"header": [
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"url": {
+							"raw": "{{base_url}}/pessoas/classificacoes/:uuid",
+							"host": ["{{base_url}}"],
+							"path": ["pessoas", "classificacoes", ":uuid"],
+							"variable": [{"key": "uuid", "value": ""}]
+						}
+					}
+				},
+				{
+					"name": "Atualizar Classificação",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{"key": "Content-Type", "value": "application/json"},
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"nome\": \"VIP Gold\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/pessoas/classificacoes/:uuid",
+							"host": ["{{base_url}}"],
+							"path": ["pessoas", "classificacoes", ":uuid"],
+							"variable": [{"key": "uuid", "value": ""}]
+						}
+					}
+				},
+				{
+					"name": "Excluir Classificação",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"url": {
+							"raw": "{{base_url}}/pessoas/classificacoes/:uuid",
+							"host": ["{{base_url}}"],
+							"path": ["pessoas", "classificacoes", ":uuid"],
+							"variable": [{"key": "uuid", "value": ""}]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Grupos Empresariais",
+			"description": "Grupos empresariais para agrupar empresas",
+			"item": [
+				{
+					"name": "Listar Grupos Empresariais",
+					"request": {
+						"method": "GET",
+						"header": [
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"url": {
+							"raw": "{{base_url}}/pessoas/grupos-empresariais",
+							"host": ["{{base_url}}"],
+							"path": ["pessoas", "grupos-empresariais"]
+						}
+					}
+				},
+				{
+					"name": "Criar Grupo Empresarial",
+					"request": {
+						"method": "POST",
+						"header": [
+							{"key": "Content-Type", "value": "application/json"},
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"nome\": \"Grupo ABC\",\n    \"ativo\": true\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/pessoas/grupos-empresariais",
+							"host": ["{{base_url}}"],
+							"path": ["pessoas", "grupos-empresariais"]
+						}
+					}
+				},
+				{
+					"name": "Buscar Grupo Empresarial",
+					"request": {
+						"method": "GET",
+						"header": [
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"url": {
+							"raw": "{{base_url}}/pessoas/grupos-empresariais/:uuid",
+							"host": ["{{base_url}}"],
+							"path": ["pessoas", "grupos-empresariais", ":uuid"],
+							"variable": [{"key": "uuid", "value": ""}]
+						}
+					}
+				},
+				{
+					"name": "Atualizar Grupo Empresarial",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{"key": "Content-Type", "value": "application/json"},
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"nome\": \"Grupo ABC Holdings\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/pessoas/grupos-empresariais/:uuid",
+							"host": ["{{base_url}}"],
+							"path": ["pessoas", "grupos-empresariais", ":uuid"],
+							"variable": [{"key": "uuid", "value": ""}]
+						}
+					}
+				},
+				{
+					"name": "Excluir Grupo Empresarial",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"url": {
+							"raw": "{{base_url}}/pessoas/grupos-empresariais/:uuid",
+							"host": ["{{base_url}}"],
+							"path": ["pessoas", "grupos-empresariais", ":uuid"],
+							"variable": [{"key": "uuid", "value": ""}]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Qualificação Sócios",
+			"description": "Qualificações de sócios (QSA)",
+			"item": [
+				{
+					"name": "Listar Qualificações",
+					"request": {
+						"method": "GET",
+						"header": [
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"url": {
+							"raw": "{{base_url}}/pessoas/qualificacao-socios",
+							"host": ["{{base_url}}"],
+							"path": ["pessoas", "qualificacao-socios"]
+						}
+					}
+				},
+				{
+					"name": "Criar Qualificação",
+					"request": {
+						"method": "POST",
+						"header": [
+							{"key": "Content-Type", "value": "application/json"},
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"nome\": \"Sócio Administrador\",\n    \"ativo\": true\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/pessoas/qualificacao-socios",
+							"host": ["{{base_url}}"],
+							"path": ["pessoas", "qualificacao-socios"]
+						}
+					}
+				},
+				{
+					"name": "Buscar Qualificação",
+					"request": {
+						"method": "GET",
+						"header": [
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"url": {
+							"raw": "{{base_url}}/pessoas/qualificacao-socios/:uuid",
+							"host": ["{{base_url}}"],
+							"path": ["pessoas", "qualificacao-socios", ":uuid"],
+							"variable": [{"key": "uuid", "value": ""}]
+						}
+					}
+				},
+				{
+					"name": "Atualizar Qualificação",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{"key": "Content-Type", "value": "application/json"},
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"nome\": \"Sócio Administrador Geral\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/pessoas/qualificacao-socios/:uuid",
+							"host": ["{{base_url}}"],
+							"path": ["pessoas", "qualificacao-socios", ":uuid"],
+							"variable": [{"key": "uuid", "value": ""}]
+						}
+					}
+				},
+				{
+					"name": "Excluir Qualificação",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"url": {
+							"raw": "{{base_url}}/pessoas/qualificacao-socios/:uuid",
+							"host": ["{{base_url}}"],
+							"path": ["pessoas", "qualificacao-socios", ":uuid"],
+							"variable": [{"key": "uuid", "value": ""}]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "TMS",
+			"description": "Sistemas de gerenciamento de transporte",
+			"item": [
+				{
+					"name": "Listar TMS",
+					"request": {
+						"method": "GET",
+						"header": [
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"url": {
+							"raw": "{{base_url}}/pessoas/tms",
+							"host": ["{{base_url}}"],
+							"path": ["pessoas", "tms"]
+						}
+					}
+				},
+				{
+					"name": "Criar TMS",
+					"request": {
+						"method": "POST",
+						"header": [
+							{"key": "Content-Type", "value": "application/json"},
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"nome\": \"TMS Exemplo\",\n    \"link_validacao\": \"https://api.tms.com/validate\",\n    \"ativo\": true\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/pessoas/tms",
+							"host": ["{{base_url}}"],
+							"path": ["pessoas", "tms"]
+						}
+					}
+				},
+				{
+					"name": "Buscar TMS",
+					"request": {
+						"method": "GET",
+						"header": [
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"url": {
+							"raw": "{{base_url}}/pessoas/tms/:uuid",
+							"host": ["{{base_url}}"],
+							"path": ["pessoas", "tms", ":uuid"],
+							"variable": [{"key": "uuid", "value": ""}]
+						}
+					}
+				},
+				{
+					"name": "Atualizar TMS",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{"key": "Content-Type", "value": "application/json"},
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"nome\": \"TMS Atualizado\",\n    \"link_validacao\": \"https://api.tms.com/v2/validate\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/pessoas/tms/:uuid",
+							"host": ["{{base_url}}"],
+							"path": ["pessoas", "tms", ":uuid"],
+							"variable": [{"key": "uuid", "value": ""}]
+						}
+					}
+				},
+				{
+					"name": "Excluir TMS",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"url": {
+							"raw": "{{base_url}}/pessoas/tms/:uuid",
+							"host": ["{{base_url}}"],
+							"path": ["pessoas", "tms", ":uuid"],
+							"variable": [{"key": "uuid", "value": ""}]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Empresas",
+			"description": "Empresas do sistema (multi-tenant)",
+			"item": [
+				{
+					"name": "Listar Empresas",
+					"request": {
+						"method": "GET",
+						"header": [
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"url": {
+							"raw": "{{base_url}}/pessoas/empresas",
+							"host": ["{{base_url}}"],
+							"path": ["pessoas", "empresas"]
+						}
+					}
+				},
+				{
+					"name": "Criar Empresa",
+					"request": {
+						"method": "POST",
+						"header": [
+							{"key": "Content-Type", "value": "application/json"},
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"pessoa_id\": 1,\n    \"ativo\": true\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/pessoas/empresas",
+							"host": ["{{base_url}}"],
+							"path": ["pessoas", "empresas"]
+						}
+					}
+				},
+				{
+					"name": "Buscar Empresa",
+					"request": {
+						"method": "GET",
+						"header": [
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"url": {
+							"raw": "{{base_url}}/pessoas/empresas/:uuid",
+							"host": ["{{base_url}}"],
+							"path": ["pessoas", "empresas", ":uuid"],
+							"variable": [{"key": "uuid", "value": ""}]
+						}
+					}
+				},
+				{
+					"name": "Atualizar Empresa",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{"key": "Content-Type", "value": "application/json"},
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"ativo\": false\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/pessoas/empresas/:uuid",
+							"host": ["{{base_url}}"],
+							"path": ["pessoas", "empresas", ":uuid"],
+							"variable": [{"key": "uuid", "value": ""}]
+						}
+					}
+				},
+				{
+					"name": "Excluir Empresa",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{"key": "Accept", "value": "application/json"},
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"url": {
+							"raw": "{{base_url}}/pessoas/empresas/:uuid",
+							"host": ["{{base_url}}"],
+							"path": ["pessoas", "empresas", ":uuid"],
+							"variable": [{"key": "uuid", "value": ""}]
+						}
+					}
+				}
+			]
+		}
+	]
+}

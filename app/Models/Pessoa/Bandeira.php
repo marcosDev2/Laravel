@@ -11,11 +11,7 @@ class Bandeira extends Model
     use SoftDeletes;
     use HasFactory;
     protected $table = 'pessoa.bandeira';
-
-    // protected $fillable = [
-    //     'uuid',
-    //     'nome',
-    // ];
+    protected $guarded = [];
 
     public function getRouteKeyName(): string
     {

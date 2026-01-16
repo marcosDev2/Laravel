@@ -15,7 +15,7 @@ class UpdateTmsRequest extends FormRequest
 
     public function rules(): array
     {
-        $uuid = $this->route('tms');
+        $uuid = $this->route('uuid');
 
         return [
             'tms' => ['required', 'uuid'],
@@ -49,6 +49,6 @@ class UpdateTmsRequest extends FormRequest
 
     public function validationData(): array
     {
-        return array_merge($this->all(), ['tms' => $this->route('tms')]);
+        return array_merge($this->all(), ['tms' => $this->route('uuid')]);
     }
 }
