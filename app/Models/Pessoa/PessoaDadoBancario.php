@@ -2,12 +2,13 @@
 
 namespace App\Models\Pessoa;
 
+use App\Models\BaseModel;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-class PessoaDadoBancario extends Model
+class PessoaDadoBancario extends BaseModel
 {
     use SoftDeletes, HasFactory;
 

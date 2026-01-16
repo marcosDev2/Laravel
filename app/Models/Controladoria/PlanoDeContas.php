@@ -2,6 +2,7 @@
 
 namespace App\Models\Controladoria;
 
+use App\Models\BaseModel;
 use App\Models\Pessoa\Empresa;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -9,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-class PlanoDeContas extends Model
+class PlanoDeContas extends BaseModel
 {
     use SoftDeletes;
     use HasFactory;
