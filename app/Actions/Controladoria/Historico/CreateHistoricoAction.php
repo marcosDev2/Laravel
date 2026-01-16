@@ -72,37 +72,36 @@ class CreateHistoricoAction
             'ativo' => $data['ativo'] ?? true,
         ];
 
-        // If no company UUIDs provided, create a single historico with empresa_id = null
-        if ($uuids === null) {
-            $payload = array_merge($basePayload, [
-                'uuid' => (string) Str::uuid(),
-                'empresa_id' => null,
-            ]);
-
-            return $this->repo->create($payload);
+        // Normalize UUIDs -> empresa IDs
+        $empresaIds = [];
+        if ($uuids !== null) {
+            foreach ($uuids as $empresaUuid) {
+                $empresa = $this->empresaRepo->findByUuid($empresaUuid);
+                if (!$empresa) {
+                    throw new DomainException("Empresa não encontrada: {$empresaUuid}");
+                }
+                $empresaIds[] = $empresa->id;
+            }
         }
 
-        // Create one historico per provided company UUID and return array of created records
-        $created = [];
-        foreach ($uuids as $empresaUuid) {
-            $empresa = $this->empresaRepo->findByUuid($empresaUuid);
-            if (!$empresa) {
-                throw new DomainException("Empresa não encontrada: {$empresaUuid}");
+        // Create single historico and attach empresas if provided
+        $payload = array_merge($basePayload, [
+            'uuid' => (string) Str::uuid(),
+        ]);
+
+        $historico = $this->repo->create($payload);
+
+        if (!empty($empresaIds)) {
+            // Prevent duplicates per empresa
+            foreach ($empresaIds as $empresaId) {
+                if ($this->repo->existsDuplicate($empresaId, $basePayload['descricao'], $basePayload['conta_debito_id'], $basePayload['conta_credito_id'])) {
+                    throw new DomainException("Histórico já existe para a empresa id: {$empresaId}");
+                }
             }
 
-            // Prevent duplicate historico for this empresa
-            if ($this->repo->existsDuplicate($empresa->id, $basePayload['descricao'], $basePayload['conta_debito_id'], $basePayload['conta_credito_id'])) {
-                throw new DomainException("Histórico já existe para a empresa: {$empresaUuid}");
-            }
-
-            $payload = array_merge($basePayload, [
-                'uuid' => (string) Str::uuid(),
-                'empresa_id' => $empresa->id,
-            ]);
-
-            $created[] = $this->repo->create($payload);
+            $this->repo->attachEmpresas($historico, $empresaIds);
         }
 
-        return $created;
+        return $historico;
     }
 }

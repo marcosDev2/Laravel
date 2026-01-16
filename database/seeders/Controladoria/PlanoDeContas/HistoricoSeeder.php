@@ -1,6 +1,6 @@
 <?php
 
-namespace Database\Seeders;
+namespace Database\Seeders\Controladoria\PlanoDeContas;
 
 use App\Repositories\Pessoa\Empresa\EmpresaRepository;
 use App\Repositories\Controladoria\HistoricoRepository;

@@ -15,7 +15,7 @@ class Historico extends BaseModel
 
     protected $fillable = [
         'uuid',
-        'empresa_id',
+        // 'empresa_id',
         'descricao',
         'conta_debito_id',
         'conta_credito_id',
@@ -35,7 +35,15 @@ class Historico extends BaseModel
 
     public function empresa(): BelongsTo
     {
-        return $this->belongsTo(\App\Models\Pessoa\Empresa::class, 'empresa_id');
+        // legacy: `empresa_id` column removed — use the `empresas()` pivot relation
+        throw new \BadMethodCallException('empresa() relation removed; use empresas() pivot relation');
+    }
+
+    public function empresas()
+    {
+        return $this->belongsToMany(\App\Models\Pessoa\Empresa::class, 'controladoria.empresa_historico', 'historico_id', 'empresa_id')
+            ->withPivot('ativo')
+            ->withTimestamps();
     }
 
     public function contaDebito(): BelongsTo

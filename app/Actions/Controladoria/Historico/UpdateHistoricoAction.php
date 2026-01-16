@@ -7,6 +7,7 @@ use App\Repositories\Controladoria\HistoricoRepository;
 use App\Repositories\Pessoa\Empresa\EmpresaRepository;
 use App\Repositories\Controladoria\PlanoDeContaRepository;
 use DomainException;
+use Illuminate\Support\Facades\DB;
 
 class UpdateHistoricoAction
 {
@@ -19,64 +20,80 @@ class UpdateHistoricoAction
 
     public function execute(string $uuid, array $data)
     {
-        $historico = $this->repo->findByUuid($uuid);
-        if (!$historico) {
-            throw new DomainException('Histórico não encontrado.');
-        }
+        $work = function () use ($uuid, $data) {
+            $uuids = isset($data['uuid_empresa']) ? (array) $data['uuid_empresa'] : (isset($data['empresa_uuid']) ? (array) $data['empresa_uuid'] : []);
+            $uuids = array_values(array_unique(array_filter($uuids)));
 
-        $empresaId = $historico->empresa_id;
-        if (array_key_exists('empresa_uuid', $data)) {
-            if ($data['empresa_uuid']) {
-                $empresa = $this->empresaRepo->findByUuid($data['empresa_uuid']);
+            $empresaIds = [];
+            $missing = [];
+            foreach ($uuids as $u) {
+                $empresa = $this->empresaRepo->findByUuid($u);
                 if (!$empresa) {
-                    throw new DomainException("Empresa não encontrada: {$data['empresa_uuid']}");
+                    $missing[] = $u;
+                    continue;
                 }
-                $empresaId = $empresa->id;
-            } else {
-                $empresaId = null;
+                $empresaIds[] = $empresa->id;
             }
-        }
+            if (!empty($missing)) {
+                throw new DomainException('Empresas não encontradas: ' . implode(', ', $missing));
+            }
 
-        $contaDebitoId = $historico->conta_debito_id;
-        if (array_key_exists('conta_debito_indice', $data)) {
-            $contaDebitoId = null;
-            if ($data['conta_debito_indice']) {
-                $plano = $this->planoRepo->findByIndice($data['conta_debito_indice']);
-                if (!$plano) {
-                    throw new DomainException("Conta débito não encontrada: {$data['conta_debito_indice']}");
+            $historico = $this->repo->findByUuid($uuid);
+            if (!$historico) {
+                throw new DomainException('Histórico não encontrado.');
+            }
+
+            $contaDebitoId = $historico->conta_debito_id;
+            if (array_key_exists('conta_debito_indice', $data)) {
+                $contaDebitoId = null;
+                if ($data['conta_debito_indice']) {
+                    $plano = $this->planoRepo->findByIndice($data['conta_debito_indice']);
+                    if (!$plano) {
+                        throw new DomainException("Conta débito não encontrada: {$data['conta_debito_indice']}");
+                    }
+                    $contaDebitoId = $plano->id;
                 }
-                $contaDebitoId = $plano->id;
             }
-        }
 
-        $contaCreditoId = $historico->conta_credito_id;
-        if (array_key_exists('conta_credito_indice', $data)) {
-            $contaCreditoId = null;
-            if ($data['conta_credito_indice']) {
-                $plano = $this->planoRepo->findByIndice($data['conta_credito_indice']);
-                if (!$plano) {
-                    throw new DomainException("Conta crédito não encontrada: {$data['conta_credito_indice']}");
+            $contaCreditoId = $historico->conta_credito_id;
+            if (array_key_exists('conta_credito_indice', $data)) {
+                $contaCreditoId = null;
+                if ($data['conta_credito_indice']) {
+                    $plano = $this->planoRepo->findByIndice($data['conta_credito_indice']);
+                    if (!$plano) {
+                        throw new DomainException("Conta crédito não encontrada: {$data['conta_credito_indice']}");
+                    }
+                    $contaCreditoId = $plano->id;
                 }
-                $contaCreditoId = $plano->id;
             }
-        }
 
-        $payload = [
-            'empresa_id' => $empresaId,
-            'conta_debito_id' => $contaDebitoId,
-            'conta_credito_id' => $contaCreditoId,
-        ];
+            $payload = [
+                'conta_debito_id' => $contaDebitoId,
+                'conta_credito_id' => $contaCreditoId,
+            ];
 
-        if (array_key_exists('descricao', $data)) {
-            $payload['descricao'] = $data['descricao'];
-        }
-        if (array_key_exists('ativo', $data)) {
-            $payload['ativo'] = (bool) $data['ativo'];
-        }
-        if (array_key_exists('created_by', $data)) {
-            $payload['created_by'] = $data['created_by'];
-        }
+            if (array_key_exists('descricao', $data)) {
+                $payload['descricao'] = $data['descricao'];
+            }
+            if (array_key_exists('ativo', $data)) {
+                $payload['ativo'] = (bool) $data['ativo'];
+            }
+            if (array_key_exists('created_by', $data)) {
+                $payload['created_by'] = $data['created_by'];
+            }
 
-        return $this->repo->updateByUuid($uuid, $payload);
+            $updated = $this->repo->updateByUuid($uuid, $payload);
+
+            // synchronize empresas' ativo flags according to provided uuids
+            $this->repo->syncEmpresasAtivo($updated, $empresaIds);
+
+            return $updated;
+        };
+
+        try {
+            return DB::transaction($work);
+        } catch (\RuntimeException $e) {
+            return $work();
+        }
     }
 }

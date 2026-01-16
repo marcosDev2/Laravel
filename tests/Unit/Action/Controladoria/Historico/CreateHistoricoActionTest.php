@@ -63,16 +63,16 @@ class CreateHistoricoActionTest extends TestCase
         $repo = $this->createMock(HistoricoRepository::class);
         $repo->expects($this->once())->method('existsDuplicate')->with(10, 'desc', null, null)->willReturn(false);
         $repo->expects($this->once())->method('create')->with($this->callback(function ($payload) {
-            return $payload['empresa_id'] === 10 && isset($payload['uuid']) && $payload['descricao'] === 'desc';
+            return !array_key_exists('empresa_id', $payload) && isset($payload['uuid']) && $payload['descricao'] === 'desc';
         }))->willReturnCallback(function () { $m = new HistoricoModel(); $m->id = 1; return $m; });
+        $repo->expects($this->once())->method('attachEmpresas')->with($this->isInstanceOf(HistoricoModel::class), [10]);
 
         $planoRepo = $this->createMock(PlanoDeContaRepository::class);
 
         $action = new CreateHistoricoAction($repo, $empresaRepo, $planoRepo);
         $result = $action->execute(['uuid_empresa' => 'e-uuid', 'descricao' => 'desc']);
 
-        $this->assertIsArray($result);
-        $this->assertCount(1, $result);
+        $this->assertInstanceOf(HistoricoModel::class, $result);
     }
 
     public function test_execute_accepts_empresa_uuid_legacy_key_as_string_and_creates_for_that_empresa()
@@ -87,19 +87,19 @@ class CreateHistoricoActionTest extends TestCase
         $repo->expects($this->once())->method('existsDuplicate')->with(11, 'd', null, null)->willReturn(false);
         $repo->expects($this->once())->method('create')->with($this->callback(function ($payload) {
             // assert important payload keys
-            return isset($payload['empresa_id']) && $payload['empresa_id'] === 11
+            return !array_key_exists('empresa_id', $payload)
                 && isset($payload['uuid']) && is_string($payload['uuid']) && strlen($payload['uuid']) > 0
                 && array_key_exists('descricao', $payload) && $payload['descricao'] === 'd'
                 && array_key_exists('ativo', $payload);
         }))->willReturnCallback(function () { $m = new HistoricoModel(); $m->id = 2; return $m; });
+        $repo->expects($this->once())->method('attachEmpresas')->with($this->isInstanceOf(HistoricoModel::class), [11]);
 
         $planoRepo = $this->createMock(PlanoDeContaRepository::class);
 
         $action = new CreateHistoricoAction($repo, $empresaRepo, $planoRepo);
         $result = $action->execute(['empresa_uuid' => 'legacy-uuid', 'descricao' => 'd']);
 
-        $this->assertIsArray($result);
-        $this->assertCount(1, $result);
+        $this->assertInstanceOf(HistoricoModel::class, $result);
     }
 
     public function test_execute_accepts_uuid_empresa_as_array_and_creates_one_per_empresa()
@@ -113,15 +113,15 @@ class CreateHistoricoActionTest extends TestCase
 
         $repo = $this->createMock(HistoricoRepository::class);
         $repo->expects($this->exactly(2))->method('existsDuplicate')->willReturn(false);
-        $repo->expects($this->exactly(2))->method('create')->willReturnOnConsecutiveCalls((function () { $m = new HistoricoModel(); $m->id = 3; return $m; })(), (function () { $m = new HistoricoModel(); $m->id = 4; return $m; })());
+        $repo->expects($this->once())->method('create')->willReturnCallback(function () { $m = new HistoricoModel(); $m->id = 3; return $m; });
+        $repo->expects($this->once())->method('attachEmpresas')->with($this->isInstanceOf(HistoricoModel::class), [1, 2]);
 
         $planoRepo = $this->createMock(PlanoDeContaRepository::class);
 
         $action = new CreateHistoricoAction($repo, $empresaRepo, $planoRepo);
         $result = $action->execute(['uuid_empresa' => $uuids, 'descricao' => 'x']);
 
-        $this->assertIsArray($result);
-        $this->assertCount(2, $result);
+        $this->assertInstanceOf(HistoricoModel::class, $result);
     }
 
     public function test_execute_accepts_empresa_uuid_legacy_key_as_array_and_creates_one_per_empresa()
@@ -135,15 +135,15 @@ class CreateHistoricoActionTest extends TestCase
 
         $repo = $this->createMock(HistoricoRepository::class);
         $repo->expects($this->exactly(2))->method('existsDuplicate')->willReturn(false);
-        $repo->expects($this->exactly(2))->method('create')->willReturnOnConsecutiveCalls((function () { $m = new HistoricoModel(); $m->id = 7; return $m; })(), (function () { $m = new HistoricoModel(); $m->id = 8; return $m; })());
+        $repo->expects($this->once())->method('create')->willReturnCallback(function () { $m = new HistoricoModel(); $m->id = 7; return $m; });
+        $repo->expects($this->once())->method('attachEmpresas')->with($this->isInstanceOf(HistoricoModel::class), [5, 6]);
 
         $planoRepo = $this->createMock(PlanoDeContaRepository::class);
 
         $action = new CreateHistoricoAction($repo, $empresaRepo, $planoRepo);
         $result = $action->execute(['empresa_uuid' => $uuids, 'descricao' => 'y']);
 
-        $this->assertIsArray($result);
-        $this->assertCount(2, $result);
+        $this->assertInstanceOf(HistoricoModel::class, $result);
     }
 
     public function test_execute_when_both_uuid_keys_are_provided_prefers_uuid_empresa()
@@ -156,21 +156,21 @@ class CreateHistoricoActionTest extends TestCase
         $repo = $this->createMock(HistoricoRepository::class);
         $repo->expects($this->once())->method('existsDuplicate')->with(20, null, null, null)->willReturn(false);
         $repo->expects($this->once())->method('create')->willReturnCallback(function () { $m = new HistoricoModel(); $m->id = 9; return $m; });
+        $repo->expects($this->once())->method('attachEmpresas')->with($this->isInstanceOf(HistoricoModel::class), [20]);
 
         $planoRepo = $this->createMock(PlanoDeContaRepository::class);
 
         $action = new CreateHistoricoAction($repo, $empresaRepo, $planoRepo);
         $result = $action->execute(['uuid_empresa' => 'prefered', 'empresa_uuid' => 'other']);
 
-        $this->assertIsArray($result);
-        $this->assertCount(1, $result);
+        $this->assertInstanceOf(HistoricoModel::class, $result);
     }
 
     public function test_execute_without_empresa_uuid_creates_single_historico_with_empresa_id_null()
     {
         $repo = $this->createMock(HistoricoRepository::class);
         $repo->expects($this->once())->method('create')->with($this->callback(function ($payload) {
-            return array_key_exists('empresa_id', $payload) && $payload['empresa_id'] === null;
+            return !array_key_exists('empresa_id', $payload);
         }))->willReturnCallback(function () { $m = new HistoricoModel(); $m->id = 12; return $m; });
 
         $empresaRepo = $this->createMock(EmpresaRepository::class);
@@ -202,8 +202,7 @@ class CreateHistoricoActionTest extends TestCase
         $payload = $createdPayloads[0];
         $this->assertArrayHasKey('uuid', $payload);
         $this->assertNotEmpty($payload['uuid']);
-        $this->assertArrayHasKey('empresa_id', $payload);
-        $this->assertNull($payload['empresa_id']);
+        $this->assertArrayNotHasKey('empresa_id', $payload);
     }
 
     public function test_execute_without_empresa_uuid_defaults_ativo_to_true()
@@ -277,7 +276,8 @@ class CreateHistoricoActionTest extends TestCase
         }))->willReturnCallback(function () { $m = new HistoricoModel(); $m->id = 18; return $m; });
 
         $action = new CreateHistoricoAction($repo, $this->createMock(EmpresaRepository::class), $planoRepo);
-        $action->execute(['conta_credito_indice' => '2.2']);
+        $result = $action->execute(['conta_credito_indice' => '2.2']);
+        $this->assertInstanceOf(HistoricoModel::class, $result);
     }
 
     public function test_execute_with_invalid_conta_credito_indice_throws_domain_exception()
@@ -299,7 +299,8 @@ class CreateHistoricoActionTest extends TestCase
         }))->willReturnCallback(function () { $m = new HistoricoModel(); $m->id = 19; return $m; });
 
         $action = new CreateHistoricoAction($repo, $this->createMock(EmpresaRepository::class), $this->createMock(PlanoDeContaRepository::class));
-        $action->execute([]);
+        $result = $action->execute([]);
+        $this->assertInstanceOf(HistoricoModel::class, $result);
     }
 
     public function test_execute_without_conta_credito_indice_sets_conta_credito_id_null()
@@ -310,7 +311,8 @@ class CreateHistoricoActionTest extends TestCase
         }))->willReturnCallback(function () { $m = new HistoricoModel(); $m->id = 20; return $m; });
 
         $action = new CreateHistoricoAction($repo, $this->createMock(EmpresaRepository::class), $this->createMock(PlanoDeContaRepository::class));
-        $action->execute([]);
+        $result = $action->execute([]);
+        $this->assertInstanceOf(HistoricoModel::class, $result);
     }
 
     public function test_execute_with_empresa_uuid_array_creates_multiple_historicos_and_returns_array()
@@ -324,22 +326,18 @@ class CreateHistoricoActionTest extends TestCase
         $createdPayloads = [];
         $repo = $this->createMock(HistoricoRepository::class);
         $repo->expects($this->exactly(3))->method('existsDuplicate')->willReturn(false);
-        $repo->method('create')->willReturnCallback(function ($payload) use (&$createdPayloads) {
+        $repo->expects($this->once())->method('create')->willReturnCallback(function ($payload) use (&$createdPayloads) {
             $createdPayloads[] = $payload;
             $m = new HistoricoModel(); static $i = 31; $m->id = $i++; return $m;
         });
+        $repo->expects($this->once())->method('attachEmpresas')->with($this->isInstanceOf(HistoricoModel::class), [21,22,23]);
 
         $action = new CreateHistoricoAction($repo, $empresaRepo, $this->createMock(PlanoDeContaRepository::class));
         $result = $action->execute(['uuid_empresa' => $uuids]);
 
-        $this->assertIsArray($result);
-        $this->assertCount(3, $result);
-
-        // validate payloads correspond to returned empresas in order
-        $this->assertCount(3, $createdPayloads);
-        $this->assertEquals(21, $createdPayloads[0]['empresa_id']);
-        $this->assertEquals(22, $createdPayloads[1]['empresa_id']);
-        $this->assertEquals(23, $createdPayloads[2]['empresa_id']);
+        $this->assertInstanceOf(HistoricoModel::class, $result);
+        // createdPayloads must have single payload (create called once)
+        $this->assertCount(1, $createdPayloads);
     }
 
     public function test_execute_when_empresa_not_found_throws_domain_exception()
@@ -393,7 +391,8 @@ class CreateHistoricoActionTest extends TestCase
 
         $repo = $this->createMock(HistoricoRepository::class);
         $repo->expects($this->exactly(2))->method('existsDuplicate')->willReturn(false);
-        $repo->expects($this->exactly(2))->method('create')->willReturnOnConsecutiveCalls((function () { $m = new HistoricoModel(); $m->id = 1; return $m; })(), (function () { $m = new HistoricoModel(); $m->id = 2; return $m; })());
+        $repo->expects($this->once())->method('create')->willReturnCallback(function () { $m = new HistoricoModel(); $m->id = 1; return $m; });
+        $repo->expects($this->once())->method('attachEmpresas')->with($this->isInstanceOf(HistoricoModel::class), [1,2]);
 
         $action = new CreateHistoricoAction($repo, $empresaRepo, $this->createMock(PlanoDeContaRepository::class));
         $action->execute(['uuid_empresa' => $uuids]);
@@ -409,7 +408,8 @@ class CreateHistoricoActionTest extends TestCase
 
         $repo = $this->createMock(HistoricoRepository::class);
         $repo->expects($this->exactly(2))->method('existsDuplicate')->willReturn(false);
-        $repo->expects($this->exactly(2))->method('create')->willReturnOnConsecutiveCalls((function () { $m = new HistoricoModel(); $m->id = 1; return $m; })(), (function () { $m = new HistoricoModel(); $m->id = 2; return $m; })());
+        $repo->expects($this->once())->method('create')->willReturnCallback(function () { $m = new HistoricoModel(); $m->id = 1; return $m; });
+        $repo->expects($this->once())->method('attachEmpresas')->with($this->isInstanceOf(HistoricoModel::class), [7,8]);
 
         $action = new CreateHistoricoAction($repo, $empresaRepo, $this->createMock(PlanoDeContaRepository::class));
         $action->execute(['uuid_empresa' => $uuids]);
@@ -456,26 +456,27 @@ class CreateHistoricoActionTest extends TestCase
 
         $repo = $this->createMock(HistoricoRepository::class);
         $repo->expects($this->exactly(2))->method('existsDuplicate')->willReturn(false);
-        $repo->expects($this->exactly(2))->method('create')->willReturnOnConsecutiveCalls((function () { $m = new HistoricoModel(); $m->tag = 'first'; return $m; })(), (function () { $m = new HistoricoModel(); $m->tag = 'second'; return $m; })());
+        $repo->expects($this->once())->method('create')->willReturnCallback(function () { $m = new HistoricoModel(); $m->tag = 'single'; return $m; });
+        $repo->expects($this->once())->method('attachEmpresas')->with($this->isInstanceOf(HistoricoModel::class), [101,102]);
 
         $action = new CreateHistoricoAction($repo, $empresaRepo, $this->createMock(PlanoDeContaRepository::class));
         $result = $action->execute(['uuid_empresa' => $uuids]);
 
-        $this->assertEquals('first', $result[0]->tag);
-        $this->assertEquals('second', $result[1]->tag);
+        $this->assertInstanceOf(HistoricoModel::class, $result);
+        $this->assertEquals('single', $result->tag);
     }
 
     public function test_execute_with_empty_uuid_empresa_treated_as_no_company_and_creates_single_null_empresa()
     {
         $repo = $this->createMock(HistoricoRepository::class);
         $repo->expects($this->once())->method('create')->with($this->callback(function ($payload) {
-            return array_key_exists('empresa_id', $payload) && $payload['empresa_id'] === null;
+            return !array_key_exists('empresa_id', $payload);
         }))->willReturnCallback(function () { $m = new HistoricoModel(); $m->id = 500; return $m; });
 
         $action = new CreateHistoricoAction($repo, $this->createMock(EmpresaRepository::class), $this->createMock(PlanoDeContaRepository::class));
         $result = $action->execute(['uuid_empresa' => '']);
 
-        $this->assertIsObject($result);
+        $this->assertInstanceOf(HistoricoModel::class, $result);
     }
 
     public function test_execute_with_uuid_empresa_as_empty_array_creates_no_records_and_returns_empty_array()
@@ -509,6 +510,6 @@ class CreateHistoricoActionTest extends TestCase
         $action = new CreateHistoricoAction($repo, $empresaRepo, $this->createMock(PlanoDeContaRepository::class));
         $result = $action->execute(['uuid_empresa' => ['z'], 'descricao' => null]);
 
-        $this->assertIsArray($result);
+        $this->assertInstanceOf(HistoricoModel::class, $result);
     }
 }

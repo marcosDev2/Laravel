@@ -50,12 +50,12 @@ class UpdateHistoricoActionTest extends TestCase
         $repo = $this->createMock(HistoricoRepository::class);
         $repo->method('findByUuid')->willReturn($h);
         $repo->expects($this->once())->method('updateByUuid')->willReturnCallback(function ($uuid, $payload) use (&$captured, $h) { $captured = $payload; return $h; });
+        $repo->expects($this->once())->method('syncEmpresasAtivo')->with($this->isInstanceOf(HistoricoModel::class), []);
 
         $action = new UpdateHistoricoAction($repo, $this->createMock(EmpresaRepository::class), $this->createMock(PlanoDeContaRepository::class));
         $action->execute('e1', []);
 
-        $this->assertArrayHasKey('empresa_id', $captured);
-        $this->assertEquals(77, $captured['empresa_id']);
+        $this->assertArrayNotHasKey('empresa_id', $captured);
     }
 
     public function test_execute_sets_empresa_id_when_empresa_uuid_is_provided_and_found()
@@ -71,11 +71,12 @@ class UpdateHistoricoActionTest extends TestCase
         $repo = $this->createMock(HistoricoRepository::class);
         $repo->method('findByUuid')->willReturn($h);
         $repo->expects($this->once())->method('updateByUuid')->willReturnCallback(function ($uuid, $payload) use (&$captured, $h) { $captured = $payload; return $h; });
+        $repo->expects($this->once())->method('syncEmpresasAtivo')->with($this->isInstanceOf(HistoricoModel::class), [10]);
 
         $action = new UpdateHistoricoAction($repo, $empresaRepo, $this->createMock(PlanoDeContaRepository::class));
         $action->execute('e2', ['empresa_uuid' => 'new-uuid']);
 
-        $this->assertEquals(10, $captured['empresa_id']);
+        $this->assertArrayNotHasKey('empresa_id', $captured);
     }
 
     public function test_execute_sets_empresa_id_null_when_empresa_uuid_is_provided_as_null_or_empty()
@@ -87,12 +88,12 @@ class UpdateHistoricoActionTest extends TestCase
         $repo->method('findByUuid')->willReturn($h);
         $captured = null;
         $repo->expects($this->once())->method('updateByUuid')->willReturnCallback(function ($uuid, $payload) use (&$captured, $h) { $captured = $payload; return $h; });
+        $repo->expects($this->once())->method('syncEmpresasAtivo')->with($this->isInstanceOf(HistoricoModel::class), []);
 
         $action = new UpdateHistoricoAction($repo, $this->createMock(EmpresaRepository::class), $this->createMock(PlanoDeContaRepository::class));
         $action->execute('e3', ['empresa_uuid' => '']);
 
-        $this->assertArrayHasKey('empresa_id', $captured);
-        $this->assertNull($captured['empresa_id']);
+        $this->assertArrayNotHasKey('empresa_id', $captured);
     }
 
     public function test_execute_throws_domain_exception_when_empresa_uuid_not_found()
@@ -308,7 +309,7 @@ class UpdateHistoricoActionTest extends TestCase
     {
         $h = new HistoricoModel(); $h->uuid='r1'; $h->empresa_id = 2; $h->conta_debito_id = 3; $h->conta_credito_id = 4; $h->setRelation('contaDebito', null); $h->setRelation('contaCredito', null);
 
-        $expectedPayload = ['empresa_id' => 2, 'conta_debito_id' => 3, 'conta_credito_id' => 4, 'descricao' => 'd'];
+        $expectedPayload = ['conta_debito_id' => 3, 'conta_credito_id' => 4, 'descricao' => 'd'];
 
         $repo = $this->createMock(HistoricoRepository::class);
         $repo->expects($this->once())->method('findByUuid')->willReturn($h);

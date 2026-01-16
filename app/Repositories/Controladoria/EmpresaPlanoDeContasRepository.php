@@ -81,8 +81,12 @@ class EmpresaPlanoDeContasRepository
 
     public function deleteByPlanoDeContasId(int $planoDeContasId): void
     {
-        EmpresaPlanoDeContas::query()
+        $items = EmpresaPlanoDeContas::query()
             ->where('plano_de_contas_id', $planoDeContasId)
-            ->delete(); // soft delete se usar SoftDeletes
+            ->get();
+
+        foreach ($items as $item) {
+            $item->delete();
+        }
     }
 }
