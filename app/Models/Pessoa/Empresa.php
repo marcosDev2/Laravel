@@ -5,13 +5,14 @@ namespace App\Models\Pessoa;
 use App\Models\BaseModel;
 use App\Models\Controladoria\PlanoDeContas;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Empresa extends BaseModel
 {
     use SoftDeletes;
 
-    // schema.tabela
     protected $table = 'pessoa.empresa';
 
     protected $fillable = [
@@ -24,15 +25,28 @@ class Empresa extends BaseModel
         'ativo' => 'boolean',
     ];
 
+    public function getRouteKeyName(): string
+    {
+        return 'uuid';
+    }
+
+    /**
+     * Relação com Pessoa (BelongsTo)
+     */
+    public function pessoa(): BelongsTo
+    {
+        return $this->belongsTo(Pessoa::class, 'pessoa_id');
+    }
+
     /**
      * Relação com Plano de Contas
      */
-    public function planosDeContas()
+    public function planosDeContas(): HasMany
     {
         return $this->hasMany(
             PlanoDeContas::class,
-            'empresa_id', // FK em plano_de_contas
-            'id'         // PK aqui
+            'empresa_id',
+            'id'
         );
     }
 }

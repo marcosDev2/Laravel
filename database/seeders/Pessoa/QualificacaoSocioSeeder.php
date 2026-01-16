@@ -1,6 +1,6 @@
 <?php
 
-namespace Database\Seeders;
+namespace  Database\Seeders\Pessoa;
 
 use Illuminate\Database\Seeder;
 use App\Models\Pessoa\QualificacaoSocio;
