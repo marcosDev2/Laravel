@@ -2,11 +2,12 @@
 
 namespace App\Models\Controladoria;
 
+use App\Models\BaseModel;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-class CentroDeCusto extends Model
+class CentroDeCusto extends BaseModel
 {
     use SoftDeletes;
 

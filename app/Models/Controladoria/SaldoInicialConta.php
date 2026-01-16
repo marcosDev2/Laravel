@@ -2,16 +2,17 @@
 
 namespace App\Models\Controladoria;
 
+use App\Models\BaseModel;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-class SaldoInicialConta extends Model
+class SaldoInicialConta extends BaseModel
 {
     use SoftDeletes;
     use HasFactory;
-    
+
     protected $table = 'controladoria.saldo_inicial_conta';
 
     protected $fillable = [

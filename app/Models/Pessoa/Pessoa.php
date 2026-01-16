@@ -2,6 +2,7 @@
 
 namespace App\Models\Pessoa;
 
+use App\Models\BaseModel;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -9,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-class Pessoa extends Model
+class Pessoa extends BaseModel
 {
     use SoftDeletes, HasFactory;
 
@@ -135,14 +136,22 @@ class Pessoa extends Model
     public function getTiposAttribute(): array
     {
         $tipos = [];
-        if ($this->cliente) $tipos[] = 'cliente';
-        if ($this->fornecedor) $tipos[] = 'fornecedor';
-        if ($this->frota) $tipos[] = 'frota';
-        if ($this->motorista) $tipos[] = 'motorista';
-        if ($this->transportadora) $tipos[] = 'transportadora';
-        if ($this->posto) $tipos[] = 'posto';
-        if ($this->prospect) $tipos[] = 'prospect';
-        if ($this->socio) $tipos[] = 'socio';
+        if ($this->cliente)
+            $tipos[] = 'cliente';
+        if ($this->fornecedor)
+            $tipos[] = 'fornecedor';
+        if ($this->frota)
+            $tipos[] = 'frota';
+        if ($this->motorista)
+            $tipos[] = 'motorista';
+        if ($this->transportadora)
+            $tipos[] = 'transportadora';
+        if ($this->posto)
+            $tipos[] = 'posto';
+        if ($this->prospect)
+            $tipos[] = 'prospect';
+        if ($this->socio)
+            $tipos[] = 'socio';
         return $tipos;
     }
 }
