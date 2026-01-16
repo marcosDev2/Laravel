@@ -9,6 +9,9 @@ class SystemLogRepository
 {
     public function paginate(array $filters, int $perPage = 15): LengthAwarePaginator
     {
+        $dateFrom = $filters['date_from'] ?? now()->toDateString();
+        $dateTo = $filters['date_to'] ?? now()->toDateString();
+
         return SystemLog::query()
             ->when($filters['model'] ?? null, fn($q, $model) => $q->where('model', 'ilike', "%{$model}%"))
             ->when($filters['table_name'] ?? null, fn($q, $table) => $q->where('table_name', $table))
@@ -16,8 +19,8 @@ class SystemLogRepository
             ->when($filters['operation'] ?? null, fn($q, $op) => $q->where('operation', $op))
             ->when($filters['user_id'] ?? null, fn($q, $userId) => $q->where('user_id', $userId))
             ->when($filters['user_name'] ?? null, fn($q, $name) => $q->where('user_name', 'ilike', "%{$name}%"))
-            ->when($filters['date_from'] ?? null, fn($q, $date) => $q->whereDate('created_at', '>=', $date))
-            ->when($filters['date_to'] ?? null, fn($q, $date) => $q->whereDate('created_at', '<=', $date))
+            ->whereDate('created_at', '>=', $dateFrom)
+            ->whereDate('created_at', '<=', $dateTo)
             ->orderByDesc('created_at')
             ->paginate($perPage);
     }
