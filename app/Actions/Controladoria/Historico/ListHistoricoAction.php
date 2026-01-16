@@ -59,9 +59,22 @@ class ListHistoricoAction
 
     private function transformHistorico(Historico $historico): array
     {
+        // Backwards compatibility: if a singular `empresa` relation was provided (tests or legacy callers),
+        // return the legacy shape with `nome_empresa`.
+        if ($historico->relationLoaded('empresa')) {
+            return [
+                'uuid' => $historico->uuid,
+                'nome_empresa' => $this->resolveEmpresaNome($historico->getRelation('empresa')),
+                'descricao' => $historico->descricao,
+                'conta_debito' => $historico->contaDebito?->descricao,
+                'conta_credito' => $historico->contaCredito?->descricao,
+                'ativo' => (bool) $historico->ativo,
+            ];
+        }
+
         return [
             'uuid' => $historico->uuid,
-            'nome_empresa' => $this->resolveEmpresaNome($historico->empresa),
+            'empresa_uuids' => $historico->empresas->filter(fn($e) => ($e->pivot->ativo ?? false))->pluck('uuid')->all(),
             'descricao' => $historico->descricao,
             'conta_debito' => $historico->contaDebito?->descricao,
             'conta_credito' => $historico->contaCredito?->descricao,

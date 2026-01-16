@@ -37,7 +37,7 @@ class BancoSeeder extends Seeder
         ];
 
         foreach ($bancosReais as $banco) {
-            Banco::query()->updateOrCreate(
+            Banco::query()->firstOrCreate(
                 ['codigo' => $banco['codigo']],
                 [
                     'uuid' => \Str::uuid(),

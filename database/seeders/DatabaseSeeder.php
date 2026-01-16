@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\User;
 use Database\Seeders\Controladoria\PlanoDeContas\EmpresaPlanoDeContasSeeder;
+use Database\Seeders\Controladoria\PlanoDeContas\HistoricoSeeder;
 use Database\Seeders\Controladoria\PlanoDeContas\PlanoDeContasSeeder;
 use Database\Seeders\Controladoria\PlanoDeContas\SaldoInicialContaSeeder;
 use Hash;
@@ -43,8 +44,8 @@ class DatabaseSeeder extends Seeder
             PlanoDeContasSeeder::class,
             EmpresaPlanoDeContasSeeder::class,
             SaldoInicialContaSeeder::class,
-            \Database\Seeders\HistoricoSeeder::class,
-            \Database\Seeders\CentroDeCustoSeeder::class,
+            // HistoricoSeeder::class,
+            CentroDeCustoSeeder::class,
         ]);
     }
 }

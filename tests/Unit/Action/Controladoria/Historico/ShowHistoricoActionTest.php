@@ -20,6 +20,7 @@ class ShowHistoricoActionTest extends TestCase
         $h->conta_credito_id = 6;
         $h->setRelation('contaDebito', null);
         $h->setRelation('contaCredito', null);
+        $h->setRelation('empresas', collect([]));
 
         $repo = $this->createMock(HistoricoRepository::class);
         $repo->expects($this->once())->method('findByUuid')->with('h-1')->willReturn($h);
@@ -52,6 +53,7 @@ class ShowHistoricoActionTest extends TestCase
         $p = new PlanoDeContasModel(); $p->indice = '1.2.3';
         $h->setRelation('contaDebito', $p);
         $h->setRelation('contaCredito', null);
+        $h->setRelation('empresas', collect([]));
 
         $repo = $this->createMock(HistoricoRepository::class);
         $repo->method('findByUuid')->willReturn($h);
@@ -67,6 +69,7 @@ class ShowHistoricoActionTest extends TestCase
         $p = new PlanoDeContasModel(); $p->indice = '9.9';
         $h->setRelation('contaCredito', $p);
         $h->setRelation('contaDebito', null);
+        $h->setRelation('empresas', collect([]));
 
         $repo = $this->createMock(HistoricoRepository::class);
         $repo->method('findByUuid')->willReturn($h);
@@ -107,6 +110,7 @@ class ShowHistoricoActionTest extends TestCase
     public function test_execute_removes_conta_debito_id_from_response()
     {
         $h = new HistoricoModel(); $h->uuid='u5'; $h->conta_debito_id = 10; $h->setRelation('contaDebito', null); $h->setRelation('contaCredito', null);
+        $h->setRelation('empresas', collect([]));
         $repo = $this->createMock(HistoricoRepository::class);
         $repo->method('findByUuid')->willReturn($h);
 
@@ -117,6 +121,7 @@ class ShowHistoricoActionTest extends TestCase
     public function test_execute_removes_conta_credito_id_from_response()
     {
         $h = new HistoricoModel(); $h->uuid='u6'; $h->conta_credito_id = 11; $h->setRelation('contaDebito', null); $h->setRelation('contaCredito', null);
+        $h->setRelation('empresas', collect([]));
         $repo = $this->createMock(HistoricoRepository::class);
         $repo->method('findByUuid')->willReturn($h);
 
@@ -127,6 +132,7 @@ class ShowHistoricoActionTest extends TestCase
     public function test_execute_returns_array_with_data_key()
     {
         $h = new HistoricoModel(); $h->uuid='u7'; $h->setRelation('contaDebito', null); $h->setRelation('contaCredito', null);
+        $h->setRelation('empresas', collect([]));
         $repo = $this->createMock(HistoricoRepository::class);
         $repo->method('findByUuid')->willReturn($h);
 
@@ -138,6 +144,7 @@ class ShowHistoricoActionTest extends TestCase
     public function test_execute_returns_data_as_array()
     {
         $h = new HistoricoModel(); $h->uuid='u8'; $h->descricao='d'; $h->setRelation('contaDebito', null); $h->setRelation('contaCredito', null);
+        $h->setRelation('empresas', collect([]));
         $repo = $this->createMock(HistoricoRepository::class);
         $repo->method('findByUuid')->willReturn($h);
 
@@ -148,6 +155,7 @@ class ShowHistoricoActionTest extends TestCase
     public function test_execute_preserves_original_historico_fields_in_data()
     {
         $h = new HistoricoModel(); $h->uuid='u9'; $h->descricao='keep'; $h->setRelation('contaDebito', null); $h->setRelation('contaCredito', null);
+        $h->setRelation('empresas', collect([]));
         $repo = $this->createMock(HistoricoRepository::class);
         $repo->method('findByUuid')->willReturn($h);
 
@@ -158,6 +166,7 @@ class ShowHistoricoActionTest extends TestCase
     public function test_execute_does_not_mutate_original_historico_model()
     {
         $h = new HistoricoModel(); $h->uuid='u10'; $h->conta_debito_id = 7; $h->setRelation('contaDebito', null); $h->setRelation('contaCredito', null);
+        $h->setRelation('empresas', collect([]));
         $repo = $this->createMock(HistoricoRepository::class);
         $repo->method('findByUuid')->willReturn($h);
 
@@ -175,6 +184,7 @@ class ShowHistoricoActionTest extends TestCase
         $pC = new PlanoDeContasModel(); $pC->indice='i-c';
         $h->setRelation('contaDebito', $pD);
         $h->setRelation('contaCredito', $pC);
+        $h->setRelation('empresas', collect([]));
 
         $repo = $this->createMock(HistoricoRepository::class);
         $repo->method('findByUuid')->willReturn($h);

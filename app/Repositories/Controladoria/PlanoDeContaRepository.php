@@ -98,8 +98,9 @@ class PlanoDeContaRepository
 
     public function deleteById(int $id): void
     {
-        PlanoDeContas::query()
-            ->where('id', $id)
-            ->delete(); // SoftDeletes => seta deleted_at
+        $model = PlanoDeContas::query()->find($id);
+        if ($model) {
+            $model->delete(); // SoftDeletes => seta deleted_at and triggers events
+        }
     }
 }

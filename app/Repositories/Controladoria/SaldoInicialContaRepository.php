@@ -44,8 +44,12 @@ class SaldoInicialContaRepository
 
     public function deleteByEmpresaPlanoDeContasIds(array $ids): void
     {
-        SaldoInicialConta::query()
+        $items = SaldoInicialConta::query()
             ->whereIn('empresa_plano_de_contas_id', $ids)
-            ->delete(); // soft delete
+            ->get();
+
+        foreach ($items as $item) {
+            $item->delete();
+        }
     }
 }

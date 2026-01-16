@@ -42,6 +42,9 @@ class CentroDeCustoRepository
 
     public function deleteByUuid(string $uuid): void
     {
-        CentroDeCusto::query()->where('uuid', $uuid)->delete();
+        $model = $this->findByUuid($uuid);
+        if ($model) {
+            $model->delete();
+        }
     }
 }
