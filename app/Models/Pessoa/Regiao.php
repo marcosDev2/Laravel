@@ -2,11 +2,12 @@
 
 namespace App\Models\Pessoa;
 
+use App\Models\BaseModel;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-class Regiao extends Model
+class Regiao extends BaseModel
 {
     use SoftDeletes, HasFactory;
 

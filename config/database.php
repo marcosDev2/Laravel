@@ -98,6 +98,19 @@ return [
             'sslmode' => 'prefer',
         ],
 
+        'pgsql_audit' => [
+            'driver' => 'pgsql',
+            'host' => env('DB_AUDIT_HOST', '127.0.0.1'),
+            'port' => env('DB_AUDIT_PORT', '5432'),
+            'database' => env('DB_AUDIT_DATABASE', 'laravel'),
+            'username' => env('DB_AUDIT_USERNAME', 'postgres'),
+            'password' => env('DB_AUDIT_PASSWORD', ''),
+            'charset' => 'utf8',
+            'prefix' => '',
+            'schema' => 'public',
+            'sslmode' => 'prefer',
+        ],
+
         'sqlsrv' => [
             'driver' => 'sqlsrv',
             'url' => env('DB_URL'),

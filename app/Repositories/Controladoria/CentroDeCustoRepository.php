@@ -42,6 +42,7 @@ class CentroDeCustoRepository
 
     public function deleteByUuid(string $uuid): void
     {
-        CentroDeCusto::query()->where('uuid', $uuid)->delete();
+        $centroDeCusto = CentroDeCusto::query()->where('uuid', $uuid)->firstOrFail();
+        $centroDeCusto->delete();
     }
 }
