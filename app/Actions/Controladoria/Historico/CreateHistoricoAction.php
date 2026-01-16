@@ -26,6 +26,15 @@ class CreateHistoricoAction
     public function execute(array $data)
     {
         // Normalize incoming company UUID(s). Support both 'uuid_empresa' and legacy 'empresa_uuid'.
+        // If an explicit empty array is provided we treat it as "no uuids provided"
+        // but as an explicit intent to create nothing (return an empty array).
+        if (array_key_exists('uuid_empresa', $data) && is_array($data['uuid_empresa']) && count($data['uuid_empresa']) === 0) {
+            return [];
+        }
+        if (array_key_exists('empresa_uuid', $data) && is_array($data['empresa_uuid']) && count($data['empresa_uuid']) === 0) {
+            return [];
+        }
+
         $uuids = null;
         if (!empty($data['uuid_empresa'])) {
             $uuids = $data['uuid_empresa'];
