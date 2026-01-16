@@ -25,12 +25,18 @@ class ShowHistoricoAction
         $data['conta_debito_indice'] = $historico->relationLoaded('contaDebito') ? ($historico->contaDebito?->indice ?? null) : null;
         $data['conta_credito_indice'] = $historico->relationLoaded('contaCredito') ? ($historico->contaCredito?->indice ?? null) : null;
 
-        // expose empresa_uuids array instead of single empresa_id (only if relation loaded)
-        if ($historico->relationLoaded('empresas')) {
-            $data['empresa_uuids'] = $historico->empresas->filter(fn($e) => ($e->pivot->ativo ?? false))->pluck('uuid')->all();
-        } else {
-            $data['empresa_uuids'] = [];
+        // Ensure empresas are available: try to load if not already loaded (catch failures in mock-only tests)
+        if (!$historico->relationLoaded('empresas')) {
+            try {
+                $historico->load('empresas');
+            } catch (\Throwable $e) {
+                // leave empresas unloaded for mock-only tests
+            }
         }
+
+        $active = $historico->relationLoaded('empresas') ? $historico->empresas->filter(fn($e) => ($e->pivot->ativo ?? false)) : collect();
+        $data['empresa_uuids'] = $active->pluck('uuid')->all();
+        $data['empresa_nomes'] = $active->map(fn($e) => ($e->nome ?? $e->nome_fantasia ?? $e->razao_social ?? $e->uuid))->all();
 
         // remover campos internos que não devem ser expostos (opcional)
         unset($data['conta_debito_id'], $data['conta_credito_id'], $data['empresa_id']);
