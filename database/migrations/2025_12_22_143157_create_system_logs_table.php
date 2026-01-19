@@ -15,7 +15,7 @@ return new class extends Migration {
 
             $table->string('model')->index();
             $table->string('table_name')->index();
-            $table->uuid('row_uuid')->index();
+            $table->uuid('row_uuid')->nullable()->index();
 
             $table->string('operation', 20);
 
