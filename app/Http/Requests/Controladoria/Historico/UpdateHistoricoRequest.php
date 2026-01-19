@@ -19,6 +19,7 @@ class UpdateHistoricoRequest extends FormRequest
             'descricao' => ['sometimes', 'string'],
             'conta_debito_indice' => ['required', 'string'],
             'conta_credito_indice' => ['required', 'string'],
+            'tipo' => ['sometimes', 'integer', 'in:0,1,2'],
             'created_by' => ['nullable', 'integer'],
             'ativo' => ['sometimes', 'boolean'],
         ];

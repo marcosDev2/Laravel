@@ -81,6 +81,9 @@ class UpdateHistoricoAction
             if (array_key_exists('created_by', $data)) {
                 $payload['created_by'] = $data['created_by'];
             }
+            if (array_key_exists('tipo', $data)) {
+                $payload['tipo'] = is_null($data['tipo']) ? null : (int) $data['tipo'];
+            }
 
             $updated = $this->repo->updateByUuid($uuid, $payload);
 

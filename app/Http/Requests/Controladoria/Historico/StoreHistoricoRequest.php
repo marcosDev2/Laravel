@@ -21,6 +21,7 @@ class StoreHistoricoRequest extends FormRequest
             'descricao' => ['required', 'string'],
             'conta_debito_indice' => ['required', 'string'],
             'conta_credito_indice' => ['required', 'string'],
+            'tipo' => ['nullable', 'integer', 'in:0,1,2'],
             'created_by' => ['nullable', 'integer'],
             'ativo' => ['sometimes', 'boolean'],
         ];

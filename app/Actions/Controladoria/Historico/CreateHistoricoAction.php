@@ -2,6 +2,7 @@
 
 namespace App\Actions\Controladoria\Historico;
 
+use App\Enums\HistoricoTipo;
 use App\Repositories\Controladoria\HistoricoRepository;
 use App\Repositories\Pessoa\Empresa\EmpresaRepository;
 use App\Repositories\Controladoria\PlanoDeContaRepository;
@@ -54,6 +55,7 @@ class CreateHistoricoAction
 
         $basePayload = [
             'descricao' => $data['descricao'] ?? null,
+            'tipo' => isset($data['tipo']) ? (int) $data['tipo'] : HistoricoTipo::GENERIC->value,
             'conta_debito_id' => $contaDebitoId,
             'conta_credito_id' => $contaCreditoId,
             'created_by' => $data['created_by'] ?? null,
