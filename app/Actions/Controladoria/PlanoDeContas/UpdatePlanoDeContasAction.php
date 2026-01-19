@@ -46,6 +46,27 @@ class UpdatePlanoDeContasAction
                 throw new DomainException('Plano de contas não encontrado.');
             }
 
+            $shouldBecomeSintetica = null;
+            if (array_key_exists('conta_sintetica', $data)) {
+                $shouldBecomeSintetica = filter_var(
+                    $data['conta_sintetica'],
+                    FILTER_VALIDATE_BOOLEAN,
+                    FILTER_NULL_ON_FAILURE
+                );
+
+                if ($shouldBecomeSintetica === null) {
+                    $shouldBecomeSintetica = (bool) $data['conta_sintetica'];
+                }
+            }
+
+            $isCurrentlySintetica = (bool) $plano->conta_sintetica;
+
+            if ($shouldBecomeSintetica === true && $isCurrentlySintetica === false) {
+                if ($this->planoRepo->hasSubContas($plano->indice)) {
+                    throw new DomainException('Conta analítica com subcontas não pode ser convertida para sintética.');
+                }
+            }
+
             // usa repository para sincronizar vínculos e remover os não informados
             $removedVinculos = $this->vinculoRepo->syncByPlanoId($plano->id, $empresaIds);
 

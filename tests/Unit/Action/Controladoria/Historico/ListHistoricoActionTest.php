@@ -9,7 +9,7 @@ use App\Models\Controladoria\PlanoDeContas as PlanoDeContasModel;
 use App\Repositories\Controladoria\HistoricoRepository;
 use App\Repositories\Pessoa\Empresa\EmpresaRepository;
 use Illuminate\Pagination\LengthAwarePaginator;
-use Illuminate\Support\Collection;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use PHPUnit\Framework\TestCase;
 use DomainException;
 
@@ -17,7 +17,7 @@ class ListHistoricoActionTest extends TestCase
 {
     private function makePaginator(array $items, int $perPage = 15): LengthAwarePaginator
     {
-        $collection = new Collection($items);
+        $collection = new EloquentCollection($items);
         return new LengthAwarePaginator($collection, $collection->count(), $perPage, 1);
     }
 
@@ -256,7 +256,7 @@ class ListHistoricoActionTest extends TestCase
 
         $action = new ListHistoricoAction($repo, $this->createMock(EmpresaRepository::class));
         $res = $action->execute();
-        $this->assertEquals('uu', $res->getCollection()->first()['nome_empresa']);
+        $this->assertNull($res->getCollection()->first()['nome_empresa']);
     }
 
     public function test_execute_sets_nome_empresa_null_when_empresa_is_null()

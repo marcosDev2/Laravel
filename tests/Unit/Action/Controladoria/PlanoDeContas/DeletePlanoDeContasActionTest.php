@@ -13,17 +13,40 @@ use DomainException;
 
 class DeletePlanoDeContasActionTest extends TestCase
 {
+    private function makePlano(string $indice = '1.1')
+    {
+        $plano = new \stdClass();
+        $plano->indice = $indice;
+
+        return $plano;
+    }
+
     public function test_it_deletes_related_records_when_ids_present()
     {
         DB::shouldReceive('transaction')->once()->andReturnUsing(function ($closure) {
             return $closure();
         });
 
+        // prevent real HistoricoRepository DB access in tests: bind mock that reports no historicos
+        $histRepo = $this->createMock(HistoricoRepository::class);
+        $histRepo->method('existsByContaId')->willReturn(false);
+        $this->app->instance(HistoricoRepository::class, $histRepo);
+
         $repo = $this->createMock(PlanoDeContaRepository::class);
         $repoEmpresa = $this->createMock(EmpresaPlanoDeContasRepository::class);
         $repoSaldo = $this->createMock(SaldoInicialContaRepository::class);
 
         $planoId = 42;
+
+        $repo->expects($this->once())
+            ->method('findById')
+            ->with($planoId)
+            ->willReturn($this->makePlano('2.1'));
+
+        $repo->expects($this->once())
+            ->method('hasSubContas')
+            ->with('2.1')
+            ->willReturn(false);
 
         $repoEmpresa->expects($this->once())
             ->method('getIdsByPlanoDeContasId')
@@ -53,11 +76,26 @@ class DeletePlanoDeContasActionTest extends TestCase
             return $closure();
         });
 
+        // prevent real HistoricoRepository DB access in tests
+        $histRepo = $this->createMock(HistoricoRepository::class);
+        $histRepo->method('existsByContaId')->willReturn(false);
+        $this->app->instance(HistoricoRepository::class, $histRepo);
+
         $repo = $this->createMock(PlanoDeContaRepository::class);
         $repoEmpresa = $this->createMock(EmpresaPlanoDeContasRepository::class);
         $repoSaldo = $this->createMock(SaldoInicialContaRepository::class);
 
         $planoId = 99;
+
+        $repo->expects($this->once())
+            ->method('findById')
+            ->with($planoId)
+            ->willReturn($this->makePlano('3.1'));
+
+        $repo->expects($this->once())
+            ->method('hasSubContas')
+            ->with('3.1')
+            ->willReturn(false);
 
         $repoEmpresa->expects($this->once())
             ->method('getIdsByPlanoDeContasId')
@@ -87,11 +125,26 @@ class DeletePlanoDeContasActionTest extends TestCase
             return $closure();
         });
 
+        // prevent real HistoricoRepository DB access in tests
+        $histRepo = $this->createMock(HistoricoRepository::class);
+        $histRepo->method('existsByContaId')->willReturn(false);
+        $this->app->instance(HistoricoRepository::class, $histRepo);
+
         $repo = $this->createMock(PlanoDeContaRepository::class);
         $repoEmpresa = $this->createMock(EmpresaPlanoDeContasRepository::class);
         $repoSaldo = $this->createMock(SaldoInicialContaRepository::class);
 
         $planoId = 55;
+
+        $repo->expects($this->once())
+            ->method('findById')
+            ->with($planoId)
+            ->willReturn($this->makePlano('4.1'));
+
+        $repo->expects($this->once())
+            ->method('hasSubContas')
+            ->with('4.1')
+            ->willReturn(false);
 
         $repoEmpresa->method('getIdsByPlanoDeContasId')->with($planoId)->willReturn([5]);
 
@@ -109,11 +162,26 @@ class DeletePlanoDeContasActionTest extends TestCase
             return $closure();
         });
 
+        // prevent real HistoricoRepository DB access in tests
+        $histRepo = $this->createMock(HistoricoRepository::class);
+        $histRepo->method('existsByContaId')->willReturn(false);
+        $this->app->instance(HistoricoRepository::class, $histRepo);
+
         $repo = $this->createMock(PlanoDeContaRepository::class);
         $repoEmpresa = $this->createMock(EmpresaPlanoDeContasRepository::class);
         $repoSaldo = $this->createMock(SaldoInicialContaRepository::class);
 
         $planoId = 77;
+
+        $repo->expects($this->once())
+            ->method('findById')
+            ->with($planoId)
+            ->willReturn($this->makePlano('5.1'));
+
+        $repo->expects($this->once())
+            ->method('hasSubContas')
+            ->with('5.1')
+            ->willReturn(false);
 
         $repoEmpresa->expects($this->once())
             ->method('getIdsByPlanoDeContasId')
@@ -144,11 +212,24 @@ class DeletePlanoDeContasActionTest extends TestCase
             return $closure();
         });
 
+        // prevent real HistoricoRepository DB access in tests
+        $histRepo = $this->createMock(HistoricoRepository::class);
+        $histRepo->method('existsByContaId')->willReturn(false);
+        $this->app->instance(HistoricoRepository::class, $histRepo);
+
         $repo = $this->createMock(PlanoDeContaRepository::class);
         $repoEmpresa = $this->createMock(EmpresaPlanoDeContasRepository::class);
         $repoSaldo = $this->createMock(SaldoInicialContaRepository::class);
 
         $planoId = 123456;
+
+        $repo->expects($this->once())
+            ->method('findById')
+            ->with($planoId)
+            ->willReturn(null);
+
+        $repo->expects($this->never())
+            ->method('hasSubContas');
 
         // no vinculos and deleteById should simply run (repository uses query()->delete())
         $repoEmpresa->expects($this->once())->method('getIdsByPlanoDeContasId')->with($planoId)->willReturn([]);
@@ -157,6 +238,37 @@ class DeletePlanoDeContasActionTest extends TestCase
         $repo->expects($this->once())->method('deleteById')->with($planoId);
 
         $action = new DeletePlanoDeContasAction($repo, $repoEmpresa, $repoSaldo);
+        $action->execute($planoId);
+    }
+
+    public function test_it_prevents_deleting_plano_with_subcontas()
+    {
+        DB::shouldReceive('transaction')->never();
+
+        $repo = $this->createMock(PlanoDeContaRepository::class);
+        $repoEmpresa = $this->createMock(EmpresaPlanoDeContasRepository::class);
+        $repoSaldo = $this->createMock(SaldoInicialContaRepository::class);
+
+        $planoId = 888;
+
+        $repo->expects($this->once())
+            ->method('findById')
+            ->with($planoId)
+            ->willReturn($this->makePlano('8.8'));
+
+        $repo->expects($this->once())
+            ->method('hasSubContas')
+            ->with('8.8')
+            ->willReturn(true);
+
+        $repoEmpresa->expects($this->never())->method('getIdsByPlanoDeContasId');
+        $repoSaldo->expects($this->never())->method('deleteByEmpresaPlanoDeContasIds');
+
+        $action = new DeletePlanoDeContasAction($repo, $repoEmpresa, $repoSaldo);
+
+        $this->expectException(DomainException::class);
+        $this->expectExceptionMessage('Não é possível apagar plano que possui subcontas.');
+
         $action->execute($planoId);
     }
 
@@ -169,6 +281,16 @@ class DeletePlanoDeContasActionTest extends TestCase
         $repoSaldo = $this->createMock(SaldoInicialContaRepository::class);
 
         $planoId = 321;
+
+        $repo->expects($this->once())
+            ->method('findById')
+            ->with($planoId)
+            ->willReturn($this->makePlano('6.1'));
+
+        $repo->expects($this->once())
+            ->method('hasSubContas')
+            ->with('6.1')
+            ->willReturn(false);
 
         // bind a mock HistoricoRepository into the container that reports existence
         $histRepo = $this->createMock(HistoricoRepository::class);
