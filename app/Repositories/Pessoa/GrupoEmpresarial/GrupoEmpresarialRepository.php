@@ -14,6 +14,14 @@ class GrupoEmpresarialRepository
       ->paginate($perPage);
   }
 
+  public function ativos(): \Illuminate\Support\Collection
+  {
+    return GrupoEmpresarial::query()
+      ->where('ativo', true)
+      ->orderBy('nome')
+      ->get(['uuid', 'nome']);
+  }
+
   public function findByUuidOrFail(string $uuid): GrupoEmpresarial
   {
     return GrupoEmpresarial::where('uuid', $uuid)->firstOrFail();

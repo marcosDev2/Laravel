@@ -14,6 +14,14 @@ class TmsRepository
       ->paginate($perPage);
   }
 
+  public function ativos(): \Illuminate\Support\Collection
+  {
+    return Tms::query()
+      ->where('ativo', true)
+      ->orderBy('nome')
+      ->get(['uuid', 'nome']);
+  }
+
   public function findByUuidOrFail(string $uuid): Tms
   {
     return Tms::where('uuid', $uuid)->firstOrFail();

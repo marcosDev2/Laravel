@@ -2,14 +2,13 @@
 
 namespace App\Models\Pessoa;
 
-use App\Models\BaseModel;
-use App\Models\Controladoria\PlanoDeContas;
 use Illuminate\Database\Eloquent\Model;
+use App\Models\Controladoria\PlanoDeContas;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-class Empresa extends BaseModel
+class Empresa extends Model
 {
     use SoftDeletes;
 

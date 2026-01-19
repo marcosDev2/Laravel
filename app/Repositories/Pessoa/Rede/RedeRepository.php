@@ -14,6 +14,14 @@ class RedeRepository
       ->paginate($perPage);
   }
 
+  public function ativos(): \Illuminate\Support\Collection
+  {
+    return Rede::query()
+      ->where('ativo', true)
+      ->orderBy('nome')
+      ->get(['uuid', 'nome']);
+  }
+
   public function findByUuidOrFail(string $uuid): Rede
   {
     return Rede::where('uuid', $uuid)->firstOrFail();

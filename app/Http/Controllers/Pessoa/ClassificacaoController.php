@@ -28,6 +28,11 @@ class ClassificacaoController extends Controller
     return PaginatedResponse::make($this->repository->paginate($q, $perPage));
   }
 
+  public function ativos(): JsonResponse
+  {
+    return response()->json($this->repository->ativos());
+  }
+
   public function show(string $uuid): JsonResponse
   {
     return response()->json($this->repository->findByUuidOrFail($uuid));

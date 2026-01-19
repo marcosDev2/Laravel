@@ -2,12 +2,11 @@
 
 namespace App\Models\Pessoa;
 
-use App\Models\BaseModel;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-class PessoaJuridica extends BaseModel
+class PessoaJuridica extends Model
 {
     protected $table = 'pessoa.pessoa_juridica';
     protected $primaryKey = 'pessoa_id';

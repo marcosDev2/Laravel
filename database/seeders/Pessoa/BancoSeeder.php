@@ -47,12 +47,5 @@ class BancoSeeder extends Seeder
             );
         }
 
-        // Adiciona mais bancos fictícios via factory apenas se não existirem muitos
-        $quantidadeAtual = Banco::count();
-        $quantidadeDesejada = 50;
-        
-        if ($quantidadeAtual < $quantidadeDesejada) {
-            Banco::factory()->count($quantidadeDesejada - $quantidadeAtual)->create();
-        }
     }
 }
