@@ -2,25 +2,26 @@
 
 namespace Database\Seeders\Controladoria\PlanoDeContas;
 
-use App\Repositories\Pessoa\Empresa\EmpresaRepository;
 use App\Repositories\Controladoria\HistoricoRepository;
 use App\Repositories\Controladoria\PlanoDeContaRepository;
+use Database\Seeders\Support\EnsuresEmpresas;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
 
 class HistoricoSeeder extends Seeder
 {
+    use EnsuresEmpresas;
+
     public function run()
     {
-        $empresaRepo = app(EmpresaRepository::class);
         $historicoRepo = app(HistoricoRepository::class);
         $planoRepo = app(PlanoDeContaRepository::class);
 
-        // Example company UUIDs to seed for; adjust as needed
-        $uuids = [
-            '11111111-1111-1111-1111-111111111111',
-            '22222222-2222-2222-2222-222222222222',
-        ];
+        $empresas = $this->ensureEmpresas(2)->take(2);
+
+        if ($empresas->isEmpty()) {
+            return;
+        }
 
         $descricao = 'Lançamento manual';
         $contaDebitoIndice = '1.1.2';
@@ -29,24 +30,24 @@ class HistoricoSeeder extends Seeder
         $contaDebito = $planoRepo->findByIndice($contaDebitoIndice);
         $contaCredito = $planoRepo->findByIndice($contaCreditoIndice);
 
-        foreach ($uuids as $uuid) {
-            $empresa = $empresaRepo->findByUuid($uuid);
-            $empresaId = $empresa?->id;
+        foreach ($empresas as $empresa) {
+            $empresaId = $empresa->id;
 
             // Prevent duplicates
             if ($historicoRepo->existsDuplicate($empresaId, $descricao, $contaDebito?->id, $contaCredito?->id)) {
                 continue;
             }
 
-            $historicoRepo->create([
+            $historico = $historicoRepo->create([
                 'uuid' => (string) Str::uuid(),
-                'empresa_id' => $empresaId,
                 'descricao' => $descricao,
                 'conta_debito_id' => $contaDebito?->id,
                 'conta_credito_id' => $contaCredito?->id,
                 'created_by' => null,
                 'ativo' => true,
             ]);
+
+            $historicoRepo->attachEmpresas($historico, [$empresaId]);
         }
     }
 }

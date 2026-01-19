@@ -9,13 +9,14 @@ use App\Repositories\Controladoria\EmpresaPlanoDeContasRepository;
 use App\Repositories\Controladoria\SaldoInicialContaRepository;
 use Illuminate\Support\Facades\DB;
 use App\Repositories\Controladoria\HistoricoRepository;
+use App\Models\Controladoria\PlanoDeContas;
 use DomainException;
 
 class DeletePlanoDeContasActionTest extends TestCase
 {
     private function makePlano(string $indice = '1.1')
     {
-        $plano = new \stdClass();
+        $plano = new PlanoDeContas();
         $plano->indice = $indice;
 
         return $plano;

@@ -18,6 +18,9 @@ class PlanoDeContasSeeder extends Seeder
             ['1.1.2', 'Bancos', 1, true, true, true, true],
             ['1.1.2.1', 'Banco do Brasil', 1, false, true, true, true],
             ['2', 'Passivo', 2, true, false, false, true],
+            ['2.1', 'Passivo Circulante', 2, true, false, false, true],
+            ['4', 'Patrimônio Líquido', 4, true, false, false, true],
+            ['4.1', 'Capital Social', 4, false, false, false, true],
         ];
 
         foreach ($planos as [$indice, $descricao, $natureza, $sint, $fluxo, $banc, $ativo]) {

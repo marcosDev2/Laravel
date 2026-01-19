@@ -35,6 +35,22 @@ class PessoaController extends Controller
         return PaginatedResponse::make($this->repository->paginate($q, $filters, $perPage));
     }
 
+    public function listEmpresas(): JsonResponse
+    {
+        $limit = (int) request()->query('limit', 5);
+        $limit = max(1, min($limit, 50));
+
+        $empresas = $this->repository->listEmpresas($limit)
+            ->map(fn($pessoa) => [
+                'uuid' => $pessoa->empresa?->uuid,
+                'name' => $pessoa->nome,
+            ])
+            ->filter(fn($item) => !empty($item['uuid']))
+            ->all();
+
+        return response()->json(['data' => $empresas]);
+    }
+
     public function show(string $uuid): JsonResponse
     {
         $pessoa = $this->repository->findByUuidOrFail($uuid);

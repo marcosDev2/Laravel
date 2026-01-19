@@ -21,7 +21,7 @@ class UpdateHistoricoAction
     public function execute(string $uuid, array $data)
     {
         $work = function () use ($uuid, $data) {
-            $uuids = isset($data['uuid_empresa']) ? (array) $data['uuid_empresa'] : (isset($data['empresa_uuid']) ? (array) $data['empresa_uuid'] : []);
+            $uuids = isset($data['empresa_uuids']) ? (array) $data['empresa_uuids'] : [];
             $uuids = array_values(array_unique(array_filter($uuids)));
 
             $empresaIds = [];

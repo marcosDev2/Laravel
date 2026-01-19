@@ -21,7 +21,16 @@ class ShowHistoricoAction
         // Normaliza a saída para expor 'indice' das contas ao invés dos IDs
         $data = $historico->toArray();
 
-        // Evita lazy-loading em ambiente de testes mock-only: só lemos relações se já estiverem carregadas.
+        // Evita lazy-loading em ambiente de testes mock-only: tentamos carregar as relações
+        // de conta caso não estejam carregadas, mas silenciamos falhas em ambientes mock-only.
+        if (!$historico->relationLoaded('contaDebito') || !$historico->relationLoaded('contaCredito')) {
+            try {
+                $historico->loadMissing(['contaDebito', 'contaCredito']);
+            } catch (\Throwable $e) {
+                // ignore: in mock-only tests the relations may not be resolvable
+            }
+        }
+
         $data['conta_debito_indice'] = $historico->relationLoaded('contaDebito') ? ($historico->contaDebito?->indice ?? null) : null;
         $data['conta_credito_indice'] = $historico->relationLoaded('contaCredito') ? ($historico->contaCredito?->indice ?? null) : null;
 
