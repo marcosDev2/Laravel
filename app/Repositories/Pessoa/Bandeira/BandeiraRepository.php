@@ -14,6 +14,14 @@ class BandeiraRepository
       ->paginate($perPage);
   }
 
+  public function ativos(): \Illuminate\Support\Collection
+  {
+    return Bandeira::query()
+      ->where('ativo', true)
+      ->orderBy('nome')
+      ->get(['uuid', 'nome']);
+  }
+
   public function findByUuidOrFail(string $uuid): Bandeira
   {
     return Bandeira::where('uuid', $uuid)->firstOrFail();

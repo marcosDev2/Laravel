@@ -14,6 +14,14 @@ class QualificacaoSocioRepository
       ->paginate($perPage);
   }
 
+  public function ativos(): \Illuminate\Support\Collection
+  {
+    return QualificacaoSocio::query()
+      ->where('ativo', true)
+      ->orderBy('nome')
+      ->get(['uuid', 'nome']);
+  }
+
   public function findByUuidOrFail(string $uuid): QualificacaoSocio
   {
     return QualificacaoSocio::where('uuid', $uuid)->firstOrFail();

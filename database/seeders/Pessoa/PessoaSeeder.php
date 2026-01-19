@@ -1,15 +1,12 @@
 <?php
 
-namespace  Database\Seeders\Pessoa;
+namespace Database\Seeders\Pessoa;
 
 use App\Models\Pessoa\Pessoa;
 use Illuminate\Database\Seeder;
 
 class PessoaSeeder extends Seeder
 {
-    /**
-     * Run the database seeds.
-     */
     public function run(): void
     {
         // Pessoas Físicas - Clientes
@@ -60,7 +57,7 @@ class PessoaSeeder extends Seeder
             ->internacional()
             ->create();
 
-        // Pessoas mistas (diversos tipos)
+        // Pessoas genéricas (mistas)
         Pessoa::factory()
             ->count(50)
             ->create();

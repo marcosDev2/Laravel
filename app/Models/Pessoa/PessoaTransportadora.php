@@ -2,11 +2,10 @@
 
 namespace App\Models\Pessoa;
 
-use App\Models\BaseModel;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-class PessoaTransportadora extends BaseModel
+class PessoaTransportadora extends Model
 {
     protected $table = 'pessoa.pessoa_transportadora';
     protected $primaryKey = 'pessoa_id';

@@ -32,6 +32,7 @@ Route::prefix('pessoas')->group(function () {
     
     // Bandeiras
     Route::get('bandeiras', [BandeiraController::class, 'index']);
+    Route::get('bandeiras/ativos', [BandeiraController::class, 'ativos']);
     Route::post('bandeiras', [BandeiraController::class, 'store']);
     Route::get('bandeiras/{uuid}', [BandeiraController::class, 'show']);
     Route::put('bandeiras/{uuid}', [BandeiraController::class, 'update']);
@@ -39,6 +40,7 @@ Route::prefix('pessoas')->group(function () {
     
     // Classificações
     Route::get('classificacoes', [ClassificacaoController::class, 'index']);
+    Route::get('classificacoes/ativos', [ClassificacaoController::class, 'ativos']);
     Route::post('classificacoes', [ClassificacaoController::class, 'store']);
     Route::get('classificacoes/{uuid}', [ClassificacaoController::class, 'show']);
     Route::put('classificacoes/{uuid}', [ClassificacaoController::class, 'update']);
@@ -46,6 +48,7 @@ Route::prefix('pessoas')->group(function () {
     
     // Redes
     Route::get('redes', [RedeController::class, 'index']);
+    Route::get('redes/ativos', [RedeController::class, 'ativos']);
     Route::post('redes', [RedeController::class, 'store']);
     Route::get('redes/{uuid}', [RedeController::class, 'show']);
     Route::put('redes/{uuid}', [RedeController::class, 'update']);
@@ -53,6 +56,7 @@ Route::prefix('pessoas')->group(function () {
     
     // Qualificação Sócio
     Route::get('qualificacao-socios', [QualificacaoSocioController::class, 'index']);
+    Route::get('qualificacao-socios/ativos', [QualificacaoSocioController::class, 'ativos']);
     Route::post('qualificacao-socios', [QualificacaoSocioController::class, 'store']);
     Route::get('qualificacao-socios/{uuid}', [QualificacaoSocioController::class, 'show']);
     Route::put('qualificacao-socios/{uuid}', [QualificacaoSocioController::class, 'update']);
@@ -60,6 +64,7 @@ Route::prefix('pessoas')->group(function () {
     
     // Grupos Empresariais
     Route::get('grupos-empresariais', [GrupoEmpresarialController::class, 'index']);
+    Route::get('grupos-empresariais/ativos', [GrupoEmpresarialController::class, 'ativos']);
     Route::post('grupos-empresariais', [GrupoEmpresarialController::class, 'store']);
     Route::get('grupos-empresariais/{uuid}', [GrupoEmpresarialController::class, 'show']);
     Route::put('grupos-empresariais/{uuid}', [GrupoEmpresarialController::class, 'update']);
@@ -67,6 +72,7 @@ Route::prefix('pessoas')->group(function () {
     
     // TMS
     Route::get('tms', [TmsController::class, 'index']);
+    Route::get('tms/ativos', [TmsController::class, 'ativos']);
     Route::post('tms', [TmsController::class, 'store']);
     Route::get('tms/{uuid}', [TmsController::class, 'show']);
     Route::put('tms/{uuid}', [TmsController::class, 'update']);
