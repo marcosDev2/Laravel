@@ -20,6 +20,12 @@ class DeletePlanoDeContasAction
 
     public function execute(int $planoDeContasId): void
     {
+        $plano = $this->repo->findById($planoDeContasId);
+
+        if ($plano && $this->repo->hasSubContas($plano->indice)) {
+            throw new DomainException('Não é possível apagar plano que possui subcontas.');
+        }
+
         // impedir remoção se houver históricos referenciando esta conta
         $historicoRepo = app(HistoricoRepository::class);
         if ($historicoRepo->existsByContaId($planoDeContasId)) {

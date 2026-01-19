@@ -113,6 +113,35 @@ class UpdatePlanoDeContasActionTest extends TestCase
         $action->execute('nope', ['uuid_empresa' => [], 'indice' => 'i']);
     }
 
+    public function test_it_blocks_converting_analitica_into_sintetica_when_subcontas_exist()
+    {
+        $this->expectException(DomainException::class);
+        $this->expectExceptionMessage('Conta analítica com subcontas não pode ser convertida para sintética.');
+
+        $plano = $this->makePlanoObject([
+            'id' => 1,
+            'indice' => '1.1',
+            'conta_sintetica' => false,
+        ]);
+
+        $planoRepo = $this->createMock(PlanoDeContaRepository::class);
+        $empresaRepo = $this->createMock(EmpresaRepository::class);
+        $vinculoRepo = $this->createMock(EmpresaPlanoDeContasRepository::class);
+        $saldoRepo = $this->createMock(SaldoInicialContaRepository::class);
+
+        $planoRepo->method('findByUuid')->willReturn($plano);
+        $planoRepo->expects($this->once())->method('hasSubContas')->with('1.1')->willReturn(true);
+
+        $vinculoRepo->expects($this->never())->method('syncByPlanoId');
+
+        $action = new UpdatePlanoDeContasAction($planoRepo, $vinculoRepo, $saldoRepo, $empresaRepo);
+
+        $action->execute('any', [
+            'indice' => '1.1',
+            'conta_sintetica' => true,
+        ]);
+    }
+
     public function test_it_updates_plano_fields_using_defaults_when_missing()
     {
         $plano = $this->makePlanoObject(['id' => 99, 'descricao' => 'old']);

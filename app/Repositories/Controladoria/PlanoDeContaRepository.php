@@ -40,6 +40,11 @@ class PlanoDeContaRepository
         return PlanoDeContas::query()->where('uuid', $uuid)->first();
     }
 
+    public function findById(int $id): ?PlanoDeContas
+    {
+        return PlanoDeContas::query()->find($id);
+    }
+
     public function getSubContas(string $indiceRaiz): Collection
     {
         return PlanoDeContas::query()
@@ -63,6 +68,13 @@ class PlanoDeContaRepository
             )
             ->orderBy('controladoria.plano_de_contas.indice')
             ->get();
+    }
+
+    public function hasSubContas(string $indiceRaiz): bool
+    {
+        return PlanoDeContas::query()
+            ->where('indice', 'like', $indiceRaiz . '.%')
+            ->exists();
     }
 
     /**
