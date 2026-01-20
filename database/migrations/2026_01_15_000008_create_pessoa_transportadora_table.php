@@ -10,8 +10,9 @@ return new class extends Migration {
      */
     public function up(): void
     {
-        Schema::create('pessoa.pessoa_transportadora', function (Blueprint $table) {
+        Schema::create('pessoa.transportadora', function (Blueprint $table) {
             $table->foreignId('pessoa_id')->primary()->constrained('pessoa.pessoa')->cascadeOnDelete();
+            $table->uuid('uuid')->unique();
             $table->foreignId('tms_id')->nullable()->constrained('pessoa.tms')->nullOnDelete();
             $table->string('rntrc', 20)->nullable();
             $table->boolean('separar_fatura')->default(false);
@@ -25,6 +26,6 @@ return new class extends Migration {
      */
     public function down(): void
     {
-        Schema::dropIfExists('pessoa.pessoa_transportadora');
+        Schema::dropIfExists('pessoa.transportadora');
     }
 };

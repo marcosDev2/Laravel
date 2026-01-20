@@ -3,7 +3,7 @@
 namespace App\Actions\Controladoria\Historico;
 
 use App\Repositories\Controladoria\HistoricoRepository;
-use App\Repositories\Pessoa\Empresa\EmpresaRepository;
+use App\Repositories\Crm\Empresa\EmpresaRepository;
 use App\Repositories\Controladoria\PlanoDeContaRepository;
 use DomainException;
 use Illuminate\Support\Str;

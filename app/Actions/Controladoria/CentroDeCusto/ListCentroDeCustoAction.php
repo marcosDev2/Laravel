@@ -3,9 +3,9 @@
 namespace App\Actions\Controladoria\CentroDeCusto;
 
 use App\Models\Controladoria\CentroDeCusto;
-use App\Models\Pessoa\Empresa;
+use App\Models\Crm\Empresa;
 use App\Repositories\Controladoria\CentroDeCustoRepository;
-use App\Repositories\Pessoa\Empresa\EmpresaRepository;
+use App\Repositories\Crm\Empresa\EmpresaRepository;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 

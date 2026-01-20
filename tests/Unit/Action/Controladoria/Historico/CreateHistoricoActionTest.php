@@ -4,11 +4,11 @@ namespace Tests\Unit\Actions\Controladoria\Historico;
 
 use App\Actions\Controladoria\Historico\CreateHistoricoAction;
 use App\Repositories\Controladoria\HistoricoRepository;
-use App\Repositories\Pessoa\Empresa\EmpresaRepository;
+use App\Repositories\Crm\Empresa\EmpresaRepository;
 use App\Repositories\Controladoria\PlanoDeContaRepository;
 use DomainException;
 use PHPUnit\Framework\TestCase;
-use App\Models\Pessoa\Empresa as EmpresaModel;
+use App\Models\Crm\Empresa as EmpresaModel;
 use App\Models\Controladoria\Historico as HistoricoModel;
 use App\Models\Controladoria\PlanoDeContas as PlanoDeContasModel;
 

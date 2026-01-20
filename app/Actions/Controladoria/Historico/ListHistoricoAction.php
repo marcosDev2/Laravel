@@ -3,9 +3,9 @@
 namespace App\Actions\Controladoria\Historico;
 
 use App\Models\Controladoria\Historico;
-use App\Models\Pessoa\Empresa;
+use App\Models\Crm\Empresa;
 use App\Repositories\Controladoria\HistoricoRepository;
-use App\Repositories\Pessoa\Empresa\EmpresaRepository;
+use App\Repositories\Crm\Empresa\EmpresaRepository;
 use DomainException;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;

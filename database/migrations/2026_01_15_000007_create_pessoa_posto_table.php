@@ -10,8 +10,9 @@ return new class extends Migration {
      */
     public function up(): void
     {
-        Schema::create('pessoa.pessoa_posto', function (Blueprint $table) {
+        Schema::create('pessoa.posto', function (Blueprint $table) {
             $table->foreignId('pessoa_id')->primary()->constrained('pessoa.pessoa')->cascadeOnDelete();
+            $table->uuid('uuid')->unique();
             $table->foreignId('rede_id')->nullable()->constrained('pessoa.rede')->nullOnDelete();
             $table->foreignId('bandeira_id')->nullable()->constrained('pessoa.bandeira')->nullOnDelete();
             $table->timestamps();
@@ -23,6 +24,6 @@ return new class extends Migration {
      */
     public function down(): void
     {
-        Schema::dropIfExists('pessoa.pessoa_posto');
+        Schema::dropIfExists('pessoa.posto');
     }
 };

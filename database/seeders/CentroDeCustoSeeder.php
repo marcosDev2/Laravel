@@ -3,7 +3,7 @@
 namespace Database\Seeders;
 
 use App\Repositories\Controladoria\CentroDeCustoRepository;
-use App\Repositories\Pessoa\Empresa\EmpresaRepository;
+use App\Repositories\Crm\Empresa\EmpresaRepository;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
 

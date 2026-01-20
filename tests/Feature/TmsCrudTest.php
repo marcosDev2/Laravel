@@ -21,7 +21,7 @@ class TmsCrudTest extends TestCase
             ['uuid' => Str::uuid(), 'nome' => 'T3', 'created_at' => $now, 'updated_at' => $now],
         ]);
 
-        $response = $this->getJson('/api/pessoas/tms');
+        $response = $this->getJson('/api/crm/tms');
 
         $response->assertStatus(200)->assertJsonStructure(['data', 'links', 'meta']);
     }
@@ -38,7 +38,7 @@ class TmsCrudTest extends TestCase
             'updated_at' => $now,
         ]);
 
-        $response = $this->getJson("/api/pessoas/tms/{$uuid}");
+        $response = $this->getJson("/api/crm/tms/{$uuid}");
 
         $response->assertStatus(200)->assertJsonFragment(['nome' => 'TMS X']);
     }
@@ -47,7 +47,7 @@ class TmsCrudTest extends TestCase
     {
         $payload = ['nome' => 'Novo TMS', 'ativo' => true];
 
-        $response = $this->postJson('/api/pessoas/tms', $payload);
+        $response = $this->postJson('/api/crm/tms', $payload);
 
         $response->assertStatus(201);
 
@@ -69,7 +69,7 @@ class TmsCrudTest extends TestCase
 
         $payload = ['nome' => 'Atualizado', 'ativo' => false];
 
-        $response = $this->putJson("/api/pessoas/tms/{$uuid}", $payload);
+        $response = $this->putJson("/api/crm/tms/{$uuid}", $payload);
 
         $response->assertStatus(200);
 
@@ -89,7 +89,7 @@ class TmsCrudTest extends TestCase
             'updated_at' => $now,
         ]);
 
-        $response = $this->deleteJson("/api/pessoas/tms/{$uuid}");
+        $response = $this->deleteJson("/api/crm/tms/{$uuid}");
 
         $response->assertStatus(204);
 

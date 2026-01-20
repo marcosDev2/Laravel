@@ -65,7 +65,7 @@ class PessoaCrudTest extends TestCase
             'updated_at' => $now,
         ]);
 
-        $response = $this->getJson("/api/pessoas/{$uuid}");
+        $response = $this->getJson("/api/crm/{$uuid}");
 
         $response->assertStatus(200)->assertJsonFragment(['nome' => 'João da Silva']);
     }
@@ -129,7 +129,7 @@ class PessoaCrudTest extends TestCase
             'ativo' => true,
         ];
 
-        $response = $this->putJson("/api/pessoas/{$uuid}", $payload);
+        $response = $this->putJson("/api/crm/{$uuid}", $payload);
 
         $response->assertStatus(200);
 
@@ -152,7 +152,7 @@ class PessoaCrudTest extends TestCase
             'updated_at' => $now,
         ]);
 
-        $response = $this->deleteJson("/api/pessoas/{$uuid}");
+        $response = $this->deleteJson("/api/crm/{$uuid}");
 
         $response->assertStatus(204);
 

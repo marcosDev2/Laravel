@@ -3,7 +3,7 @@
 namespace App\Models\Controladoria;
 
 use App\Models\BaseModel;
-use App\Models\Pessoa\Empresa;
+use App\Models\Crm\Empresa;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
