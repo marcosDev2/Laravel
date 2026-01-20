@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\User;
+use Database\Seeders\Controladoria\OperacaoPadraoSeeder;
 use Database\Seeders\Controladoria\PlanoDeContas\EmpresaPlanoDeContasSeeder;
 use Database\Seeders\Controladoria\PlanoDeContas\HistoricoSeeder;
 use Database\Seeders\Controladoria\PlanoDeContas\PlanoDeContasSeeder;
@@ -36,8 +37,8 @@ class DatabaseSeeder extends Seeder
         );
 
         $this->call([
-            // Lookups básicos (sem dependências)
-            // BancoSeeder::class,
+                // Lookups básicos (sem dependências)
+                // BancoSeeder::class,
             RegiaoSeeder::class,
             BandeiraSeeder::class,
             ClassificacaoSeeder::class,
@@ -46,16 +47,17 @@ class DatabaseSeeder extends Seeder
             GrupoEmpresarialSeeder::class,
             TmsSeeder::class,
 
-            // Pessoas (depende de lookups)
+                // Pessoas (depende de lookups)
             PessoaSeeder::class,
 
-            // Empresas e Controladoria
+                // Empresas e Controladoria
             EmpresaSeeder::class,
             PlanoDeContasSeeder::class,
             EmpresaPlanoDeContasSeeder::class,
             SaldoInicialContaSeeder::class,
             HistoricoSeeder::class,
             CentroDeCustoSeeder::class,
+            OperacaoPadraoSeeder::class,
         ]);
     }
 }

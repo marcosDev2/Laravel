@@ -51,6 +51,10 @@ class ShowHistoricoAction
         $data['conta_debito_indice'] = $historico->relationLoaded('contaDebito') ? ($historico->contaDebito?->indice ?? null) : null;
         $data['conta_credito_indice'] = $historico->relationLoaded('contaCredito') ? ($historico->contaCredito?->indice ?? null) : null;
 
+        // Add account names/descriptions when available
+        $data['conta_debito_nome'] = $historico->relationLoaded('contaDebito') ? ($historico->contaDebito?->descricao ?? null) : null;
+        $data['conta_credito_nome'] = $historico->relationLoaded('contaCredito') ? ($historico->contaCredito?->descricao ?? null) : null;
+
         // Ensure empresas are available: try to load if not already loaded (catch failures in mock-only tests)
         if (!$historico->relationLoaded('empresas')) {
             try {
