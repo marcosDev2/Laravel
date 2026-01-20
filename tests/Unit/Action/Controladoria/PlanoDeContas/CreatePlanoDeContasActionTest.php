@@ -7,7 +7,7 @@ use App\Actions\Controladoria\PlanoDeContas\CreatePlanoDeContasAction;
 use App\Repositories\Controladoria\PlanoDeContaRepository;
 use App\Repositories\Controladoria\EmpresaPlanoDeContasRepository;
 use App\Repositories\Controladoria\SaldoInicialContaRepository;
-use App\Repositories\Pessoa\Empresa\EmpresaRepository;
+use App\Repositories\Crm\Empresa\EmpresaRepository;
 use Illuminate\Support\Facades\DB;
 use DomainException;
 

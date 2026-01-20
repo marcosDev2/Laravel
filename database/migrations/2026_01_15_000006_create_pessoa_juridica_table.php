@@ -10,8 +10,9 @@ return new class extends Migration {
      */
     public function up(): void
     {
-        Schema::create('pessoa.pessoa_juridica', function (Blueprint $table) {
+        Schema::create('pessoa.juridica', function (Blueprint $table) {
             $table->foreignId('pessoa_id')->primary()->constrained('pessoa.pessoa')->cascadeOnDelete();
+            $table->uuid('uuid')->unique();
             $table->string('nome_fantasia', 200)->nullable();
             $table->string('ie', 20)->nullable();
             $table->string('im', 20)->nullable();
@@ -26,6 +27,6 @@ return new class extends Migration {
      */
     public function down(): void
     {
-        Schema::dropIfExists('pessoa.pessoa_juridica');
+        Schema::dropIfExists('pessoa.juridica');
     }
 };

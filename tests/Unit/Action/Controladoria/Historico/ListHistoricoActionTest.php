@@ -4,10 +4,10 @@ namespace Tests\Unit\Actions\Controladoria\Historico;
 
 use App\Actions\Controladoria\Historico\ListHistoricoAction;
 use App\Models\Controladoria\Historico as HistoricoModel;
-use App\Models\Pessoa\Empresa as EmpresaModel;
+use App\Models\Crm\Empresa as EmpresaModel;
 use App\Models\Controladoria\PlanoDeContas as PlanoDeContasModel;
 use App\Repositories\Controladoria\HistoricoRepository;
-use App\Repositories\Pessoa\Empresa\EmpresaRepository;
+use App\Repositories\Crm\Empresa\EmpresaRepository;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use PHPUnit\Framework\TestCase;

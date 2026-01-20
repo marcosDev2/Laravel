@@ -21,7 +21,7 @@ class RedeCrudTest extends TestCase
             ['uuid' => Str::uuid(), 'nome' => 'R3', 'created_at' => $now, 'updated_at' => $now],
         ]);
 
-        $response = $this->getJson('/api/pessoas/redes');
+        $response = $this->getJson('/api/crm/redes');
 
         $response->assertStatus(200)->assertJsonStructure(['data', 'links', 'meta']);
     }
@@ -38,7 +38,7 @@ class RedeCrudTest extends TestCase
             'updated_at' => $now,
         ]);
 
-        $response = $this->getJson("/api/pessoas/redes/{$uuid}");
+        $response = $this->getJson("/api/crm/redes/{$uuid}");
 
         $response->assertStatus(200)->assertJsonFragment(['nome' => 'Rede X']);
     }
@@ -47,7 +47,7 @@ class RedeCrudTest extends TestCase
     {
         $payload = ['nome' => 'Nova Rede', 'ativo' => true];
 
-        $response = $this->postJson('/api/pessoas/redes', $payload);
+        $response = $this->postJson('/api/crm/redes', $payload);
 
         $response->assertStatus(201);
 
@@ -69,7 +69,7 @@ class RedeCrudTest extends TestCase
 
         $payload = ['nome' => 'Atualizada', 'ativo' => false];
 
-        $response = $this->putJson("/api/pessoas/redes/{$uuid}", $payload);
+        $response = $this->putJson("/api/crm/redes/{$uuid}", $payload);
 
         $response->assertStatus(200);
 
@@ -89,7 +89,7 @@ class RedeCrudTest extends TestCase
             'updated_at' => $now,
         ]);
 
-        $response = $this->deleteJson("/api/pessoas/redes/{$uuid}");
+        $response = $this->deleteJson("/api/crm/redes/{$uuid}");
 
         $response->assertStatus(204);
 

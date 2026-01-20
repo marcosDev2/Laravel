@@ -10,6 +10,7 @@ return new class extends Migration {
      */
     public function up(): void
     {
+        Schema::connection('pgsql_audit')->dropIfExists('system_logs');
         Schema::connection('pgsql_audit')->create('system_logs', function (Blueprint $table) {
             $table->id();
 

@@ -4,7 +4,7 @@ namespace Database\Seeders\Controladoria\PlanoDeContas;
 
 use App\Models\Controladoria\EmpresaPlanoDeContas;
 use App\Models\Controladoria\PlanoDeContas;
-use App\Models\Pessoa\Empresa;
+use App\Models\Crm\Empresa;
 use Illuminate\Database\Seeder;
 
 class EmpresaPlanoDeContasSeeder extends Seeder

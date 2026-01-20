@@ -21,7 +21,7 @@ class BandeiraCrudTest extends TestCase
             ['uuid' => Str::uuid(), 'nome' => 'B3', 'created_at' => $now, 'updated_at' => $now],
         ]);
 
-        $response = $this->getJson('/api/pessoas/bandeiras');
+        $response = $this->getJson('/api/crm/bandeiras');
 
         $response->assertStatus(200)->assertJsonStructure(['data', 'links', 'meta']);
     }
@@ -38,7 +38,7 @@ class BandeiraCrudTest extends TestCase
             'updated_at' => $now,
         ]);
 
-        $response = $this->getJson("/api/pessoas/bandeiras/{$uuid}");
+        $response = $this->getJson("/api/crm/bandeiras/{$uuid}");
 
         $response->assertStatus(200)->assertJsonFragment(['nome' => 'Bandeira X']);
     }
@@ -47,7 +47,7 @@ class BandeiraCrudTest extends TestCase
     {
         $payload = ['nome' => 'Nova Bandeira', 'ativo' => true];
 
-        $response = $this->postJson('/api/pessoas/bandeiras', $payload);
+        $response = $this->postJson('/api/crm/bandeiras', $payload);
 
         $response->assertStatus(201);
 
@@ -69,7 +69,7 @@ class BandeiraCrudTest extends TestCase
 
         $payload = ['nome' => 'Atualizada', 'ativo' => false];
 
-        $response = $this->putJson("/api/pessoas/bandeiras/{$uuid}", $payload);
+        $response = $this->putJson("/api/crm/bandeiras/{$uuid}", $payload);
 
         $response->assertStatus(200);
 
@@ -89,7 +89,7 @@ class BandeiraCrudTest extends TestCase
             'updated_at' => $now,
         ]);
 
-        $response = $this->deleteJson("/api/pessoas/bandeiras/{$uuid}");
+        $response = $this->deleteJson("/api/crm/bandeiras/{$uuid}");
 
         $response->assertStatus(204);
 

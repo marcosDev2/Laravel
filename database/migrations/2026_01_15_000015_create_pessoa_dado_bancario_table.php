@@ -10,7 +10,7 @@ return new class extends Migration {
      */
     public function up(): void
     {
-        Schema::create('pessoa.pessoa_dado_bancario', function (Blueprint $table) {
+        Schema::create('pessoa.dado_bancario', function (Blueprint $table) {
             $table->id();
             $table->uuid('uuid')->unique();
             $table->foreignId('pessoa_id')->constrained('pessoa.pessoa')->cascadeOnDelete();
@@ -32,6 +32,6 @@ return new class extends Migration {
      */
     public function down(): void
     {
-        Schema::dropIfExists('pessoa.pessoa_dado_bancario');
+        Schema::dropIfExists('pessoa.dado_bancario');
     }
 };

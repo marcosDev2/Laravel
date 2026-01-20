@@ -21,7 +21,7 @@ class BancoCrudTest extends TestCase
             ['uuid' => Str::uuid(), 'codigo' => '237', 'nome' => 'Bradesco', 'created_at' => $now, 'updated_at' => $now],
         ]);
 
-        $response = $this->getJson('/api/pessoas/bancos');
+        $response = $this->getJson('/api/crm/bancos');
 
         $response->assertStatus(200)->assertJsonStructure(['data', 'links', 'meta']);
     }
@@ -39,7 +39,7 @@ class BancoCrudTest extends TestCase
             'updated_at' => $now,
         ]);
 
-        $response = $this->getJson("/api/pessoas/bancos/{$uuid}");
+        $response = $this->getJson("/api/crm/bancos/{$uuid}");
 
         $response->assertStatus(200)->assertJsonFragment(['nome' => 'Itaú']);
     }
@@ -48,7 +48,7 @@ class BancoCrudTest extends TestCase
     {
         $payload = ['codigo' => '756', 'nome' => 'Sicoob', 'ativo' => true];
 
-        $response = $this->postJson('/api/pessoas/bancos', $payload);
+        $response = $this->postJson('/api/crm/bancos', $payload);
 
         $response->assertStatus(201);
 
@@ -71,7 +71,7 @@ class BancoCrudTest extends TestCase
 
         $payload = ['codigo' => '033', 'nome' => 'Santander Brasil', 'ativo' => false];
 
-        $response = $this->putJson("/api/pessoas/bancos/{$uuid}", $payload);
+        $response = $this->putJson("/api/crm/bancos/{$uuid}", $payload);
 
         $response->assertStatus(200);
 
@@ -92,7 +92,7 @@ class BancoCrudTest extends TestCase
             'updated_at' => $now,
         ]);
 
-        $response = $this->deleteJson("/api/pessoas/bancos/{$uuid}");
+        $response = $this->deleteJson("/api/crm/bancos/{$uuid}");
 
         $response->assertStatus(204);
 
@@ -113,7 +113,7 @@ class BancoCrudTest extends TestCase
 
         $payload = ['codigo' => '001', 'nome' => 'Outro Banco', 'ativo' => true];
 
-        $response = $this->postJson('/api/pessoas/bancos', $payload);
+        $response = $this->postJson('/api/crm/bancos', $payload);
 
         $response->assertStatus(422);
     }
@@ -127,7 +127,7 @@ class BancoCrudTest extends TestCase
             ['uuid' => Str::uuid(), 'codigo' => '104', 'nome' => 'Caixa Econômica', 'created_at' => $now, 'updated_at' => $now],
         ]);
 
-        $response = $this->getJson('/api/pessoas/bancos?q=Brasil');
+        $response = $this->getJson('/api/crm/bancos?q=Brasil');
 
         $response->assertStatus(200)
             ->assertJsonCount(1, 'data')

@@ -21,7 +21,7 @@ class RegiaoCrudTest extends TestCase
             ['uuid' => Str::uuid(), 'nome' => 'Sudeste', 'created_at' => $now, 'updated_at' => $now],
         ]);
 
-        $response = $this->getJson('/api/pessoas/regioes');
+        $response = $this->getJson('/api/crm/regioes');
 
         $response->assertStatus(200)->assertJsonStructure(['data', 'links', 'meta']);
     }
@@ -38,7 +38,7 @@ class RegiaoCrudTest extends TestCase
             'updated_at' => $now,
         ]);
 
-        $response = $this->getJson("/api/pessoas/regioes/{$uuid}");
+        $response = $this->getJson("/api/crm/regioes/{$uuid}");
 
         $response->assertStatus(200)->assertJsonFragment(['nome' => 'Centro-Oeste']);
     }
@@ -47,7 +47,7 @@ class RegiaoCrudTest extends TestCase
     {
         $payload = ['nome' => 'Nordeste', 'ativo' => true];
 
-        $response = $this->postJson('/api/pessoas/regioes', $payload);
+        $response = $this->postJson('/api/crm/regioes', $payload);
 
         $response->assertStatus(201);
 
@@ -69,7 +69,7 @@ class RegiaoCrudTest extends TestCase
 
         $payload = ['nome' => 'Região Atualizada', 'ativo' => false];
 
-        $response = $this->putJson("/api/pessoas/regioes/{$uuid}", $payload);
+        $response = $this->putJson("/api/crm/regioes/{$uuid}", $payload);
 
         $response->assertStatus(200);
 
@@ -89,7 +89,7 @@ class RegiaoCrudTest extends TestCase
             'updated_at' => $now,
         ]);
 
-        $response = $this->deleteJson("/api/pessoas/regioes/{$uuid}");
+        $response = $this->deleteJson("/api/crm/regioes/{$uuid}");
 
         $response->assertStatus(204);
 
@@ -106,7 +106,7 @@ class RegiaoCrudTest extends TestCase
             ['uuid' => Str::uuid(), 'nome' => 'Sul', 'created_at' => $now, 'updated_at' => $now],
         ]);
 
-        $response = $this->getJson('/api/pessoas/regioes?q=Nor');
+        $response = $this->getJson('/api/crm/regioes?q=Nor');
 
         $response->assertStatus(200)
             ->assertJsonCount(2, 'data');
