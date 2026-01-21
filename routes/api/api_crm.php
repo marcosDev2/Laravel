@@ -1,0 +1,96 @@
+<?php
+
+use App\Http\Controllers\Crm\BancoController;
+use App\Http\Controllers\Crm\BandeiraController;
+use App\Http\Controllers\Crm\ClassificacaoController;
+use App\Http\Controllers\Crm\EmpresaController;
+use App\Http\Controllers\Crm\GrupoEmpresarialController;
+use App\Http\Controllers\Crm\PessoaController;
+use App\Http\Controllers\Crm\QualificacaoSocioController;
+use App\Http\Controllers\Crm\RedeController;
+use App\Http\Controllers\Crm\RegiaoController;
+use App\Http\Controllers\Crm\TmsController;
+use Illuminate\Support\Facades\Route;
+
+Route::prefix('crm')->group(function () {
+    
+    // ============ TABELAS AUXILIARES ============
+    
+    // Bancos
+    Route::get('bancos', [BancoController::class, 'index']);
+    Route::post('bancos', [BancoController::class, 'store']);
+    Route::get('bancos/{uuid}', [BancoController::class, 'show']);
+    Route::put('bancos/{uuid}', [BancoController::class, 'update']);
+    Route::delete('bancos/{uuid}', [BancoController::class, 'destroy']);
+    
+    // Regiões
+    Route::get('regioes', [RegiaoController::class, 'index']);
+    Route::post('regioes', [RegiaoController::class, 'store']);
+    Route::get('regioes/{uuid}', [RegiaoController::class, 'show']);
+    Route::put('regioes/{uuid}', [RegiaoController::class, 'update']);
+    Route::delete('regioes/{uuid}', [RegiaoController::class, 'destroy']);
+    
+    // Bandeiras
+    Route::get('bandeiras', [BandeiraController::class, 'index']);
+    Route::get('bandeiras/ativos', [BandeiraController::class, 'ativos']);
+    Route::post('bandeiras', [BandeiraController::class, 'store']);
+    Route::get('bandeiras/{uuid}', [BandeiraController::class, 'show']);
+    Route::put('bandeiras/{uuid}', [BandeiraController::class, 'update']);
+    Route::delete('bandeiras/{uuid}', [BandeiraController::class, 'destroy']);
+    
+    // Classificações
+    Route::get('classificacoes', [ClassificacaoController::class, 'index']);
+    Route::get('classificacoes/ativos', [ClassificacaoController::class, 'ativos']);
+    Route::post('classificacoes', [ClassificacaoController::class, 'store']);
+    Route::get('classificacoes/{uuid}', [ClassificacaoController::class, 'show']);
+    Route::put('classificacoes/{uuid}', [ClassificacaoController::class, 'update']);
+    Route::delete('classificacoes/{uuid}', [ClassificacaoController::class, 'destroy']);
+    
+    // Redes
+    Route::get('redes', [RedeController::class, 'index']);
+    Route::get('redes/ativos', [RedeController::class, 'ativos']);
+    Route::post('redes', [RedeController::class, 'store']);
+    Route::get('redes/{uuid}', [RedeController::class, 'show']);
+    Route::put('redes/{uuid}', [RedeController::class, 'update']);
+    Route::delete('redes/{uuid}', [RedeController::class, 'destroy']);
+    
+    // Qualificação Sócio
+    Route::get('qualificacao-socios', [QualificacaoSocioController::class, 'index']);
+    Route::get('qualificacao-socios/ativos', [QualificacaoSocioController::class, 'ativos']);
+    Route::post('qualificacao-socios', [QualificacaoSocioController::class, 'store']);
+    Route::get('qualificacao-socios/{uuid}', [QualificacaoSocioController::class, 'show']);
+    Route::put('qualificacao-socios/{uuid}', [QualificacaoSocioController::class, 'update']);
+    Route::delete('qualificacao-socios/{uuid}', [QualificacaoSocioController::class, 'destroy']);
+    
+    // Grupos Empresariais
+    Route::get('grupos-empresariais', [GrupoEmpresarialController::class, 'index']);
+    Route::get('grupos-empresariais/ativos', [GrupoEmpresarialController::class, 'ativos']);
+    Route::post('grupos-empresariais', [GrupoEmpresarialController::class, 'store']);
+    Route::get('grupos-empresariais/{uuid}', [GrupoEmpresarialController::class, 'show']);
+    Route::put('grupos-empresariais/{uuid}', [GrupoEmpresarialController::class, 'update']);
+    Route::delete('grupos-empresariais/{uuid}', [GrupoEmpresarialController::class, 'destroy']);
+    
+    // TMS
+    Route::get('tms', [TmsController::class, 'index']);
+    Route::get('tms/ativos', [TmsController::class, 'ativos']);
+    Route::post('tms', [TmsController::class, 'store']);
+    Route::get('tms/{uuid}', [TmsController::class, 'show']);
+    Route::put('tms/{uuid}', [TmsController::class, 'update']);
+    Route::delete('tms/{uuid}', [TmsController::class, 'destroy']);
+    
+    // Empresas (do sistema)
+    Route::get('empresas', [PessoaController::class, 'listEmpresas']);
+    Route::post('empresas', [EmpresaController::class, 'store']);
+    Route::get('empresas/{uuid}', [EmpresaController::class, 'show']);
+    Route::put('empresas/{uuid}', [EmpresaController::class, 'update']);
+    Route::delete('empresas/{uuid}', [EmpresaController::class, 'destroy']);
+    
+    // ============ CADASTRO PRINCIPAL DE PESSOAS ============
+    
+    Route::get('/', [PessoaController::class, 'index']);
+    Route::get('/empresa', [PessoaController::class, 'listEmpresas']);
+    Route::post('/', [PessoaController::class, 'store']);
+    Route::get('/{uuid}', [PessoaController::class, 'show']);
+    Route::put('/{uuid}', [PessoaController::class, 'update']);
+    Route::delete('/{uuid}', [PessoaController::class, 'destroy']);
+});

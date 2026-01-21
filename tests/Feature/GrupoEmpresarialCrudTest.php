@@ -21,7 +21,7 @@ class GrupoEmpresarialCrudTest extends TestCase
             ['uuid' => Str::uuid(), 'nome' => 'G3', 'created_at' => $now, 'updated_at' => $now],
         ]);
 
-        $response = $this->getJson('/api/pessoas/grupos-empresariais');
+        $response = $this->getJson('/api/crm/grupos-empresariais');
 
         $response->assertStatus(200)->assertJsonStructure(['data', 'links', 'meta']);
     }
@@ -38,7 +38,7 @@ class GrupoEmpresarialCrudTest extends TestCase
             'updated_at' => $now,
         ]);
 
-        $response = $this->getJson("/api/pessoas/grupos-empresariais/{$uuid}");
+        $response = $this->getJson("/api/crm/grupos-empresariais/{$uuid}");
 
         $response->assertStatus(200)->assertJsonFragment(['nome' => 'Grupo X']);
     }
@@ -47,7 +47,7 @@ class GrupoEmpresarialCrudTest extends TestCase
     {
         $payload = ['nome' => 'Novo Grupo', 'ativo' => true];
 
-        $response = $this->postJson('/api/pessoas/grupos-empresariais', $payload);
+        $response = $this->postJson('/api/crm/grupos-empresariais', $payload);
 
         $response->assertStatus(201);
 
@@ -69,7 +69,7 @@ class GrupoEmpresarialCrudTest extends TestCase
 
         $payload = ['nome' => 'Atualizado', 'ativo' => false];
 
-        $response = $this->putJson("/api/pessoas/grupos-empresariais/{$uuid}", $payload);
+        $response = $this->putJson("/api/crm/grupos-empresariais/{$uuid}", $payload);
 
         $response->assertStatus(200);
 
@@ -89,7 +89,7 @@ class GrupoEmpresarialCrudTest extends TestCase
             'updated_at' => $now,
         ]);
 
-        $response = $this->deleteJson("/api/pessoas/grupos-empresariais/{$uuid}");
+        $response = $this->deleteJson("/api/crm/grupos-empresariais/{$uuid}");
 
         $response->assertStatus(204);
 

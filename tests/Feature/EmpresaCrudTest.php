@@ -59,7 +59,7 @@ class EmpresaCrudTest extends TestCase
         $this->criarEmpresa($pessoa1['id']);
         $this->criarEmpresa($pessoa2['id']);
 
-        $response = $this->getJson('/api/pessoas/empresas');
+        $response = $this->getJson('/api/crm/empresas');
 
         $response->assertStatus(200);
         $response->assertJsonCount(2);
@@ -70,7 +70,7 @@ class EmpresaCrudTest extends TestCase
         $pessoa = $this->criarPessoaJuridica(['nome' => 'Empresa Detalhes', 'cpf_cnpj' => '33333333000133']);
         $empresa = $this->criarEmpresa($pessoa['id']);
 
-        $response = $this->getJson("/api/pessoas/empresas/{$empresa['uuid']}");
+        $response = $this->getJson("/api/crm/empresas/{$empresa['uuid']}");
 
         $response->assertStatus(200);
         $response->assertJsonFragment(['uuid' => $empresa['uuid']]);
@@ -85,7 +85,7 @@ class EmpresaCrudTest extends TestCase
             'ativo' => true,
         ];
 
-        $response = $this->postJson('/api/pessoas/empresas', $payload);
+        $response = $this->postJson('/api/crm/empresas', $payload);
 
         $response->assertStatus(201);
 
@@ -102,7 +102,7 @@ class EmpresaCrudTest extends TestCase
             'ativo' => true,
         ];
 
-        $response = $this->postJson('/api/pessoas/empresas', $payload);
+        $response = $this->postJson('/api/crm/empresas', $payload);
 
         $response->assertStatus(422);
     }
@@ -128,7 +128,7 @@ class EmpresaCrudTest extends TestCase
             'ativo' => true,
         ];
 
-        $response = $this->postJson('/api/pessoas/empresas', $payload);
+        $response = $this->postJson('/api/crm/empresas', $payload);
 
         // Deve falhar porque pessoa física não pode ser empresa
         $response->assertStatus(422);
@@ -144,7 +144,7 @@ class EmpresaCrudTest extends TestCase
             'ativo' => true,
         ];
 
-        $response = $this->postJson('/api/pessoas/empresas', $payload);
+        $response = $this->postJson('/api/crm/empresas', $payload);
 
         // Deve falhar porque pessoa já está vinculada a uma empresa
         $response->assertStatus(422);
@@ -159,7 +159,7 @@ class EmpresaCrudTest extends TestCase
             'ativo' => false,
         ];
 
-        $response = $this->putJson("/api/pessoas/empresas/{$empresa['uuid']}", $payload);
+        $response = $this->putJson("/api/crm/empresas/{$empresa['uuid']}", $payload);
 
         $response->assertStatus(200);
 
@@ -174,7 +174,7 @@ class EmpresaCrudTest extends TestCase
         $pessoa = $this->criarPessoaJuridica(['nome' => 'Empresa Delete', 'cpf_cnpj' => '77777777000177']);
         $empresa = $this->criarEmpresa($pessoa['id']);
 
-        $response = $this->deleteJson("/api/pessoas/empresas/{$empresa['uuid']}");
+        $response = $this->deleteJson("/api/crm/empresas/{$empresa['uuid']}");
 
         $response->assertStatus(200);
 

@@ -21,7 +21,7 @@ class QualificacaoSocioCrudTest extends TestCase
             ['uuid' => Str::uuid(), 'nome' => 'Q3', 'created_at' => $now, 'updated_at' => $now],
         ]);
 
-        $response = $this->getJson('/api/pessoas/qualificacao-socios');
+        $response = $this->getJson('/api/crm/qualificacao-socios');
 
         $response->assertStatus(200)->assertJsonStructure(['data', 'links', 'meta']);
     }
@@ -38,7 +38,7 @@ class QualificacaoSocioCrudTest extends TestCase
             'updated_at' => $now,
         ]);
 
-        $response = $this->getJson("/api/pessoas/qualificacao-socios/{$uuid}");
+        $response = $this->getJson("/api/crm/qualificacao-socios/{$uuid}");
 
         $response->assertStatus(200)->assertJsonFragment(['nome' => 'Qualificacao X']);
     }
@@ -47,7 +47,7 @@ class QualificacaoSocioCrudTest extends TestCase
     {
         $payload = ['nome' => 'Nova Qualificacao', 'ativo' => true];
 
-        $response = $this->postJson('/api/pessoas/qualificacao-socios', $payload);
+        $response = $this->postJson('/api/crm/qualificacao-socios', $payload);
 
         $response->assertStatus(201);
 
@@ -69,7 +69,7 @@ class QualificacaoSocioCrudTest extends TestCase
 
         $payload = ['nome' => 'Atualizada', 'ativo' => false];
 
-        $response = $this->putJson("/api/pessoas/qualificacao-socios/{$uuid}", $payload);
+        $response = $this->putJson("/api/crm/qualificacao-socios/{$uuid}", $payload);
 
         $response->assertStatus(200);
 
@@ -89,7 +89,7 @@ class QualificacaoSocioCrudTest extends TestCase
             'updated_at' => $now,
         ]);
 
-        $response = $this->deleteJson("/api/pessoas/qualificacao-socios/{$uuid}");
+        $response = $this->deleteJson("/api/crm/qualificacao-socios/{$uuid}");
 
         $response->assertStatus(204);
 

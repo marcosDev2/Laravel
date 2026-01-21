@@ -10,12 +10,13 @@ return new class extends Migration {
      */
     public function up(): void
     {
+        Schema::connection('pgsql_audit')->dropIfExists('system_logs');
         Schema::connection('pgsql_audit')->create('system_logs', function (Blueprint $table) {
             $table->id();
 
             $table->string('model')->index();
             $table->string('table_name')->index();
-            $table->uuid('row_uuid')->index();
+            $table->uuid('row_uuid')->nullable()->index();
 
             $table->string('operation', 20);
 

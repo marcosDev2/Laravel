@@ -1,0 +1,60 @@
+<?php
+
+namespace App\Http\Controllers\Crm;
+
+use App\Actions\Crm\Empresa\CreateEmpresaAction;
+use App\Actions\Crm\Empresa\UpdateEmpresaAction;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Crm\Empresa\StoreEmpresaRequest;
+use App\Http\Requests\Crm\Empresa\UpdateEmpresaRequest;
+use App\Http\Responses\DataResponse;
+use App\Repositories\Crm\Empresa\EmpresaRepository;
+use DomainException;
+use Illuminate\Http\JsonResponse;
+use Symfony\Component\HttpFoundation\Response;
+
+class EmpresaController extends Controller
+{
+    public function __construct(
+        private readonly EmpresaRepository $repository,
+        private readonly CreateEmpresaAction $createAction,
+        private readonly UpdateEmpresaAction $updateAction
+    ) {}
+
+    public function index(): JsonResponse
+    {
+        return response()->json($this->repository->all());
+    }
+
+    public function show(string $uuid): JsonResponse
+    {
+        return DataResponse::make($this->repository->findByUuidOrFail($uuid));
+    }
+
+    public function store(StoreEmpresaRequest $request): JsonResponse
+    {
+        try {
+            $empresa = $this->createAction->execute($request->validated());
+            return response()->json($empresa, Response::HTTP_CREATED);
+        } catch (DomainException $e) {
+            return response()->json(['message' => $e->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+    }
+
+    public function update(string $uuid, UpdateEmpresaRequest $request): JsonResponse
+    {
+        try {
+            $empresa = $this->updateAction->execute($uuid, $request->validated());
+            return response()->json($empresa);
+        } catch (DomainException $e) {
+            return response()->json(['message' => $e->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+    }
+
+    public function destroy(string $uuid): JsonResponse
+    {
+        $empresa = $this->repository->findByUuidOrFail($uuid);
+        $empresa->delete();
+        return response()->json(['message' => 'Empresa removida com sucesso.']);
+    }
+}
