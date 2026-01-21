@@ -4,11 +4,8 @@ namespace Database\Seeders\Controladoria\PlanoDeContas;
 
 use App\Models\Controladoria\EmpresaPlanoDeContas;
 use App\Models\Controladoria\PlanoDeContas;
-<<<<<<< HEAD
 use Database\Seeders\Support\EnsuresEmpresas;
-=======
-use App\Models\Crm\Empresa;
->>>>>>> develop
+
 use Illuminate\Database\Seeder;
 
 class EmpresaPlanoDeContasSeeder extends Seeder

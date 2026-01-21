@@ -2,10 +2,9 @@
 
 namespace Database\Seeders\Controladoria\PlanoDeContas;
 
-<<<<<<< HEAD
-=======
+
 use App\Repositories\Crm\Empresa\EmpresaRepository;
->>>>>>> develop
+
 use App\Repositories\Controladoria\HistoricoRepository;
 use App\Repositories\Controladoria\PlanoDeContaRepository;
 use Database\Seeders\Support\EnsuresEmpresas;
