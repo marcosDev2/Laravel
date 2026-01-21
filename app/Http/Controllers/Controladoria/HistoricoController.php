@@ -9,6 +9,7 @@ use App\Actions\Controladoria\Historico\UpdateHistoricoAction;
 use App\Actions\Controladoria\Historico\DeleteHistoricoAction;
 use App\Http\Requests\Controladoria\Historico\StoreHistoricoRequest;
 use App\Http\Requests\Controladoria\Historico\UpdateHistoricoRequest;
+use App\Enums\HistoricoTipo;
 use DomainException;
 use App\Http\Responses\PaginatedResponse;
 use Illuminate\Http\JsonResponse;
@@ -65,5 +66,11 @@ class HistoricoController
         } catch (DomainException $e) {
             return response()->json(['message' => $e->getMessage()], Response::HTTP_NOT_FOUND);
         }
+    }
+
+    public function tipos(): JsonResponse
+    {
+        $items = array_map(fn(HistoricoTipo $t) => ['value' => $t->value, 'label' => $t->label()], HistoricoTipo::cases());
+        return response()->json(['data' => $items]);
     }
 }

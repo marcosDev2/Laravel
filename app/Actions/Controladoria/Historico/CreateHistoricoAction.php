@@ -2,6 +2,7 @@
 
 namespace App\Actions\Controladoria\Historico;
 
+use App\Enums\HistoricoTipo;
 use App\Repositories\Controladoria\HistoricoRepository;
 use App\Repositories\Crm\Empresa\EmpresaRepository;
 use App\Repositories\Controladoria\PlanoDeContaRepository;
@@ -25,21 +26,9 @@ class CreateHistoricoAction
      */
     public function execute(array $data)
     {
-        // Normalize incoming company UUID(s). Support both 'uuid_empresa' and legacy 'empresa_uuid'.
-        // If an explicit empty array is provided we treat it as "no uuids provided"
-        // but as an explicit intent to create nothing (return an empty array).
-        if (array_key_exists('uuid_empresa', $data) && is_array($data['uuid_empresa']) && count($data['uuid_empresa']) === 0) {
-            return [];
-        }
-        if (array_key_exists('empresa_uuid', $data) && is_array($data['empresa_uuid']) && count($data['empresa_uuid']) === 0) {
-            return [];
-        }
-
         $uuids = null;
-        if (!empty($data['uuid_empresa'])) {
-            $uuids = $data['uuid_empresa'];
-        } elseif (!empty($data['empresa_uuid'])) {
-            $uuids = $data['empresa_uuid'];
+        if (!empty($data['empresa_uuids'])) {
+            $uuids = $data['empresa_uuids'];
         }
 
         if ($uuids !== null && !is_array($uuids)) {
@@ -66,6 +55,7 @@ class CreateHistoricoAction
 
         $basePayload = [
             'descricao' => $data['descricao'] ?? null,
+            'tipo' => isset($data['tipo']) ? (int) $data['tipo'] : HistoricoTipo::GENERIC->value,
             'conta_debito_id' => $contaDebitoId,
             'conta_credito_id' => $contaCreditoId,
             'created_by' => $data['created_by'] ?? null,

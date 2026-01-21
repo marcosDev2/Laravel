@@ -4,14 +4,17 @@ namespace Database\Seeders\Controladoria\PlanoDeContas;
 
 use App\Models\Controladoria\EmpresaPlanoDeContas;
 use App\Models\Controladoria\PlanoDeContas;
-use App\Models\Crm\Empresa;
+use Database\Seeders\Support\EnsuresEmpresas;
+
 use Illuminate\Database\Seeder;
 
 class EmpresaPlanoDeContasSeeder extends Seeder
 {
+    use EnsuresEmpresas;
+
     public function run(): void
     {
-        $empresas = Empresa::query()->take(3)->get(); // ou filtra por uuid
+        $empresas = $this->ensureEmpresas(3)->take(3);
         $planos = PlanoDeContas::query()->get(['id']);
 
         foreach ($empresas as $empresa) {

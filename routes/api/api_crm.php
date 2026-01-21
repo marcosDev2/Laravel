@@ -79,7 +79,7 @@ Route::prefix('crm')->group(function () {
     Route::delete('tms/{uuid}', [TmsController::class, 'destroy']);
     
     // Empresas (do sistema)
-    Route::get('empresas', [EmpresaController::class, 'index']);
+    Route::get('empresas', [PessoaController::class, 'listEmpresas']);
     Route::post('empresas', [EmpresaController::class, 'store']);
     Route::get('empresas/{uuid}', [EmpresaController::class, 'show']);
     Route::put('empresas/{uuid}', [EmpresaController::class, 'update']);
@@ -88,6 +88,7 @@ Route::prefix('crm')->group(function () {
     // ============ CADASTRO PRINCIPAL DE PESSOAS ============
     
     Route::get('/', [PessoaController::class, 'index']);
+    Route::get('/empresa', [PessoaController::class, 'listEmpresas']);
     Route::post('/', [PessoaController::class, 'store']);
     Route::get('/{uuid}', [PessoaController::class, 'show']);
     Route::put('/{uuid}', [PessoaController::class, 'update']);

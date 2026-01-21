@@ -2,6 +2,7 @@
 
 namespace App\Actions\Controladoria\Historico;
 
+use App\Enums\HistoricoTipo;
 use App\Models\Controladoria\Historico;
 use App\Models\Crm\Empresa;
 use App\Repositories\Controladoria\HistoricoRepository;
@@ -66,11 +67,25 @@ class ListHistoricoAction
 
     private function transformHistorico(Historico $historico): array
     {
+        $rawTipo = $historico->tipo ?? null;
+        $tipo = null;
+        $tipoLabel = null;
+        if ($rawTipo instanceof \BackedEnum) {
+            $tipo = $rawTipo->value;
+            $tipoLabel = $rawTipo->label();
+        } elseif (!is_null($rawTipo)) {
+            $tipo = (int) $rawTipo;
+            $enum = HistoricoTipo::tryFrom((int) $rawTipo);
+            $tipoLabel = $enum?->label();
+        }
+
         // Backwards compatibility: if a singular `empresa` relation was provided (tests or legacy callers),
         // return the legacy shape with `nome_empresa`.
         if ($historico->relationLoaded('empresa')) {
             return [
                 'uuid' => $historico->uuid,
+                'tipo' => $tipo,
+                'tipo_label' => $tipoLabel,
                 'nome_empresa' => $this->resolveEmpresaNome($historico->getRelation('empresa')),
                 'descricao' => $historico->descricao,
                 'conta_debito' => $historico->contaDebito?->descricao,
@@ -93,6 +108,8 @@ class ListHistoricoAction
 
         return [
             'uuid' => $historico->uuid,
+            'tipo' => $tipo,
+            'tipo_label' => $tipoLabel,
             'empresa_uuids' => $active->pluck('uuid')->all(),
             'empresa_nomes' => $active->map(function ($e) {
                 if ($e->relationLoaded('pessoa')) {

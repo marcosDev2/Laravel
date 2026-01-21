@@ -5,6 +5,7 @@ namespace App\Repositories\Crm\Pessoa;
 use App\Models\Crm\Pessoa;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 
 class PessoaRepository
 {
@@ -14,8 +15,8 @@ class PessoaRepository
             ->with(['grupoEmpresarial', 'classificacao', 'regiao'])
             ->when($q, fn($query) => $query->where(function ($q2) use ($q) {
                 $q2->where('nome', 'ilike', "%{$q}%")
-                   ->orWhere('cpf_cnpj', 'ilike', "%{$q}%")
-                   ->orWhere('ruc', 'ilike', "%{$q}%");
+                    ->orWhere('cpf_cnpj', 'ilike', "%{$q}%")
+                    ->orWhere('ruc', 'ilike', "%{$q}%");
             }))
             ->when(isset($filters['pf_pj']), fn($query) => $query->where('pf_pj', $filters['pf_pj']))
             ->when(isset($filters['cliente']), fn($query) => $query->where('cliente', $filters['cliente']))
@@ -90,5 +91,17 @@ class PessoaRepository
     public function delete(Pessoa $pessoa): void
     {
         $pessoa->delete();
+    }
+
+    public function listEmpresas(int $limit = 5): Collection
+    {
+        return Pessoa::query()
+            ->select(['id', 'uuid', 'nome'])
+            ->with(['empresa' => fn($query) => $query->select(['id', 'uuid', 'pessoa_id'])])
+            ->where('pf_pj', 'PJ')
+            ->whereHas('empresa')
+            ->orderBy('nome')
+            ->limit($limit)
+            ->get();
     }
 }

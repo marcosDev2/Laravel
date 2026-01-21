@@ -2,6 +2,7 @@
 
 namespace App\Models\Controladoria;
 
+use App\Enums\HistoricoTipo;
 use App\Models\BaseModel;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -17,6 +18,7 @@ class Historico extends BaseModel
         'uuid',
         // 'empresa_id',
         'descricao',
+        'tipo',
         'conta_debito_id',
         'conta_credito_id',
         'created_by',
@@ -26,6 +28,7 @@ class Historico extends BaseModel
     protected $casts = [
         'created_by' => 'integer',
         'ativo' => 'boolean',
+        'tipo' => HistoricoTipo::class,
     ];
 
     public function getRouteKeyName(): string

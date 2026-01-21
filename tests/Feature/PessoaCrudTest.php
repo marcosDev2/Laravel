@@ -50,6 +50,52 @@ class PessoaCrudTest extends TestCase
         $response->assertStatus(200)->assertJsonStructure(['data', 'links', 'meta']);
     }
 
+    public function test_list_empresas_returns_expected_structure(): void
+    {
+        $now = now();
+        $empresas = [
+            ['pessoa_uuid' => 'f0d3183a-813b-4567-a5bb-a1e7ced95194', 'empresa_uuid' => '11111111-1111-1111-1111-111111111111', 'name' => 'Empresa Teste'],
+            ['pessoa_uuid' => '7d3105e1-1f67-4e6e-93b5-f3397469a1b5', 'empresa_uuid' => '22222222-2222-2222-2222-222222222222', 'name' => 'Empresa Teste 2'],
+            ['pessoa_uuid' => '9983ce66-626a-4540-8580-5ce823a3f5b0', 'empresa_uuid' => '33333333-3333-3333-3333-333333333333', 'name' => 'Empresa Teste 3'],
+            ['pessoa_uuid' => 'a887c09f-3f61-4577-ba26-835f37b09cbd', 'empresa_uuid' => '44444444-4444-4444-4444-444444444444', 'name' => 'Empresa Teste 4'],
+            ['pessoa_uuid' => '58c298fd-f060-4a7c-bf32-6eaf24c58431', 'empresa_uuid' => '55555555-5555-5555-5555-555555555555', 'name' => 'Empresa Teste 5'],
+        ];
+
+        foreach ($empresas as $index => $empresa) {
+            $pessoaId = DB::table('pessoa.pessoa')->insertGetId([
+                'uuid' => $empresa['pessoa_uuid'],
+            'cpf_cnpj' => sprintf('12.345.678/%04d-%02d', $index + 1, $index + 1),
+                'pf_pj' => 'PJ',
+                'nome' => $empresa['name'],
+                'cliente' => false,
+                'fornecedor' => false,
+                'ativo' => true,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+
+            DB::table('pessoa.empresa')->insert([
+                'uuid' => $empresa['empresa_uuid'],
+                'pessoa_id' => $pessoaId,
+                'ativo' => true,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+        }
+
+        $response = $this->getJson('/api/pessoas/empresa?limit=5');
+        $response->assertStatus(200)->assertJson(['data' => array_map(fn($empresa) => [
+            'uuid' => $empresa['empresa_uuid'],
+            'name' => $empresa['name'],
+        ], $empresas)]);
+
+        $pluralResponse = $this->getJson('/api/pessoas/empresas?limit=5');
+        $pluralResponse->assertStatus(200)->assertJson(['data' => array_map(fn($empresa) => [
+            'uuid' => $empresa['empresa_uuid'],
+            'name' => $empresa['name'],
+        ], $empresas)]);
+    }
+
     public function test_show_returns_pessoa(): void
     {
         $uuid = (string) Str::uuid();

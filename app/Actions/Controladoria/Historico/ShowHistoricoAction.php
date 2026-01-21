@@ -2,6 +2,7 @@
 
 namespace App\Actions\Controladoria\Historico;
 
+use App\Enums\HistoricoTipo;
 use App\Repositories\Controladoria\HistoricoRepository;
 use DomainException;
 
@@ -21,9 +22,38 @@ class ShowHistoricoAction
         // Normaliza a saída para expor 'indice' das contas ao invés dos IDs
         $data = $historico->toArray();
 
-        // Evita lazy-loading em ambiente de testes mock-only: só lemos relações se já estiverem carregadas.
+        // Ensure 'tipo' and its label are present in the response
+        $rawTipo = $historico->tipo ?? null;
+        $tipoValue = null;
+        $tipoLabel = null;
+        if ($rawTipo instanceof \BackedEnum) {
+            $tipoValue = $rawTipo->value;
+            $tipoLabel = $rawTipo->label();
+        } elseif (!is_null($rawTipo)) {
+            $tipoValue = (int) $rawTipo;
+            $enum = HistoricoTipo::tryFrom((int) $rawTipo);
+            $tipoLabel = $enum?->label();
+        }
+
+        $data['tipo'] = $tipoValue;
+        $data['tipo_label'] = $tipoLabel;
+
+        // Evita lazy-loading em ambiente de testes mock-only: tentamos carregar as relações
+        // de conta caso não estejam carregadas, mas silenciamos falhas em ambientes mock-only.
+        if (!$historico->relationLoaded('contaDebito') || !$historico->relationLoaded('contaCredito')) {
+            try {
+                $historico->loadMissing(['contaDebito', 'contaCredito']);
+            } catch (\Throwable $e) {
+                // ignore: in mock-only tests the relations may not be resolvable
+            }
+        }
+
         $data['conta_debito_indice'] = $historico->relationLoaded('contaDebito') ? ($historico->contaDebito?->indice ?? null) : null;
         $data['conta_credito_indice'] = $historico->relationLoaded('contaCredito') ? ($historico->contaCredito?->indice ?? null) : null;
+
+        // Add account names/descriptions when available
+        $data['conta_debito_nome'] = $historico->relationLoaded('contaDebito') ? ($historico->contaDebito?->descricao ?? null) : null;
+        $data['conta_credito_nome'] = $historico->relationLoaded('contaCredito') ? ($historico->contaCredito?->descricao ?? null) : null;
 
         // Ensure empresas are available: try to load if not already loaded (catch failures in mock-only tests)
         if (!$historico->relationLoaded('empresas')) {
