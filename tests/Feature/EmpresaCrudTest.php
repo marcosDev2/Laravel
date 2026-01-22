@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Crm\Empresa;
+use App\Models\Crm\Pessoa;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 use Illuminate\Support\Facades\DB;
@@ -198,7 +199,7 @@ class EmpresaCrudTest extends TestCase
         $pessoa = $this->criarPessoaJuridica(['nome' => 'Empresa HasOne', 'cpf_cnpj' => '99999999000199']);
         $empresa = $this->criarEmpresa($pessoa['id']);
 
-        $pessoaModel = \App\Models\Crm\Pessoa::find($pessoa['id']);
+        $pessoaModel = Pessoa::find($pessoa['id']);
 
         $this->assertNotNull($pessoaModel->empresa);
         $this->assertEquals($empresa['uuid'], $pessoaModel->empresa->uuid);

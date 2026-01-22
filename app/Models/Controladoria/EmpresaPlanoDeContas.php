@@ -3,6 +3,7 @@
 namespace App\Models\Controladoria;
 
 use App\Models\BaseModel;
+use App\Models\Crm\Empresa;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -24,7 +25,7 @@ class EmpresaPlanoDeContas extends BaseModel
     public function empresa(): BelongsTo
     {
         return $this->belongsTo(
-            \App\Models\Pessoa\Empresa::class,
+            Empresa::class,
             'empresa_id'
         );
     }
