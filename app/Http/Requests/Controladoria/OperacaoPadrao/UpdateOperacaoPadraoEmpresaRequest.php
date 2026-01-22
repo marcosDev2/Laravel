@@ -16,6 +16,7 @@ class UpdateOperacaoPadraoEmpresaRequest extends FormRequest
         return [
             'historico_uuid' => ['required', 'uuid'],
             'centro_de_custo_uuid' => ['nullable', 'uuid'],
+            'conta_fluxo_uuid' => ['nullable', 'uuid'],
             'ativo' => ['sometimes', 'boolean'],
         ];
     }

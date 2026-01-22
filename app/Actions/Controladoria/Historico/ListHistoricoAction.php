@@ -84,8 +84,6 @@ class ListHistoricoAction
         if ($historico->relationLoaded('empresa')) {
             return [
                 'uuid' => $historico->uuid,
-                'tipo' => $tipo,
-                'tipo_label' => $tipoLabel,
                 'nome_empresa' => $this->resolveEmpresaNome($historico->getRelation('empresa')),
                 'descricao' => $historico->descricao,
                 'conta_debito' => $historico->contaDebito?->descricao,
@@ -108,8 +106,6 @@ class ListHistoricoAction
 
         return [
             'uuid' => $historico->uuid,
-            'tipo' => $tipo,
-            'tipo_label' => $tipoLabel,
             'empresa_uuids' => $active->pluck('uuid')->all(),
             'empresa_nomes' => $active->map(function ($e) {
                 if ($e->relationLoaded('pessoa')) {

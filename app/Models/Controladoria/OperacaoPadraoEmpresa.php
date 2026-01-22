@@ -3,7 +3,7 @@
 namespace App\Models\Controladoria;
 
 use App\Models\BaseModel;
-use App\Models\Pessoa\Empresa;
+use App\Models\Crm\Empresa;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -20,6 +20,7 @@ class OperacaoPadraoEmpresa extends BaseModel
         'historico_id',
         'historico_conta_debito_id',
         'historico_conta_credito_id',
+        'conta_fluxo_id',
         'centro_de_custo_id',
         'ativo',
     ];
@@ -56,6 +57,11 @@ class OperacaoPadraoEmpresa extends BaseModel
     public function contaCredito(): BelongsTo
     {
         return $this->belongsTo(PlanoDeContas::class, 'historico_conta_credito_id');
+    }
+
+    public function contaFluxo(): BelongsTo
+    {
+        return $this->belongsTo(PlanoDeContas::class, 'conta_fluxo_id');
     }
 
     public function centroDeCusto(): BelongsTo
