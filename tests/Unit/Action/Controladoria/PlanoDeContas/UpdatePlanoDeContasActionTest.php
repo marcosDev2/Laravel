@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Action\Controladoria\PlanoDeContas;
 
+use App\Models\Crm\Empresa;
 use Tests\TestCase;
 use App\Actions\Controladoria\PlanoDeContas\UpdatePlanoDeContasAction;
 use App\Repositories\Controladoria\PlanoDeContaRepository;
@@ -46,12 +47,12 @@ class UpdatePlanoDeContasActionTest extends TestCase
 
         $empresaRepo->method('findByUuid')->willReturnCallback(function ($uuid) {
             if ($uuid === 'u1') {
-                $e = new \App\Models\Pessoa\Empresa();
+                $e = new Empresa();
                 $e->id = 10;
                 return $e;
             }
             if ($uuid === 'u2') {
-                $e = new \App\Models\Pessoa\Empresa();
+                $e = new Empresa();
                 $e->id = 11;
                 return $e;
             }
@@ -85,7 +86,7 @@ class UpdatePlanoDeContasActionTest extends TestCase
 
         $empresaRepo->method('findByUuid')->willReturnCallback(function ($uuid) {
             if ($uuid === 'u1') {
-                $e = new \App\Models\Pessoa\Empresa();
+                $e = new Empresa();
                 $e->id = 10;
                 return $e;
             }
@@ -208,7 +209,7 @@ class UpdatePlanoDeContasActionTest extends TestCase
 
         $empresaRepo->method('findByUuid')->willReturnCallback(function ($uuid) {
             if ($uuid === 'e1') {
-                $e = new \App\Models\Pessoa\Empresa();
+                $e = new Empresa();
                 $e->id = 100;
                 return $e;
             }
@@ -281,7 +282,7 @@ class UpdatePlanoDeContasActionTest extends TestCase
         $planoRepo->method('findByUuid')->willReturn($plano);
         $empresaRepo->method('findByUuid')->willReturnCallback(function ($uuid) {
             if ($uuid === 'e1') {
-                $e = new \App\Models\Pessoa\Empresa();
+                $e = new Empresa();
                 $e->id = 1;
                 return $e;
             }

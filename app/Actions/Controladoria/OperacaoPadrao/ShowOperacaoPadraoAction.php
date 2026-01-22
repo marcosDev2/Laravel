@@ -27,14 +27,22 @@ class ShowOperacaoPadraoAction
                 'precisa_fluxo' => (bool) $operacao->precisa_fluxo,
                 'ativo' => (bool) $operacao->ativo,
                 'empresas' => $operacao->empresas->map(function ($pivot) {
+                    // Prefer explicit linked `contaFluxo` relation; fall back to checking conta_fluxo flag
+                    $contaFluxoNome = $pivot->contaFluxo?->descricao;
+
                     return [
                         'uuid' => $pivot->uuid,
                         'empresa_uuid' => $pivot->empresa?->uuid,
                         'empresa_nome' => $pivot->empresa?->pessoa?->nome,
                         'historico_uuid' => $pivot->historico?->uuid,
+                        'historico_nome' => $pivot->historico?->descricao,
                         'historico_conta_debito_id' => $pivot->historico_conta_debito_id,
+                        'historico_conta_debito_nome' => $pivot->contaDebito?->descricao,
                         'historico_conta_credito_id' => $pivot->historico_conta_credito_id,
+                        'historico_conta_credito_nome' => $pivot->contaCredito?->descricao,
+                        'conta_fluxo_nome' => $contaFluxoNome,
                         'centro_de_custo_uuid' => $pivot->centroDeCusto?->uuid,
+                        'centro_de_custo_nome' => $pivot->centroDeCusto?->descricao,
                         'ativo' => (bool) $pivot->ativo,
                     ];
                 })->all(),

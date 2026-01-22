@@ -28,12 +28,13 @@ class ListOperacaoPadraoAction
         $data = [
             'id' => $op->id,
             'descricao' => $op->descricao,
+            'precisa_fluxo' => (bool) $op->precisa_fluxo,
             'historico' => $primeiroVinculo?->historico?->descricao ?? 'N/A',
+            'operacao_padrao_uuid' => $op->uuid,
         ];
 
         if ($primeiroVinculo) {
             $data['operacao_padrao_empresa_uuid'] = $primeiroVinculo->uuid;
-            $data['operacao_padrao_uuid'] = $op->uuid;
         }
 
         return $data;

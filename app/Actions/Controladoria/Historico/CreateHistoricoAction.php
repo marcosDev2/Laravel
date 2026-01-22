@@ -26,13 +26,38 @@ class CreateHistoricoAction
      */
     public function execute(array $data)
     {
+        // Normalize possible empresa uuid inputs (legacy keys supported)
+        // Behavior:
+        // - If caller provided an explicit empty array (e.g. ['uuid_empresa' => []]) -> treat as "no creations" -> return []
+        // - If caller provided an empty string (e.g. ['uuid_empresa' => '']) -> treat as "no company" and create single historico
         $uuids = null;
-        if (!empty($data['empresa_uuids'])) {
-            $uuids = $data['empresa_uuids'];
+        if (array_key_exists('uuid_empresa', $data)) {
+            if (is_array($data['uuid_empresa'])) {
+                $uuids = $data['uuid_empresa'];
+            } elseif ($data['uuid_empresa'] !== '') {
+                $uuids = $data['uuid_empresa'];
+            }
+        } elseif (array_key_exists('empresa_uuid', $data)) {
+            if (is_array($data['empresa_uuid'])) {
+                $uuids = $data['empresa_uuid'];
+            } elseif ($data['empresa_uuid'] !== '') {
+                $uuids = $data['empresa_uuid'];
+            }
+        } elseif (array_key_exists('empresa_uuids', $data)) {
+            if (is_array($data['empresa_uuids'])) {
+                $uuids = $data['empresa_uuids'];
+            } elseif ($data['empresa_uuids'] !== '') {
+                $uuids = $data['empresa_uuids'];
+            }
         }
 
         if ($uuids !== null && !is_array($uuids)) {
             $uuids = [$uuids];
+        }
+
+        // If caller provided an explicit empty array of uuids, do not create records and return empty array
+        if ($uuids !== null && is_array($uuids) && count($uuids) === 0) {
+            return [];
         }
 
         $contaDebitoId = null;
@@ -55,7 +80,7 @@ class CreateHistoricoAction
 
         $basePayload = [
             'descricao' => $data['descricao'] ?? null,
-            'tipo' => isset($data['tipo']) ? (int) $data['tipo'] : HistoricoTipo::GENERIC->value,
+            'tipo' => isset($data['tipo']) ? (int) $data['tipo'] : HistoricoTipo::ENTRADA->value,
             'conta_debito_id' => $contaDebitoId,
             'conta_credito_id' => $contaCreditoId,
             'created_by' => $data['created_by'] ?? null,

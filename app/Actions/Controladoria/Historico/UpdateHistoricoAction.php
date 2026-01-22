@@ -21,7 +21,17 @@ class UpdateHistoricoAction
     public function execute(string $uuid, array $data)
     {
         $work = function () use ($uuid, $data) {
-            $uuids = isset($data['empresa_uuids']) ? (array) $data['empresa_uuids'] : [];
+            // accept multiple input key variants: empresa_uuids, empresa_uuid (legacy), uuid_empresa
+            if (isset($data['empresa_uuids'])) {
+                $uuids = (array) $data['empresa_uuids'];
+            } elseif (isset($data['empresa_uuid'])) {
+                $uuids = (array) $data['empresa_uuid'];
+            } elseif (isset($data['uuid_empresa'])) {
+                $uuids = (array) $data['uuid_empresa'];
+            } else {
+                $uuids = [];
+            }
+
             $uuids = array_values(array_unique(array_filter($uuids)));
 
             $empresaIds = [];

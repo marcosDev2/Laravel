@@ -3,6 +3,7 @@
 namespace App\Models\Controladoria;
 
 use App\Models\BaseModel;
+use App\Models\Crm\Empresa;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -30,6 +31,6 @@ class CentroDeCusto extends BaseModel
 
     public function empresa(): BelongsTo
     {
-        return $this->belongsTo(\App\Models\Pessoa\Empresa::class, 'empresa_id');
+        return $this->belongsTo(Empresa::class, 'empresa_id');
     }
 }

@@ -2,8 +2,8 @@
 
 namespace Database\Seeders\Support;
 
-use App\Models\Pessoa\Empresa;
-use App\Models\Pessoa\Pessoa;
+use App\Models\Crm\Empresa;
+use App\Models\Crm\Pessoa;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 

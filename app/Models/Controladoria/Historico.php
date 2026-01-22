@@ -4,6 +4,7 @@ namespace App\Models\Controladoria;
 
 use App\Enums\HistoricoTipo;
 use App\Models\BaseModel;
+use App\Models\Crm\Empresa;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -44,7 +45,7 @@ class Historico extends BaseModel
 
     public function empresas()
     {
-        return $this->belongsToMany(\App\Models\Pessoa\Empresa::class, 'controladoria.empresa_historico', 'historico_id', 'empresa_id')
+        return $this->belongsToMany(Empresa::class, 'controladoria.empresa_historico', 'historico_id', 'empresa_id')
             ->withPivot('ativo')
             ->withTimestamps();
     }
