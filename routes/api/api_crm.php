@@ -2,13 +2,16 @@
 
 use App\Http\Controllers\Crm\BancoController;
 use App\Http\Controllers\Crm\BandeiraController;
+use App\Http\Controllers\Crm\CidadeController;
 use App\Http\Controllers\Crm\ClassificacaoController;
 use App\Http\Controllers\Crm\EmpresaController;
 use App\Http\Controllers\Crm\GrupoEmpresarialController;
 use App\Http\Controllers\Crm\PessoaController;
 use App\Http\Controllers\Crm\QualificacaoSocioController;
 use App\Http\Controllers\Crm\RedeController;
+use App\Http\Controllers\Crm\SocioController;
 use App\Http\Controllers\Crm\RegiaoController;
+use App\Http\Controllers\Crm\SocioVinculoController;
 use App\Http\Controllers\Crm\TmsController;
 use Illuminate\Support\Facades\Route;
 
@@ -60,8 +63,13 @@ Route::prefix('crm')->group(function () {
     Route::post('qualificacao-socios', [QualificacaoSocioController::class, 'store']);
     Route::get('qualificacao-socios/{uuid}', [QualificacaoSocioController::class, 'show']);
     Route::put('qualificacao-socios/{uuid}', [QualificacaoSocioController::class, 'update']);
-    Route::delete('qualificacao-socios/{uuid}', [QualificacaoSocioController::class, 'destroy']);
-    
+    Route::delete('qualificacao-socios/{uuid}', [QualificacaoSocioController::class, 'destroy']);    
+    // Sócios
+    Route::get('socios', [SocioController::class, 'index']);
+    Route::post('socios', [SocioController::class, 'store']);
+    Route::get('socios/{uuid}', [SocioController::class, 'show']);
+    Route::put('socios/{uuid}', [SocioController::class, 'update']);
+    Route::delete('socios/{uuid}', [SocioController::class, 'destroy']);    
     // Grupos Empresariais
     Route::get('grupos-empresariais', [GrupoEmpresarialController::class, 'index']);
     Route::get('grupos-empresariais/ativos', [GrupoEmpresarialController::class, 'ativos']);
@@ -78,6 +86,12 @@ Route::prefix('crm')->group(function () {
     Route::put('tms/{uuid}', [TmsController::class, 'update']);
     Route::delete('tms/{uuid}', [TmsController::class, 'destroy']);
     
+    // Cidades
+    Route::get('cidades', [CidadeController::class, 'index']);
+    Route::get('cidades/ativos', [CidadeController::class, 'ativos']);
+    Route::get('cidades/estado/{estadoUuid}', [CidadeController::class, 'porEstado']);
+    Route::get('cidades/{uuid}', [CidadeController::class, 'show']);
+    
     // Empresas (do sistema)
     Route::get('empresas', [PessoaController::class, 'listEmpresas']);
     Route::post('empresas', [EmpresaController::class, 'store']);
@@ -87,10 +101,20 @@ Route::prefix('crm')->group(function () {
     
     // ============ CADASTRO PRINCIPAL DE PESSOAS ============
     
-    Route::get('/', [PessoaController::class, 'index']);
-    Route::get('/empresa', [PessoaController::class, 'listEmpresas']);
-    Route::post('/', [PessoaController::class, 'store']);
-    Route::get('/{uuid}', [PessoaController::class, 'show']);
-    Route::put('/{uuid}', [PessoaController::class, 'update']);
-    Route::delete('/{uuid}', [PessoaController::class, 'destroy']);
+    Route::get('/pessoas/empresa', [PessoaController::class, 'listEmpresas']);
+    Route::get('/pessoas', [PessoaController::class, 'index']);
+    Route::post('/pessoas', [PessoaController::class, 'store']);
+    Route::get('/pessoas/{uuid}', [PessoaController::class, 'show']);
+    Route::put('/pessoas/{uuid}', [PessoaController::class, 'update']);
+    Route::delete('/pessoas/{uuid}', [PessoaController::class, 'destroy']);
+
+    // ============ SÓCIOS DE PESSOA JURÍDICA ============
+    
+    Route::get('/pessoas/{pessoaJuridicaUuid}/socios/disponiveis', [SocioVinculoController::class, 'listarSociosDisponiveis']);
+    Route::get('/pessoas/{pessoaJuridicaUuid}/socios', [SocioVinculoController::class, 'index']);
+    Route::post('/pessoas/{pessoaJuridicaUuid}/socios', [SocioVinculoController::class, 'store']);
+    Route::get('/pessoas/{pessoaJuridicaUuid}/socios/{socioUuid}', [SocioVinculoController::class, 'show']);
+    Route::put('/pessoas/{pessoaJuridicaUuid}/socios/{socioUuid}', [SocioVinculoController::class, 'update']);
+    Route::delete('/pessoas/{pessoaJuridicaUuid}/socios/{socioUuid}', [SocioVinculoController::class, 'destroy']);
+
 });

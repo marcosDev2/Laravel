@@ -16,8 +16,8 @@ return new class extends Migration {
             $table->foreignId('pessoa_id')->constrained('pessoa.pessoa')->cascadeOnDelete();
             $table->string('tipo', 50)->nullable(); // Comercial, Residencial, Entrega, Cobrança
             $table->string('cep', 10)->nullable();
-            $table->string('uf', 2)->nullable();
-            $table->string('cidade', 100)->nullable();
+            $table->foreignId('estado_id')->nullable()->constrained('public.estados')->nullOnDelete();
+            $table->foreignId('cidade_id')->nullable()->constrained('public.cidades')->nullOnDelete();
             $table->string('logradouro', 200)->nullable();
             $table->string('numero', 20)->nullable();
             $table->string('complemento', 100)->nullable();

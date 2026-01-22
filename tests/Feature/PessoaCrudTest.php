@@ -45,7 +45,7 @@ class PessoaCrudTest extends TestCase
             'updated_at' => $now,
         ]);
 
-        $response = $this->getJson('/api/pessoas');
+        $response = $this->getJson('/api/crm/pessoas');
 
         $response->assertStatus(200)->assertJsonStructure(['data', 'links', 'meta']);
     }
@@ -83,14 +83,8 @@ class PessoaCrudTest extends TestCase
             ]);
         }
 
-        $response = $this->getJson('/api/pessoas/empresa?limit=5');
+        $response = $this->getJson('/api/crm/pessoas/empresa?limit=5');
         $response->assertStatus(200)->assertJson(['data' => array_map(fn($empresa) => [
-            'uuid' => $empresa['empresa_uuid'],
-            'name' => $empresa['name'],
-        ], $empresas)]);
-
-        $pluralResponse = $this->getJson('/api/pessoas/empresas?limit=5');
-        $pluralResponse->assertStatus(200)->assertJson(['data' => array_map(fn($empresa) => [
             'uuid' => $empresa['empresa_uuid'],
             'name' => $empresa['name'],
         ], $empresas)]);
@@ -111,7 +105,7 @@ class PessoaCrudTest extends TestCase
             'updated_at' => $now,
         ]);
 
-        $response = $this->getJson("/api/crm/{$uuid}");
+        $response = $this->getJson("/api/crm/pessoas/{$uuid}");
 
         $response->assertStatus(200)->assertJsonFragment(['nome' => 'João da Silva']);
     }
@@ -126,7 +120,7 @@ class PessoaCrudTest extends TestCase
             'ativo' => true,
         ];
 
-        $response = $this->postJson('/api/pessoas', $payload);
+        $response = $this->postJson('/api/crm/pessoas', $payload);
 
         $response->assertStatus(201);
 
@@ -143,7 +137,7 @@ class PessoaCrudTest extends TestCase
             'ativo' => true,
         ];
 
-        $response = $this->postJson('/api/pessoas', $payload);
+        $response = $this->postJson('/api/crm/pessoas', $payload);
 
         $response->assertStatus(201);
 
@@ -175,7 +169,7 @@ class PessoaCrudTest extends TestCase
             'ativo' => true,
         ];
 
-        $response = $this->putJson("/api/crm/{$uuid}", $payload);
+        $response = $this->putJson("/api/crm/pessoas/{$uuid}", $payload);
 
         $response->assertStatus(200);
 
@@ -198,7 +192,7 @@ class PessoaCrudTest extends TestCase
             'updated_at' => $now,
         ]);
 
-        $response = $this->deleteJson("/api/crm/{$uuid}");
+        $response = $this->deleteJson("/api/crm/pessoas/{$uuid}");
 
         $response->assertStatus(204);
 
@@ -232,7 +226,7 @@ class PessoaCrudTest extends TestCase
             ],
         ]);
 
-        $response = $this->getJson('/api/pessoas?tipo=cliente');
+        $response = $this->getJson('/api/crm/pessoas?tipo=cliente');
 
         $response->assertStatus(200)
             ->assertJsonCount(1, 'data')
@@ -266,7 +260,7 @@ class PessoaCrudTest extends TestCase
             ],
         ]);
 
-        $response = $this->getJson('/api/pessoas?tipo=fornecedor');
+        $response = $this->getJson('/api/crm/pessoas?tipo=fornecedor');
 
         $response->assertStatus(200)
             ->assertJsonCount(1, 'data')
@@ -298,7 +292,7 @@ class PessoaCrudTest extends TestCase
             ],
         ]);
 
-        $response = $this->getJson('/api/pessoas?q=João');
+        $response = $this->getJson('/api/crm/pessoas?q=João');
 
         $response->assertStatus(200)
             ->assertJsonCount(1, 'data')
@@ -322,11 +316,11 @@ class PessoaCrudTest extends TestCase
             'pf_pj' => 'PJ',
             'nome' => 'Empresa do Grupo',
             'cliente' => true,
-            'grupo_empresarial_id' => $grupoId,
+            'grupo_empresarial_uuid' => $grupoUuid,
             'ativo' => true,
         ];
 
-        $response = $this->postJson('/api/pessoas', $payload);
+        $response = $this->postJson('/api/crm/pessoas', $payload);
 
         $response->assertStatus(201);
 
@@ -353,11 +347,11 @@ class PessoaCrudTest extends TestCase
             'pf_pj' => 'PJ',
             'nome' => 'Empresa Classificada',
             'cliente' => true,
-            'classificacao_id' => $classificacaoId,
+            'classificacao_uuid' => $classificacaoUuid,
             'ativo' => true,
         ];
 
-        $response = $this->postJson('/api/pessoas', $payload);
+        $response = $this->postJson('/api/crm/pessoas', $payload);
 
         $response->assertStatus(201);
 
@@ -384,11 +378,11 @@ class PessoaCrudTest extends TestCase
             'pf_pj' => 'PJ',
             'nome' => 'Empresa Regional',
             'cliente' => true,
-            'regiao_id' => $regiaoId,
+            'regiao_uuid' => $regiaoUuid,
             'ativo' => true,
         ];
 
-        $response = $this->postJson('/api/pessoas', $payload);
+        $response = $this->postJson('/api/crm/pessoas', $payload);
 
         $response->assertStatus(201);
 
@@ -409,7 +403,7 @@ class PessoaCrudTest extends TestCase
             'ativo' => true,
         ];
 
-        $response = $this->postJson('/api/pessoas', $payload);
+        $response = $this->postJson('/api/crm/pessoas', $payload);
 
         $response->assertStatus(201);
 
@@ -430,7 +424,7 @@ class PessoaCrudTest extends TestCase
             'ativo' => true,
         ];
 
-        $response = $this->postJson('/api/pessoas', $payload);
+        $response = $this->postJson('/api/crm/pessoas', $payload);
 
         $response->assertStatus(201);
 
@@ -450,7 +444,7 @@ class PessoaCrudTest extends TestCase
             'ativo' => true,
         ];
 
-        $response = $this->postJson('/api/pessoas', $payload);
+        $response = $this->postJson('/api/crm/pessoas', $payload);
 
         $response->assertStatus(201);
 
@@ -460,23 +454,307 @@ class PessoaCrudTest extends TestCase
         ]);
     }
 
-    public function test_store_pessoa_posto(): void
+    public function test_store_pessoa_socio(): void
     {
         $payload = [
-            'cpf_cnpj' => '11222333000199',
-            'pf_pj' => 'PJ',
-            'nome' => 'Posto Combustível',
-            'posto' => true,
+            'cpf_cnpj' => '99988877755',
+            'pf_pj' => 'PF',
+            'nome' => 'Carlos Motorista',
+            'socio' => true,
             'ativo' => true,
         ];
 
-        $response = $this->postJson('/api/pessoas', $payload);
+        $response = $this->postJson('/api/crm/pessoas', $payload);
 
         $response->assertStatus(201);
 
         $this->assertDatabaseHas('pessoa.pessoa', [
-            'nome' => 'Posto Combustível',
-            'posto' => true,
+            'nome' => 'Carlos Motorista',
+            'socio' => true,
+        ]);
+
+        $this->assertDatabaseHas('pessoa.socio', [
+            'pessoa_id' => json_decode($response->getContent())->id,
+        ]);
+    }
+
+    public function test_store_pessoa_juridica_with_vinculos_socios(): void
+    {
+        // Criar pessoa que será sócia
+        $socioResponse = $this->postJson('/api/crm/pessoas', [
+            'cpf_cnpj' => '12345678901',
+            'pf_pj' => 'PF',
+            'nome' => 'João Sócio',
+            'socio' => true,
+            'ativo' => true,
+        ]);
+
+        $socioUuid = $socioResponse->json('uuid');
+
+        // Criar qualificação de sócio
+        $qualificacaoResponse = $this->postJson('/api/crm/qualificacao-socios', [
+            'codigo' => '49',
+            'descricao' => 'Sócio-Administrador',
+        ]);
+
+        $qualificacaoUuid = $qualificacaoResponse->json('uuid');
+
+        // Criar PJ com vínculo de sócio
+        $payload = [
+            'cpf_cnpj' => '12345678000199',
+            'pf_pj' => 'PJ',
+            'nome' => 'Empresa com Sócios Ltda',
+            'cliente' => true,
+            'ativo' => true,
+            'vinculos_socios' => [
+                [
+                    'pessoa_uuid' => $socioUuid,
+                    'qualificacao_socio_uuid' => $qualificacaoUuid,
+                    'cota' => 100.00,
+                ],
+            ],
+        ];
+
+        $response = $this->postJson('/api/crm/pessoas', $payload);
+
+        $response->assertStatus(201);
+
+        $pjId = $response->json('id');
+
+        $this->assertDatabaseHas('pessoa.socio_vinculo', [
+            'pessoa_juridica_id' => $pjId,
+            'qualificacao_socio_id' => $qualificacaoResponse->json('id'),
+            'cota' => 100.00,
+        ]);
+    }
+
+    public function test_vincular_socio_to_pessoa_juridica(): void
+    {
+        // Criar PJ
+        $pjResponse = $this->postJson('/api/crm/pessoas', [
+            'cpf_cnpj' => '12345678000188',
+            'pf_pj' => 'PJ',
+            'nome' => 'Empresa ABC Ltda',
+            'cliente' => true,
+            'ativo' => true,
+        ]);
+
+        $pjUuid = $pjResponse->json('uuid');
+
+        // Criar pessoa sócia
+        $socioResponse = $this->postJson('/api/crm/pessoas', [
+            'cpf_cnpj' => '12345678902',
+            'pf_pj' => 'PF',
+            'nome' => 'Maria Sócia',
+            'socio' => true,
+            'ativo' => true,
+        ]);
+
+        $socioUuid = $socioResponse->json('uuid');
+
+        // Vincular sócio à PJ
+        $vinculoResponse = $this->postJson("/api/crm/pessoas/{$pjUuid}/socios", [
+            'pessoa_uuid' => $socioUuid,
+            'cota' => 50.00,
+        ]);
+
+        $vinculoResponse->assertStatus(201);
+
+        $this->assertDatabaseHas('pessoa.socio_vinculo', [
+            'pessoa_juridica_id' => $pjResponse->json('id'),
+            'pessoa_socio_id' => $socioResponse->json('id'),
+            'cota' => 50.00,
+        ]);
+    }
+
+    public function test_list_socios_of_pessoa_juridica(): void
+    {
+        // Criar PJ
+        $pjResponse = $this->postJson('/api/crm/pessoas', [
+            'cpf_cnpj' => '12345678000177',
+            'pf_pj' => 'PJ',
+            'nome' => 'Empresa XYZ Ltda',
+            'cliente' => true,
+            'ativo' => true,
+        ]);
+
+        $pjUuid = $pjResponse->json('uuid');
+
+        // Criar pessoa sócia
+        $socioResponse = $this->postJson('/api/crm/pessoas', [
+            'cpf_cnpj' => '12345678903',
+            'pf_pj' => 'PF',
+            'nome' => 'Pedro Sócio',
+            'socio' => true,
+            'ativo' => true,
+        ]);
+
+        $socioUuid = $socioResponse->json('uuid');
+
+        // Vincular sócio
+        $this->postJson("/api/crm/pessoas/{$pjUuid}/socios", [
+            'pessoa_uuid' => $socioUuid,
+            'cota' => 75.00,
+        ]);
+
+        // Listar sócios
+        $response = $this->getJson("/api/crm/pessoas/{$pjUuid}/socios");
+
+        $response->assertStatus(200)
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.cota', 75)
+            ->assertJsonPath('data.0.pessoa_socio.nome', 'Pedro Sócio');
+    }
+
+    public function test_update_vinculo_socio(): void
+    {
+        // Criar PJ
+        $pjResponse = $this->postJson('/api/crm/pessoas', [
+            'cpf_cnpj' => '12345678000166',
+            'pf_pj' => 'PJ',
+            'nome' => 'Empresa DEF Ltda',
+            'cliente' => true,
+            'ativo' => true,
+        ]);
+
+        $pjUuid = $pjResponse->json('uuid');
+
+        // Criar pessoa sócia
+        $socioResponse = $this->postJson('/api/crm/pessoas', [
+            'cpf_cnpj' => '12345678904',
+            'pf_pj' => 'PF',
+            'nome' => 'Ana Sócia',
+            'socio' => true,
+            'ativo' => true,
+        ]);
+
+        $socioUuid = $socioResponse->json('uuid');
+
+        // Vincular sócio
+        $vinculoResponse = $this->postJson("/api/crm/pessoas/{$pjUuid}/socios", [
+            'pessoa_uuid' => $socioUuid,
+            'cota' => 50.00,
+        ]);
+
+        $vinculoUuid = $vinculoResponse->json('uuid');
+
+        // Atualizar vínculo
+        $updateResponse = $this->putJson("/api/crm/pessoas/{$pjUuid}/socios/{$vinculoUuid}", [
+            'cota' => 80.00,
+        ]);
+
+        $updateResponse->assertStatus(200);
+
+        $this->assertDatabaseHas('pessoa.socio_vinculo', [
+            'uuid' => $vinculoUuid,
+            'cota' => 80.00,
+        ]);
+    }
+
+    public function test_desvincular_socio(): void
+    {
+        // Criar PJ
+        $pjResponse = $this->postJson('/api/crm/pessoas', [
+            'cpf_cnpj' => '12345678000155',
+            'pf_pj' => 'PJ',
+            'nome' => 'Empresa GHI Ltda',
+            'cliente' => true,
+            'ativo' => true,
+        ]);
+
+        $pjUuid = $pjResponse->json('uuid');
+
+        // Criar pessoa sócia
+        $socioResponse = $this->postJson('/api/crm/pessoas', [
+            'cpf_cnpj' => '12345678905',
+            'pf_pj' => 'PF',
+            'nome' => 'Carlos Sócio',
+            'socio' => true,
+            'ativo' => true,
+        ]);
+
+        $socioUuid = $socioResponse->json('uuid');
+
+        // Vincular sócio
+        $vinculoResponse = $this->postJson("/api/crm/pessoas/{$pjUuid}/socios", [
+            'pessoa_uuid' => $socioUuid,
+            'cota' => 100.00,
+        ]);
+
+        $vinculoUuid = $vinculoResponse->json('uuid');
+
+        // Desvincular
+        $deleteResponse = $this->deleteJson("/api/crm/pessoas/{$pjUuid}/socios/{$vinculoUuid}");
+
+        $deleteResponse->assertStatus(204);
+
+        $this->assertDatabaseMissing('pessoa.socio_vinculo', [
+            'uuid' => $vinculoUuid,
+        ]);
+    }
+
+    public function test_update_pessoa_juridica_with_vinculos_socios(): void
+    {
+        // Criar PJ
+        $pjResponse = $this->postJson('/api/crm/pessoas', [
+            'cpf_cnpj' => '12345678000144',
+            'pf_pj' => 'PJ',
+            'nome' => 'Empresa JKL Ltda',
+            'cliente' => true,
+            'ativo' => true,
+        ]);
+
+        $pjUuid = $pjResponse->json('uuid');
+
+        // Criar pessoas sócias
+        $socio1Response = $this->postJson('/api/crm/pessoas', [
+            'cpf_cnpj' => '12345678906',
+            'pf_pj' => 'PF',
+            'nome' => 'Sócio 1',
+            'socio' => true,
+            'ativo' => true,
+        ]);
+
+        $socio2Response = $this->postJson('/api/crm/pessoas', [
+            'cpf_cnpj' => '12345678907',
+            'pf_pj' => 'PF',
+            'nome' => 'Sócio 2',
+            'socio' => true,
+            'ativo' => true,
+        ]);
+
+        $socio1Uuid = $socio1Response->json('uuid');
+        $socio2Uuid = $socio2Response->json('uuid');
+
+        // Atualizar PJ com vínculos de sócios
+        $updateResponse = $this->putJson("/api/crm/pessoas/{$pjUuid}", [
+            'nome' => 'Empresa JKL Atualizada Ltda',
+            'vinculos_socios' => [
+                [
+                    'pessoa_uuid' => $socio1Uuid,
+                    'cota' => 60.00,
+                ],
+                [
+                    'pessoa_uuid' => $socio2Uuid,
+                    'cota' => 40.00,
+                ],
+            ],
+        ]);
+
+        $updateResponse->assertStatus(200);
+
+        $pjId = $pjResponse->json('id');
+
+        $this->assertDatabaseHas('pessoa.socio_vinculo', [
+            'pessoa_juridica_id' => $pjId,
+            'pessoa_socio_id' => $socio1Response->json('id'),
+            'cota' => 60.00,
+        ]);
+
+        $this->assertDatabaseHas('pessoa.socio_vinculo', [
+            'pessoa_juridica_id' => $pjId,
+            'pessoa_socio_id' => $socio2Response->json('id'),
+            'cota' => 40.00,
         ]);
     }
 }

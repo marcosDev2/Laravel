@@ -45,12 +45,18 @@ class PessoaRepository
                 'posto.bandeira',
                 'transportadora.tms',
                 'motorista',
-                'socio.qualificacaoSocio',
-                'enderecos',
+                'socio', // especialização - indica que esta pessoa é um sócio
+                'enderecos.cidade.estado',
                 'telefones',
                 'emails',
                 'contatos',
                 'dadosBancarios.banco',
+                // Quando é PJ: lista os sócios vinculados
+                'sociosVinculos.pessoaSocio',
+                'sociosVinculos.qualificacaoSocio',
+                // Quando é sócio: lista as empresas onde participa
+                'empresasComoSocio.pessoaJuridica',
+                'empresasComoSocio.qualificacaoSocio',
             ])
             ->firstOrFail();
     }

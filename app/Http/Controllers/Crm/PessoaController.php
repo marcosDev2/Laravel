@@ -55,22 +55,7 @@ class PessoaController extends Controller
     public function show(string $uuid): JsonResponse
     {
         $pessoa = $this->repository->findByUuidOrFail($uuid);
-        return DataResponse::make($pessoa->load([
-            'fisica',
-            'juridica',
-            'posto',
-            'transportadora',
-            'motorista',
-            'socio',
-            'enderecos',
-            'telefones',
-            'emails',
-            'contatos',
-            'dadosBancarios',
-            'grupoEmpresarial',
-            'classificacao',
-            'regiao',
-        ]));
+        return DataResponse::make($pessoa);
     }
 
     public function store(StorePessoaRequest $request): JsonResponse

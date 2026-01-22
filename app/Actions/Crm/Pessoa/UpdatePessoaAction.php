@@ -7,6 +7,18 @@ use App\Repositories\Crm\Pessoa\PessoaRepository;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use App\Models\Crm\Rede;
+use App\Models\Crm\Bandeira;
+use App\Models\Crm\GrupoEmpresarial;
+use App\Models\Crm\Classificacao;
+use App\Models\Crm\Regiao;
+use App\Models\Crm\Tms;
+use App\Models\Crm\Estado;
+use App\Models\Crm\Cidade;
+use App\Models\Crm\Banco;
+use App\Models\Crm\Socio;
+use App\Models\Crm\SocioVinculo;
+use App\Models\Crm\QualificacaoSocio;
 
 class UpdatePessoaAction
 {
@@ -71,6 +83,18 @@ class UpdatePessoaAction
 
             // Atualizar/Criar pessoa posto
             if (isset($data['pessoa_posto'])) {
+                // aceitar `rede_uuid` / `bandeira_uuid` no payload e mapear para ids
+                if (!empty($data['pessoa_posto']['rede_uuid'])) {
+                    $rede = Rede::where('uuid', $data['pessoa_posto']['rede_uuid'])->first();
+                    $data['pessoa_posto']['rede_id'] = $rede?->id;
+                    unset($data['pessoa_posto']['rede_uuid']);
+                }
+                if (!empty($data['pessoa_posto']['bandeira_uuid'])) {
+                    $bandeira = Bandeira::where('uuid', $data['pessoa_posto']['bandeira_uuid'])->first();
+                    $data['pessoa_posto']['bandeira_id'] = $bandeira?->id;
+                    unset($data['pessoa_posto']['bandeira_uuid']);
+                }
+
                 $data['pessoa_posto']['uuid'] = $pessoa->posto?->uuid ?? (string) Str::uuid();
                 $pessoa->posto()->updateOrCreate(
                     ['pessoa_id' => $pessoa->id],
@@ -80,6 +104,11 @@ class UpdatePessoaAction
 
             // Atualizar/Criar pessoa transportadora
             if (isset($data['pessoa_transportadora'])) {
+                if (!empty($data['pessoa_transportadora']['tms_uuid'])) {
+                    $t = Tms::where('uuid', $data['pessoa_transportadora']['tms_uuid'])->first();
+                    $data['pessoa_transportadora']['tms_id'] = $t?->id;
+                    unset($data['pessoa_transportadora']['tms_uuid']);
+                }
                 $data['pessoa_transportadora']['uuid'] = $pessoa->transportadora?->uuid ?? (string) Str::uuid();
                 $pessoa->transportadora()->updateOrCreate(
                     ['pessoa_id' => $pessoa->id],
@@ -96,12 +125,11 @@ class UpdatePessoaAction
                 );
             }
 
-            // Atualizar/Criar pessoa sócio
+            // Atualizar/Criar pessoa sócio (especialização - apenas indica que a pessoa é um sócio)
             if (isset($data['pessoa_socio'])) {
-                $data['pessoa_socio']['uuid'] = $pessoa->socio?->uuid ?? (string) Str::uuid();
                 $pessoa->socio()->updateOrCreate(
                     ['pessoa_id' => $pessoa->id],
-                    $data['pessoa_socio']
+                    ['uuid' => $pessoa->socio?->uuid ?? (string) Str::uuid()]
                 );
             }
 
@@ -109,6 +137,14 @@ class UpdatePessoaAction
             if (isset($data['enderecos'])) {
                 $pessoa->enderecos()->delete();
                 foreach ($data['enderecos'] as $endereco) {
+                    if (!empty($endereco['estado_uuid'])) {
+                        $e = Estado::where('uuid', $endereco['estado_uuid'])->first();
+                        $endereco['estado_id'] = $e?->id;
+                    }
+                    if (!empty($endereco['cidade_uuid'])) {
+                        $ci = Cidade::where('uuid', $endereco['cidade_uuid'])->first();
+                        $endereco['cidade_id'] = $ci?->id;
+                    }
                     $endereco['uuid'] = (string) Str::uuid();
                     $pessoa->enderecos()->create($endereco);
                 }
@@ -145,8 +181,51 @@ class UpdatePessoaAction
             if (isset($data['dados_bancarios'])) {
                 $pessoa->dadosBancarios()->delete();
                 foreach ($data['dados_bancarios'] as $dadoBancario) {
+                    if (!empty($dadoBancario['banco_uuid'])) {
+                        $b = Banco::where('uuid', $dadoBancario['banco_uuid'])->first();
+                        $dadoBancario['banco_id'] = $b?->id;
+                    }
                     $dadoBancario['uuid'] = (string) Str::uuid();
                     $pessoa->dadosBancarios()->create($dadoBancario);
+                }
+            }
+
+            // Sincronizar vínculos de sócios (quando PJ)
+            if ($pessoa->pf_pj === 'PJ' && isset($data['vinculos_socios'])) {
+                // Remover vínculos antigos
+                $pessoa->sociosVinculos()->delete();
+                
+                // Criar novos vínculos
+                foreach ($data['vinculos_socios'] as $vinculoData) {
+                    $pessoaSocio = Pessoa::where('uuid', $vinculoData['pessoa_uuid'])->first();
+                    if (!$pessoaSocio) continue;
+                    
+                    // Verificar se a pessoa tem flag socio=true
+                    if (!$pessoaSocio->socio) {
+                        $pessoaSocio->update(['socio' => true]);
+                    }
+                    
+                    // Criar especialização de sócio se não existir
+                    Socio::firstOrCreate(
+                        ['pessoa_id' => $pessoaSocio->id],
+                        ['uuid' => (string) Str::uuid()]
+                    );
+                    
+                    // Mapear qualificação se enviada
+                    $qualificacaoId = null;
+                    if (!empty($vinculoData['qualificacao_socio_uuid'])) {
+                        $qs = QualificacaoSocio::where('uuid', $vinculoData['qualificacao_socio_uuid'])->first();
+                        $qualificacaoId = $qs?->id;
+                    }
+                    
+                    // Criar vínculo
+                    SocioVinculo::create([
+                        'uuid' => (string) Str::uuid(),
+                        'pessoa_juridica_id' => $pessoa->id,
+                        'pessoa_socio_id' => $pessoaSocio->id,
+                        'qualificacao_socio_id' => $qualificacaoId,
+                        'cota' => $vinculoData['cota'] ?? null,
+                    ]);
                 }
             }
 
@@ -161,11 +240,16 @@ class UpdatePessoaAction
                 'transportadora.tms',
                 'motorista',
                 'socio',
-                'enderecos',
+                'enderecos.estado',
+                'enderecos.cidade',
                 'telefones',
                 'emails',
                 'contatos',
                 'dadosBancarios.banco',
+                'sociosVinculos.pessoaSocio',
+                'sociosVinculos.qualificacaoSocio',
+                'empresasComoSocio.pessoaJuridica',
+                'empresasComoSocio.qualificacaoSocio',
             ]);
         });
     }

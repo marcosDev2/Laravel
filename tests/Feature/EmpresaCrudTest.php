@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Crm\Empresa;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 use Illuminate\Support\Facades\DB;
@@ -62,7 +63,7 @@ class EmpresaCrudTest extends TestCase
         $response = $this->getJson('/api/crm/empresas');
 
         $response->assertStatus(200);
-        $response->assertJsonCount(2);
+        $response->assertJsonCount(2, 'data');
     }
 
     public function test_show_returns_empresa_with_pessoa(): void
@@ -186,7 +187,7 @@ class EmpresaCrudTest extends TestCase
         $pessoa = $this->criarPessoaJuridica(['nome' => 'Empresa Relação', 'cpf_cnpj' => '88888888000188']);
         $empresa = $this->criarEmpresa($pessoa['id']);
 
-        $empresaModel = \App\Models\Pessoa\Empresa::find($empresa['id']);
+        $empresaModel = Empresa::find($empresa['id']);
 
         $this->assertNotNull($empresaModel->pessoa);
         $this->assertEquals($pessoa['nome'], $empresaModel->pessoa->nome);
@@ -197,7 +198,7 @@ class EmpresaCrudTest extends TestCase
         $pessoa = $this->criarPessoaJuridica(['nome' => 'Empresa HasOne', 'cpf_cnpj' => '99999999000199']);
         $empresa = $this->criarEmpresa($pessoa['id']);
 
-        $pessoaModel = \App\Models\Pessoa\Pessoa::find($pessoa['id']);
+        $pessoaModel = \App\Models\Crm\Pessoa::find($pessoa['id']);
 
         $this->assertNotNull($pessoaModel->empresa);
         $this->assertEquals($empresa['uuid'], $pessoaModel->empresa->uuid);

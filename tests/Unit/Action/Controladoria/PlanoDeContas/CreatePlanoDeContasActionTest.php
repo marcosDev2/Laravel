@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Action\Controladoria\PlanoDeContas;
 
+use App\Models\Crm\Empresa;
 use Tests\TestCase;
 use App\Actions\Controladoria\PlanoDeContas\CreatePlanoDeContasAction;
 use App\Repositories\Controladoria\PlanoDeContaRepository;
@@ -53,9 +54,9 @@ class CreatePlanoDeContasActionTest extends TestCase
         $planoRepo->expects($this->once())->method('findByIndice')->with('1.1')->willReturn(null);
         $planoRepo->expects($this->once())->method('create')->with($this->arrayHasKey('indice'))->willReturn($plano);
 
-        $empresa1 = new \App\Models\Pessoa\Empresa();
+        $empresa1 = new Empresa();
         $empresa1->id = 11;
-        $empresa2 = new \App\Models\Pessoa\Empresa();
+        $empresa2 = new Empresa();
         $empresa2->id = 22;
 
         $empresaRepo->expects($this->exactly(2))->method('findByUuid')

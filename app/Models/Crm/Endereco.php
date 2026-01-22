@@ -30,4 +30,14 @@ class Endereco extends BaseModel
     {
         return $this->belongsTo(Pessoa::class, 'pessoa_id');
     }
+
+    public function estado(): BelongsTo
+    {
+        return $this->belongsTo(Estado::class, 'estado_id');
+    }
+
+    public function cidade(): BelongsTo
+    {
+        return $this->belongsTo(Cidade::class, 'cidade_id');
+    }
 }

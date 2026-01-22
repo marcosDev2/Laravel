@@ -2,17 +2,56 @@
 
 namespace Database\Factories\Crm;
 
-use App\Models\Crm\Classificacao;
-use App\Models\Crm\GrupoEmpresarial;
-use App\Models\Crm\Regiao;
 use App\Models\Crm\Bandeira;
+use App\Models\Crm\Cidade;
+use App\Models\Crm\Classificacao;
+use App\Models\Crm\Estado;
+use App\Models\Crm\GrupoEmpresarial;
 use App\Models\Crm\Rede;
+use App\Models\Crm\Regiao;
 use App\Models\Crm\Tms;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
 
 class PessoaFactory extends Factory
 {
+    public function configure(): static
+    {
+        return $this->afterCreating(function ($pessoa) {
+            // Sempre criar um endereço principal
+            $cidade = Cidade::query()->inRandomOrder()->first();
+            if ($cidade) {
+                $pessoa->enderecos()->create([
+                    'uuid' => (string) Str::uuid(),
+                    'tipo' => 'Principal',
+                    'cep' => $this->faker->numerify('#####-###'),
+                    'estado_id' => $cidade->estado_id,
+                    'cidade_id' => $cidade->id,
+                    'logradouro' => $this->faker->streetName(),
+                    'numero' => $this->faker->buildingNumber(),
+                    'bairro' => $this->faker->word(),
+                    'principal' => true,
+                ]);
+            }
+
+            // Sempre criar um telefone
+            $pessoa->telefones()->create([
+                'uuid' => (string) Str::uuid(),
+                'tipo' => 'Celular',
+                'telefone' => $this->faker->phoneNumber(),
+                'principal' => true,
+            ]);
+
+            // Sempre criar um email
+            $pessoa->emails()->create([
+                'uuid' => (string) Str::uuid(),
+                'tipo' => 'Principal',
+                'email' => $this->faker->unique()->safeEmail(),
+                'principal' => true,
+            ]);
+        });
+    }
+
     public function definition(): array
     {
         $pfPj = $this->faker->randomElement(['PF', 'PJ']);
