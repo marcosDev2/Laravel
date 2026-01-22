@@ -114,10 +114,16 @@ class Pessoa extends BaseModel
         return $this->hasMany(DadoBancario::class, 'pessoa_id');
     }
 
-    // Sócios (quando é PJ)
-    public function socios(): HasMany
+    // Vínculos de sócios (quando é PJ - retorna os sócios desta PJ)
+    public function sociosVinculos(): HasMany
     {
-        return $this->hasMany(Socio::class, 'pessoa_juridica_id');
+        return $this->hasMany(SocioVinculo::class, 'pessoa_juridica_id');
+    }
+
+    // Empresas onde é sócio (quando é sócio - retorna as PJs onde esta pessoa é sócia)
+    public function empresasComoSocio(): HasMany
+    {
+        return $this->hasMany(SocioVinculo::class, 'pessoa_socio_id');
     }
 
     // ==================== HELPERS ====================

@@ -10,13 +10,16 @@ use Database\Seeders\Controladoria\PlanoDeContas\PlanoDeContasSeeder;
 use Database\Seeders\Controladoria\PlanoDeContas\SaldoInicialContaSeeder;
 use Database\Seeders\Crm\BancoSeeder;
 use Database\Seeders\Crm\BandeiraSeeder;
+use Database\Seeders\Crm\CidadeSeeder;
 use Database\Seeders\Crm\ClassificacaoSeeder;
 use Database\Seeders\Crm\EmpresaSeeder;
+use Database\Seeders\Crm\EstadoSeeder;
 use Database\Seeders\Crm\GrupoEmpresarialSeeder;
 use Database\Seeders\Crm\PessoaSeeder;
 use Database\Seeders\Crm\QualificacaoSocioSeeder;
 use Database\Seeders\Crm\RedeSeeder;
 use Database\Seeders\Crm\RegiaoSeeder;
+use Database\Seeders\Crm\SocioSeeder;
 use Database\Seeders\Crm\TmsSeeder;
 use Hash;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
@@ -37,8 +40,10 @@ class DatabaseSeeder extends Seeder
         );
 
         $this->call([
-                // Lookups básicos (sem dependências)
-                // BancoSeeder::class,
+            BancoSeeder::class,
+            EstadoSeeder::class,
+            CidadeSeeder::class,
+
             RegiaoSeeder::class,
             BandeiraSeeder::class,
             ClassificacaoSeeder::class,
@@ -49,6 +54,7 @@ class DatabaseSeeder extends Seeder
 
                 // Pessoas (depende de lookups)
             PessoaSeeder::class,
+            SocioSeeder::class,
 
                 // Empresas e Controladoria
             EmpresaSeeder::class,

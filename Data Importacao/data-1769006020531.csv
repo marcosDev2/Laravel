@@ -1,0 +1,5572 @@
+"id_cidade","nome_cidade","id_uf","id_cidade_ibge"
+1,"Abadia de Goiás",52,5200050
+3,"Abadiânia",52,5200100
+14,"Abreu e Lima",26,2600054
+22,"Acari",24,2400109
+26,"Acorizal",51,5100102
+28,"Acreúna",52,5200134
+30,"Adamantina",35,3500105
+31,"Adelândia",52,5200159
+32,"Adolfo",35,3500204
+35,"Afogados da Ingazeira",26,2600104
+36,"Afonso Bezerra",24,2400307
+39,"Afrânio",26,2600203
+41,"Agrestina",26,2600302
+47,"Água Boa",51,5100201
+49,"Água Branca",25,2500106
+51,"Água Clara",50,5000203
+57,"Água Fria de Goiás",52,5200175
+58,"Aguaí",35,3500303
+59,"Água Limpa",52,5200209
+61,"Água Nova",24,2400406
+62,"Água Preta",26,2600401
+63,"Água Santa",43,4300059
+64,"Águas Belas",26,2600500
+65,"Águas da Prata",35,3500402
+67,"Águas de Lindóia",35,3500501
+68,"Águas de Santa Bárbara",35,3500550
+69,"Águas de São Pedro",35,3500600
+72,"Águas Lindas de Goiás",52,5200258
+75,"Agudo",43,4300109
+76,"Agudos",35,3500709
+1722,"Estrela do Indaiá",31,3124708
+1724,"Estrela do Norte",35,3515301
+1723,"Estrela do Norte",52,5207501
+1725,"Estrela do Sul",31,3124807
+1726,"Estrela Velha",43,4307815
+1727,"Euclides da Cunha",29,2910701
+1728,"Euclides da Cunha Paulista",35,3515350
+1729,"Eugênio de Castro",43,4307831
+1730,"Eugenópolis",31,3124906
+1731,"Eunápolis",29,2910727
+1732,"Eusébio",23,2304285
+1733,"Ewbank da Câmara",31,3125002
+1734,"Extrema",31,3125101
+1735,"Extremoz",24,2403608
+1737,"Fagundes",25,2506103
+1738,"Fagundes Varela",43,4307864
+1739,"Faina",52,5207535
+1740,"Fama",31,3125200
+1741,"Faria Lemos",31,3125309
+1742,"Farias Brito",23,2304301
+1743,"Faro",15,1503002
+1744,"Farol",41,4107553
+1745,"Farroupilha",43,4307906
+1746,"Fartura",35,3515400
+1747,"Fartura do Piauí",22,2203750
+1749,"Fátima",17,1707553
+1748,"Fátima",29,2910750
+1750,"Fátima do Sul",50,5003801
+1751,"Faxinal",41,4107603
+1752,"Faxinal dos Guedes",42,4205308
+1753,"Faxinal do Soturno",43,4308003
+1754,"Faxinalzinho",43,4308052
+1755,"Fazenda Nova",52,5207600
+1756,"Fazenda Rio Grande",41,4107652
+1757,"Fazenda Vilanova",43,4308078
+1758,"Feijó",12,1200302
+1759,"Feira da Mata",29,2910776
+1760,"Feira de Santana",29,2910800
+1761,"Feira Grande",27,2702603
+1762,"Feira Nova",26,2605400
+1763,"Feira Nova",28,2802205
+1764,"Feira Nova do Maranhão",21,2104073
+1765,"Felício dos Santos",31,3125408
+1766,"Felipe Guerra",24,2403707
+1767,"Felisburgo",31,3125606
+1768,"Felixlândia",31,3125705
+1769,"Feliz",43,4308102
+1770,"Feliz Deserto",27,2702702
+1771,"Feliz Natal",51,5103700
+1772,"Fênix",41,4107702
+1773,"Fernandes Pinheiro",41,4107736
+1774,"Fernandes Tourinho",31,3125804
+1775,"Fernando Falcão",21,2104081
+1776,"Fernando Pedroza",24,2403756
+1777,"Fernandópolis",35,3515509
+1778,"Fernando Prestes",35,3515608
+1779,"Fernão",35,3515657
+1780,"Ferraz de Vasconcelos",35,3515707
+1781,"Ferreira Gomes",16,1600238
+1782,"Ferreiros",26,2605509
+1783,"Ferros",31,3125903
+1784,"Fervedouro",31,3125952
+1785,"Figueira",41,4107751
+1786,"Figueirão",50,5003900
+1787,"Figueirópolis",17,1707652
+1788,"Figueirópolis d'Oeste",51,5103809
+1790,"Filadélfia",17,1707702
+1789,"Filadélfia",29,2910859
+1791,"Firmino Alves",29,2910909
+1792,"Firminópolis",52,5207808
+1793,"Flexeiras",27,2702801
+1794,"Floraí",41,4107801
+1795,"Florânia",24,2403806
+1796,"Flora Rica",35,3515806
+1797,"Flor da Serra do Sul",41,4107850
+1673,"Entre Ijuís",43,4306932
+1798,"Flor do Sertão",42,4205357
+1799,"Floreal",35,3515905
+1800,"Flores",26,2605608
+1801,"Flores da Cunha",43,4308201
+1802,"Flores de Goiás",52,5207907
+1803,"Flores do Piauí",22,2203800
+5,"Abaetetuba",15,1500107
+9,"Abatiá",41,4100103
+10,"Abdon Batista",42,4200051
+11,"Abelardo Luz",42,4200101
+12,"Abel Figueiredo",15,1500131
+15,"Abreulândia",17,1700251
+17,"Açailândia",21,2100055
+19,"Acará",15,1500206
+33,"Adrianópolis",41,4100202
+38,"Afonso Cunha",21,2100105
+40,"Afuá",15,1500305
+43,"Agrolândia",42,4200200
+44,"Agronômica",42,4200309
+45,"Água Azul do Norte",15,1500347
+54,"Água Doce do Maranhão",21,2100154
+77,"Agudos do Sul",41,4100301
+78,"Águia Branca",32,3200136
+79,"Aguiar",25,2500205
+80,"Aguiarnópolis",17,1700301
+85,"Ajuricaba",43,4300208
+87,"Alagoa Grande",25,2500304
+88,"Alagoa Nova",25,2500403
+89,"Alagoinha",25,2500502
+90,"Alagoinha",26,2600609
+93,"Alambari",35,3500758
+95,"Alcântara",21,2100204
+97,"Alcantil",25,2500536
+98,"Alcinópolis",50,5000252
+100,"Aldeias Altas",21,2100303
+101,"Alecrim",43,4300307
+102,"Alegre",32,3200201
+103,"Alegrete",43,4300406
+208,"Amparo do São Francisco",28,2800100
+1584,"Dois Irmãos",43,4306403
+1736,"Exu",26,2605301
+1804,"Floresta",26,2605707
+1805,"Floresta",41,4107900
+1806,"Floresta Azul",29,2911006
+1807,"Floresta do Araguaia",15,1503044
+1808,"Floresta do Piauí",22,2203859
+1809,"Florestal",31,3126000
+1810,"Florestópolis",41,4108007
+1811,"Floriano",22,2203909
+1812,"Floriano Peixoto",43,4308250
+1813,"Florianópolis",42,4205407
+1814,"Flórida",41,4108106
+1815,"Flórida Paulista",35,3516002
+1816,"Florínea",35,3516101
+1817,"Fonte Boa",13,1301605
+1818,"Fontoura Xavier",43,4308300
+1819,"Formiga",31,3126109
+1820,"Formigueiro",43,4308409
+1821,"Formosa",52,5208004
+1822,"Formosa da Serra Negra",21,2104099
+1823,"Formosa do Oeste",41,4108205
+1824,"Formosa do Rio Preto",29,2911105
+1825,"Formosa do Sul",42,4205431
+1827,"Formoso",31,3126208
+1826,"Formoso",52,5208103
+1828,"Formoso do Araguaia",17,1708205
+1829,"Forquetinha",43,4308433
+1830,"Forquilha",23,2304350
+1831,"Forquilhinha",42,4205456
+1832,"Fortaleza",23,2304400
+1833,"Fortaleza de Minas",31,3126307
+1834,"Fortaleza dos Nogueiras",21,2104107
+1835,"Fortaleza dos Valos",43,4308458
+1836,"Fortim",23,2304459
+1837,"Fortuna",21,2104206
+1838,"Fortuna de Minas",31,3126406
+1839,"Foz do Iguaçu",41,4108304
+1840,"Foz do Jordão",41,4108452
+1841,"Fraiburgo",42,4205506
+1842,"Franca",35,3516200
+1843,"Francinópolis",22,2204006
+1844,"Francisco Alves",41,4108320
+1845,"Francisco Ayres",22,2204105
+1846,"Francisco Badaró",31,3126505
+1847,"Francisco Beltrão",41,4108403
+1848,"Francisco Dantas",24,2403905
+1849,"Francisco Dumont",31,3126604
+1850,"Francisco Macedo",22,2204154
+1851,"Francisco Morato",35,3516309
+1852,"Franciscópolis",31,3126752
+1853,"Francisco Sá",31,3126703
+1854,"Francisco Santos",22,2204204
+1855,"Franco da Rocha",35,3516408
+1856,"Frecheirinha",23,2304509
+1857,"Frederico Westphalen",43,4308508
+1858,"Frei Gaspar",31,3126802
+1859,"Frei Inocêncio",31,3126901
+1860,"Frei Lagonegro",31,3126950
+1861,"Frei Martinho",25,2506202
+1862,"Frei Miguelinho",26,2605806
+1863,"Frei Paulo",28,2802304
+1864,"Frei Rogério",42,4205555
+1865,"Fronteira",31,3127008
+1866,"Fronteira dos Vales",31,3127057
+1867,"Fronteiras",22,2204303
+2,"Abadia dos Dourados",31,3100104
+4,"Abaeté",31,3100203
+13,"Abre Campo",31,3100302
+16,"Acaiaca",31,3100401
+24,"Aceguá",43,4300034
+29,"Açucena",31,3100500
+46,"Água Boa",31,3100609
+52,"Água Comprida",31,3100708
+53,"Água Doce",42,4200408
+60,"Aguanil",31,3100807
+66,"Águas de Chapecó",42,4200507
+70,"Águas Formosas",31,3100906
+71,"Águas Frias",42,4200556
+73,"Águas Mornas",42,4200606
+74,"Águas Vermelhas",31,3101003
+105,"Alegria",43,4300455
+107,"Alenquer",15,1500404
+108,"Alexandria",24,2400505
+109,"Alexânia",52,5200308
+111,"Alfredo Chaves",32,3200300
+112,"Alfredo Marcondes",35,3500808
+114,"Alfredo Wagner",42,4200705
+115,"Algodão de Jandaíra",25,2500577
+116,"Alhandra",25,2500601
+117,"Aliança",26,2600708
+118,"Aliança do Tocantins",17,1700350
+120,"Almas",17,1700400
+122,"Almeirim",15,1500503
+123,"Almino Afonso",24,2400604
+124,"Almirante Tamandaré",41,4100400
+125,"Almirante Tamandaré do Sul",43,4300471
+126,"Aloândia",52,5200506
+128,"Alpestre",43,4300505
+130,"Alta Floresta",51,5100250
+131,"Alta Floresta d'Oeste",11,1100015
+132,"Altair",35,3500907
+133,"Altamira",15,1500602
+134,"Altamira do Maranhão",21,2100402
+316,"Araguanã",21,2100873
+1686,"Ermo",42,4205191
+1868,"Fruta de Leite",31,3127073
+1869,"Frutal",31,3127107
+1870,"Frutuoso Gomes",24,2404002
+1871,"Fundão",32,3202207
+1872,"Funilândia",31,3127206
+1873,"Gabriel Monteiro",35,3516507
+1874,"Gado Bravo",25,2506251
+1875,"Gália",35,3516606
+1876,"Galiléia",31,3127305
+1877,"Galinhos",24,2404101
+1878,"Galvão",42,4205605
+1879,"Gameleira",26,2605905
+1880,"Gameleira de Goiás",52,5208152
+1881,"Gameleiras",31,3127339
+1882,"Gandu",29,2911204
+1883,"Garanhuns",26,2606002
+1884,"Gararu",28,2802403
+1885,"Garça",35,3516705
+1886,"Garibaldi",43,4308607
+1887,"Garopaba",42,4205704
+1888,"Garrafão do Norte",15,1503077
+1889,"Garruchos",43,4308656
+1890,"Garuva",42,4205803
+1891,"Gaspar",42,4205902
+1892,"Gastão Vidigal",35,3516804
+1893,"Gaúcha do Norte",51,5103858
+1894,"Gaurama",43,4308706
+1895,"Gavião",29,2911253
+1896,"Gavião Peixoto",35,3516853
+1897,"Geminiano",22,2204352
+1898,"General Câmara",43,4308805
+1900,"General Carneiro",41,4108502
+1899,"General Carneiro",51,5103908
+1901,"General Maynard",28,2802502
+1902,"General Salgado",35,3516903
+1903,"General Sampaio",23,2304608
+1904,"Gentil",43,4308854
+1905,"Gentio do Ouro",29,2911303
+1906,"Getulina",35,3517000
+1907,"Getúlio Vargas",43,4308904
+1908,"Gilbués",22,2204402
+1909,"Girau do Ponciano",27,2702900
+1910,"Giruá",43,4309001
+1911,"Glaucilândia",31,3127354
+1912,"Glicério",35,3517109
+1913,"Glória",29,2911402
+1914,"Glória de Dourados",50,5004007
+1915,"Glória d'Oeste",51,5103957
+1916,"Glória do Goitá",26,2606101
+1917,"Glorinha",43,4309050
+1918,"Godofredo Viana",21,2104305
+1919,"Godoy Moreira",41,4108551
+1920,"Goiabeira",31,3127370
+1921,"Goiana",26,2606200
+376,"Arez",24,2401206
+412,"Assú",24,2400208
+1922,"Goianá",31,3127388
+1923,"Goianápolis",52,5208400
+27,"Acrelândia",12,1200013
+37,"Afonso Cláudio",32,3200102
+48,"Água Branca",27,2700102
+55,"Água Doce do Norte",32,3200169
+81,"Aimorés",31,3101102
+84,"Aiuruoca",31,3101201
+86,"Alagoa",31,3101300
+94,"Albertina",31,3101409
+106,"Além Paraíba",31,3101508
+110,"Alfenas",31,3101607
+113,"Alfredo Vasconcelos",31,3101631
+121,"Almenara",31,3101706
+127,"Alpercata",31,3101805
+129,"Alpinópolis",31,3101904
+135,"Altamira do Paraná",41,4100459
+137,"Alterosa",31,3102001
+138,"Altinho",26,2600807
+139,"Altinópolis",35,3501004
+140,"Alto Alegre",14,1400050
+142,"Alto Alegre",35,3501103
+141,"Alto Alegre",43,4300554
+143,"Alto Alegre do Maranhão",21,2100436
+144,"Alto Alegre do Pindaré",21,2100477
+145,"Alto Alegre dos Parecis",11,1100379
+146,"Alto Araguaia",51,5100300
+147,"Alto Bela Vista",42,4200754
+148,"Alto Caparaó",31,3102050
+150,"Alto do Rodrigues",24,2400703
+151,"Alto Feliz",43,4300570
+152,"Alto Garças",51,5100409
+153,"Alto Horizonte",52,5200555
+154,"Alto Jequitibá",31,3153509
+156,"Altônia",41,4100509
+157,"Alto Paraguai",51,5100508
+1924,"Goiandira",52,5208509
+1925,"Goianésia",52,5208608
+1926,"Goianésia do Pará",15,1503093
+1927,"Goiânia",52,5208707
+1928,"Goianinha",24,2404200
+1929,"Goianira",52,5208806
+1930,"Goianorte",17,1708304
+1931,"Goiás",52,5208905
+1932,"Goiatins",17,1709005
+1933,"Goiatuba",52,5209101
+1934,"Goioerê",41,4108601
+1935,"Goioxim",41,4108650
+1936,"Gonçalves",31,3127404
+1937,"Gonçalves Dias",21,2104404
+1938,"Gongogi",29,2911501
+1939,"Gonzaga",31,3127503
+1940,"Gouveia",31,3127602
+1941,"Gouvelândia",52,5209150
+1942,"Governador Archer",21,2104503
+1943,"Governador Celso Ramos",42,4206009
+1944,"Governador Dix-Sept Rosado",24,2404309
+1945,"Governador Edison Lobão",21,2104552
+1946,"Governador Eugênio Barros",21,2104602
+1947,"Governador Jorge Teixeira",11,1101005
+1948,"Governador Lindenberg",32,3202256
+1949,"Governador Luiz Rocha",21,2104628
+1950,"Governador Mangabeira",29,2911600
+1951,"Governador Newton Bello",21,2104651
+1952,"Governador Nunes Freire",21,2104677
+1953,"Governador Valadares",31,3127701
+1954,"Graça",23,2304657
+1955,"Graça Aranha",21,2104701
+1956,"Gracho Cardoso",28,2802601
+1957,"Grajaú",21,2104800
+1958,"Gramado",43,4309100
+1959,"Gramado dos Loureiros",43,4309126
+1960,"Gramado Xavier",43,4309159
+1961,"Grandes Rios",41,4108700
+1962,"Granito",26,2606309
+1963,"Granja",23,2304707
+1964,"Granjeiro",23,2304806
+1965,"Grão Mogol",31,3127800
+1966,"Grão-Pará",42,4206108
+1967,"Gravatá",26,2606408
+1968,"Gravataí",43,4309209
+1969,"Gravatal",42,4206207
+1970,"Groaíras",23,2304905
+1971,"Grossos",24,2404408
+1972,"Grupiara",31,3127909
+1973,"Guabiju",43,4309258
+1974,"Guabiruba",42,4206306
+1975,"Guaçuí",32,3202306
+1976,"Guadalupe",22,2204501
+1977,"Guaíba",43,4309308
+1978,"Guaiçara",35,3517208
+1979,"Guaimbê",35,3517307
+1981,"Guaíra",35,3517406
+1980,"Guaíra",41,4108809
+1982,"Guairaçá",41,4108908
+1983,"Guaiúba",23,2304954
+1984,"Guajará",13,1301654
+1985,"Guajará-Mirim",11,1100106
+1986,"Guajeru",29,2911659
+1987,"Guamaré",24,2404507
+1988,"Guamiranga",41,4108957
+1989,"Guanambi",29,2911709
+1990,"Guanhães",31,3128006
+1991,"Guapé",31,3128105
+1992,"Guapiaçu",35,3517505
+6,"Abaiara",23,2300101
+7,"Abaíra",29,2900108
+8,"Abaré",29,2900207
+18,"Acajutiba",29,2900306
+20,"Acarape",23,2300150
+21,"Acaraú",23,2300200
+23,"Acauã",22,2200053
+25,"Acopiara",23,2300309
+34,"Adustina",29,2900355
+42,"Agricolândia",22,2200103
+50,"Água Branca",22,2200202
+56,"Água Fria",29,2900405
+82,"Aiquara",29,2900603
+83,"Aiuaba",23,2300408
+91,"Alagoinha do Piauí",22,2200251
+92,"Alagoinhas",29,2900702
+96,"Alcântaras",23,2300507
+99,"Alcobaça",29,2900801
+104,"Alegrete do Piauí",22,2200277
+119,"Almadina",29,2900900
+136,"Altaneira",23,2300606
+155,"Alto Longá",22,2200301
+160,"Alto Paraíso de Goiás",52,5200605
+168,"Alto Taquari",51,5100607
+173,"Álvares Machado",35,3501301
+174,"Álvaro de Carvalho",35,3501400
+175,"Alvinlândia",35,3501509
+180,"Alvorada d'Oeste",11,1100346
+181,"Alvorada do Gurguéia",22,2200459
+182,"Alvorada do Norte",52,5200803
+185,"Amambai",50,5000609
+189,"Amaraji",26,2600906
+1993,"Guapiara",35,3517604
+1994,"Guapimirim",33,3301850
+1995,"Guapirama",41,4109005
+1996,"Guapó",52,5209200
+1998,"Guaporé",43,4309407
+1997,"Guaporema",41,4109104
+1999,"Guará",35,3517703
+2000,"Guarabira",25,2506301
+2001,"Guaraçaí",35,3517802
+2003,"Guaraci",35,3517901
+2002,"Guaraci",41,4109203
+2004,"Guaraciaba",31,3128204
+2005,"Guaraciaba",42,4206405
+2006,"Guaraciaba do Norte",23,2305001
+2007,"Guaraciama",31,3128253
+2008,"Guaraí",17,1709302
+2009,"Guaraíta",52,5209291
+2010,"Guaramiranga",23,2305100
+2011,"Guaramirim",42,4206504
+2012,"Guaranésia",31,3128303
+2013,"Guarani",31,3128402
+2014,"Guaraniaçu",41,4109302
+2015,"Guarani das Missões",43,4309506
+2016,"Guarani de Goiás",52,5209408
+2017,"Guarani d'Oeste",35,3518008
+2018,"Guarantã",35,3518107
+2019,"Guarantã do Norte",51,5104104
+2020,"Guarapari",32,3202405
+2021,"Guarapuava",41,4109401
+2022,"Guaraqueçaba",41,4109500
+2023,"Guarará",31,3128501
+2024,"Guararapes",35,3518206
+2025,"Guararema",35,3518305
+2026,"Guaratinga",29,2911808
+639,"Boa Saúde",24,NULL
+2027,"Guaratinguetá",35,3518404
+2028,"Guaratuba",41,4109609
+2029,"Guarda-Mor",31,3128600
+2030,"Guareí",35,3518503
+2031,"Guariba",35,3518602
+2032,"Guaribas",22,2204550
+2033,"Guarinos",52,5209457
+2034,"Guarujá",35,3518701
+2035,"Guarujá do Sul",42,4206603
+2036,"Guarulhos",35,3518800
+2037,"Guatambú",42,4206652
+2038,"Guatapará",35,3518859
+2039,"Guaxupé",31,3128709
+2040,"Guia Lopes da Laguna",50,5004106
+2041,"Guidoval",31,3128808
+2042,"Guimarães",21,2104909
+2043,"Guimarânia",31,3128907
+2044,"Guiratinga",51,5104203
+2045,"Guiricema",31,3129004
+2046,"Gurinhatã",31,3129103
+2047,"Gurinhém",25,2506400
+2048,"Gurjão",25,2506509
+2049,"Gurupá",15,1503101
+2050,"Gurupi",17,1709500
+2051,"Guzolândia",35,3518909
+2052,"Harmonia",43,4309555
+2053,"Heitoraí",52,5209606
+2054,"Heliodora",31,3129202
+2055,"Heliópolis",29,2911857
+2056,"Herculândia",35,3519006
+2057,"Herval",43,4307104
+2058,"Herval d'Oeste",42,4206702
+2059,"Herveiras",43,4309571
+2060,"Hidrolândia",23,2305209
+2061,"Hidrolândia",52,5209705
+2062,"Hidrolina",52,5209804
+2063,"Holambra",35,3519055
+2064,"Honório Serpa",41,4109658
+2065,"Horizonte",23,2305233
+2066,"Horizontina",43,4309605
+2067,"Hortolândia",35,3519071
+2068,"Hugo Napoleão",22,2204600
+2069,"Hulha Negra",43,4309654
+162,"Alto Parnaíba",21,2100501
+178,"Alvorada",17,1700707
+187,"Amapá do Maranhão",21,2100550
+191,"Amaralina",52,5200829
+193,"Amarante do Maranhão",21,2100600
+198,"Americana",35,3501608
+199,"Americano do Brasil",52,5200852
+200,"Américo Brasiliense",35,3501707
+201,"Américo de Campos",35,3501806
+204,"Amorinópolis",52,5200902
+205,"Amparo",25,2500734
+207,"Amparo do Serra",31,3102506
+214,"Anajatuba",21,2100709
+215,"Analândia",35,3502002
+217,"Ananás",17,1701002
+219,"Anápolis",52,5201108
+221,"Anapurus",21,2100808
+222,"Anastácio",50,5000708
+223,"Anaurilândia",50,5000807
+230,"Andradina",35,3502101
+233,"Angatuba",35,3502200
+235,"Angélica",50,5000856
+236,"Angelim",26,2601003
+240,"Angico",17,1701051
+241,"Angicos",24,2400802
+245,"Anhanguera",52,5201207
+246,"Anhembi",35,3502309
+247,"Anhumas",35,3502408
+248,"Anicuns",52,5201306
+263,"Antônio João",50,5000906
+264,"Antônio Martins",24,2400901
+266,"Antônio Prado",43,4300802
+268,"Aparecida",25,2500775
+269,"Aparecida",35,3502507
+270,"Aparecida de Goiânia",52,5201405
+272,"Aparecida do Rio Doce",52,5201454
+273,"Aparecida do Rio Negro",17,1701101
+2070,"Humaitá",13,1301704
+2071,"Humaitá",43,4309704
+2072,"Humberto de Campos",21,2105005
+2073,"Iacanga",35,3519105
+2074,"Iaciara",52,5209903
+2075,"Iacri",35,3519204
+2076,"Iaçu",29,2911907
+2077,"Iapu",31,3129301
+2078,"Iaras",35,3519253
+2079,"Iati",26,2606507
+2080,"Ibaiti",41,4109708
+2081,"Ibarama",43,4309753
+2083,"Ibaretama",23,2305266
+2082,"Ibaté",35,3519303
+2084,"Ibateguara",27,2703007
+2085,"Ibatiba",32,3202454
+2086,"Ibema",41,4109757
+2087,"Ibertioga",31,3129400
+2088,"Ibiá",31,3129509
+2089,"Ibiaçá",43,4309803
+2090,"Ibiaí",31,3129608
+2091,"Ibiam",42,4206751
+2092,"Ibiapina",23,2305308
+2093,"Ibiara",25,2506608
+2094,"Ibiassucê",29,2912004
+2095,"Ibicaraí",29,2912103
+2096,"Ibicaré",42,4206801
+2097,"Ibicoara",29,2912202
+2098,"Ibicuí",29,2912301
+2099,"Ibicuitinga",23,2305332
+2100,"Ibimirim",26,2606606
+2101,"Ibipeba",29,2912400
+2102,"Ibipitanga",29,2912509
+2103,"Ibiporã",41,4109807
+2104,"Ibiquera",29,2912608
+2105,"Ibirá",35,3519402
+2106,"Ibiracatu",31,3129657
+2107,"Ibiraci",31,3129707
+2108,"Ibiraçu",32,3202504
+2109,"Ibiraiaras",43,4309902
+2110,"Ibirajuba",26,2606705
+2111,"Ibirama",42,4206900
+2112,"Ibirapitanga",29,2912707
+2113,"Ibirapuã",29,2912806
+2114,"Ibirapuitã",43,4309951
+2115,"Ibirarema",35,3519501
+2117,"Ibirité",31,3129806
+2118,"Ibirubá",43,4310009
+2119,"Ibitiara",29,2913002
+2120,"Ibitinga",35,3519600
+2121,"Ibitirama",32,3202553
+2122,"Ibititá",29,2913101
+2123,"Ibitiúra de Minas",31,3129905
+2124,"Ibituruna",31,3130002
+2125,"Ibiúna",35,3519709
+2126,"Ibotirama",29,2913200
+2127,"Icapuí",23,2305357
+2128,"Içara",42,4207007
+2129,"Icaraí de Minas",31,3130051
+2130,"Icaraíma",41,4109906
+2131,"Icatu",21,2105104
+2132,"Icém",35,3519808
+2133,"Ichu",29,2913309
+2134,"Icó",23,2305407
+2135,"Iconha",32,3202603
+2136,"Ielmo Marinho",24,2404606
+2137,"Iepê",35,3519907
+2138,"Igaci",27,2703106
+2139,"Igaporã",29,2913408
+159,"Alto Paraíso",11,1100403
+166,"Altos",22,2200400
+167,"Alto Santo",23,2300705
+170,"Alvarães",13,1300029
+184,"Amajari",14,1400027
+192,"Amarante",22,2200509
+195,"Amaturá",13,1300060
+210,"Anadia",27,2700201
+213,"Anajás",15,1500701
+216,"Anamã",13,1300086
+218,"Ananindeua",15,1500800
+220,"Anapu",15,1500859
+239,"Angical do Piauí",22,2200608
+249,"Anísio de Abreu",22,2200707
+252,"Anori",13,1300102
+257,"Antônio Almeida",22,2200806
+274,"Aparecida do Taboado",50,5001003
+277,"Apiacás",51,5100805
+278,"Apiaí",35,3502705
+279,"Apicum-Açu",21,2100832
+281,"Apodi",24,2401008
+283,"Aporé",52,5201504
+286,"Apuí",13,1300144
+289,"Aquidauana",50,5001102
+292,"Araçagi",25,2500809
+295,"Araçariguama",35,3502754
+299,"Araçatuba",35,3502804
+303,"Araçoiaba",26,2601052
+304,"Araçoiaba da Serra",35,3502903
+306,"Araçu",52,5201603
+308,"Aragarças",52,5201702
+309,"Aragoiânia",52,5201801
+310,"Aragominas",17,1701309
+311,"Araguacema",17,1701903
+312,"Araguaçu",17,1702000
+313,"Araguaiana",51,5101001
+2140,"Igaraçu do Tietê",35,3520004
+2141,"Igaracy",25,2502607
+2142,"Igarapava",35,3520103
+2143,"Igarapé",31,3130101
+2144,"Igarapé-Açu",15,1503200
+2145,"Igarapé do Meio",21,2105153
+2146,"Igarapé Grande",21,2105203
+2147,"Igarapé-Miri",15,1503309
+2148,"Igarassu",26,2606804
+2149,"Igaratá",35,3520202
+2150,"Igaratinga",31,3130200
+2151,"Igrapiúna",29,2913457
+2152,"Igreja Nova",27,2703205
+2153,"Igrejinha",43,4310108
+2154,"Iguaba Grande",33,3301876
+2155,"Iguaí",29,2913507
+2156,"Iguape",35,3520301
+2158,"Iguaraçu",41,4110003
+2157,"Iguaracy",26,2606903
+2159,"Iguatama",31,3130309
+2160,"Iguatemi",50,5004304
+2161,"Iguatu",23,2305506
+2162,"Iguatu",41,4110052
+2163,"Ijaci",31,3130408
+2164,"Ijuí",43,4310207
+2165,"Ilhabela",35,3520400
+2166,"Ilha Comprida",35,3520426
+2167,"Ilha das Flores",28,2802700
+2168,"Ilha de Itamaracá",26,2607604
+2169,"Ilha Grande",22,2204659
+2170,"Ilha Solteira",35,3520442
+2171,"Ilhéus",29,2913606
+2172,"Ilhota",42,4207106
+2173,"Ilicínea",31,3130507
+2174,"Ilópolis",43,4310306
+2175,"Imaculada",25,2506707
+2176,"Imaruí",42,4207205
+2177,"Imbaú",41,4110078
+2178,"Imbé",43,4310330
+2179,"Imbé de Minas",31,3130556
+2180,"Imbituba",42,4207304
+2181,"Imbituva",41,4110102
+2182,"Imbuia",42,4207403
+2183,"Imigrante",43,4310363
+2184,"Imperatriz",21,2105302
+2185,"Inaciolândia",52,5209937
+2186,"Inácio Martins",41,4110201
+2187,"Inajá",26,2607000
+2188,"Inajá",41,4110300
+2189,"Inconfidentes",31,3130606
+2190,"Indaiabira",31,3130655
+2191,"Indaial",42,4207502
+2192,"Indaiatuba",35,3520509
+2193,"Independência",23,2305605
+2194,"Independência",43,4310405
+2195,"Indiana",35,3520608
+2196,"Indianópolis",31,3130705
+2197,"Indianópolis",41,4110409
+2198,"Indiaporã",35,3520707
+2199,"Indiara",52,5209952
+2200,"Indiaroba",28,2802809
+2201,"Indiavaí",51,5104500
+2202,"Ingá",25,2506806
+2203,"Ingaí",31,3130804
+2204,"Ingazeira",26,2607109
+2205,"Inhacorá",43,4310413
+2206,"Inhambupe",29,2913705
+2207,"Inhangapi",15,1503408
+2208,"Inhapi",27,2703304
+2209,"Inhapim",31,3130903
+2210,"Inhaúma",31,3131000
+2211,"Inhuma",22,2204709
+158,"Alto Paraíso",41,4128625
+161,"Alto Paraná",41,4100608
+163,"Alto Piquiri",41,4100707
+164,"Alto Rio Doce",31,3102100
+177,"Alvorada",43,4300604
+183,"Alvorada do Sul",41,4100806
+188,"Amaporã",41,4100905
+190,"Amaral Ferrador",43,4300638
+202,"Ametista do Sul",43,4300646
+203,"Amontada",23,2300754
+209,"Ampére",41,4101002
+212,"Anahy",41,4101051
+225,"Anchieta",42,4200804
+227,"Andirá",41,4101101
+231,"André da Rocha",43,4300661
+237,"Angelina",42,4200903
+244,"Ângulo",41,4101150
+250,"Anita Garibaldi",42,4201000
+251,"Anitápolis",42,4201109
+253,"Anta Gorda",43,4300703
+255,"Antonina",41,4101200
+260,"Antônio Carlos",42,4201208
+265,"Antônio Olinto",41,4101309
+280,"Apiúna",42,4201257
+285,"Apucarana",41,4101408
+291,"Arabutã",42,4201273
+314,"Araguaína",17,1702109
+315,"Araguainha",51,5101209
+318,"Araguapaz",52,5202155
+321,"Araioses",21,2100907
+322,"Aral Moreira",50,5001243
+324,"Arambaré",43,4300851
+325,"Arame",21,2100956
+338,"Araputanga",51,5101258
+339,"Araquari",42,4201307
+340,"Arara",25,2500908
+341,"Araranguá",42,4201406
+345,"Arari",21,2101004
+346,"Araricá",43,4300877
+348,"Araripina",26,2601102
+350,"Araruna",25,2501005
+353,"Aratiba",43,4300901
+363,"Arcoverde",26,2601201
+367,"Areia",25,2501104
+368,"Areia Branca",24,2401107
+370,"Areia de Baraúnas",25,2501153
+371,"Areial",25,2501203
+374,"Arenápolis",51,5101308
+2212,"Inhumas",52,5210000
+2213,"Inimutaba",31,3131109
+2214,"Inocência",50,5004403
+2215,"Inúbia Paulista",35,3520806
+2216,"Iomerê",42,4207577
+2217,"Ipaba",31,3131158
+2218,"Ipameri",52,5210109
+2219,"Ipanema",31,3131208
+2220,"Ipanguaçu",24,2404705
+2221,"Ipaporanga",23,2305654
+2222,"Ipatinga",31,3131307
+2224,"Ipaumirim",23,2305704
+2223,"Ipaussu",35,3520905
+2225,"Ipê",43,4310439
+2226,"Ipecaetá",29,2913804
+2227,"Iperó",35,3521002
+2228,"Ipeúna",35,3521101
+2229,"Ipiaçu",31,3131406
+2230,"Ipiaú",29,2913903
+2231,"Ipiguá",35,3521150
+2232,"Ipira",42,4207601
+2233,"Ipirá",29,2914000
+2234,"Ipiranga",41,4110508
+2235,"Ipiranga de Goiás",52,5210158
+2236,"Ipiranga do Norte",51,5104526
+2237,"Ipiranga do Piauí",22,2204808
+2238,"Ipiranga do Sul",43,4310462
+2239,"Ipixuna",13,1301803
+2240,"Ipixuna do Pará",15,1503457
+2241,"Ipojuca",26,2607208
+2242,"Iporá",52,5210208
+2243,"Iporã",41,4110607
+2244,"Iporã do Oeste",42,4207650
+2245,"Iporanga",35,3521200
+2246,"Ipu",23,2305803
+2247,"Ipuã",35,3521309
+2248,"Ipuaçu",42,4207684
+2249,"Ipubi",26,2607307
+2250,"Ipueira",24,2404804
+2252,"Ipueiras",17,1709807
+2251,"Ipueiras",23,2305902
+2253,"Ipuiúna",31,3131505
+2254,"Ipumirim",42,4207700
+2255,"Ipupiara",29,2914109
+2257,"Iracema",14,1400282
+2256,"Iracema",23,2306009
+2258,"Iracema do Oeste",41,4110656
+2259,"Iracemápolis",35,3521408
+2260,"Iraceminha",42,4207759
+165,"Alto Rio Novo",32,3200359
+169,"Alumínio",35,3501152
+171,"Alvarenga",31,3102209
+172,"Álvares Florence",35,3501202
+176,"Alvinópolis",31,3102308
+179,"Alvorada de Minas",31,3102407
+194,"Amargosa",29,2901007
+196,"Amélia Rodrigues",29,2901106
+197,"América Dourada",29,2901155
+206,"Amparo",35,3501905
+211,"Anagé",29,2901205
+224,"Anchieta",32,3200409
+226,"Andaraí",29,2901304
+228,"Andorinha",29,2901353
+229,"Andradas",31,3102605
+232,"Andrelândia",31,3102803
+234,"Angelândia",31,3102852
+238,"Angical",29,2901403
+242,"Angra dos Reis",33,3300100
+243,"Anguera",29,2901502
+254,"Antas",29,2901601
+256,"Antonina do Norte",23,2300804
+258,"Antônio Cardoso",29,2901700
+259,"Antônio Carlos",31,3102902
+261,"Antônio Dias",31,3103009
+262,"Antônio Gonçalves",29,2901809
+267,"Antônio Prado de Minas",31,3103108
+275,"Aperibé",33,3300159
+276,"Apiacá",32,3200508
+287,"Apuiarés",23,2300903
+288,"Aquidabã",28,2800209
+290,"Aquiraz",23,2301000
+293,"Araçaí",31,3103207
+294,"Aracaju",28,2800308
+301,"Aracitaba",31,3103306
+305,"Aracruz",32,3200607
+307,"Araçuaí",31,3103405
+375,"Arenópolis",52,5202353
+380,"Aripuanã",51,5101407
+385,"Armazém",42,4201505
+388,"Aroeiras",25,2501302
+393,"Arroio do Meio",43,4301008
+394,"Arroio do Padre",43,4301073
+2261,"Iraí",43,4310504
+2262,"Iraí de Minas",31,3131604
+2263,"Irajuba",29,2914208
+2264,"Iramaia",29,2914307
+2265,"Iranduba",13,1301852
+2266,"Irani",42,4207809
+2267,"Irapuã",35,3521507
+2268,"Irapuru",35,3521606
+2269,"Iraquara",29,2914406
+2270,"Irará",29,2914505
+2271,"Irati",41,4110706
+2272,"Irati",42,4207858
+2273,"Irauçuba",23,2306108
+2274,"Irecê",29,2914604
+2275,"Iretama",41,4110805
+2276,"Irineópolis",42,4207908
+2277,"Irituia",15,1503507
+2278,"Irupi",32,3202652
+2279,"Isaías Coelho",22,2204907
+2280,"Israelândia",52,5210307
+2281,"Itá",42,4208005
+2282,"Itaara",43,4310538
+2283,"Itabaiana",25,2506905
+2284,"Itabaiana",28,2802908
+2285,"Itabaianinha",28,2803005
+2286,"Itabela",29,2914653
+2288,"Itaberá",35,3521705
+2287,"Itaberaba",29,2914703
+2289,"Itaberaí",52,5210406
+2290,"Itabi",28,2803104
+2291,"Itabira",31,3131703
+2292,"Itabirinha",31,3131802
+2293,"Itabirito",31,3131901
+2294,"Itaboraí",33,3301900
+2295,"Itabuna",29,2914802
+2296,"Itacajá",17,1710508
+2297,"Itacambira",31,3132008
+2298,"Itacarambi",31,3132107
+2299,"Itacaré",29,2914901
+2300,"Itacoatiara",13,1301902
+2301,"Itacuruba",26,2607406
+2302,"Itacurubi",43,4310553
+2303,"Itaeté",29,2915007
+2304,"Itagi",29,2915106
+2305,"Itagibá",29,2915205
+2306,"Itagimirim",29,2915304
+2308,"Itaguaçu",32,3202702
+2307,"Itaguaçu da Bahia",29,2915353
+2309,"Itaguaí",33,3302007
+2310,"Itaguajé",41,4110904
+2311,"Itaguara",31,3132206
+2312,"Itaguari",52,5210562
+2313,"Itaguaru",52,5210604
+2314,"Itaguatins",17,1710706
+2315,"Itaí",35,3521804
+2316,"Itaíba",26,2607505
+2317,"Itaiçaba",23,2306207
+2318,"Itainópolis",22,2205003
+186,"Amapá",16,1600105
+282,"Aporá",29,2901908
+284,"Apuarema",29,2901957
+296,"Araçás",29,2902054
+297,"Aracati",23,2301109
+298,"Aracatu",29,2902005
+300,"Araci",29,2902104
+302,"Aracoiaba",23,2301208
+317,"Araguanã",17,1702158
+320,"Araguatins",17,1702208
+330,"Arapiraca",27,2700300
+331,"Arapoema",17,1702307
+381,"Ariquemes",11,1100023
+387,"Aroazes",22,2200905
+389,"Aroeiras do Itaim",22,2200954
+390,"Arraial",22,2201002
+392,"Arraias",17,1702406
+395,"Arroio do Sal",43,4301057
+396,"Arroio dos Ratos",43,4301107
+397,"Arroio do Tigre",43,4301206
+398,"Arroio Grande",43,4301305
+399,"Arroio Trinta",42,4201604
+401,"Aruanã",52,5202502
+403,"Arvoredo",42,4201653
+404,"Arvorezinha",43,4301404
+405,"Ascurra",42,4201703
+409,"Assis",35,3504008
+410,"Assis Brasil",12,1200054
+414,"Assunção",25,2501351
+413,"Assunção do Piauí",22,2201051
+417,"Atalaia",27,2700409
+419,"Atalaia do Norte",13,1300201
+420,"Atalanta",42,4201802
+422,"Atibaia",35,3504107
+424,"Augustinópolis",17,1702554
+2319,"Itaiópolis",42,4208104
+2320,"Itaipava do Grajaú",21,2105351
+2321,"Itaipé",31,3132305
+2322,"Itaipulândia",41,4110953
+2323,"Itaitinga",23,2306256
+2324,"Itaituba",15,1503606
+2326,"Itajá",24,2404853
+2325,"Itajá",52,5210802
+2327,"Itajaí",42,4208203
+2328,"Itajobi",35,3521903
+2329,"Itaju",35,3522000
+2330,"Itajubá",31,3132404
+2331,"Itaju do Colônia",29,2915403
+2332,"Itajuípe",29,2915502
+2333,"Italva",33,3302056
+2334,"Itamaraju",29,2915601
+2335,"Itamarandiba",31,3132503
+2336,"Itamarati",13,1301951
+2337,"Itamarati de Minas",31,3132602
+2338,"Itamari",29,2915700
+2339,"Itambacuri",31,3132701
+2340,"Itambaracá",41,4111001
+2342,"Itambé",26,2607653
+2341,"Itambé",29,2915809
+2343,"Itambé",41,4111100
+2344,"Itambé do Mato Dentro",31,3132800
+2345,"Itamogi",31,3132909
+2346,"Itamonte",31,3133006
+2347,"Itanagra",29,2915908
+2348,"Itanhaém",35,3522109
+2349,"Itanhandu",31,3133105
+2350,"Itanhangá",51,5104542
+2351,"Itanhém",29,2916005
+2352,"Itanhomi",31,3133204
+2353,"Itaobim",31,3133303
+2355,"Itaoca",35,3522158
+2354,"Itaocara",33,3302106
+2356,"Itapaci",52,5210901
+2358,"Itapagipe",31,3133402
+2357,"Itapajé",23,2306306
+2359,"Itaparica",29,2916104
+2360,"Itapé",29,2916203
+2361,"Itapebi",29,2916302
+2362,"Itapecerica",31,3133501
+2363,"Itapecerica da Serra",35,3522208
+2364,"Itapecuru Mirim",21,2105401
+2365,"Itapejara d'Oeste",41,4111209
+2366,"Itapema",42,4208302
+2367,"Itapemirim",32,3202801
+2368,"Itaperuçu",41,4111258
+2369,"Itaperuna",33,3302205
+2370,"Itapetim",26,2607703
+2371,"Itapetinga",29,2916401
+2372,"Itapetininga",35,3522307
+2373,"Itapeva",31,3133600
+2374,"Itapeva",35,3522406
+2375,"Itapevi",35,3522505
+2376,"Itapicuru",29,2916500
+2377,"Itapipoca",23,2306405
+2378,"Itapira",35,3522604
+2379,"Itapiranga",13,1302009
+2380,"Itapiranga",42,4208401
+2381,"Itapirapuã",52,5211008
+2382,"Itapirapuã Paulista",35,3522653
+2383,"Itapiratins",17,1710904
+2384,"Itapissuma",26,2607752
+2385,"Itapitanga",29,2916609
+2386,"Itapiúna",23,2306504
+2387,"Itapoá",42,4208450
+2388,"Itápolis",35,3522703
+2389,"Itaporã",50,5004502
+2390,"Itaporã do Tocantins",17,1711100
+319,"Araguari",31,3103504
+328,"Arantina",31,3103603
+332,"Araponga",31,3103702
+333,"Arapongas",41,4101507
+334,"Araporã",31,3103751
+335,"Arapoti",41,4101606
+336,"Arapuá",31,3103801
+337,"Arapuã",41,4101655
+344,"Ararendá",23,2301257
+351,"Araruna",41,4101705
+357,"Araucária",41,4101804
+358,"Araújos",31,3103900
+359,"Araxá",31,3104007
+360,"Arceburgo",31,3104106
+362,"Arcos",31,3104205
+364,"Areado",31,3104304
+377,"Argirita",31,3104403
+378,"Aricanduva",31,3104452
+379,"Arinos",31,3104502
+383,"Ariranha do Ivaí",41,4101853
+407,"Assaí",41,4101903
+411,"Assis Chateaubriand",41,4102000
+415,"Astolfo Dutra",31,3104601
+416,"Astorga",41,4102109
+418,"Atalaia",41,4102208
+421,"Ataléia",31,3104700
+425,"Augusto Corrêa",15,1500909
+426,"Augusto de Lima",31,3104809
+427,"Augusto Pestana",43,4301503
+428,"Áurea",43,4301552
+430,"Auriflama",35,3504206
+431,"Aurilândia",52,5202601
+433,"Aurora",42,4201901
+434,"Aurora do Pará",15,1500958
+435,"Aurora do Tocantins",17,1702703
+436,"Autazes",13,1300300
+437,"Avaí",35,3504305
+438,"Avanhandava",35,3504404
+439,"Avaré",35,3504503
+440,"Aveiro",15,1501006
+441,"Avelino Lopes",22,2201101
+442,"Avelinópolis",52,5202809
+443,"Axixá",21,2101103
+444,"Axixá do Tocantins",17,1702901
+445,"Babaçulândia",17,1703008
+446,"Bacabal",21,2101202
+447,"Bacabeira",21,2101251
+448,"Bacuri",21,2101301
+449,"Bacurituba",21,2101350
+450,"Bady Bassitt",35,3504602
+451,"Baependi",31,3104908
+452,"Bagé",43,4301602
+453,"Bagre",15,1501105
+454,"Baía da Traição",25,2501401
+455,"Baía Formosa",24,2401404
+457,"Baião",15,1501204
+459,"Baixa Grande do Ribeiro",22,2201150
+462,"Balbinos",35,3504701
+464,"Baliza",52,5203104
+465,"Balneário Arroio do Silva",42,4201950
+466,"Balneário Barra do Sul",42,4202057
+2391,"Itaporanga",25,2507002
+2392,"Itaporanga",35,3522802
+2393,"Itaporanga d'Ajuda",28,2803203
+2394,"Itapororoca",25,2507101
+2395,"Itapuã do Oeste",11,1101104
+2396,"Itapuca",43,4310579
+2397,"Itapuí",35,3522901
+2398,"Itapura",35,3523008
+2399,"Itapuranga",52,5211206
+2400,"Itaquaquecetuba",35,3523107
+2401,"Itaquara",29,2916708
+2402,"Itaqui",43,4310603
+2403,"Itaquiraí",50,5004601
+2404,"Itaquitinga",26,2607802
+2405,"Itarana",32,3202900
+2406,"Itarantim",29,2916807
+2407,"Itararé",35,3523206
+2408,"Itarema",23,2306553
+2409,"Itariri",35,3523305
+2410,"Itarumã",52,5211305
+2411,"Itati",43,4310652
+2412,"Itatiaia",33,3302254
+2413,"Itatiaiuçu",31,3133709
+326,"Aramina",35,3503000
+327,"Arandu",35,3503109
+329,"Arapeí",35,3503158
+342,"Araraquara",35,3503208
+343,"Araras",35,3503307
+347,"Araripe",23,2301307
+349,"Araruama",33,3300209
+354,"Aratuba",23,2301406
+361,"Arco-Íris",35,3503356
+365,"Areal",33,3300225
+366,"Arealva",35,3503406
+372,"Areias",35,3503505
+373,"Areiópolis",35,3503604
+382,"Ariranha",35,3503703
+384,"Armação dos Búzios",33,3300233
+386,"Arneiroz",23,2301505
+391,"Arraial do Cabo",33,3300258
+400,"Artur Nogueira",35,3503802
+402,"Arujá",35,3503901
+406,"Aspásia",35,3503950
+408,"Assaré",23,2301604
+423,"Atílio Vivácqua",32,3200706
+432,"Aurora",23,2301703
+461,"Baixo Guandu",32,3200805
+463,"Baldim",31,3105004
+467,"Balneário Camboriú",42,4202008
+468,"Balneário Gaivota",42,4202073
+469,"Balneário Piçarras",42,4212809
+470,"Balneário Pinhal",43,4301636
+471,"Balneário Rincão",42,4220000
+473,"Bálsamo",35,3504800
+472,"Balsa Nova",41,4102307
+474,"Balsas",21,2101400
+475,"Bambuí",31,3105103
+477,"Bananal",35,3504909
+478,"Bananeiras",25,2501500
+482,"Bandeirantes",50,5001508
+487,"Barão",43,4301651
+490,"Barão de Cotegipe",43,4301701
+492,"Barão de Melgaço",51,5101605
+494,"Barão do Triunfo",43,4301750
+1585,"Dois Irmãos das Missões",43,4306429
+2414,"Itatiba",35,3523404
+2415,"Itatiba do Sul",43,4310702
+2416,"Itatim",29,2916856
+2417,"Itatinga",35,3523503
+2418,"Itatira",23,2306603
+2419,"Itatuba",25,2507200
+2420,"Itaú",24,2404903
+2422,"Itaúba",51,5104559
+2421,"Itaubal",16,1600253
+2423,"Itauçu",52,5211404
+2424,"Itaú de Minas",31,3133758
+2425,"Itaueira",22,2205102
+2426,"Itaúna",31,3133808
+2427,"Itaúna do Sul",41,4111308
+2428,"Itaverava",31,3133907
+2429,"Itinga",31,3134004
+2430,"Itinga do Maranhão",21,2105427
+2431,"Itiquira",51,5104609
+2432,"Itirapina",35,3523602
+2433,"Itirapuã",35,3523701
+2434,"Itiruçu",29,2916906
+2435,"Itiúba",29,2917003
+2436,"Itobi",35,3523800
+2437,"Itororó",29,2917102
+2439,"Ituaçu",29,2917201
+2440,"Ituberá",29,2917300
+2441,"Itueta",31,3134103
+2442,"Ituiutaba",31,3134202
+2443,"Itumbiara",52,5211503
+2444,"Itumirim",31,3134301
+2445,"Itupeva",35,3524006
+2446,"Itupiranga",15,1503705
+2447,"Ituporanga",42,4208500
+2448,"Iturama",31,3134400
+2449,"Itutinga",31,3134509
+2450,"Ituverava",35,3524105
+2451,"Iuiu",29,2917334
+2452,"Iúna",32,3203007
+2453,"Ivaí",41,4111407
+2454,"Ivaiporã",41,4111506
+2455,"Ivaté",41,4111555
+2456,"Ivatuba",41,4111605
+2457,"Ivinhema",50,5004700
+2458,"Ivolândia",52,5211602
+2459,"Ivorá",43,4310751
+2460,"Ivoti",43,4310801
+2461,"Jaboatão dos Guararapes",26,2607901
+2462,"Jaborá",42,4208609
+2463,"Jaborandi",29,2917359
+2464,"Jaborandi",35,3524204
+2468,"Jaboti",41,4111704
+2465,"Jaboticaba",43,4310850
+2466,"Jaboticabal",35,3524303
+2467,"Jaboticatubas",31,3134608
+2469,"Jaçanã",24,2405009
+2470,"Jacaraci",29,2917409
+2471,"Jacaraú",25,2507309
+2472,"Jacareacanga",15,1503754
+323,"Aramari",29,2902203
+352,"Arataca",29,2902252
+355,"Aratuípe",29,2902302
+356,"Arauá",28,2800407
+369,"Areia Branca",28,2800506
+429,"Aurelino Leal",29,2902401
+456,"Baianópolis",29,2902500
+458,"Baixa Grande",29,2902609
+460,"Baixio",23,2301802
+476,"Banabuiú",23,2301851
+491,"Barão de Grajaú",21,2101509
+496,"Baraúna",24,2401453
+495,"Baraúna",25,2501534
+502,"Barcelona",24,2401503
+506,"Barra Bonita",42,4202099
+509,"Barracão",43,4301800
+511,"Barra d'Alcântara",22,2201176
+512,"Barra de Guabiraba",26,2601300
+513,"Barra de Santana",25,2501575
+514,"Barra de Santa Rosa",25,2501609
+518,"Barra de São Miguel",25,2501708
+519,"Barra do Bugres",51,5101704
+520,"Barra do Chapéu",35,3505351
+522,"Barra do Corda",21,2101608
+523,"Barra do Garças",51,5101803
+524,"Barra do Guarita",43,4301859
+529,"Barra do Quaraí",43,4301875
+530,"Barra do Ribeiro",43,4301909
+531,"Barra do Rio Azul",43,4301925
+534,"Barra do Turvo",35,3505401
+535,"Barra Funda",43,4301958
+539,"Barra Velha",42,4202107
+544,"Barreirinhas",21,2101707
+545,"Barreiros",26,2601409
+546,"Barretos",35,3505500
+2473,"Jacaré dos Homens",27,2703403
+2474,"Jacareí",35,3524402
+2475,"Jacarezinho",41,4111803
+2476,"Jaci",35,3524501
+2477,"Jaciara",51,5104807
+2478,"Jacinto",31,3134707
+2479,"Jacinto Machado",42,4208708
+2480,"Jacobina",29,2917508
+2481,"Jacobina do Piauí",22,2205151
+2482,"Jacuí",31,3134806
+2483,"Jacuípe",27,2703502
+2484,"Jacuizinho",43,4310876
+2485,"Jacundá",15,1503804
+2486,"Jacupiranga",35,3524600
+2487,"Jacutinga",31,3134905
+2488,"Jacutinga",43,4310900
+2489,"Jaguapitã",41,4111902
+2490,"Jaguaquara",29,2917607
+2491,"Jaguaraçu",31,3135001
+2492,"Jaguarão",43,4311007
+2493,"Jaguarari",29,2917706
+2494,"Jaguaré",32,3203056
+2495,"Jaguaretama",23,2306702
+2496,"Jaguari",43,4311106
+2497,"Jaguariaíva",41,4112009
+2498,"Jaguaribara",23,2306801
+2499,"Jaguaribe",23,2306900
+2500,"Jaguaripe",29,2917805
+2501,"Jaguariúna",35,3524709
+2502,"Jaguaruana",23,2307007
+2503,"Jaguaruna",42,4208807
+2504,"Jaíba",31,3135050
+2505,"Jaicós",22,2205201
+2506,"Jales",35,3524808
+2507,"Jambeiro",35,3524907
+2508,"Jampruca",31,3135076
+2509,"Janaúba",31,3135100
+2510,"Jandaia",52,5211701
+2511,"Jandaia do Sul",41,4112108
+2513,"Jandaíra",24,2405108
+2512,"Jandaíra",29,2917904
+2514,"Jandira",35,3525003
+2515,"Janduís",24,2405207
+2516,"Jangada",51,5104906
+2517,"Janiópolis",41,4112207
+2518,"Januária",31,3135209
+2519,"Japaraíba",31,3135308
+2520,"Japaratinga",27,2703601
+2521,"Japaratuba",28,2803302
+2522,"Japeri",33,3302270
+2523,"Japi",24,2405405
+2524,"Japira",41,4112306
+2525,"Japoatã",28,2803401
+2526,"Japonvar",31,3135357
+2527,"Japorã",50,5004809
+2528,"Japurá",13,1302108
+2529,"Japurá",41,4112405
+2530,"Jaqueira",26,2607950
+2531,"Jaquirana",43,4311122
+2532,"Jaraguá",52,5211800
+2533,"Jaraguá do Sul",42,4208906
+2534,"Jaraguari",50,5004908
+2535,"Jaramataia",27,2703700
+2536,"Jardim",23,2307106
+2537,"Jardim",50,5005004
+2538,"Jardim Alegre",41,4112504
+2539,"Jardim de Angicos",24,2405504
+2540,"Jardim de Piranhas",24,2405603
+2541,"Jardim do Mulato",22,2205250
+2542,"Jardim do Seridó",24,2405702
+2543,"Jardim Olinda",41,4112603
+479,"Bandeira",31,3105202
+480,"Bandeira do Sul",31,3105301
+481,"Bandeirante",42,4202081
+483,"Bandeirantes",41,4102406
+484,"Bandeirantes do Tocantins",17,1703057
+485,"Bannach",15,1501253
+489,"Barão de Cocais",31,3105400
+493,"Barão de Monte Alto",31,3105509
+497,"Barbacena",31,3105608
+500,"Barbosa Ferraz",41,4102505
+501,"Barcarena",15,1501303
+503,"Barcelos",13,1300409
+508,"Barracão",41,4102604
+515,"Barra de Santo Antônio",27,2700508
+517,"Barra de São Miguel",27,2700607
+525,"Barra do Jacaré",41,4102703
+527,"Barra do Ouro",17,1703073
+536,"Barra Longa",31,3105707
+543,"Barreirinha",13,1300508
+547,"Barrinha",35,3505609
+550,"Barro Alto",52,5203203
+553,"Barrolândia",17,1703107
+556,"Barros Cassal",43,4302006
+557,"Barroso",31,3105905
+558,"Barueri",35,3505708
+559,"Bastos",35,3505807
+560,"Bataguassu",50,5001904
+561,"Batalha",27,2700706
+563,"Batatais",35,3505906
+564,"Batayporã",50,5002001
+566,"Bauru",35,3506003
+567,"Bayeux",25,2501807
+568,"Bebedouro",35,3506102
+571,"Belágua",21,2101731
+572,"Bela Vista",50,5002100
+573,"Bela Vista da Caroba",41,4102752
+574,"Bela Vista de Goiás",52,5203302
+575,"Bela Vista de Minas",31,3106002
+576,"Bela Vista do Maranhão",21,2101772
+577,"Bela Vista do Paraíso",41,4102802
+579,"Bela Vista do Toldo",42,4202131
+581,"Belém",15,1501402
+582,"Belém",25,2501906
+583,"Belém de Maria",26,2601508
+584,"Belém do Brejo do Cruz",25,2502003
+2545,"Jardinópolis",35,3525102
+2544,"Jardinópolis",42,4208955
+2546,"Jari",43,4311130
+2547,"Jarinu",35,3525201
+2548,"Jaru",11,1100114
+2549,"Jataí",52,5211909
+2550,"Jataizinho",41,4112702
+2551,"Jataúba",26,2608008
+2552,"Jateí",50,5005103
+2553,"Jati",23,2307205
+2554,"Jatobá",21,2105450
+2555,"Jatobá",26,2608057
+2556,"Jatobá do Piauí",22,2205276
+2557,"Jaú",35,3525300
+2558,"Jaú do Tocantins",17,1711506
+2559,"Jaupaci",52,5212006
+2560,"Jauru",51,5105002
+2561,"Jeceaba",31,3135407
+2562,"Jenipapo de Minas",31,3135456
+2563,"Jenipapo dos Vieiras",21,2105476
+2564,"Jequeri",31,3135506
+2565,"Jequiá da Praia",27,2703759
+2566,"Jequié",29,2918001
+2567,"Jequitaí",31,3135605
+2568,"Jequitibá",31,3135704
+2569,"Jequitinhonha",31,3135803
+2570,"Jeremoabo",29,2918100
+2571,"Jericó",25,2507408
+2572,"Jeriquara",35,3525409
+2573,"Jerônimo Monteiro",32,3203106
+2574,"Jerumenha",22,2205300
+2575,"Jesuânia",31,3135902
+2576,"Jesuítas",41,4112751
+2577,"Jesúpolis",52,5212055
+2578,"Jijoca de Jericoacoara",23,2307254
+2579,"Ji-Paraná",11,1100122
+2580,"Jiquiriçá",29,2918209
+2581,"Jitaúna",29,2918308
+2582,"Joaçaba",42,4209003
+2583,"Joaíma",31,3136009
+2584,"Joanésia",31,3136108
+2585,"Joanópolis",35,3525508
+2586,"João Alfredo",26,2608107
+2587,"João Câmara",24,2405801
+2588,"João Costa",22,2205359
+2589,"João Dias",24,2405900
+2590,"João Dourado",29,2918357
+486,"Banzaê",29,2902658
+488,"Barão de Antonina",35,3505005
+498,"Barbalha",23,2301901
+499,"Barbosa",35,3505104
+504,"Bariri",35,3505203
+505,"Barra",29,2902708
+507,"Barra Bonita",35,3505302
+510,"Barra da Estiva",29,2902807
+516,"Barra de São Francisco",32,3200904
+521,"Barra do Choça",29,2902906
+526,"Barra do Mendes",29,2903003
+528,"Barra do Piraí",33,3300308
+532,"Barra do Rocha",29,2903102
+533,"Barra dos Coqueiros",28,2800605
+537,"Barra Mansa",33,3300407
+538,"Barras",22,2201200
+540,"Barreira",23,2301950
+541,"Barreiras",29,2903201
+542,"Barreiras do Piauí",22,2201309
+548,"Barro",23,2302008
+549,"Barro Alto",29,2903235
+551,"Barrocas",29,2903276
+552,"Barro Duro",22,2201408
+554,"Barro Preto",29,2903300
+555,"Barroquinha",23,2302057
+562,"Batalha",22,2201507
+565,"Baturité",23,2302107
+569,"Beberibe",23,2302206
+570,"Bela Cruz",23,2302305
+578,"Bela Vista do Piauí",22,2201556
+580,"Belém",27,2700805
+585,"Belém do Piauí",22,2201572
+586,"Belém do São Francisco",26,2601607
+587,"Belford Roxo",33,3300456
+588,"Belmiro Braga",31,3106101
+589,"Belmonte",29,2903409
+590,"Belmonte",42,4202156
+591,"Belo Campo",29,2903508
+592,"Belo Horizonte",31,3106200
+593,"Belo Jardim",26,2601706
+594,"Belo Monte",27,2700904
+2591,"João Lisboa",21,2105500
+2592,"João Monlevade",31,3136207
+2593,"João Neiva",32,3203130
+2594,"João Pessoa",25,2507507
+2595,"João Pinheiro",31,3136306
+2596,"João Ramalho",35,3525607
+2597,"Joaquim Felício",31,3136405
+2598,"Joaquim Gomes",27,2703809
+2599,"Joaquim Nabuco",26,2608206
+2600,"Joaquim Pires",22,2205409
+2601,"Joaquim Távora",41,4112801
+2602,"Joca Claudino",25,2513653
+2603,"Joca Marques",22,2205458
+2604,"Jóia",43,4311155
+2605,"Joinville",42,4209102
+2606,"Jordânia",31,3136504
+2607,"Jordão",12,1200328
+2608,"José Boiteux",42,4209151
+2609,"José Bonifácio",35,3525706
+2610,"José da Penha",24,2406007
+2611,"José de Freitas",22,2205508
+2612,"José Gonçalves de Minas",31,3136520
+2613,"Joselândia",21,2105609
+2614,"Josenópolis",31,3136579
+2615,"José Raydan",31,3136553
+2616,"Joviânia",52,5212105
+2617,"Juara",51,5105101
+2618,"Juarez Távora",25,2507606
+2619,"Juarina",17,1711803
+2620,"Juatuba",31,3136652
+2621,"Juazeirinho",25,2507705
+2622,"Juazeiro",29,2918407
+2623,"Juazeiro do Norte",23,2307304
+2624,"Juazeiro do Piauí",22,2205516
+2625,"Jucás",23,2307403
+2626,"Jucati",26,2608255
+2627,"Jucuruçu",29,2918456
+2628,"Jucurutu",24,2406106
+2629,"Juína",51,5105150
+2630,"Juiz de Fora",31,3136702
+2631,"Júlio Borges",22,2205524
+2632,"Júlio de Castilhos",43,4311205
+2633,"Júlio Mesquita",35,3525805
+2634,"Jumirim",35,3525854
+2635,"Junco do Maranhão",21,2105658
+2636,"Junco do Seridó",25,2507804
+2638,"Jundiá",24,2406155
+2637,"Jundiá",27,2703908
+2639,"Jundiaí",35,3525904
+2640,"Jundiaí do Sul",41,4112900
+2641,"Junqueiro",27,2704005
+2642,"Junqueirópolis",35,3526001
+2643,"Jupi",26,2608305
+2644,"Jupiá",42,4209177
+2645,"Juquiá",35,3526100
+595,"Belo Oriente",31,3106309
+596,"Belo Vale",31,3106408
+597,"Belterra",15,1501451
+598,"Beneditinos",22,2201606
+599,"Benedito Leite",21,2101806
+600,"Benedito Novo",42,4202206
+601,"Benevides",15,1501501
+602,"Benjamin Constant",13,1300607
+603,"Benjamin Constant do Sul",43,4302055
+604,"Bento de Abreu",35,3506201
+605,"Bento Fernandes",24,2401602
+606,"Bento Gonçalves",43,4302105
+607,"Bequimão",21,2101905
+608,"Berilo",31,3106507
+609,"Berizal",31,3106655
+610,"Bernardino Batista",25,2502052
+611,"Bernardino de Campos",35,3506300
+612,"Bernardo do Mearim",21,2101939
+613,"Bernardo Sayão",17,1703206
+614,"Bertioga",35,3506359
+615,"Bertolínia",22,2201705
+616,"Bertópolis",31,3106606
+617,"Beruri",13,1300631
+618,"Betânia",26,2601805
+619,"Betânia do Piauí",22,2201739
+620,"Betim",31,3106705
+621,"Bezerros",26,2601904
+622,"Bias Fortes",31,3106804
+623,"Bicas",31,3106903
+624,"Biguaçu",42,4202305
+625,"Bilac",35,3506409
+626,"Biquinhas",31,3107000
+627,"Birigui",35,3506508
+628,"Biritiba Mirim",35,3506607
+629,"Biritinga",29,2903607
+630,"Bituruna",41,4102901
+631,"Blumenau",42,4202404
+633,"Boa Esperança",31,3107109
+634,"Boa Esperança",41,4103008
+635,"Boa Esperança do Iguaçu",41,4103024
+640,"Boa Ventura",25,2502102
+641,"Boa Ventura de São Roque",41,4103040
+644,"Boa Vista",14,1400100
+643,"Boa Vista",25,2502151
+645,"Boa Vista da Aparecida",41,4103057
+646,"Boa Vista das Missões",43,4302154
+662,"Bodó",24,2401651
+1687,"Ernestina",43,4307054
+2646,"Juquitiba",35,3526209
+2647,"Juramento",31,3136801
+2648,"Juranda",41,4112959
+2650,"Jurema",22,2205532
+2649,"Jurema",26,2608404
+2651,"Juripiranga",25,2507903
+2652,"Juru",25,2508000
+2653,"Juruá",13,1302207
+2654,"Juruaia",31,3136900
+2655,"Juruena",51,5105176
+2656,"Juruti",15,1503903
+2657,"Juscimeira",51,5105200
+2658,"Jussara",29,2918506
+2660,"Jussara",41,4113007
+2659,"Jussara",52,5212204
+2661,"Jussari",29,2918555
+2662,"Jussiape",29,2918605
+2663,"Jutaí",13,1302306
+2664,"Juti",50,5005152
+2665,"Juvenília",31,3136959
+2666,"Kaloré",41,4113106
+2667,"Lábrea",13,1302405
+2668,"Lacerdópolis",42,4209201
+2669,"Ladainha",31,3137007
+2670,"Ladário",50,5005202
+2671,"Lafaiete Coutinho",29,2918704
+2672,"Lagamar",31,3137106
+2673,"Lagarto",28,2803500
+2674,"Lages",42,4209300
+2675,"Lagoa",25,2508109
+2676,"Lagoa Alegre",22,2205557
+2677,"Lagoa Bonita do Sul",43,4311239
+2678,"Lagoa da Canoa",27,2704104
+2679,"Lagoa da Confusão",17,1711902
+2680,"Lagoa d'Anta",24,2406205
+2681,"Lagoa da Prata",31,3137205
+2682,"Lagoa de Dentro",25,2508208
+2683,"Lagoa de Itaenga",26,2608503
+2684,"Lagoa de Pedras",24,2406304
+2685,"Lagoa de São Francisco",22,2205573
+2686,"Lagoa de Velhos",24,2406403
+2687,"Lagoa do Barro do Piauí",22,2205565
+632,"Boa Esperança",32,3201001
+647,"Boa Vista do Buricá",43,4302204
+648,"Boa Vista do Cadeado",43,4302220
+649,"Boa Vista do Gurupi",21,2101970
+650,"Boa Vista do Incra",43,4302238
+651,"Boa Vista do Ramos",13,1300680
+652,"Boa Vista do Sul",43,4302253
+654,"Boca da Mata",27,2701001
+655,"Boca do Acre",13,1300706
+658,"Bocaina de Minas",31,3107208
+659,"Bocaina do Sul",42,4202438
+660,"Bocaiúva",31,3107307
+661,"Bocaiúva do Sul",41,4103107
+663,"Bodocó",26,2602001
+664,"Bodoquena",50,5002159
+667,"Bombinhas",42,4202453
+668,"Bom Conselho",26,2602100
+669,"Bom Despacho",31,3107406
+670,"Bom Jardim",21,2102002
+671,"Bom Jardim",26,2602209
+673,"Bom Jardim da Serra",42,4202503
+674,"Bom Jardim de Goiás",52,5203401
+675,"Bom Jardim de Minas",31,3107505
+678,"Bom Jesus",24,2401701
+676,"Bom Jesus",25,2502201
+680,"Bom Jesus",42,4202537
+679,"Bom Jesus",43,4302303
+682,"Bom Jesus da Penha",31,3107604
+684,"Bom Jesus das Selvas",21,2102036
+685,"Bom Jesus de Goiás",52,5203500
+686,"Bom Jesus do Amparo",31,3107703
+687,"Bom Jesus do Araguaia",51,5101852
+2688,"Lagoa do Carro",26,2608453
+2689,"Lagoa do Mato",21,2105922
+2690,"Lagoa do Ouro",26,2608602
+2691,"Lagoa do Piauí",22,2205581
+2692,"Lagoa dos Gatos",26,2608701
+2693,"Lagoa do Sítio",22,2205599
+2694,"Lagoa dos Patos",31,3137304
+2695,"Lagoa dos Três Cantos",43,4311270
+2696,"Lagoa do Tocantins",17,1711951
+2697,"Lagoa Dourada",31,3137403
+2698,"Lagoa Formosa",31,3137502
+2700,"Lagoa Grande",26,2608750
+2699,"Lagoa Grande",31,3137536
+2701,"Lagoa Grande do Maranhão",21,2105963
+2702,"Lagoa Nova",24,2406502
+2703,"Lagoão",43,4311254
+2704,"Lagoa Real",29,2918753
+2705,"Lagoa Salgada",24,2406601
+2707,"Lagoa Santa",31,3137601
+2706,"Lagoa Santa",52,5212253
+2708,"Lagoa Seca",25,2508307
+2709,"Lagoa Vermelha",43,4311304
+2710,"Lago da Pedra",21,2105708
+2711,"Lago do Junco",21,2105807
+2712,"Lago dos Rodrigues",21,2105948
+2713,"Lagoinha",35,3526308
+2714,"Lagoinha do Piauí",22,2205540
+2715,"Lago Verde",21,2105906
+2716,"Laguna",42,4209409
+2717,"Laguna Carapã",50,5005251
+2718,"Laje",29,2918803
+2720,"Lajeado",17,1712009
+2719,"Lajeado",43,4311403
+2721,"Lajeado do Bugre",43,4311429
+2722,"Lajeado Grande",42,4209458
+2723,"Lajeado Novo",21,2105989
+2724,"Lajedão",29,2918902
+2725,"Lajedinho",29,2919009
+2726,"Lajedo",26,2608800
+2727,"Lajedo do Tabocal",29,2919058
+2728,"Laje do Muriaé",33,3302304
+2729,"Lajes",24,2406700
+2730,"Lajes Pintadas",24,2406809
+2731,"Lajinha",31,3137700
+2732,"Lamarão",29,2919108
+2733,"Lambari",31,3137809
+2734,"Lambari d'Oeste",51,5105234
+2735,"Lamim",31,3137908
+2736,"Landri Sales",22,2205607
+2737,"Lapa",41,4113205
+2738,"Lapão",29,2919157
+2739,"Laranja da Terra",32,3203163
+2740,"Laranjal",31,3138005
+2741,"Laranjal",41,4113254
+2742,"Laranjal do Jari",16,1600279
+2743,"Laranjal Paulista",35,3526407
+2744,"Laranjeiras",28,2803609
+2745,"Laranjeiras do Sul",41,4113304
+2746,"Lassance",31,3138104
+2747,"Lastro",25,2508406
+2748,"Laurentino",42,4209508
+2749,"Lauro de Freitas",29,2919207
+2750,"Lauro Müller",42,4209607
+2751,"Lavandeira",17,1712157
+2752,"Lavínia",35,3526506
+2753,"Lavras",31,3138203
+2754,"Lavras da Mangabeira",23,2307502
+2755,"Lavras do Sul",43,4311502
+2756,"Lavrinhas",35,3526605
+636,"Boa Esperança do Sul",35,3506706
+637,"Boa Hora",22,2201770
+638,"Boa Nova",29,2903706
+653,"Boa Vista do Tupim",29,2903805
+656,"Bocaina",22,2201804
+657,"Bocaina",35,3506805
+665,"Bofete",35,3506904
+666,"Boituva",35,3507001
+672,"Bom Jardim",33,3300506
+677,"Bom Jesus",22,2201903
+681,"Bom Jesus da Lapa",29,2903904
+688,"Bom Jesus do Galho",31,3107802
+689,"Bom Jesus do Itabapoana",33,3300605
+690,"Bom Jesus do Norte",32,3201100
+691,"Bom Jesus do Oeste",42,4202578
+692,"Bom Jesus dos Perdões",35,3507100
+693,"Bom Jesus do Sul",41,4103156
+694,"Bom Jesus do Tocantins",15,1501576
+695,"Bom Jesus do Tocantins",17,1703305
+696,"Bom Lugar",21,2102077
+697,"Bom Princípio",43,4302352
+698,"Bom Princípio do Piauí",22,2201919
+699,"Bom Progresso",43,4302378
+700,"Bom Repouso",31,3107901
+701,"Bom Retiro",42,4202602
+702,"Bom Retiro do Sul",43,4302402
+704,"Bom Sucesso",25,2502300
+703,"Bom Sucesso",31,3108008
+705,"Bom Sucesso",41,4103206
+706,"Bom Sucesso de Itararé",35,3507159
+707,"Bom Sucesso do Sul",41,4103222
+709,"Bonfim",14,1400159
+708,"Bonfim",31,3108107
+710,"Bonfim do Piauí",22,2201929
+711,"Bonfinópolis",52,5203559
+712,"Bonfinópolis de Minas",31,3108206
+716,"Bonito",15,1501600
+717,"Bonito",26,2602308
+2757,"Leandro Ferreira",31,3138302
+2758,"Lebon Régis",42,4209706
+2759,"Leme",35,3526704
+2760,"Leme do Prado",31,3138351
+2761,"Lençóis",29,2919306
+2762,"Lençóis Paulista",35,3526803
+2763,"Leoberto Leal",42,4209805
+2764,"Leopoldina",31,3138401
+2765,"Leopoldo de Bulhões",52,5212303
+2766,"Leópolis",41,4113403
+2767,"Liberato Salzano",43,4311601
+2768,"Liberdade",31,3138500
+2769,"Licínio de Almeida",29,2919405
+2770,"Lidianópolis",41,4113429
+2772,"Lima Duarte",31,3138609
+2773,"Limeira",35,3526902
+2774,"Limeira do Oeste",31,3138625
+2775,"Limoeiro",26,2608909
+2776,"Limoeiro de Anadia",27,2704203
+2777,"Limoeiro do Ajuru",15,1504000
+2778,"Limoeiro do Norte",23,2307601
+2779,"Lindoeste",41,4113452
+2780,"Lindóia",35,3527009
+2781,"Lindóia do Sul",42,4209854
+2782,"Lindolfo Collor",43,4311627
+2783,"Linha Nova",43,4311643
+2784,"Linhares",32,3203205
+2785,"Lins",35,3527108
+2786,"Livramento",25,2508505
+2787,"Livramento de Nossa Senhora",29,2919504
+2788,"Lizarda",17,1712405
+2789,"Loanda",41,4113502
+2790,"Lobato",41,4113601
+2791,"Logradouro",25,2508554
+2792,"Londrina",41,4113700
+2793,"Lontra",31,3138658
+2794,"Lontras",42,4209904
+2795,"Lorena",35,3527207
+2796,"Loreto",21,2106102
+2797,"Lourdes",35,3527256
+2798,"Louveira",35,3527306
+2799,"Lucas do Rio Verde",51,5105259
+2800,"Lucélia",35,3527405
+2801,"Lucena",25,2508604
+2802,"Lucianópolis",35,3527504
+2803,"Luciara",51,5105309
+2804,"Lucrécia",24,2406908
+2806,"Luisburgo",31,3138674
+2808,"Luís Correia",22,2205706
+2809,"Luís Domingues",21,2106201
+2810,"Luís Eduardo Magalhães",29,2919553
+2811,"Luís Gomes",24,2407005
+2814,"Luislândia",31,3138682
+2807,"Luiz Alves",42,4210001
+5572,"Luiziana",41,4113734
+2815,"Luminárias",31,3138708
+2816,"Lunardelli",41,4113759
+2817,"Lupércio",35,3527801
+2818,"Lupionópolis",41,4113809
+2819,"Lutécia",35,3527900
+2820,"Luz",31,3138807
+642,"Boa Viagem",23,2302404
+683,"Bom Jesus da Serra",29,2903953
+713,"Boninal",29,2904001
+714,"Bonito",29,2904050
+715,"Bonito",50,5002209
+718,"Bonito de Minas",31,3108255
+719,"Bonito de Santa Fé",25,2502409
+720,"Bonópolis",52,5203575
+721,"Boqueirão",25,2502508
+722,"Boqueirão do Leão",43,4302451
+723,"Boqueirão do Piauí",22,2201945
+724,"Boquim",28,2800670
+725,"Boquira",29,2904100
+726,"Borá",35,3507209
+728,"Borba",13,1300805
+729,"Borborema",25,2502706
+730,"Borborema",35,3507407
+731,"Borda da Mata",31,3108305
+732,"Borebi",35,3507456
+733,"Borrazópolis",41,4103305
+734,"Bossoroca",43,4302501
+735,"Botelhos",31,3108404
+736,"Botucatu",35,3507506
+737,"Botumirim",31,3108503
+738,"Botuporã",29,2904209
+739,"Botuverá",42,4202701
+740,"Bozano",43,4302584
+741,"Braço do Norte",42,4202800
+742,"Braço do Trombudo",42,4202859
+743,"Braga",43,4302600
+744,"Bragança",15,1501709
+745,"Bragança Paulista",35,3507605
+746,"Braganey",41,4103354
+747,"Branquinha",27,2701100
+748,"Brasilândia",50,5002308
+749,"Brasilândia de Minas",31,3108552
+1586,"Dois Irmãos do Buriti",50,5003488
+1587,"Dois Irmãos do Tocantins",17,1707207
+2821,"Luzerna",42,4210035
+2822,"Luziânia",52,5212501
+2823,"Luzilândia",22,2205805
+2824,"Luzinópolis",17,1712454
+2825,"Macaé",33,3302403
+2826,"Macaíba",24,2407104
+2827,"Macajuba",29,2919603
+2828,"Maçambará",43,4311718
+2829,"Macambira",28,2803708
+2830,"Macapá",16,1600303
+2831,"Macaparana",26,2609006
+2832,"Macarani",29,2919702
+2833,"Macatuba",35,3528007
+2834,"Macau",24,2407203
+2835,"Macaubal",35,3528106
+2836,"Macaúbas",29,2919801
+2837,"Macedônia",35,3528205
+2838,"Maceió",27,2704302
+2839,"Machacalis",31,3138906
+2840,"Machadinho",43,4311700
+2841,"Machadinho d'Oeste",11,1100130
+2842,"Machado",31,3139003
+2843,"Machados",26,2609105
+2844,"Macieira",42,4210050
+2845,"Macuco",33,3302452
+2846,"Macururé",29,2919900
+2847,"Madalena",23,2307635
+2848,"Madeiro",22,2205854
+2849,"Madre de Deus",29,2919926
+2850,"Madre de Deus de Minas",31,3139102
+2851,"Mãe d'Água",25,2508703
+2852,"Mãe do Rio",15,1504059
+2853,"Maetinga",29,2919959
+2854,"Mafra",42,4210100
+2855,"Magalhães Barata",15,1504109
+2856,"Magalhães de Almeida",21,2106300
+2857,"Magda",35,3528304
+2858,"Magé",33,3302502
+2859,"Maiquinique",29,2920007
+2860,"Mairi",29,2920106
+2861,"Mairinque",35,3528403
+2862,"Mairiporã",35,3528502
+2863,"Mairipotaba",52,5212600
+2864,"Major Gercino",42,4210209
+2865,"Major Isidoro",27,2704401
+2866,"Major Sales",24,2407252
+2867,"Major Vieira",42,4210308
+2869,"Malhada",29,2920205
+2870,"Malhada de Pedras",29,2920304
+2871,"Malhada dos Bois",28,2803807
+2872,"Malhador",28,2803906
+2873,"Mallet",41,4113908
+2874,"Malta",25,2508802
+2875,"Mamanguape",25,2508901
+2876,"Mambaí",52,5212709
+2877,"Mamborê",41,4114005
+2878,"Mamonas",31,3139250
+2879,"Mampituba",43,4311734
+2880,"Manacapuru",13,1302504
+2881,"Manaíra",25,2509008
+2882,"Manaquiri",13,1302553
+2883,"Manari",26,2609154
+2884,"Manaus",13,1302603
+2885,"Mâncio Lima",12,1200336
+2886,"Mandaguaçu",41,4114104
+750,"Brasilândia do Sul",41,4103370
+751,"Brasilândia do Tocantins",17,1703602
+752,"Brasiléia",12,1200104
+753,"Brasileira",22,2201960
+754,"Brasília",53,5300108
+755,"Brasília de Minas",31,3108602
+756,"Brasil Novo",15,1501725
+757,"Brasnorte",51,5101902
+759,"Brás Pires",31,3108701
+760,"Braúna",35,3507704
+761,"Braúnas",31,3108800
+762,"Brazabrantes",52,5203609
+758,"Brazópolis",31,3108909
+763,"Brejão",26,2602407
+764,"Brejetuba",32,3201159
+766,"Brejinho",24,2401800
+765,"Brejinho",26,2602506
+767,"Brejinho de Nazaré",17,1703701
+768,"Brejo",21,2102101
+769,"Brejo Alegre",35,3507753
+770,"Brejo da Madre de Deus",26,2602605
+771,"Brejo de Areia",21,2102150
+772,"Brejo do Cruz",25,2502805
+773,"Brejo do Piauí",22,2201988
+774,"Brejo dos Santos",25,2502904
+775,"Brejões",29,2904308
+776,"Brejo Grande",28,2800704
+777,"Brejo Grande do Araguaia",15,1501758
+778,"Brejolândia",29,2904407
+779,"Brejo Santo",23,2302503
+780,"Breu Branco",15,1501782
+781,"Breves",15,1501808
+782,"Britânia",52,5203807
+783,"Brochier",43,4302659
+784,"Brodowski",35,3507803
+785,"Brotas",35,3507902
+787,"Brumadinho",31,3109006
+789,"Brunópolis",42,4202875
+790,"Brusque",42,4202909
+791,"Bueno Brandão",31,3109105
+792,"Buenópolis",31,3109204
+793,"Buenos Aires",26,2602704
+795,"Bugre",31,3109253
+796,"Buíque",26,2602803
+797,"Bujari",12,1200138
+798,"Bujaru",15,1501907
+799,"Buri",35,3508009
+800,"Buritama",35,3508108
+801,"Buriti",21,2102200
+802,"Buriti Alegre",52,5203906
+803,"Buriti Bravo",21,2102309
+804,"Buriticupu",21,2102325
+2887,"Mandaguari",41,4114203
+2888,"Mandirituba",41,4114302
+2889,"Manduri",35,3528601
+2890,"Manfrinópolis",41,4114351
+2891,"Manga",31,3139300
+2892,"Mangaratiba",33,3302601
+2893,"Mangueirinha",41,4114401
+2895,"Manhumirim",31,3139508
+2896,"Manicoré",13,1302702
+2897,"Manoel Emídio",22,2205904
+2898,"Manoel Ribas",41,4114500
+2899,"Manoel Urbano",12,1200344
+2900,"Manoel Viana",43,4311759
+2901,"Manoel Vitorino",29,2920403
+2902,"Mansidão",29,2920452
+2903,"Mantena",31,3139607
+2904,"Mantenópolis",32,3203304
+2905,"Maquiné",43,4311775
+2906,"Maraã",13,1302801
+2907,"Marabá",15,1504208
+2908,"Marabá Paulista",35,3528700
+2909,"Maracaçumé",21,2106326
+2910,"Maracaí",35,3528809
+2911,"Maracajá",42,4210407
+2912,"Maracaju",50,5005400
+2913,"Maracanã",15,1504307
+2914,"Maracanaú",23,2307650
+2915,"Maracás",29,2920502
+2916,"Maragogi",27,2704500
+2917,"Maragogipe",29,2920601
+2918,"Maraial",26,2609204
+2919,"Marajá do Sena",21,2106359
+2920,"Maranguape",23,2307700
+2921,"Maranhãozinho",21,2106375
+2922,"Marapanim",15,1504406
+2923,"Marapoama",35,3528858
+2924,"Mara Rosa",52,5212808
+2925,"Maratá",43,4311791
+805,"Buriti de Goiás",52,5203939
+806,"Buriti dos Lopes",22,2202000
+807,"Buriti dos Montes",22,2202026
+808,"Buriti do Tocantins",17,1703800
+809,"Buritinópolis",52,5203962
+811,"Buritirana",21,2102358
+813,"Buritis",11,1100452
+812,"Buritis",31,3109303
+814,"Buritizal",35,3508207
+815,"Buritizeiro",31,3109402
+816,"Butiá",43,4302709
+817,"Caapiranga",13,1300839
+818,"Caaporã",25,2503001
+819,"Caarapó",50,5002407
+821,"Cabaceiras",25,2503100
+823,"Cabeceira Grande",31,3109451
+824,"Cabeceiras",52,5204003
+825,"Cabeceiras do Piauí",22,2202059
+826,"Cabedelo",25,2503209
+827,"Cabixi",11,1100031
+828,"Cabo de Santo Agostinho",26,2602902
+829,"Cabo Frio",33,3300704
+830,"Cabo Verde",31,3109501
+831,"Cabrália Paulista",35,3508306
+832,"Cabreúva",35,3508405
+833,"Cabrobó",26,2603009
+834,"Caçador",42,4203006
+835,"Caçapava",35,3508504
+836,"Caçapava do Sul",43,4302808
+837,"Cacaulândia",11,1100601
+838,"Cacequi",43,4302907
+839,"Cáceres",51,5102504
+841,"Cachoeira Alta",52,5204102
+842,"Cachoeira da Prata",31,3109600
+843,"Cachoeira de Goiás",52,5204201
+844,"Cachoeira de Minas",31,3109709
+2926,"Marataízes",32,3203320
+2928,"Marau",43,4311809
+2927,"Maraú",29,2920700
+2929,"Maravilha",27,2704609
+2930,"Maravilha",42,4210506
+2931,"Maravilhas",31,3139706
+2932,"Marcação",25,2509057
+2933,"Marcelândia",51,5105580
+2934,"Marcelino Ramos",43,4311908
+2935,"Marcelino Vieira",24,2407302
+2936,"Marcionílio Souza",29,2920809
+2937,"Marco",23,2307809
+2938,"Marcolândia",22,2205953
+2939,"Marcos Parente",22,2206001
+2940,"Mar de Espanha",31,3139805
+2941,"Marechal Cândido Rondon",41,4114609
+2942,"Marechal Deodoro",27,2704708
+2943,"Marechal Floriano",32,3203346
+2944,"Marechal Thaumaturgo",12,1200351
+2945,"Marema",42,4210555
+2946,"Mari",25,2509107
+2947,"Maria da Fé",31,3139904
+2948,"Maria Helena",41,4114708
+2949,"Marialva",41,4114807
+2950,"Mariana",31,3140001
+2951,"Mariana Pimentel",43,4311981
+2952,"Mariano Moro",43,4312005
+2953,"Marianópolis do Tocantins",17,1712504
+2954,"Mariápolis",35,3528908
+2955,"Maribondo",27,2704807
+2956,"Maricá",33,3302700
+2957,"Marilac",31,3140100
+2958,"Marilândia",32,3203353
+2959,"Marilândia do Sul",41,4114906
+2960,"Marilena",41,4115002
+2961,"Marília",35,3529005
+2962,"Mariluz",41,4115101
+2963,"Maringá",41,4115200
+2964,"Marinópolis",35,3529104
+2965,"Mário Campos",31,3140159
+2966,"Mariópolis",41,4115309
+2967,"Maripá",41,4115358
+2968,"Maripá de Minas",31,3140209
+2969,"Marituba",15,1504422
+2970,"Marizópolis",25,2509156
+2971,"Marliéria",31,3140308
+2972,"Marmeleiro",41,4115408
+2973,"Marmelópolis",31,3140407
+2974,"Marques de Souza",43,4312054
+2975,"Marquinho",41,4115457
+2976,"Martinho Campos",31,3140506
+2977,"Martinópole",23,2307908
+2978,"Martinópolis",35,3529203
+2979,"Martins",24,2407401
+2980,"Martins Soares",31,3140530
+2981,"Maruim",28,2804003
+2982,"Marumbi",41,4115507
+2983,"Mar Vermelho",27,2704906
+2984,"Marzagão",52,5212907
+2985,"Mascote",29,2920908
+2986,"Massapê",23,2308005
+2987,"Massapê do Piauí",22,2206050
+2988,"Massaranduba",25,2509206
+2989,"Massaranduba",42,4210605
+2990,"Mata",43,4312104
+2991,"Mata de São João",29,2921005
+786,"Brotas de Macaúbas",29,2904506
+788,"Brumado",29,2904605
+794,"Buerarema",29,2904704
+810,"Buritirama",29,2904753
+820,"Caatiba",29,2904803
+822,"Cabaceiras do Paraguaçu",29,2904852
+840,"Cachoeira",29,2904902
+845,"Cachoeira de Pajeú",31,3102704
+846,"Cachoeira do Arari",15,1502004
+847,"Cachoeira do Piriá",15,1501956
+848,"Cachoeira dos Índios",25,2503308
+849,"Cachoeira do Sul",43,4303004
+851,"Cachoeira Dourada",31,3109808
+850,"Cachoeira Dourada",52,5204250
+852,"Cachoeira Grande",21,2102374
+853,"Cachoeira Paulista",35,3508603
+854,"Cachoeiras de Macacu",33,3300803
+857,"Cachoeirinha",17,1703826
+855,"Cachoeirinha",26,2603108
+856,"Cachoeirinha",43,4303103
+858,"Cachoeiro de Itapemirim",32,3201209
+859,"Cacimba de Areia",25,2503407
+860,"Cacimba de Dentro",25,2503506
+861,"Cacimbas",25,2503555
+862,"Cacimbinhas",27,2701209
+863,"Cacique Doble",43,4303202
+864,"Cacoal",11,1100049
+865,"Caconde",35,3508702
+866,"Caçu",52,5204300
+867,"Caculé",29,2905008
+868,"Caém",29,2905107
+869,"Caetanópolis",31,3109907
+870,"Caetanos",29,2905156
+871,"Caeté",31,3110004
+872,"Caetés",26,2603207
+873,"Caetité",29,2905206
+874,"Cafarnaum",29,2905305
+875,"Cafeara",41,4103404
+2992,"Mata Grande",27,2705002
+2993,"Matão",35,3529302
+2994,"Mataraca",25,2509305
+2995,"Mata Roma",21,2106409
+2996,"Mata Verde",31,3140555
+2997,"Mateiros",17,1712702
+2998,"Matelândia",41,4115606
+2999,"Materlândia",31,3140605
+3000,"Mateus Leme",31,3140704
+3001,"Mathias Lobato",31,3171501
+3002,"Matias Barbosa",31,3140803
+3003,"Matias Cardoso",31,3140852
+3004,"Matias Olímpio",22,2206100
+3005,"Matina",29,2921054
+3006,"Matinha",21,2106508
+3007,"Matinhas",25,2509339
+3008,"Matinhos",41,4115705
+3009,"Matipó",31,3140902
+3010,"Mato Castelhano",43,4312138
+3011,"Matões",21,2106607
+3012,"Matões do Norte",21,2106631
+3013,"Mato Grosso",25,2509370
+3014,"Mato Leitão",43,4312153
+3015,"Mato Queimado",43,4312179
+3016,"Mato Rico",41,4115739
+3017,"Matos Costa",42,4210704
+3018,"Mato Verde",31,3141009
+3019,"Matozinhos",31,3141108
+3020,"Matrinchã",52,5212956
+3021,"Matriz de Camaragibe",27,2705101
+3022,"Matupá",51,5105606
+3023,"Maturéia",25,2509396
+3024,"Matutina",31,3141207
+3025,"Mauá",35,3529401
+3026,"Mauá da Serra",41,4115754
+3027,"Maués",13,1302900
+3028,"Maurilândia",52,5213004
+3029,"Maurilândia do Tocantins",17,1712801
+3030,"Mauriti",23,2308104
+3031,"Maxaranguape",24,2407500
+3032,"Maximiliano de Almeida",43,4312203
+3033,"Mazagão",16,1600402
+3034,"Medeiros",31,3141306
+3035,"Medeiros Neto",29,2921104
+3036,"Medianeira",41,4115804
+3037,"Medicilândia",15,1504455
+3038,"Medina",31,3141405
+3039,"Meleiro",42,4210803
+3040,"Melgaço",15,1504505
+3041,"Mendes",33,3302809
+3042,"Mendes Pimentel",31,3141504
+3043,"Mendonça",35,3529500
+3044,"Mercedes",41,4115853
+3045,"Mercês",31,3141603
+3046,"Meridiano",35,3529609
+3047,"Meruoca",23,2308203
+3048,"Mesópolis",35,3529658
+3049,"Mesquita",31,3141702
+3050,"Mesquita",33,3302858
+3051,"Messias",27,2705200
+3052,"Messias Targino",24,2407609
+3053,"Miguel Alves",22,2206209
+877,"Cafelândia",35,3508801
+876,"Cafelândia",41,4103453
+878,"Cafezal do Sul",41,4103479
+879,"Caiabu",35,3508900
+880,"Caiana",31,3110103
+881,"Caiapônia",52,5204409
+882,"Caibaté",43,4303301
+883,"Caibi",42,4203105
+884,"Caiçara",25,2503605
+885,"Caiçara",43,4303400
+886,"Caiçara do Norte",24,2401859
+887,"Caiçara do Rio do Vento",24,2401909
+888,"Caicó",24,2402006
+889,"Caieiras",35,3509007
+890,"Cairu",29,2905404
+891,"Caiuá",35,3509106
+892,"Cajamar",35,3509205
+893,"Cajapió",21,2102408
+894,"Cajari",21,2102507
+895,"Cajati",35,3509254
+896,"Cajazeiras",25,2503704
+897,"Cajazeiras do Piauí",22,2202075
+898,"Cajazeirinhas",25,2503753
+899,"Cajobi",35,3509304
+900,"Cajueiro",27,2701308
+901,"Cajueiro da Praia",22,2202083
+902,"Cajuri",31,3110202
+903,"Cajuru",35,3509403
+904,"Calçado",26,2603306
+905,"Calçoene",16,1600204
+906,"Caldas",31,3110301
+907,"Caldas Brandão",25,2503803
+908,"Caldas Novas",52,5204508
+909,"Caldazinha",52,5204557
+910,"Caldeirão Grande",29,2905503
+3054,"Miguel Calmon",29,2921203
+3055,"Miguel Leão",22,2206308
+3056,"Miguelópolis",35,3529708
+3057,"Miguel Pereira",33,3302908
+3059,"Milagres",23,2308302
+3058,"Milagres",29,2921302
+3060,"Milagres do Maranhão",21,2106672
+3061,"Milhã",23,2308351
+3062,"Milton Brandão",22,2206357
+3063,"Mimoso de Goiás",52,5213053
+3064,"Mimoso do Sul",32,3203403
+3065,"Minaçu",52,5213087
+3066,"Minador do Negrão",27,2705309
+3067,"Minas do Leão",43,4312252
+3068,"Minas Novas",31,3141801
+3069,"Minduri",31,3141900
+3070,"Mineiros",52,5213103
+3071,"Mineiros do Tietê",35,3529807
+3072,"Ministro Andreazza",11,1101203
+3073,"Mirabela",31,3142007
+3074,"Miracatu",35,3529906
+3075,"Miracema",33,3303005
+3076,"Miracema do Tocantins",17,1713205
+3077,"Mirador",21,2106706
+3078,"Mirador",41,4115903
+3079,"Miradouro",31,3142106
+3080,"Mira Estrela",35,3530003
+3081,"Miraguaí",43,4312302
+3082,"Miraí",31,3142205
+3083,"Miraíma",23,2308377
+3084,"Miranda",50,5005608
+3085,"Miranda do Norte",21,2106755
+3086,"Mirandiba",26,2609303
+3087,"Mirandópolis",35,3530102
+3088,"Mirangaba",29,2921401
+3089,"Miranorte",17,1713304
+3090,"Mirante",29,2921450
+3091,"Mirante da Serra",11,1101302
+3092,"Mirante do Paranapanema",35,3530201
+3093,"Miraselva",41,4116000
+3094,"Mirassol",35,3530300
+3095,"Mirassolândia",35,3530409
+3096,"Mirassol d'Oeste",51,5105622
+3097,"Miravânia",31,3142254
+3098,"Mirim Doce",42,4210852
+3099,"Mirinzal",21,2106805
+3100,"Missal",41,4116059
+3101,"Missão Velha",23,2308401
+3102,"Mocajuba",15,1504604
+3103,"Mococa",35,3530508
+3104,"Modelo",42,4210902
+3105,"Moeda",31,3142304
+3106,"Moema",31,3142403
+3107,"Mogeiro",25,2509404
+3108,"Mogi das Cruzes",35,3530607
+3109,"Mogi Guaçu",35,3530706
+3110,"Mogi Mirim",35,3530805
+3111,"Moiporá",52,5213400
+3112,"Moita Bonita",28,2804102
+3113,"Moju",15,1504703
+3114,"Mojuí dos Campos",15,1504752
+3115,"Mombaça",23,2308500
+3116,"Mombuca",35,3530904
+3117,"Monção",21,2106904
+3118,"Monções",35,3531001
+3119,"Mondaí",42,4211009
+3120,"Mongaguá",35,3531100
+3121,"Monjolos",31,3142502
+3122,"Monsenhor Gil",22,2206407
+3123,"Monsenhor Hipólito",22,2206506
+3124,"Monsenhor Paulo",31,3142601
+3125,"Monsenhor Tabosa",23,2308609
+3126,"Montadas",25,2509503
+3127,"Montalvânia",31,3142700
+3128,"Montanha",32,3203502
+3129,"Montanhas",24,2407708
+913,"Calmon",42,4203154
+914,"Calumbi",26,2603405
+915,"Camacan",29,2905602
+916,"Camaçari",29,2905701
+917,"Camacho",31,3110400
+918,"Camalaú",25,2503902
+919,"Camamu",29,2905800
+920,"Camanducaia",31,3110509
+921,"Camapuã",50,5002605
+922,"Camaquã",43,4303509
+923,"Camaragibe",26,2603454
+924,"Camargo",43,4303558
+925,"Cambará",41,4103602
+926,"Cambará do Sul",43,4303608
+927,"Cambé",41,4103701
+928,"Cambira",41,4103800
+929,"Camboriú",42,4203204
+930,"Cambuci",33,3300902
+931,"Cambuí",31,3110608
+932,"Cambuquira",31,3110707
+933,"Cametá",15,1502103
+934,"Camocim",23,2302602
+935,"Camocim de São Félix",26,2603504
+936,"Campanário",31,3110806
+937,"Campanha",31,3110905
+938,"Campestre",27,2701357
+939,"Campestre",31,3111002
+940,"Campestre da Serra",43,4303673
+941,"Campestre de Goiás",52,5204607
+942,"Campestre do Maranhão",21,2102556
+943,"Campinaçu",52,5204656
+944,"Campina da Lagoa",41,4103909
+945,"Campina das Missões",43,4303707
+947,"Campina do Simão",41,4103958
+948,"Campina Grande",25,2504009
+949,"Campina Grande do Sul",41,4104006
+950,"Campinápolis",51,5102603
+952,"Campinas do Piauí",22,2202109
+953,"Campinas do Sul",43,4303806
+954,"Campina Verde",31,3111101
+955,"Campinorte",52,5204706
+956,"Campo Alegre",27,2701407
+957,"Campo Alegre",42,4203303
+958,"Campo Alegre de Goiás",52,5204805
+960,"Campo Alegre do Fidalgo",22,2202117
+961,"Campo Azul",31,3111150
+962,"Campo Belo",31,3111200
+1688,"Erval Grande",43,4307203
+3130,"Montauri",43,4312351
+3131,"Monte Alegre",15,1504802
+3132,"Monte Alegre",24,2407807
+3133,"Monte Alegre de Goiás",52,5213509
+3134,"Monte Alegre de Minas",31,3142809
+3135,"Monte Alegre de Sergipe",28,2804201
+3136,"Monte Alegre do Piauí",22,2206605
+3137,"Monte Alegre dos Campos",43,4312377
+3138,"Monte Alegre do Sul",35,3531209
+3139,"Monte Alto",35,3531308
+3140,"Monte Aprazível",35,3531407
+3141,"Monte Azul",31,3142908
+3142,"Monte Azul Paulista",35,3531506
+3143,"Monte Belo",31,3143005
+3144,"Monte Belo do Sul",43,4312385
+3145,"Monte Carlo",42,4211058
+3146,"Monte Carmelo",31,3143104
+3148,"Monte Castelo",35,3531605
+3147,"Monte Castelo",42,4211108
+3149,"Monte das Gameleiras",24,2407906
+3150,"Monte do Carmo",17,1713601
+3151,"Monte Formoso",31,3143153
+3152,"Monte Horebe",25,2509602
+3153,"Monteiro",25,2509701
+3154,"Monteiro Lobato",35,3531704
+3155,"Monteirópolis",27,2705408
+3156,"Monte Mor",35,3531803
+3158,"Monte Negro",11,1101401
+3157,"Montenegro",43,4312401
+3159,"Montes Altos",21,2107001
+3160,"Monte Santo",29,2921500
+3161,"Monte Santo de Minas",31,3143203
+3162,"Monte Santo do Tocantins",17,1713700
+3163,"Montes Claros",31,3143302
+3164,"Montes Claros de Goiás",52,5213707
+3165,"Monte Sião",31,3143401
+3166,"Montezuma",31,3143450
+3167,"Montividiu",52,5213756
+3168,"Montividiu do Norte",52,5213772
+3169,"Morada Nova",23,2308708
+3656,"Pau-d'Arco",15,1505551
+3657,"Pau-d'Arco",17,1716307
+946,"Campina do Monte Alegre",35,3509452
+951,"Campinas",35,3509502
+959,"Campo Alegre de Lourdes",29,2905909
+963,"Campo Belo do Sul",42,4203402
+964,"Campo Bom",43,4303905
+965,"Campo Bonito",41,4104055
+966,"Campo do Brito",28,2801009
+967,"Campo do Meio",31,3111309
+968,"Campo do Tenente",41,4104105
+969,"Campo Erê",42,4203501
+970,"Campo Florido",31,3111408
+971,"Campo Formoso",29,2906006
+974,"Campo Grande",24,2401305
+972,"Campo Grande",27,2701506
+973,"Campo Grande",50,5002704
+975,"Campo Grande do Piauí",22,2202133
+976,"Campo Largo",41,4104204
+977,"Campo Largo do Piauí",22,2202174
+978,"Campo Limpo de Goiás",52,5204854
+979,"Campo Limpo Paulista",35,3509601
+980,"Campo Magro",41,4104253
+981,"Campo Maior",22,2202208
+982,"Campo Mourão",41,4104303
+983,"Campo Novo",43,4304002
+984,"Campo Novo de Rondônia",11,1100700
+985,"Campo Novo do Parecis",51,5102637
+986,"Campo Redondo",24,2402105
+987,"Campos Altos",31,3111507
+988,"Campos Belos",52,5204904
+989,"Campos Borges",43,4304101
+990,"Campos de Júlio",51,5102686
+991,"Campos do Jordão",35,3509700
+992,"Campos dos Goytacazes",33,3301009
+993,"Campos Gerais",31,3111606
+994,"Campos Lindos",17,1703842
+995,"Campos Novos",42,4203600
+996,"Campos Novos Paulista",35,3509809
+997,"Campos Sales",23,2302701
+998,"Campos Verdes",52,5204953
+999,"Campo Verde",51,5102678
+1000,"Camutanga",26,2603603
+1001,"Canaã",31,3111705
+1002,"Canaã dos Carajás",15,1502152
+1003,"Canabrava do Norte",51,5102694
+1004,"Cananéia",35,3509908
+1689,"Ervália",31,3124005
+3170,"Morada Nova de Minas",31,3143500
+3171,"Moraújo",23,2308807
+3172,"Moreilândia",26,2614303
+3173,"Moreira Sales",41,4116109
+3174,"Moreno",26,2609402
+3175,"Mormaço",43,4312427
+3176,"Morpará",29,2921609
+3177,"Morretes",41,4116208
+3178,"Morrinhos",23,2308906
+3179,"Morrinhos",52,5213806
+3180,"Morrinhos do Sul",43,4312443
+3181,"Morro Agudo",35,3531902
+3182,"Morro Agudo de Goiás",52,5213855
+3183,"Morro Cabeça no Tempo",22,2206654
+3184,"Morro da Fumaça",42,4211207
+3185,"Morro da Garça",31,3143609
+3186,"Morro do Chapéu",29,2921708
+3187,"Morro do Chapéu do Piauí",22,2206670
+3188,"Morro do Pilar",31,3143708
+3189,"Morro Grande",42,4211256
+3190,"Morro Redondo",43,4312450
+3191,"Morro Reuter",43,4312476
+3192,"Morros",21,2107100
+3193,"Mortugaba",29,2921807
+3194,"Morungaba",35,3532009
+3195,"Mossâmedes",52,5213905
+3196,"Mossoró",24,2408003
+3197,"Mostardas",43,4312500
+3198,"Motuca",35,3532058
+3199,"Mozarlândia",52,5214002
+3200,"Muaná",15,1504901
+3201,"Mucajaí",14,1400308
+3202,"Mucambo",23,2309003
+3203,"Mucugê",29,2921906
+3204,"Muçum",43,4312609
+3205,"Mucuri",29,2922003
+3206,"Mucurici",32,3203601
+3207,"Muitos Capões",43,4312617
+3208,"Muliterno",43,4312625
+3800,"Pingo d'Água",31,3150539
+1005,"Canapi",27,2701605
+1006,"Canápolis",29,2906105
+1007,"Canápolis",31,3111804
+1008,"Canarana",29,2906204
+1009,"Canarana",51,5102702
+1010,"Canas",35,3509957
+1011,"Cana Verde",31,3111903
+1012,"Canavieira",22,2202251
+1013,"Canavieiras",29,2906303
+1014,"Candeal",29,2906402
+1015,"Candeias",29,2906501
+1016,"Candeias",31,3112000
+1017,"Candeias do Jamari",11,1100809
+1018,"Candelária",43,4304200
+1019,"Candiba",29,2906600
+1020,"Cândido de Abreu",41,4104402
+1021,"Cândido Godói",43,4304309
+1022,"Cândido Mendes",21,2102606
+1023,"Cândido Mota",35,3510005
+1024,"Cândido Rodrigues",35,3510104
+1025,"Cândido Sales",29,2906709
+1026,"Candiota",43,4304358
+1027,"Candói",41,4104428
+1028,"Canela",43,4304408
+1029,"Canelinha",42,4203709
+1030,"Canguaretama",24,2402204
+1031,"Canguçu",43,4304507
+1032,"Canhoba",28,2801108
+1033,"Canhotinho",26,2603702
+1034,"Canindé",23,2302800
+1035,"Canindé de São Francisco",28,2801207
+1036,"Canitar",35,3510153
+1037,"Canoas",43,4304606
+1038,"Canoinhas",42,4203808
+1039,"Cansanção",29,2906808
+1044,"Cantá",14,1400175
+1690,"Erval Seco",43,4307302
+3209,"Mulungu",23,2309102
+3210,"Mulungu",25,2509800
+3211,"Mulungu do Morro",29,2922052
+3212,"Mundo Novo",29,2922102
+3214,"Mundo Novo",50,5005681
+3213,"Mundo Novo",52,5214051
+3215,"Munhoz",31,3143807
+3216,"Munhoz de Melo",41,4116307
+3217,"Muniz Ferreira",29,2922201
+3218,"Muniz Freire",32,3203700
+3219,"Muquém do São Francisco",29,2922250
+3220,"Muqui",32,3203809
+3221,"Muriaé",31,3143906
+3222,"Muribeca",28,2804300
+3223,"Murici",27,2705507
+3224,"Murici dos Portelas",22,2206696
+3225,"Muricilândia",17,1713957
+3226,"Muritiba",29,2922300
+3227,"Murutinga do Sul",35,3532108
+3228,"Mutuípe",29,2922409
+3229,"Mutum",31,3144003
+3230,"Mutunópolis",52,5214101
+3231,"Muzambinho",31,3144102
+3232,"Nacip Raydan",31,3144201
+3233,"Nantes",35,3532157
+3234,"Nanuque",31,3144300
+3235,"Não-Me-Toque",43,4312658
+3236,"Naque",31,3144359
+3237,"Narandiba",35,3532207
+3238,"Natal",24,2408102
+3239,"Natalândia",31,3144375
+3240,"Natércia",31,3144409
+3242,"Natividade",17,1714203
+3241,"Natividade",33,3303104
+3243,"Natividade da Serra",35,3532306
+3244,"Natuba",25,2509909
+3245,"Navegantes",42,4211306
+3246,"Naviraí",50,5005707
+3248,"Nazaré",17,1714302
+3247,"Nazaré",29,2922508
+3249,"Nazaré da Mata",26,2609501
+3250,"Nazaré do Piauí",22,2206704
+3251,"Nazareno",31,3144508
+3252,"Nazaré Paulista",35,3532405
+3253,"Nazarezinho",25,2510006
+3254,"Nazária",22,2206720
+3255,"Nazário",52,5214408
+3256,"Neópolis",28,2804409
+3257,"Nepomuceno",31,3144607
+3258,"Nerópolis",52,5214507
+3259,"Neves Paulista",35,3532504
+3260,"Nhamundá",13,1303007
+3261,"Nhandeara",35,3532603
+3262,"Nicolau Vergueiro",43,4312674
+3263,"Nilo Peçanha",29,2922607
+3264,"Nilópolis",33,3303203
+3265,"Nina Rodrigues",21,2107209
+3266,"Ninheira",31,3144656
+3267,"Nioaque",50,5005806
+3268,"Nipoã",35,3532702
+3269,"Niquelândia",52,5214606
+3270,"Nísia Floresta",24,2408201
+3271,"Niterói",33,3303302
+3272,"Nobres",51,5105903
+3273,"Nonoai",43,4312708
+3274,"Nordestina",29,2922656
+3275,"Normandia",14,1400407
+3276,"Nortelândia",51,5106000
+3277,"Nossa Senhora Aparecida",28,2804458
+3278,"Nossa Senhora da Glória",28,2804508
+3279,"Nossa Senhora das Dores",28,2804607
+3280,"Nossa Senhora das Graças",41,4116406
+1041,"Cantagalo",41,4104451
+1043,"Cantanhede",21,2102705
+1045,"Canto do Buriti",22,2202307
+1046,"Canudos",29,2906824
+1047,"Canudos do Vale",43,4304614
+1048,"Canutama",13,1300904
+1049,"Capanema",15,1502202
+1050,"Capanema",41,4104501
+1051,"Capão Alto",42,4203253
+1052,"Capão Bonito",35,3510203
+1053,"Capão Bonito do Sul",43,4304622
+1054,"Capão da Canoa",43,4304630
+1055,"Capão do Cipó",43,4304655
+1056,"Capão do Leão",43,4304663
+1057,"Caparaó",31,3112109
+1058,"Capela",27,2701704
+1059,"Capela",28,2801306
+1060,"Capela de Santana",43,4304689
+1061,"Capela do Alto",35,3510302
+1062,"Capela do Alto Alegre",29,2906857
+1063,"Capela Nova",31,3112208
+1064,"Capelinha",31,3112307
+1065,"Capetinga",31,3112406
+1066,"Capim",25,2504033
+1067,"Capim Branco",31,3112505
+1068,"Capim Grosso",29,2906873
+1069,"Capinópolis",31,3112604
+1070,"Capinzal",42,4203907
+1071,"Capinzal do Norte",21,2102754
+1072,"Capistrano",23,2302909
+1073,"Capitão",43,4304697
+1074,"Capitão Andrade",31,3112653
+1075,"Capitão de Campos",22,2202406
+1076,"Capitão Enéas",31,3112703
+1077,"Capitão Gervásio Oliveira",22,2202455
+1078,"Capitão Leônidas Marques",41,4104600
+1079,"Capitão Poço",15,1502301
+1080,"Capitólio",31,3112802
+1081,"Capivari",35,3510401
+1082,"Capivari de Baixo",42,4203956
+1083,"Capivari do Sul",43,4304671
+1084,"Capixaba",12,1200179
+1085,"Capoeiras",26,2603801
+3281,"Nossa Senhora de Lourdes",28,2804706
+3282,"Nossa Senhora de Nazaré",22,2206753
+3283,"Nossa Senhora do Livramento",51,5106109
+3284,"Nossa Senhora do Socorro",28,2804805
+3285,"Nossa Senhora dos Remédios",22,2206803
+3286,"Nova Aliança",35,3532801
+3287,"Nova Aliança do Ivaí",41,4116505
+3288,"Nova Alvorada",43,4312757
+3289,"Nova Alvorada do Sul",50,5006002
+3290,"Nova América",52,5214705
+3291,"Nova América da Colina",41,4116604
+3292,"Nova Andradina",50,5006200
+3293,"Nova Araçá",43,4312807
+3295,"Nova Aurora",41,4116703
+3294,"Nova Aurora",52,5214804
+3296,"Nova Bandeirantes",51,5106158
+3297,"Nova Bassano",43,4312906
+3298,"Nova Belém",31,3144672
+3299,"Nova Boa Vista",43,4312955
+3300,"Nova Brasilândia",51,5106208
+3301,"Nova Brasilândia d'Oeste",11,1100148
+3302,"Nova Bréscia",43,4313003
+3303,"Nova Campina",35,3532827
+3304,"Nova Canaã",29,2922706
+3305,"Nova Canaã do Norte",51,5106216
+3306,"Nova Canaã Paulista",35,3532843
+3307,"Nova Candelária",43,4313011
+3308,"Nova Cantu",41,4116802
+3309,"Nova Castilho",35,3532868
+3310,"Nova Colinas",21,2107258
+3311,"Nova Crixás",52,5214838
+3312,"Nova Cruz",24,2408300
+3313,"Nova Era",31,3144706
+3314,"Nova Erechim",42,4211405
+3315,"Nova Esperança",41,4116901
+3316,"Nova Esperança do Piriá",15,1504950
+3317,"Nova Esperança do Sudoeste",41,4116950
+3318,"Nova Esperança do Sul",43,4313037
+3319,"Nova Europa",35,3532900
+3320,"Nova Fátima",29,2922730
+3321,"Nova Fátima",41,4117008
+3322,"Nova Floresta",25,2510105
+3323,"Nova Friburgo",33,3303401
+3324,"Nova Glória",52,5214861
+3325,"Nova Granada",35,3533007
+3326,"Nova Guarita",51,5108808
+3327,"Nova Guataporanga",35,3533106
+3328,"Nova Hartz",43,4313060
+3329,"Nova Ibiá",29,2922755
+3330,"Nova Iguaçu",33,3303500
+1089,"Caracol",50,5002803
+1091,"Caraguatatuba",35,3510500
+1092,"Caraí",31,3113008
+1093,"Caraíbas",29,2906899
+1094,"Carambeí",41,4104659
+1095,"Caranaíba",31,3113107
+1096,"Carandaí",31,3113206
+1097,"Carangola",31,3113305
+1098,"Carapebus",33,3300936
+1099,"Carapicuíba",35,3510609
+1100,"Caratinga",31,3113404
+1101,"Carauari",13,1301001
+1103,"Caraúbas",24,2402303
+1102,"Caraúbas",25,2504074
+1104,"Caraúbas do Piauí",22,2202539
+1105,"Caravelas",29,2906907
+1106,"Carazinho",43,4304705
+1107,"Carbonita",31,3113503
+1108,"Cardeal da Silva",29,2907004
+1109,"Cardoso",35,3510708
+1110,"Cardoso Moreira",33,3301157
+1111,"Careaçu",31,3113602
+1112,"Careiro",13,1301100
+1113,"Careiro da Várzea",13,1301159
+1114,"Cariacica",32,3201308
+1115,"Caridade",23,2303006
+1116,"Caridade do Piauí",22,2202554
+1117,"Carinhanha",29,2907103
+1118,"Carira",28,2801405
+1119,"Cariré",23,2303105
+1120,"Caririaçu",23,2303204
+1121,"Cariri do Tocantins",17,1703867
+1122,"Cariús",23,2303303
+1123,"Carlinda",51,5102793
+1124,"Carlópolis",41,4104709
+1125,"Carlos Barbosa",43,4304804
+1126,"Carlos Chagas",31,3113701
+1127,"Carlos Gomes",43,4304853
+1128,"Carmésia",31,3113800
+1129,"Carmo",33,3301207
+1130,"Carmo da Cachoeira",31,3113909
+1131,"Carmo da Mata",31,3114006
+1132,"Carmo de Minas",31,3114105
+1133,"Carmo do Cajuru",31,3114204
+3331,"Nova Iguaçu de Goiás",52,5214879
+3332,"Nova Independência",35,3533205
+3333,"Nova Iorque",21,2107308
+3334,"Nova Ipixuna",15,1504976
+3335,"Novais",35,3533254
+3336,"Nova Itaberaba",42,4211454
+3337,"Nova Itarana",29,2922805
+3338,"Nova Lacerda",51,5106182
+3339,"Nova Laranjeiras",41,4117057
+3340,"Nova Lima",31,3144805
+3341,"Nova Londrina",41,4117107
+3342,"Nova Luzitânia",35,3533304
+3343,"Nova Mamoré",11,1100338
+3344,"Nova Marilândia",51,5108857
+3345,"Nova Maringá",51,5108907
+3346,"Nova Módica",31,3144904
+3347,"Nova Monte Verde",51,5108956
+3348,"Nova Mutum",51,5106224
+3349,"Nova Nazaré",51,5106174
+3350,"Nova Odessa",35,3533403
+3352,"Nova Olímpia",41,4117206
+3351,"Nova Olímpia",51,5106232
+3355,"Nova Olinda",17,1714880
+3353,"Nova Olinda",23,2309201
+3354,"Nova Olinda",25,2510204
+3356,"Nova Olinda do Maranhão",21,2107357
+3357,"Nova Olinda do Norte",13,1303106
+3358,"Nova Pádua",43,4313086
+3359,"Nova Palma",43,4313102
+3360,"Nova Palmeira",25,2510303
+3361,"Nova Petrópolis",43,4313201
+3362,"Nova Ponte",31,3145000
+3363,"Nova Porteirinha",31,3145059
+3364,"Nova Prata",43,4313300
+3365,"Nova Prata do Iguaçu",41,4117255
+3366,"Nova Ramada",43,4313334
+3367,"Nova Redenção",29,2922854
+3368,"Nova Resende",31,3145109
+3369,"Nova Roma",52,5214903
+3370,"Nova Roma do Sul",43,4313359
+3371,"Nova Rosalândia",17,1715002
+3372,"Nova Russas",23,2309300
+3373,"Nova Santa Bárbara",41,4117214
+3374,"Nova Santa Helena",51,5106190
+3375,"Nova Santa Rita",22,2207959
+3376,"Nova Santa Rita",43,4313375
+3377,"Nova Santa Rosa",41,4117222
+3378,"Nova Serrana",31,3145208
+3379,"Nova Soure",29,2922904
+3380,"Nova Tebas",41,4117271
+3381,"Nova Timboteua",15,1505007
+3382,"Nova Trento",42,4211504
+1135,"Carmo do Rio Claro",31,3114402
+1136,"Carmo do Rio Verde",52,5205000
+1137,"Carmolândia",17,1703883
+1138,"Carmópolis",28,2801504
+1139,"Carmópolis de Minas",31,3114501
+1140,"Carnaíba",26,2603900
+1141,"Carnaúba dos Dantas",24,2402402
+1142,"Carnaubais",24,2402501
+1143,"Carnaubal",23,2303402
+1144,"Carnaubeira da Penha",26,2603926
+1145,"Carneirinho",31,3114550
+1146,"Carneiros",27,2701803
+1147,"Caroebe",14,1400233
+1148,"Carolina",21,2102804
+1149,"Carpina",26,2604007
+1150,"Carrancas",31,3114600
+1151,"Carrapateira",25,2504108
+1152,"Carrasco Bonito",17,1703891
+1153,"Caruaru",26,2604106
+1154,"Carutapera",21,2102903
+1155,"Carvalhópolis",31,3114709
+1156,"Carvalhos",31,3114808
+1157,"Casa Branca",35,3510807
+1158,"Casa Grande",31,3114907
+1159,"Casa Nova",29,2907202
+1160,"Casca",43,4304903
+1161,"Cascalho Rico",31,3115003
+1162,"Cascavel",23,2303501
+1163,"Cascavel",41,4104808
+1164,"Caseara",17,1703909
+1165,"Caseiros",43,4304952
+1166,"Casimiro de Abreu",33,3301306
+1167,"Casinhas",26,2604155
+1168,"Casserengue",25,2504157
+1169,"Cássia",31,3115102
+1170,"Cássia dos Coqueiros",35,3510906
+1171,"Cassilândia",50,5002902
+1172,"Castanhal",15,1502400
+1173,"Castanheira",51,5102850
+1174,"Castanheiras",11,1100908
+1175,"Castelândia",52,5205059
+1691,"Erval Velho",42,4205209
+3383,"Nova Ubiratã",51,5106240
+3385,"Nova União",11,1101435
+3384,"Nova União",31,3136603
+3386,"Nova Venécia",32,3203908
+3388,"Nova Veneza",42,4211603
+3387,"Nova Veneza",52,5215009
+3389,"Nova Viçosa",29,2923001
+3390,"Nova Xavantina",51,5106257
+3391,"Novo Acordo",17,1715101
+3394,"Novo Airão",13,1303205
+3392,"Novo Alegre",17,1715150
+3393,"Novo Aripuanã",13,1303304
+3395,"Novo Barreiro",43,4313490
+3396,"Novo Brasil",52,5215207
+3397,"Novo Cabrais",43,4313391
+3398,"Novo Cruzeiro",31,3145307
+3399,"Novo Gama",52,5215231
+3400,"Novo Hamburgo",43,4313409
+3401,"Novo Horizonte",29,2923035
+3403,"Novo Horizonte",35,3533502
+3402,"Novo Horizonte",42,4211652
+3404,"Novo Horizonte do Norte",51,5106273
+3405,"Novo Horizonte do Oeste",11,1100502
+3406,"Novo Horizonte do Sul",50,5006259
+3407,"Novo Itacolomi",41,4117297
+3408,"Novo Jardim",17,1715259
+3409,"Novo Lino",27,2705606
+3410,"Novo Machado",43,4313425
+3411,"Novo Mundo",51,5106265
+3412,"Novo Oriente",23,2309409
+3413,"Novo Oriente de Minas",31,3145356
+3414,"Novo Oriente do Piauí",22,2206902
+3415,"Novo Planalto",52,5215256
+3416,"Novo Progresso",15,1505031
+3417,"Novo Repartimento",15,1505064
+3418,"Novorizonte",31,3145372
+3420,"Novo Santo Antônio",22,2206951
+3419,"Novo Santo Antônio",51,5106315
+3421,"Novo São Joaquim",51,5106281
+3422,"Novo Tiradentes",43,4313441
+3423,"Novo Triunfo",29,2923050
+3424,"Novo Xingu",43,4313466
+3425,"Nuporanga",35,3533601
+3426,"Óbidos",15,1505106
+3427,"Ocara",23,2309458
+3428,"Ocauçu",35,3533700
+3429,"Oeiras",22,2207009
+3430,"Oeiras do Pará",15,1505205
+3431,"Oiapoque",16,1600501
+3432,"Olaria",31,3145406
+3433,"Óleo",35,3533809
+3434,"Olho d'Água",25,2510402
+3435,"Olho d'Água das Cunhãs",21,2107407
+4516,"Santa Terezinha",25,2513802
+4423,"Santa Luzia do Itanhi",28,2806305
+4510,"Santa Teresinha",29,2928505
+1176,"Castelo",32,3201407
+1177,"Castelo do Piauí",22,2202604
+1178,"Castilho",35,3511003
+1179,"Castro",41,4104907
+1180,"Castro Alves",29,2907301
+4587,"São Bento de Pombal",25,NULL
+1181,"Cataguases",31,3115300
+1182,"Catalão",52,5205109
+1183,"Catanduva",35,3511102
+1184,"Catanduvas",41,4105003
+1185,"Catanduvas",42,4204004
+1186,"Catarina",23,2303600
+1187,"Catas Altas",31,3115359
+1188,"Catas Altas da Noruega",31,3115409
+1189,"Catende",26,2604205
+1190,"Catiguá",35,3511201
+1191,"Catingueira",25,2504207
+1192,"Catolândia",29,2907400
+1193,"Catolé do Rocha",25,2504306
+1194,"Catu",29,2907509
+1195,"Catuípe",43,4305009
+1196,"Catuji",31,3115458
+1197,"Catunda",23,2303659
+1198,"Caturaí",52,5205208
+1199,"Caturama",29,2907558
+1200,"Caturité",25,2504355
+1201,"Catuti",31,3115474
+1202,"Caucaia",23,2303709
+1203,"Cavalcante",52,5205307
+1204,"Caxambu",31,3115508
+1205,"Caxambu do Sul",42,4204103
+1206,"Caxias",21,2103000
+1207,"Caxias do Sul",43,4305108
+1208,"Caxingó",22,2202653
+1209,"Ceará-Mirim",24,2402600
+1210,"Cedral",21,2103109
+1211,"Cedral",35,3511300
+1212,"Cedro",23,2303808
+1213,"Cedro",26,2604304
+1214,"Cedro de São João",28,2801603
+1215,"Cedro do Abaeté",31,3115607
+1216,"Celso Ramos",42,4204152
+1218,"Centenário",17,1704105
+1217,"Centenário",43,4305116
+1219,"Centenário do Sul",41,4105102
+1220,"Central",29,2907608
+3436,"Olho d'Água das Flores",27,2705705
+3437,"Olho d'Água do Borges",24,2408409
+3438,"Olho d'Água do Casado",27,2705804
+3439,"Olho d'Água do Piauí",22,2207108
+3440,"Olho d'Água Grande",27,2705903
+3441,"Olhos-d'Água",31,3145455
+3442,"Olímpia",35,3533908
+3443,"Olímpio Noronha",31,3145505
+3444,"Olinda",26,2609600
+3445,"Olinda Nova do Maranhão",21,2107456
+3446,"Olindina",29,2923100
+3447,"Olivedos",25,2510501
+3448,"Oliveira",31,3145604
+3449,"Oliveira de Fátima",17,1715507
+3450,"Oliveira dos Brejinhos",29,2923209
+3451,"Oliveira Fortes",31,3145703
+3452,"Olivença",27,2706000
+3453,"Onça de Pitangui",31,3145802
+3454,"Onda Verde",35,3534005
+3455,"Oratórios",31,3145851
+3456,"Oriente",35,3534104
+3457,"Orindiúva",35,3534203
+3458,"Oriximiná",15,1505304
+3459,"Orizânia",31,3145877
+3460,"Orizona",52,5215306
+3461,"Orlândia",35,3534302
+3462,"Orleans",42,4211702
+3463,"Orobó",26,2609709
+3464,"Orocó",26,2609808
+3465,"Orós",23,2309508
+3466,"Ortigueira",41,4117305
+3467,"Osasco",35,3534401
+3468,"Oscar Bressane",35,3534500
+3469,"Osório",43,4313508
+3470,"Osvaldo Cruz",35,3534609
+3471,"Otacílio Costa",42,4211751
+3472,"Ourém",15,1505403
+3473,"Ouriçangas",29,2923308
+3474,"Ouricuri",26,2609907
+3475,"Ourilândia do Norte",15,1505437
+3476,"Ourinhos",35,3534708
+3477,"Ourizona",41,4117404
+3478,"Ouro",42,4211801
+3481,"Ouro Branco",24,2408508
+3479,"Ouro Branco",27,2706109
+4592,"São Bento do Trairí",24,2411700
+3480,"Ouro Branco",31,3145901
+3482,"Ouroeste",35,3534757
+3483,"Ouro Fino",31,3146008
+3484,"Ourolândia",29,2923357
+3485,"Ouro Preto",31,3146107
+4602,"São Caetano",26,2613107
+3486,"Ouro Preto do Oeste",11,1100155
+3487,"Ouro Velho",25,2510600
+3489,"Ouro Verde",35,3534807
+1222,"Central do Maranhão",21,2103125
+1223,"Centralina",31,3115805
+1224,"Centro do Guilherme",21,2103158
+1225,"Centro Novo do Maranhão",21,2103174
+1226,"Cerejeiras",11,1100056
+1227,"Ceres",52,5205406
+1228,"Cerqueira César",35,3511409
+1229,"Cerquilho",35,3511508
+1230,"Cerrito",43,4305124
+1231,"Cerro Azul",41,4105201
+1232,"Cerro Branco",43,4305132
+1233,"Cerro Corá",24,2402709
+1234,"Cerro Grande",43,4305157
+1235,"Cerro Grande do Sul",43,4305173
+1236,"Cerro Largo",43,4305207
+1237,"Cerro Negro",42,4204178
+1238,"Cesário Lange",35,3511607
+1239,"Céu Azul",41,4105300
+1240,"Cezarina",52,5205455
+1241,"Chácara",31,3115904
+1242,"Chã de Alegria",26,2604403
+1243,"Chã Grande",26,2604502
+1244,"Chalé",31,3116001
+1245,"Chapada",43,4305306
+1247,"Chapada da Natividade",17,1705102
+1246,"Chapada de Areia",17,1704600
+1248,"Chapada do Norte",31,3116100
+1249,"Chapada dos Guimarães",51,5103007
+1250,"Chapada Gaúcha",31,3116159
+1251,"Chapadão do Céu",52,5205471
+1252,"Chapadão do Lageado",42,4204194
+1253,"Chapadão do Sul",50,5002951
+1254,"Chapadinha",21,2103208
+1255,"Chapecó",42,4204202
+1256,"Chã Preta",27,2701902
+1257,"Charqueada",35,3511706
+1258,"Charqueadas",43,4305355
+1260,"Chaval",23,2303907
+1261,"Chavantes",35,3557204
+1262,"Chaves",15,1502509
+1263,"Chiador",31,3116209
+1264,"Chiapetta",43,4305405
+1265,"Chopinzinho",41,4105409
+1266,"Choró",23,2303931
+1267,"Chorozinho",23,2303956
+1268,"Chorrochó",29,2907707
+3488,"Ouro Verde",42,4211850
+3490,"Ouro Verde de Goiás",52,5215405
+3491,"Ouro Verde de Minas",31,3146206
+3492,"Ouro Verde do Oeste",41,4117453
+3493,"Ouvidor",52,5215504
+3494,"Pacaembu",35,3534906
+3495,"Pacajá",15,1505486
+3496,"Pacajus",23,2309607
+3497,"Pacaraima",14,1400456
+3498,"Pacatuba",23,2309706
+3499,"Pacatuba",28,2804904
+3500,"Paço do Lumiar",21,2107506
+3501,"Pacoti",23,2309805
+3502,"Pacujá",23,2309904
+3503,"Padre Bernardo",52,5215603
+3504,"Padre Carvalho",31,3146255
+3505,"Padre Marcos",22,2207207
+3506,"Padre Paraíso",31,3146305
+3507,"Paes Landim",22,2207306
+3508,"Paial",42,4211876
+3509,"Paiçandu",41,4117503
+3510,"Paim Filho",43,4313607
+3511,"Paineiras",31,3146404
+3512,"Painel",42,4211892
+3513,"Pains",31,3146503
+3514,"Pai Pedro",31,3146552
+3515,"Paiva",31,3146602
+3516,"Pajeú do Piauí",22,2207355
+3517,"Palestina",27,2706208
+3518,"Palestina",35,3535002
+3519,"Palestina de Goiás",52,5215652
+3520,"Palestina do Pará",15,1505494
+3521,"Palhano",23,2310001
+3522,"Palhoça",42,4211900
+3523,"Palma",31,3146701
+3524,"Palmácia",23,2310100
+3525,"Palmares",26,2610004
+3526,"Palmares do Sul",43,4313656
+3527,"Palmares Paulista",35,3535101
+3529,"Palmas",17,1721000
+3528,"Palmas",41,4117602
+3530,"Palmas de Monte Alto",29,2923407
+3531,"Palma Sola",42,4212007
+3532,"Palmeira",41,4117701
+4709,"São João do Caru",21,2111029
+4670,"São Gonçalo do Gurguéia",22,2209757
+3533,"Palmeira",42,4212056
+4702,"São João del-Rei",31,3162500
+3534,"Palmeira das Missões",43,4313706
+3535,"Palmeira d'Oeste",35,3535200
+1270,"Chupinguaia",11,1100924
+1271,"Chuvisca",43,4305447
+1272,"Cianorte",41,4105508
+1273,"Cícero Dantas",29,2907806
+1274,"Cidade Gaúcha",41,4105607
+1276,"Cidelândia",21,2103257
+1277,"Cidreira",43,4305454
+1278,"Cipó",29,2907905
+1279,"Cipotânea",31,3116308
+1280,"Ciríaco",43,4305504
+1281,"Claraval",31,3116407
+1282,"Claro dos Poções",31,3116506
+1283,"Cláudia",51,5103056
+1284,"Cláudio",31,3116605
+1285,"Clementina",35,3511904
+1286,"Clevelândia",41,4105706
+1287,"Coaraci",29,2908002
+1288,"Coari",13,1301209
+1289,"Cocal",22,2202703
+1290,"Cocal de Telha",22,2202711
+1291,"Cocal dos Alves",22,2202729
+1292,"Cocal do Sul",42,4204251
+1293,"Cocalinho",51,5103106
+1294,"Cocalzinho de Goiás",52,5205513
+1295,"Cocos",29,2908101
+1296,"Codajás",13,1301308
+1297,"Codó",21,2103307
+1298,"Coelho Neto",21,2103406
+1299,"Coimbra",31,3116704
+1300,"Coité do Nóia",27,2702009
+1301,"Coivaras",22,2202737
+1302,"Colares",15,1502608
+1303,"Colatina",32,3201506
+1304,"Colíder",51,5103205
+1305,"Colina",35,3512001
+1306,"Colinas",21,2103505
+1307,"Colinas",43,4305587
+1308,"Colinas do Sul",52,5205521
+3536,"Palmeira do Piauí",22,2207405
+3537,"Palmeira dos Índios",27,2706307
+3538,"Palmeirais",22,2207504
+3539,"Palmeirândia",21,2107605
+3540,"Palmeirante",17,1715705
+3541,"Palmeiras",29,2923506
+3542,"Palmeiras de Goiás",52,5215702
+3543,"Palmeiras do Tocantins",17,1713809
+3544,"Palmeirina",26,2610103
+3545,"Palmeirópolis",17,1715754
+3546,"Palmelo",52,5215801
+3547,"Palminópolis",52,5215900
+3549,"Palmital",35,3535309
+3548,"Palmital",41,4117800
+3550,"Palmitinho",43,4313805
+3551,"Palmitos",42,4212106
+3552,"Palmópolis",31,3146750
+3553,"Palotina",41,4117909
+3554,"Panamá",52,5216007
+3555,"Panambi",43,4313904
+3556,"Pancas",32,3204005
+3557,"Panelas",26,2610202
+3558,"Panorama",35,3535408
+3559,"Pantano Grande",43,4313953
+3560,"Pão de Açúcar",27,2706406
+3561,"Papagaios",31,3146909
+3562,"Papanduva",42,4212205
+3563,"Paquetá",22,2207553
+3564,"Paracambi",33,3303609
+3565,"Paracatu",31,3147006
+3566,"Paracuru",23,2310209
+3567,"Pará de Minas",31,3147105
+3568,"Paragominas",15,1505502
+3569,"Paraguaçu",31,3147204
+3570,"Paraguaçu Paulista",35,3535507
+3571,"Paraí",43,4314001
+3572,"Paraíba do Sul",33,3303708
+3573,"Paraibano",21,2107704
+3574,"Paraibuna",35,3535606
+3575,"Paraipaba",23,2310258
+3577,"Paraíso",35,3535705
+3576,"Paraíso",42,4212239
+3578,"Paraíso das Águas",50,5006275
+3579,"Paraíso do Norte",41,4118006
+3580,"Paraíso do Sul",43,4314027
+3581,"Paraíso do Tocantins",17,1716109
+3582,"Paraisópolis",31,3147303
+3583,"Parambu",23,2310308
+3584,"Paramirim",29,2923605
+3585,"Paramoti",23,2310407
+3586,"Paraná",24,2408607
+3587,"Paranã",17,1716208
+3588,"Paranacity",41,4118105
+3589,"Paranaguá",41,4118204
+3590,"Paranaíba",50,5006309
+3591,"Paranaiguara",52,5216304
+3592,"Paranaíta",51,5106299
+3593,"Paranapanema",35,3535804
+3594,"Paranapoema",41,4118303
+3595,"Paranapuã",35,3535903
+3596,"Paranatama",26,2610301
+3597,"Paranatinga",51,5106307
+3598,"Paranavaí",41,4118402
+3599,"Paranhos",50,5006358
+3600,"Paraopeba",31,3147402
+3601,"Parapuã",35,3536000
+3602,"Parari",25,2510659
+3603,"Paratinga",29,2923704
+3604,"Paraty",33,3303807
+4813,"São Luís do Piauí",22,2210375
+3605,"Paraú",24,2408706
+1312,"Colômbia",35,3512100
+1313,"Colombo",41,4105805
+1314,"Colônia do Gurguéia",22,2202752
+1315,"Colônia do Piauí",22,2202778
+1316,"Colônia Leopoldina",27,2702108
+1317,"Colorado",41,4105904
+1318,"Colorado",43,4305603
+1319,"Colorado do Oeste",11,1100064
+1320,"Coluna",31,3116803
+1321,"Combinado",17,1705557
+1322,"Comendador Gomes",31,3116902
+1323,"Comendador Levy Gasparian",33,3300951
+1324,"Comercinho",31,3117009
+1325,"Comodoro",51,5103304
+1326,"Conceição",25,2504405
+1327,"Conceição da Aparecida",31,3117108
+1329,"Conceição da Barra",32,3201605
+1328,"Conceição da Barra de Minas",31,3115201
+1330,"Conceição da Feira",29,2908200
+1331,"Conceição das Alagoas",31,3117306
+1332,"Conceição das Pedras",31,3117207
+1333,"Conceição de Ipanema",31,3117405
+1334,"Conceição de Macabu",33,3301405
+1335,"Conceição do Almeida",29,2908309
+1336,"Conceição do Araguaia",15,1502707
+1337,"Conceição do Canindé",22,2202802
+1338,"Conceição do Castelo",32,3201704
+1339,"Conceição do Coité",29,2908408
+1340,"Conceição do Jacuípe",29,2908507
+3606,"Parauapebas",15,1505536
+3607,"Paraúna",52,5216403
+3608,"Parazinho",24,2408805
+3609,"Pardinho",35,3536109
+3610,"Pareci Novo",43,4314035
+3611,"Parecis",11,1101450
+3612,"Parelhas",24,2408904
+3613,"Pariconha",27,2706422
+3614,"Parintins",13,1303403
+3615,"Paripiranga",29,2923803
+3616,"Paripueira",27,2706448
+3617,"Pariquera-Açu",35,3536208
+3618,"Parisi",35,3536257
+3619,"Parnaguá",22,2207603
+3620,"Parnaíba",22,2207702
+3622,"Parnamirim",24,2403251
+3621,"Parnamirim",26,2610400
+3623,"Parnarama",21,2107803
+3624,"Parobé",43,4314050
+3625,"Passabém",31,3147501
+3626,"Passa e Fica",24,2409100
+3628,"Passagem",24,2409209
+3627,"Passagem",25,2510709
+3629,"Passagem Franca",21,2107902
+3630,"Passagem Franca do Piauí",22,2207751
+3631,"Passa Quatro",31,3147600
+3632,"Passa Sete",43,4314068
+3633,"Passa Tempo",31,3147709
+3634,"Passa Vinte",31,3147808
+3635,"Passira",26,2610509
+3636,"Passo de Camaragibe",27,2706505
+3637,"Passo de Torres",42,4212254
+3638,"Passo do Sobrado",43,4314076
+3639,"Passo Fundo",43,4314100
+3640,"Passos",31,3147907
+3641,"Passos Maia",42,4212270
+3642,"Pastos Bons",21,2108009
+3643,"Patis",31,3147956
+3644,"Pato Bragado",41,4118451
+3645,"Pato Branco",41,4118501
+3646,"Patos",25,2510808
+3647,"Patos de Minas",31,3148004
+3648,"Patos do Piauí",22,2207777
+3649,"Patrocínio",31,3148103
+3650,"Patrocínio do Muriaé",31,3148202
+3651,"Patrocínio Paulista",35,3536307
+3652,"Patu",24,2409308
+3653,"Paty do Alferes",33,3303856
+3654,"Pau Brasil",29,2923902
+3655,"Paudalho",26,2610608
+3658,"Pau d'Arco do Piauí",22,2207793
+3659,"Pau dos Ferros",24,2409407
+3660,"Pauini",13,1303502
+3661,"Paula Cândido",31,3148301
+3662,"Paula Freitas",41,4118600
+3663,"Paulicéia",35,3536406
+3664,"Paulínia",35,3536505
+3665,"Paulino Neves",21,2108058
+3666,"Paulista",25,2510907
+3667,"Paulista",26,2610707
+3668,"Paulistana",22,2207801
+3669,"Paulistânia",35,3536570
+3670,"Paulistas",31,3148400
+3671,"Paulo Afonso",29,2924009
+3672,"Paulo Bento",43,4314134
+3673,"Paulo de Faria",35,3536604
+3674,"Paulo Frontin",41,4118709
+3675,"Paulo Jacinto",27,2706604
+3676,"Paulo Lopes",42,4212304
+3677,"Paulo Ramos",21,2108108
+3678,"Pavão",31,3148509
+3679,"Paverama",43,4314159
+3680,"Pavussu",22,2207850
+3681,"Peabiru",41,4118808
+3682,"Peçanha",31,3148608
+3683,"Pederneiras",35,3536703
+3684,"Pé de Serra",29,2924058
+3685,"Pedra",26,2610806
+3686,"Pedra Azul",31,3148707
+3687,"Pedra Bela",35,3536802
+1343,"Conceição do Pará",31,3117603
+1344,"Conceição do Rio Verde",31,3117702
+1345,"Conceição dos Ouros",31,3117801
+1346,"Conceição do Tocantins",17,1705607
+1347,"Conchal",35,3512209
+1348,"Conchas",35,3512308
+1349,"Concórdia",42,4204301
+1350,"Concórdia do Pará",15,1502756
+1351,"Condado",25,2504504
+1352,"Condado",26,2604601
+1354,"Conde",25,2504603
+1353,"Conde",29,2908606
+1355,"Condeúba",29,2908705
+1356,"Condor",43,4305702
+1357,"Cônego Marinho",31,3117836
+1358,"Confins",31,3117876
+1359,"Confresa",51,5103353
+1360,"Congo",25,2504702
+1361,"Congonhal",31,3117900
+1362,"Congonhas",31,3118007
+1363,"Congonhas do Norte",31,3118106
+1364,"Congonhinhas",41,4106001
+1365,"Conquista",31,3118205
+1367,"Conselheiro Lafaiete",31,3118304
+1368,"Conselheiro Mairinck",41,4106100
+1369,"Conselheiro Pena",31,3118403
+1370,"Consolação",31,3118502
+1371,"Constantina",43,4305801
+1372,"Contagem",31,3118601
+1373,"Contenda",41,4106209
+1374,"Contendas do Sincorá",29,2908804
+1375,"Coqueiral",31,3118700
+1376,"Coqueiro Baixo",43,4305835
+1377,"Coqueiros do Sul",43,4305850
+3688,"Pedra Bonita",31,3148756
+3689,"Pedra Branca",23,2310506
+3690,"Pedra Branca",25,2511004
+3691,"Pedra Branca do Amapari",16,1600154
+3692,"Pedra do Anta",31,3148806
+3693,"Pedra do Indaiá",31,3148905
+3694,"Pedra Dourada",31,3149002
+3695,"Pedra Grande",24,2409506
+3696,"Pedra Lavrada",25,2511103
+3697,"Pedralva",31,3149101
+3698,"Pedra Mole",28,2805000
+3699,"Pedranópolis",35,3536901
+3700,"Pedrão",29,2924108
+3702,"Pedra Preta",24,2409605
+3701,"Pedra Preta",51,5106372
+3703,"Pedras Altas",43,4314175
+3704,"Pedras de Fogo",25,2511202
+3705,"Pedras de Maria da Cruz",31,3149150
+3706,"Pedras Grandes",42,4212403
+3707,"Pedregulho",35,3537008
+3708,"Pedreira",35,3537107
+3709,"Pedreiras",21,2108207
+3710,"Pedrinhas",28,2805109
+3711,"Pedrinhas Paulista",35,3537156
+3712,"Pedrinópolis",31,3149200
+3713,"Pedro Afonso",17,1716505
+3714,"Pedro Alexandre",29,2924207
+3715,"Pedro Avelino",24,2409704
+3716,"Pedro Canário",32,3204054
+3717,"Pedro de Toledo",35,3537206
+3718,"Pedro do Rosário",21,2108256
+3719,"Pedro Gomes",50,5006408
+3720,"Pedro II",22,2207900
+3721,"Pedro Laurentino",22,2207934
+3722,"Pedro Leopoldo",31,3149309
+3723,"Pedro Osório",43,4314209
+3724,"Pedro Régis",25,2512721
+3725,"Pedro Teixeira",31,3149408
+3726,"Pedro Velho",24,2409803
+3727,"Peixe",17,1716604
+3728,"Peixe-Boi",15,1505601
+3729,"Peixoto de Azevedo",51,5106422
+3730,"Pejuçara",43,4314308
+3731,"Pelotas",43,4314407
+3732,"Penaforte",23,2310605
+3733,"Penalva",21,2108306
+3734,"Penápolis",35,3537305
+3735,"Pendências",24,2409902
+3736,"Penedo",27,2706703
+3737,"Penha",42,4212502
+3738,"Pentecoste",23,2310704
+3739,"Pequeri",31,3149507
+3740,"Pequi",31,3149606
+3741,"Pequizeiro",17,1716653
+3742,"Perdigão",31,3149705
+3743,"Perdizes",31,3149804
+3744,"Perdões",31,3149903
+3745,"Pereira Barreto",35,3537404
+3746,"Pereiras",35,3537503
+3747,"Pereiro",23,2310803
+3748,"Peri Mirim",21,2108405
+3749,"Periquito",31,3149952
+3750,"Peritiba",42,4212601
+3751,"Peritoró",21,2108454
+3752,"Perobal",41,4118857
+3753,"Pérola",41,4118907
+3754,"Pérola d'Oeste",41,4119004
+3755,"Perolândia",52,5216452
+3756,"Peruíbe",35,3537602
+3757,"Pescador",31,3150000
+3758,"Pescaria Brava",42,4212650
+3759,"Pesqueira",26,2610905
+3760,"Petrolândia",26,2611002
+3761,"Petrolândia",42,4212700
+1379,"Coração de Jesus",31,3118809
+1380,"Coração de Maria",29,2908903
+1381,"Corbélia",41,4106308
+1382,"Cordeiro",33,3301504
+1383,"Cordeirópolis",35,3512407
+1384,"Cordeiros",29,2909000
+1385,"Cordilheira Alta",42,4204350
+1386,"Cordisburgo",31,3118908
+1387,"Cordislândia",31,3119005
+1388,"Coreaú",23,2304004
+1389,"Coremas",25,2504801
+1390,"Corguinho",50,5003108
+1391,"Coribe",29,2909109
+1392,"Corinto",31,3119104
+1393,"Cornélio Procópio",41,4106407
+1394,"Coroaci",31,3119203
+1395,"Coroados",35,3512506
+1396,"Coroatá",21,2103604
+1397,"Coromandel",31,3119302
+1398,"Coronel Barros",43,4305871
+1399,"Coronel Bicaco",43,4305900
+1400,"Coronel Domingos Soares",41,4106456
+1401,"Coronel Ezequiel",24,2402808
+1402,"Coronel Fabriciano",31,3119401
+1403,"Coronel Freitas",42,4204400
+1404,"Coronel João Pessoa",24,2402907
+1405,"Coronel João Sá",29,2909208
+1406,"Coronel José Dias",22,2202851
+1407,"Coronel Macedo",35,3512605
+1408,"Coronel Martins",42,4204459
+1409,"Coronel Murta",31,3119500
+1410,"Coronel Pacheco",31,3119609
+1411,"Coronel Pilar",43,4305934
+1412,"Coronel Sapucaia",50,5003157
+1413,"Coronel Vivida",41,4106506
+1414,"Coronel Xavier Chaves",31,3119708
+3762,"Petrolina",26,2611101
+3763,"Petrolina de Goiás",52,5216809
+3764,"Petrópolis",33,3303906
+3765,"Piaçabuçu",27,2706802
+3766,"Piacatu",35,3537701
+3767,"Piancó",25,2511301
+3768,"Piatã",29,2924306
+3769,"Piau",31,3150109
+3770,"Picada Café",43,4314423
+3771,"Piçarra",15,1505635
+3772,"Picos",22,2208007
+3773,"Picuí",25,2511400
+3774,"Piedade",35,3537800
+3775,"Piedade de Caratinga",31,3150158
+3776,"Piedade de Ponte Nova",31,3150208
+3777,"Piedade do Rio Grande",31,3150307
+3778,"Piedade dos Gerais",31,3150406
+3779,"Piên",41,4119103
+3780,"Pilão Arcado",29,2924405
+3782,"Pilar",25,2511509
+3781,"Pilar",27,2706901
+3783,"Pilar de Goiás",52,5216908
+3784,"Pilar do Sul",35,3537909
+3786,"Pilões",24,2410009
+3785,"Pilões",25,2511608
+3787,"Pilõezinhos",25,2511707
+3788,"Pimenta",31,3150505
+3789,"Pimenta Bueno",11,1100189
+3790,"Pimenteiras",22,2208106
+3791,"Pimenteiras do Oeste",11,1101468
+3792,"Pindaí",29,2924504
+3793,"Pindamonhangaba",35,3538006
+3794,"Pindaré-Mirim",21,2108504
+3795,"Pindoba",27,2707008
+3796,"Pindobaçu",29,2924603
+3797,"Pindorama",35,3538105
+3798,"Pindorama do Tocantins",17,1717008
+3799,"Pindoretama",23,2310852
+3801,"Pinhais",41,4119152
+3802,"Pinhal",43,4314456
+3803,"Pinhalão",41,4119202
+3804,"Pinhal da Serra",43,4314464
+3805,"Pinhal de São Bento",41,4119251
+3806,"Pinhal Grande",43,4314472
+3808,"Pinhalzinho",35,3538204
+3807,"Pinhalzinho",42,4212908
+3810,"Pinhão",28,2805208
+3809,"Pinhão",41,4119301
+3811,"Pinheiral",33,3303955
+3812,"Pinheirinho do Vale",43,4314498
+3813,"Pinheiro",21,2108603
+3814,"Pinheiro Machado",43,4314506
+3815,"Pinheiro Preto",42,4213005
+3816,"Pinheiros",32,3204104
+3817,"Pintadas",29,2924652
+3818,"Pinto Bandeira",43,4314548
+3819,"Pintópolis",31,3150570
+3820,"Pio IX",22,2208205
+3821,"Pio XII",21,2108702
+3822,"Piquerobi",35,3538303
+3823,"Piquet Carneiro",23,2310902
+3824,"Piquete",35,3538501
+3825,"Piracaia",35,3538600
+3826,"Piracanjuba",52,5217104
+1416,"Córrego do Bom Jesus",31,3119906
+1417,"Córrego do Ouro",52,5205703
+1418,"Córrego Fundo",31,3119955
+1419,"Córrego Novo",31,3120003
+1420,"Correia Pinto",42,4204558
+1421,"Corrente",22,2202901
+1422,"Correntes",26,2604700
+1423,"Correntina",29,2909307
+1424,"Cortês",26,2604809
+1425,"Corumbá",50,5003207
+1426,"Corumbá de Goiás",52,5205802
+1427,"Corumbaíba",52,5205901
+1428,"Corumbataí",35,3512704
+1429,"Corumbataí do Sul",41,4106555
+1430,"Corumbiara",11,1100072
+1431,"Corupá",42,4204509
+1432,"Coruripe",27,2702306
+1433,"Cosmópolis",35,3512803
+1434,"Cosmorama",35,3512902
+1435,"Costa Marques",11,1100080
+1436,"Costa Rica",50,5003256
+1437,"Cotegipe",29,2909406
+1438,"Cotia",35,3513009
+1439,"Cotiporã",43,4305959
+1440,"Cotriguaçu",51,5103379
+1442,"Couto de Magalhães de Minas",31,3120102
+1441,"Couto Magalhães",17,1706001
+1443,"Coxilha",43,4305975
+1444,"Coxim",50,5003306
+1445,"Coxixola",25,2504850
+1446,"Craíbas",27,2702355
+1447,"Crateús",23,2304103
+1448,"Crato",23,2304202
+1449,"Cravinhos",35,3513108
+1450,"Cravolândia",29,2909505
+1451,"Criciúma",42,4204608
+1452,"Crisólita",31,3120151
+1453,"Crisópolis",29,2909604
+1454,"Crissiumal",43,4306007
+3827,"Piracema",31,3150604
+3828,"Piracicaba",35,3538709
+3829,"Piracuruca",22,2208304
+3830,"Piraí",33,3304003
+3831,"Piraí do Norte",29,2924678
+3832,"Piraí do Sul",41,4119400
+3833,"Piraju",35,3538808
+3834,"Pirajuba",31,3150703
+3835,"Pirajuí",35,3538907
+3836,"Pirambu",28,2805307
+3837,"Piranga",31,3150802
+3838,"Pirangi",35,3539004
+3839,"Piranguçu",31,3150901
+3840,"Piranguinho",31,3151008
+3841,"Piranhas",27,2707107
+3842,"Piranhas",52,5217203
+3843,"Pirapemas",21,2108801
+3844,"Pirapetinga",31,3151107
+3845,"Pirapó",43,4314555
+3846,"Pirapora",31,3151206
+3847,"Pirapora do Bom Jesus",35,3539103
+3848,"Pirapozinho",35,3539202
+3849,"Piraquara",41,4119509
+3850,"Piraquê",17,1717206
+3851,"Pirassununga",35,3539301
+3852,"Piratini",43,4314605
+3853,"Piratininga",35,3539400
+3854,"Piratuba",42,4213104
+3855,"Piraúba",31,3151305
+3856,"Pirenópolis",52,5217302
+3857,"Pires do Rio",52,5217401
+3858,"Pires Ferreira",23,2310951
+3859,"Piripá",29,2924702
+3860,"Piripiri",22,2208403
+3861,"Piritiba",29,2924801
+3862,"Pirpirituba",25,2511806
+3863,"Pitanga",41,4119608
+3865,"Pitangueiras",35,3539509
+3864,"Pitangueiras",41,4119657
+3866,"Pitangui",31,3151404
+3867,"Pitimbu",25,2511905
+3868,"Pium",17,1717503
+3869,"Piúma",32,3204203
+3870,"Piumhi",31,3151503
+3871,"Placas",15,1505650
+3872,"Plácido de Castro",12,1200385
+3873,"Planaltina",52,5217609
+3874,"Planaltina do Paraná",41,4119707
+3875,"Planaltino",29,2924900
+3876,"Planalto",29,2925006
+3879,"Planalto",35,3539608
+3877,"Planalto",41,4119806
+3878,"Planalto",43,4314704
+3880,"Planalto Alegre",42,4213153
+3881,"Planalto da Serra",51,5106455
+3882,"Planura",31,3151602
+3883,"Platina",35,3539707
+3884,"Poá",35,3539806
+3885,"Poção",26,2611200
+3886,"Poção de Pedras",21,2108900
+3887,"Pocinhos",25,2512002
+3888,"Poço Branco",24,2410108
+3889,"Poço Dantas",25,2512036
+3890,"Poço das Antas",43,4314753
+3891,"Poço das Trincheiras",27,2707206
+0,"Sem Cidade",99,NULL
+3892,"Poço de José de Moura",25,2512077
+3893,"Poções",29,2925105
+149,"Alto Boa Vista",51,5100359
+1366,"Conquista d'Oeste",51,5103361
+1458,"Cristalândia",17,1706100
+1459,"Cristalândia do Piauí",22,2203008
+1460,"Cristal do Sul",43,4306072
+3894,"Poço Fundo",31,3151701
+3895,"Poconé",51,5106505
+3896,"Poço Redondo",28,2805406
+3897,"Poços de Caldas",31,3151800
+3898,"Poço Verde",28,2805505
+3899,"Pocrane",31,3151909
+3900,"Pojuca",29,2925204
+3901,"Poloni",35,3539905
+3902,"Pombal",25,2512101
+3903,"Pombos",26,2611309
+3904,"Pomerode",42,4213203
+3905,"Pompéia",35,3540002
+3906,"Pompéu",31,3152006
+3907,"Pongaí",35,3540101
+3908,"Ponta de Pedras",15,1505700
+3909,"Ponta Grossa",41,4119905
+3910,"Pontal",35,3540200
+3911,"Pontal do Araguaia",51,5106653
+3912,"Pontal do Paraná",41,4119954
+3913,"Pontalina",52,5217708
+3914,"Pontalinda",35,3540259
+3915,"Pontão",43,4314779
+3916,"Ponta Porã",50,5006606
+3917,"Ponte Alta",42,4213302
+3918,"Ponte Alta do Bom Jesus",17,1717800
+3919,"Ponte Alta do Norte",42,4213351
+3920,"Ponte Alta do Tocantins",17,1717909
+3921,"Ponte Branca",51,5106703
+3922,"Ponte Nova",31,3152105
+3923,"Ponte Preta",43,4314787
+3924,"Pontes e Lacerda",51,5106752
+3925,"Ponte Serrada",42,4213401
+3926,"Pontes Gestal",35,3540309
+3927,"Ponto Belo",32,3204252
+3928,"Ponto Chique",31,3152131
+3929,"Ponto dos Volantes",31,3152170
+3930,"Ponto Novo",29,2925253
+3931,"Populina",35,3540408
+3933,"Poranga",23,2311009
+3932,"Porangaba",35,3540507
+3934,"Porangatu",52,5218003
+3935,"Porciúncula",33,3304102
+3936,"Porecatu",41,4120002
+3937,"Portalegre",24,2410207
+3938,"Portão",43,4314803
+3939,"Porteirão",52,5218052
+3940,"Porteiras",23,2311108
+3941,"Porteirinha",31,3152204
+3942,"Portel",15,1505809
+3943,"Portelândia",52,5218102
+3944,"Porto",22,2208502
+3945,"Porto Acre",12,1200807
+3946,"Porto Alegre",43,4314902
+3947,"Porto Alegre do Norte",51,5106778
+3948,"Porto Alegre do Piauí",22,2208551
+3949,"Porto Alegre do Tocantins",17,1718006
+3950,"Porto Amazonas",41,4120101
+3951,"Porto Barreiro",41,4120150
+3952,"Porto Belo",42,4213500
+3953,"Porto Calvo",27,2707305
+3954,"Porto da Folha",28,2805604
+3955,"Porto de Moz",15,1505908
+3956,"Porto de Pedras",27,2707404
+3957,"Porto do Mangue",24,2410256
+3959,"Porto Esperidião",51,5106828
+3960,"Porto Estrela",51,5106851
+3961,"Porto Feliz",35,3540606
+3962,"Porto Ferreira",35,3540705
+3963,"Porto Firme",31,3152303
+3964,"Porto Franco",21,2109007
+3965,"Porto Grande",16,1600535
+3966,"Porto Lucena",43,4315008
+3967,"Porto Mauá",43,4315057
+3968,"Porto Murtinho",50,5006903
+3969,"Porto Nacional",17,1718204
+3970,"Porto Real",33,3304110
+3971,"Porto Real do Colégio",27,2707503
+3972,"Porto Rico",41,4120200
+3973,"Porto Rico do Maranhão",21,2109056
+3974,"Porto Seguro",29,2925303
+3975,"Porto União",42,4213609
+3976,"Porto Velho",11,1100205
+3977,"Porto Vera Cruz",43,4315073
+3978,"Porto Vitória",41,4120309
+3979,"Porto Walter",12,1200393
+3980,"Porto Xavier",43,4315107
+3981,"Posse",52,5218300
+3982,"Poté",31,3152402
+3983,"Potengi",23,2311207
+3984,"Potim",35,3540754
+3985,"Potiraguá",29,2925402
+3986,"Potirendaba",35,3540804
+3987,"Potiretama",23,2311231
+3988,"Pouso Alegre",31,3152501
+3989,"Pouso Alto",31,3152600
+3990,"Pouso Novo",43,4315131
+3991,"Pouso Redondo",42,4213708
+3992,"Poxoréu",51,5107008
+3993,"Pracinha",35,3540853
+3994,"Pracuúba",16,1600550
+3995,"Prado",29,2925501
+3996,"Prado Ferreira",41,4120333
+3997,"Pradópolis",35,3540903
+3998,"Prados",31,3152709
+4000,"Praia Grande",35,3541000
+3999,"Praia Grande",42,4213807
+4001,"Praia Norte",17,1718303
+4002,"Prainha",15,1506005
+4003,"Pranchita",41,4120358
+4005,"Prata",25,2512200
+4004,"Prata",31,3152808
+4006,"Prata do Piauí",22,2208601
+4007,"Pratânia",35,3541059
+4008,"Pratápolis",31,3152907
+4009,"Pratinha",31,3153004
+4010,"Presidente Alves",35,3541109
+4011,"Presidente Bernardes",31,3153103
+4012,"Presidente Bernardes",35,3541208
+4014,"Presidente Castello Branco",42,4213906
+4013,"Presidente Castelo Branco",41,4120408
+4016,"Presidente Dutra",21,2109106
+4015,"Presidente Dutra",29,2925600
+4017,"Presidente Epitácio",35,3541307
+4018,"Presidente Figueiredo",13,1303536
+4019,"Presidente Getúlio",42,4214003
+4020,"Presidente Jânio Quadros",29,2925709
+4021,"Presidente Juscelino",21,2109205
+4022,"Presidente Juscelino",31,3153202
+4024,"Presidente Kennedy",17,1718402
+4023,"Presidente Kennedy",32,3204302
+3958,"Porto dos Gaúchos",51,5106802
+4025,"Presidente Kubitschek",31,3153301
+4026,"Presidente Lucena",43,4315149
+4028,"Presidente Médici",11,1100254
+4027,"Presidente Médici",21,2109239
+4029,"Presidente Nereu",42,4214102
+4030,"Presidente Olegário",31,3153400
+4031,"Presidente Prudente",35,3541406
+4032,"Presidente Sarney",21,2109270
+4033,"Presidente Tancredo Neves",29,2925758
+4034,"Presidente Vargas",21,2109304
+4035,"Presidente Venceslau",35,3541505
+4036,"Primavera",15,1506104
+4037,"Primavera",26,2611408
+4038,"Primavera de Rondônia",11,1101476
+4039,"Primavera do Leste",51,5107040
+4040,"Primeira Cruz",21,2109403
+4041,"Primeiro de Maio",41,4120507
+4042,"Princesa",42,4214151
+4043,"Princesa Isabel",25,2512309
+4044,"Professor Jamil",52,5218391
+4045,"Progresso",43,4315156
+4046,"Promissão",35,3541604
+4047,"Propriá",28,2805703
+4048,"Protásio Alves",43,4315172
+4049,"Prudente de Morais",31,3153608
+4050,"Prudentópolis",41,4120606
+4051,"Pugmil",17,1718451
+4052,"Pureza",24,2410405
+4053,"Putinga",43,4315206
+4054,"Puxinanã",25,2512408
+4055,"Quadra",35,3541653
+4056,"Quaraí",43,4315305
+4057,"Quartel Geral",31,3153707
+4058,"Quarto Centenário",41,4120655
+4059,"Quatá",35,3541703
+4060,"Quatiguá",41,4120705
+4061,"Quatipuru",15,1506112
+4062,"Quatis",33,3304128
+4063,"Quatro Barras",41,4120804
+4064,"Quatro Irmãos",43,4315313
+4065,"Quatro Pontes",41,4120853
+4066,"Quebrangulo",27,2707602
+4067,"Quedas do Iguaçu",41,4120903
+4068,"Queimada Nova",22,2208650
+4070,"Queimadas",25,2512507
+4069,"Queimadas",29,2925808
+4071,"Queimados",33,3304144
+4072,"Queiroz",35,3541802
+4074,"Queluz",35,3541901
+4073,"Queluzito",31,3153806
+4076,"Querência",51,5107065
+4075,"Querência do Norte",41,4121000
+4077,"Quevedos",43,4315321
+4078,"Quijingue",29,2925907
+4079,"Quilombo",42,4214201
+4080,"Quinta do Sol",41,4121109
+4081,"Quintana",35,3542008
+4082,"Quinze de Novembro",43,4315354
+4083,"Quipapá",26,2611507
+4084,"Quirinópolis",52,5218508
+4085,"Quissamã",33,3304151
+4086,"Quitandinha",41,4121208
+4087,"Quiterianópolis",23,2311264
+4088,"Quixaba",25,2512606
+4089,"Quixaba",26,2611533
+4090,"Quixabeira",29,2925931
+4091,"Quixadá",23,2311306
+4092,"Quixelô",23,2311355
+4093,"Quixeramobim",23,2311405
+4094,"Quixeré",23,2311504
+4095,"Rafael Fernandes",24,2410504
+4096,"Rafael Godeiro",24,2410603
+4097,"Rafael Jambeiro",29,2925956
+4098,"Rafard",35,3542107
+4099,"Ramilândia",41,4121257
+4100,"Rancharia",35,3542206
+4102,"Rancho Alegre",41,4121307
+4101,"Rancho Alegre d'Oeste",41,4121356
+4103,"Rancho Queimado",42,4214300
+4104,"Raposa",21,2109452
+4105,"Raposos",31,3153905
+4106,"Raul Soares",31,3154002
+4107,"Realeza",41,4121406
+4108,"Rebouças",41,4121505
+4109,"Recife",26,2611606
+4110,"Recreio",31,3154101
+4111,"Recursolândia",17,1718501
+4113,"Redenção",15,1506138
+4112,"Redenção",23,2311603
+4114,"Redenção da Serra",35,3542305
+4115,"Redenção do Gurguéia",22,2208700
+4116,"Redentora",43,4315404
+4117,"Reduto",31,3154150
+4118,"Regeneração",22,2208809
+4119,"Regente Feijó",35,3542404
+4120,"Reginópolis",35,3542503
+4121,"Registro",35,3542602
+4122,"Relvado",43,4315453
+4123,"Remanso",29,2926004
+4124,"Remígio",25,2512705
+4125,"Renascença",41,4121604
+4126,"Reriutaba",23,2311702
+4127,"Resende",33,3304201
+4128,"Resende Costa",31,3154200
+4131,"Reserva",41,4121703
+4129,"Reserva do Cabaçal",51,5107156
+4130,"Reserva do Iguaçu",41,4121752
+4132,"Resplendor",31,3154309
+4133,"Ressaquinha",31,3154408
+4134,"Restinga",35,3542701
+4135,"Restinga Sêca",43,4315503
+4136,"Retirolândia",29,2926103
+4137,"Riachão",21,2109502
+4138,"Riachão",25,2512747
+4139,"Riachão das Neves",29,2926202
+4140,"Riachão do Bacamarte",25,2512754
+4141,"Riachão do Dantas",28,2805802
+4142,"Riachão do Jacuípe",29,2926301
+4143,"Riachão do Poço",25,2512762
+4145,"Riachinho",17,1718550
+4144,"Riachinho",31,3154457
+4146,"Riacho da Cruz",24,2410702
+4147,"Riacho das Almas",26,2611705
+4149,"Riacho de Santana",24,2410801
+4148,"Riacho de Santana",29,2926400
+4150,"Riacho de Santo Antônio",25,2512788
+4151,"Riacho dos Cavalos",25,2512804
+4152,"Riacho dos Machados",31,3154507
+4153,"Riacho Frio",22,2208858
+4154,"Riachuelo",24,2410900
+4155,"Riachuelo",28,2805901
+4156,"Rialma",52,5218607
+4157,"Rianápolis",52,5218706
+4158,"Ribamar Fiquene",21,2109551
+4159,"Ribas do Rio Pardo",50,5007109
+4160,"Ribeira",35,3542800
+4161,"Ribeira do Amparo",29,2926509
+4162,"Ribeira do Piauí",22,2208874
+4163,"Ribeira do Pombal",29,2926608
+4558,"Santo Antônio de Leverger",51,5107800
+4164,"Ribeirão",26,2611804
+4165,"Ribeirão Bonito",35,3542909
+1461,"Cristália",31,3120300
+1462,"Cristalina",52,5206206
+1692,"Escada",26,2605202
+4166,"Ribeirão Branco",35,3543006
+4167,"Ribeirão Cascalheira",51,5107180
+4168,"Ribeirão Claro",41,4121802
+4169,"Ribeirão Corrente",35,3543105
+4170,"Ribeirão das Neves",31,3154606
+4171,"Ribeirão do Largo",29,2926657
+4172,"Ribeirão do Pinhal",41,4121901
+4173,"Ribeirão dos Índios",35,3543238
+4174,"Ribeirão do Sul",35,3543204
+4175,"Ribeirão Grande",35,3543253
+4176,"Ribeirão Pires",35,3543303
+4177,"Ribeirão Preto",35,3543402
+4178,"Ribeirão Vermelho",31,3154705
+4179,"Ribeirãozinho",51,5107198
+4180,"Ribeiro Gonçalves",22,2208908
+4181,"Ribeirópolis",28,2806008
+4182,"Rifaina",35,3543600
+4183,"Rincão",35,3543709
+4184,"Rinópolis",35,3543808
+4185,"Rio Acima",31,3154804
+4186,"Rio Azul",41,4122008
+4187,"Rio Bananal",32,3204351
+4188,"Rio Bom",41,4122107
+4189,"Rio Bonito",33,3304300
+4190,"Rio Bonito do Iguaçu",41,4122156
+4191,"Rio Branco",12,1200401
+4192,"Rio Branco",51,5107206
+4193,"Rio Branco do Ivaí",41,4122172
+4194,"Rio Branco do Sul",41,4122206
+4195,"Rio Brilhante",50,5007208
+4196,"Rio Casca",31,3154903
+4197,"Rio Claro",33,3304409
+4198,"Rio Claro",35,3543907
+4199,"Rio Crespo",11,1100262
+4200,"Rio da Conceição",17,1718659
+4201,"Rio das Antas",42,4214409
+4202,"Rio das Flores",33,3304508
+4203,"Rio das Ostras",33,3304524
+4204,"Rio das Pedras",35,3544004
+4205,"Rio de Contas",29,2926707
+4206,"Rio de Janeiro",33,3304557
+4207,"Rio do Antônio",29,2926806
+4208,"Rio do Campo",42,4214508
+4209,"Rio Doce",31,3155009
+4210,"Rio do Fogo",24,2408953
+4211,"Rio do Oeste",42,4214607
+4212,"Rio do Pires",29,2926905
+4213,"Rio do Prado",31,3155108
+4214,"Rio dos Bois",17,1718709
+4215,"Rio dos Cedros",42,4214706
+4216,"Rio dos Índios",43,4315552
+4217,"Rio do Sul",42,4214805
+4218,"Rio Espera",31,3155207
+4219,"Rio Formoso",26,2611903
+4220,"Rio Fortuna",42,4214904
+4221,"Rio Grande",43,4315602
+4222,"Rio Grande da Serra",35,3544103
+4223,"Rio Grande do Piauí",22,2209005
+4224,"Riolândia",35,3544202
+4225,"Rio Largo",27,2707701
+4226,"Rio Manso",31,3155306
+4227,"Rio Maria",15,1506161
+4228,"Rio Negrinho",42,4215000
+4230,"Rio Negro",41,4122305
+4229,"Rio Negro",50,5007307
+4231,"Rio Novo",31,3155405
+4232,"Rio Novo do Sul",32,3204401
+4233,"Rio Paranaíba",31,3155504
+4234,"Rio Pardo",43,4315701
+4235,"Rio Pardo de Minas",31,3155603
+4236,"Rio Piracicaba",31,3155702
+4237,"Rio Pomba",31,3155801
+4238,"Rio Preto",31,3155900
+4239,"Rio Preto da Eva",13,1303569
+4240,"Rio Quente",52,5218789
+4241,"Rio Real",29,2927002
+4242,"Rio Rufino",42,4215059
+4243,"Rio Sono",17,1718758
+4244,"Rio Tinto",25,2512903
+4245,"Rio Verde",52,5218805
+4246,"Rio Verde de Mato Grosso",50,5007406
+4247,"Rio Vermelho",31,3156007
+4248,"Riozinho",43,4315750
+4249,"Riqueza",42,4215075
+4250,"Ritápolis",31,3156106
+4251,"Riversul",35,3543501
+4252,"Roca Sales",43,4315800
+4253,"Rochedo",50,5007505
+4254,"Rochedo de Minas",31,3156205
+4255,"Rodeio",42,4215109
+4256,"Rodeio Bonito",43,4315909
+4257,"Rodeiro",31,3156304
+4258,"Rodelas",29,2927101
+4259,"Rodolfo Fernandes",24,2411007
+4260,"Rodrigues Alves",12,1200427
+4261,"Rolador",43,4315958
+4262,"Rolândia",41,4122404
+4263,"Rolante",43,4316006
+4264,"Rolim de Moura",11,1100288
+4265,"Romaria",31,3156403
+4266,"Romelândia",42,4215208
+4267,"Roncador",41,4122503
+4268,"Ronda Alta",43,4316105
+4269,"Rondinha",43,4316204
+4270,"Rondolândia",51,5107578
+4271,"Rondon",41,4122602
+4272,"Rondon do Pará",15,1506187
+4273,"Rondonópolis",51,5107602
+4274,"Roque Gonzales",43,4316303
+4275,"Rorainópolis",14,1400472
+4276,"Rosana",35,3544251
+4277,"Rosário",21,2109601
+4278,"Rosário da Limeira",31,3156452
+4279,"Rosário do Catete",28,2806107
+4280,"Rosário do Ivaí",41,4122651
+4281,"Rosário do Sul",43,4316402
+4282,"Rosário Oeste",51,5107701
+4283,"Roseira",35,3544301
+4284,"Roteiro",27,2707800
+4285,"Rubelita",31,3156502
+4286,"Rubiácea",35,3544400
+4287,"Rubiataba",52,5218904
+4288,"Rubim",31,3156601
+4289,"Rubinéia",35,3544509
+4290,"Rurópolis",15,1506195
+4291,"Russas",23,2311801
+4293,"Ruy Barbosa",24,2411106
+4292,"Ruy Barbosa",29,2927200
+4294,"Sabará",31,3156700
+4295,"Sabáudia",41,4122701
+4296,"Sabino",35,3544608
+4297,"Sabinópolis",31,3156809
+4298,"Saboeiro",23,2311900
+4299,"Sacramento",31,3156908
+4300,"Sagrada Família",43,4316428
+4301,"Sagres",35,3544707
+4302,"Sairé",26,2612000
+4845,"São Miguel do Passa-Quatro",52,5220264
+4303,"Saldanha Marinho",43,4316436
+4304,"Sales",35,3544806
+2812,"Luisiana",41,4113734
+1463,"Cristiano Otoni",31,3120409
+1464,"Cristianópolis",52,5206305
+1693,"Esmeralda",43,4307401
+1694,"Esmeraldas",31,3124104
+4305,"Sales Oliveira",35,3544905
+4306,"Salesópolis",35,3545001
+4307,"Salete",42,4215307
+4308,"Salgadinho",25,2513000
+4309,"Salgadinho",26,2612109
+4310,"Salgado",28,2806206
+4311,"Salgado de São Félix",25,2513109
+4312,"Salgado Filho",41,4122800
+4313,"Salgueiro",26,2612208
+4314,"Salinas",31,3157005
+4315,"Salinas da Margarida",29,2927309
+4316,"Salinópolis",15,1506203
+4317,"Salitre",23,2311959
+4318,"Salmourão",35,3545100
+4319,"Saloá",26,2612307
+4321,"Saltinho",35,3545159
+4320,"Saltinho",42,4215356
+4322,"Salto",35,3545209
+4323,"Salto da Divisa",31,3157104
+4324,"Salto de Pirapora",35,3545308
+4325,"Salto do Céu",51,5107750
+4326,"Salto do Itararé",41,4122909
+4327,"Salto do Jacuí",43,4316451
+4328,"Salto do Lontra",41,4123006
+4329,"Salto Grande",35,3545407
+4330,"Salto Veloso",42,4215406
+4331,"Salvador",29,2927408
+4332,"Salvador das Missões",43,4316477
+4333,"Salvador do Sul",43,4316501
+4334,"Salvaterra",15,1506302
+4335,"Sambaíba",21,2109700
+4336,"Sampaio",17,1718808
+4337,"Sananduva",43,4316600
+4338,"Sanclerlândia",52,5219001
+4339,"Sandolândia",17,1718840
+4341,"Sangão",42,4215455
+4342,"Sanharó",26,2612406
+4343,"Santa Adélia",35,3545605
+4344,"Santa Albertina",35,3545704
+4345,"Santa Amélia",41,4123105
+4346,"Santa Bárbara",29,2927507
+4347,"Santa Bárbara",31,3157203
+4348,"Santa Bárbara de Goiás",52,5219100
+4349,"Santa Bárbara d'Oeste",35,3545803
+4350,"Santa Bárbara do Leste",31,3157252
+4351,"Santa Bárbara do Monte Verde",31,3157278
+4352,"Santa Bárbara do Pará",15,1506351
+4353,"Santa Bárbara do Sul",43,4316709
+4354,"Santa Bárbara do Tugúrio",31,3157302
+4355,"Santa Branca",35,3546009
+4356,"Santa Brígida",29,2927606
+4357,"Santa Carmem",51,5107248
+4358,"Santa Cecília",25,2513158
+4359,"Santa Cecília",42,4215505
+4360,"Santa Cecília do Pavão",41,4123204
+4361,"Santa Cecília do Sul",43,4316733
+4362,"Santa Clara d'Oeste",35,3546108
+4363,"Santa Clara do Sul",43,4316758
+4366,"Santa Cruz",24,2411205
+4364,"Santa Cruz",25,2513208
+4365,"Santa Cruz",26,2612455
+4367,"Santa Cruz Cabrália",29,2927705
+4368,"Santa Cruz da Baixa Verde",26,2612471
+4369,"Santa Cruz da Conceição",35,3546207
+4370,"Santa Cruz da Esperança",35,3546256
+4372,"Santa Cruz das Palmeiras",35,3546306
+4371,"Santa Cruz da Vitória",29,2927804
+4373,"Santa Cruz de Goiás",52,5219209
+4374,"Santa Cruz de Minas",31,3157336
+4375,"Santa Cruz de Monte Castelo",41,4123303
+4376,"Santa Cruz de Salinas",31,3157377
+4377,"Santa Cruz do Arari",15,1506401
+4378,"Santa Cruz do Capibaribe",26,2612505
+4379,"Santa Cruz do Escalvado",31,3157401
+4380,"Santa Cruz do Piauí",22,2209104
+4381,"Santa Cruz do Rio Pardo",35,3546405
+4384,"Santa Cruz dos Milagres",22,2209153
+4382,"Santa Cruz do Sul",43,4316808
+4383,"Santa Cruz do Xingu",51,5107743
+4385,"Santa Efigênia de Minas",31,3157500
+4386,"Santa Ernestina",35,3546504
+4387,"Santa Fé",41,4123402
+4388,"Santa Fé de Goiás",52,5219258
+4389,"Santa Fé de Minas",31,3157609
+4390,"Santa Fé do Araguaia",17,1718865
+4391,"Santa Fé do Sul",35,3546603
+4393,"Santa Filomena",22,2209203
+4392,"Santa Filomena",26,2612554
+4394,"Santa Filomena do Maranhão",21,2109759
+4395,"Santa Gertrudes",35,3546702
+4396,"Santa Helena",21,2109809
+4397,"Santa Helena",25,2513307
+4398,"Santa Helena",41,4123501
+4399,"Santa Helena",42,4215554
+4400,"Santa Helena de Goiás",52,5219308
+4401,"Santa Helena de Minas",31,3157658
+4403,"Santa Inês",21,2109908
+4404,"Santa Inês",25,2513356
+4402,"Santa Inês",29,2927903
+4405,"Santa Inês",41,4123600
+4407,"Santa Isabel",35,3546801
+4406,"Santa Isabel",52,5219357
+4408,"Santa Isabel do Ivaí",41,4123709
+4410,"Santa Isabel do Rio Negro",13,1303601
+4411,"Santa Izabel do Oeste",41,4123808
+4409,"Santa Izabel do Pará",15,1506500
+4412,"Santa Juliana",31,3157708
+4413,"Santa Leopoldina",32,3204500
+4415,"Santa Lúcia",35,3546900
+4414,"Santa Lúcia",41,4123824
+4417,"Santa Luz",22,2209302
+4416,"Santaluz",29,2928000
+4419,"Santa Luzia",21,2110005
+4421,"Santa Luzia",25,2513406
+4418,"Santa Luzia",29,2928059
+4420,"Santa Luzia",31,3157807
+4422,"Santa Luzia d'Oeste",11,1100296
+4424,"Santa Luzia do Norte",27,2707909
+4425,"Santa Luzia do Pará",15,1506559
+4426,"Santa Luzia do Paruá",21,2110039
+4427,"Santa Margarida",31,3157906
+4428,"Santa Margarida do Sul",43,4316972
+4429,"Santa Maria",24,2409332
+4430,"Santa Maria",43,4316907
+4431,"Santa Maria da Boa Vista",26,2612604
+4432,"Santa Maria das Barreiras",15,1506583
+4433,"Santa Maria da Serra",35,3547007
+4434,"Santa Maria da Vitória",29,2928109
+4435,"Santa Maria de Itabira",31,3158003
+4438,"Santa Maria de Jetibá",32,3204559
+4436,"Santa Maria do Cambucá",26,2612703
+4437,"Santa Maria do Herval",43,4316956
+4439,"Santa Maria do Oeste",41,4123857
+4440,"Santa Maria do Pará",15,1506609
+4441,"Santa Maria do Salto",31,3158102
+4442,"Santa Maria do Suaçuí",31,3158201
+4443,"Santa Maria do Tocantins",17,1718881
+4444,"Santa Maria Madalena",33,3304607
+4445,"Santa Mariana",41,4123907
+4446,"Santa Mercedes",35,3547106
+4447,"Santa Mônica",41,4123956
+4448,"Santana",16,1600600
+4449,"Santana",29,2928208
+4450,"Santana da Boa Vista",43,4317004
+4451,"Santana da Ponte Pensa",35,3547205
+4452,"Santana da Vargem",31,3158300
+4453,"Santana de Cataguases",31,3158409
+4454,"Santana de Mangueira",25,2513505
+4455,"Santana de Parnaíba",35,3547304
+4456,"Santana de Pirapama",31,3158508
+4457,"Santana do Acaraú",23,2312007
+4458,"Santana do Araguaia",15,1506708
+4459,"Santana do Cariri",23,2312106
+4460,"Santana do Deserto",31,3158607
+4461,"Santana do Garambéu",31,3158706
+4462,"Santana do Ipanema",27,2708006
+4463,"Santana do Itararé",41,4124004
+4464,"Santana do Jacaré",31,3158805
+4465,"Sant'Ana do Livramento",43,4317103
+4466,"Santana do Manhuaçu",31,3158904
+4467,"Santana do Maranhão",21,2110237
+4468,"Santana do Matos",24,2411403
+4469,"Santana do Mundaú",27,2708105
+4470,"Santana do Paraíso",31,3158953
+4471,"Santana do Piauí",22,2209351
+4472,"Santana do Riacho",31,3159001
+4473,"Santana do São Francisco",28,2806404
+4474,"Santana do Seridó",24,2411429
+4475,"Santana dos Garrotes",25,2513604
+4476,"Santana dos Montes",31,3159100
+4477,"Santanópolis",29,2928307
+4478,"Santa Quitéria",23,2312205
+4479,"Santa Quitéria do Maranhão",21,2110104
+4480,"Santarém",15,1506807
+4481,"Santarém Novo",15,1506906
+4482,"Santa Rita",21,2110203
+4483,"Santa Rita",25,2513703
+4484,"Santa Rita de Caldas",31,3159209
+4485,"Santa Rita de Cássia",29,2928406
+4490,"Santa Rita de Ibitipoca",31,3159407
+4486,"Santa Rita de Jacutinga",31,3159308
+4487,"Santa Rita de Minas",31,3159357
+4488,"Santa Rita do Araguaia",52,5219407
+4489,"Santa Rita d'Oeste",35,3547403
+4491,"Santa Rita do Itueto",31,3159506
+4492,"Santa Rita do Novo Destino",52,5219456
+4493,"Santa Rita do Pardo",50,5007554
+4494,"Santa Rita do Passa Quatro",35,3547502
+4495,"Santa Rita do Sapucaí",31,3159605
+4496,"Santa Rita do Tocantins",17,1718899
+4497,"Santa Rita do Trivelato",51,5107768
+4498,"Santa Rosa",43,4317202
+4499,"Santa Rosa da Serra",31,3159704
+4500,"Santa Rosa de Goiás",52,5219506
+4502,"Santa Rosa de Lima",28,2806503
+4501,"Santa Rosa de Lima",42,4215604
+4503,"Santa Rosa de Viterbo",35,3547601
+4504,"Santa Rosa do Piauí",22,2209377
+4505,"Santa Rosa do Purus",12,1200435
+4506,"Santa Rosa do Sul",42,4215653
+4507,"Santa Rosa do Tocantins",17,1718907
+4508,"Santa Salete",35,3547650
+4509,"Santa Teresa",32,3204609
+4511,"Santa Tereza",43,4317251
+4512,"Santa Tereza de Goiás",52,5219605
+4513,"Santa Tereza do Oeste",41,4124020
+4514,"Santa Tereza do Tocantins",17,1719004
+4517,"Santa Terezinha",26,2612802
+4518,"Santa Terezinha",42,4215679
+4515,"Santa Terezinha",51,5107776
+4519,"Santa Terezinha de Goiás",52,5219704
+4520,"Santa Terezinha de Itaipu",41,4124053
+4521,"Santa Terezinha do Progresso",42,4215687
+4522,"Santa Terezinha do Tocantins",17,1720002
+4523,"Santa Vitória",31,3159803
+4524,"Santa Vitória do Palmar",43,4317301
+4525,"Santiago",43,4317400
+4526,"Santiago do Sul",42,4215695
+4527,"Santo Afonso",51,5107263
+4528,"Santo Amaro",29,2928604
+4529,"Santo Amaro da Imperatriz",42,4215703
+4530,"Santo Amaro das Brotas",28,2806602
+4531,"Santo Amaro do Maranhão",21,2110278
+4532,"Santo Anastácio",35,3547700
+4533,"Santo André",25,2513851
+4534,"Santo André",35,3547809
+4535,"Santo Ângelo",43,4317509
+4536,"Santo Antônio",24,2411502
+4537,"Santo Antônio da Alegria",35,3547908
+4538,"Santo Antônio da Barra",52,5219712
+4539,"Santo Antônio da Patrulha",43,4317608
+4540,"Santo Antônio da Platina",41,4124103
+4541,"Santo Antônio das Missões",43,4317707
+4542,"Santo Antônio de Goiás",52,5219738
+4543,"Santo Antônio de Jesus",29,2928703
+4544,"Santo Antônio de Lisboa",22,2209401
+4545,"Santo Antônio de Pádua",33,3304706
+4546,"Santo Antônio de Posse",35,3548005
+4547,"Santo Antônio do Amparo",31,3159902
+4548,"Santo Antônio do Aracanguá",35,3548054
+4549,"Santo Antônio do Aventureiro",31,3160009
+4550,"Santo Antônio do Caiuá",41,4124202
+4551,"Santo Antônio do Descoberto",52,5219753
+4552,"Santo Antônio do Grama",31,3160108
+4553,"Santo Antônio do Içá",13,1303700
+4554,"Santo Antônio do Itambé",31,3160207
+4555,"Santo Antônio do Jacinto",31,3160306
+4556,"Santo Antônio do Jardim",35,3548104
+4557,"Santo Antônio do Leste",51,5107792
+4559,"Santo Antônio do Monte",31,3160405
+4560,"Santo Antônio do Palma",43,4317558
+4561,"Santo Antônio do Paraíso",41,4124301
+4562,"Santo Antônio do Pinhal",35,3548203
+4563,"Santo Antônio do Planalto",43,4317756
+4564,"Santo Antônio do Retiro",31,3160454
+4565,"Santo Antônio do Rio Abaixo",31,3160504
+4566,"Santo Antônio dos Lopes",21,2110302
+4567,"Santo Antônio dos Milagres",22,2209450
+4568,"Santo Antônio do Sudoeste",41,4124400
+4569,"Santo Antônio do Tauá",15,1507003
+4570,"Santo Augusto",43,4317806
+4571,"Santo Cristo",43,4317905
+4572,"Santo Estêvão",29,2928802
+4573,"Santo Expedito",35,3548302
+4574,"Santo Expedito do Sul",43,4317954
+4575,"Santo Hipólito",31,3160603
+4576,"Santo Inácio",41,4124509
+4577,"Santo Inácio do Piauí",22,2209500
+4578,"Santópolis do Aguapeí",35,3548401
+4579,"Santos",35,3548500
+4580,"Santos Dumont",31,3160702
+4581,"São Benedito",23,2312304
+4582,"São Benedito do Rio Preto",21,2110401
+4583,"São Benedito do Sul",26,2612901
+4584,"São Bento",21,2110500
+4585,"São Bento",25,2513901
+4586,"São Bento Abade",31,3160801
+4588,"São Bento do Norte",24,2411601
+4589,"São Bento do Sapucaí",35,3548609
+4590,"São Bento do Sul",42,4215802
+4591,"São Bento do Tocantins",17,1720101
+4593,"São Bento do Una",26,2613008
+4594,"São Bernardino",42,4215752
+4595,"São Bernardo",21,2110609
+4596,"São Bernardo do Campo",35,3548708
+4597,"São Bonifácio",42,4215901
+4598,"São Borja",43,4318002
+4599,"São Brás",27,2708204
+4600,"São Brás do Suaçuí",31,3160900
+4601,"São Braz do Piauí",22,2209559
+4603,"São Caetano de Odivelas",15,1507102
+4604,"São Caetano do Sul",35,3548807
+4606,"São Carlos",35,3548906
+4607,"São Carlos do Ivaí",41,4124608
+4608,"São Cristóvão",28,2806701
+4609,"São Cristóvão do Sul",42,4216057
+4610,"São Desidério",29,2928901
+4613,"São Domingos",25,2513968
+4615,"São Domingos",28,2806800
+4611,"São Domingos",29,2928950
+4614,"São Domingos",42,4216107
+4612,"São Domingos",52,5219803
+4616,"São Domingos das Dores",31,3160959
+4617,"São Domingos do Araguaia",15,1507151
+4618,"São Domingos do Azeitão",21,2110658
+4619,"São Domingos do Capim",15,1507201
+4620,"São Domingos do Cariri",25,2513943
+4621,"São Domingos do Maranhão",21,2110708
+4622,"São Domingos do Norte",32,3204658
+4623,"São Domingos do Prata",31,3161007
+4624,"São Domingos do Sul",43,4318051
+4625,"São Felipe",29,2929107
+4626,"São Felipe d'Oeste",11,1101484
+4627,"São Félix",29,2929008
+4628,"São Félix de Balsas",21,2110807
+4629,"São Félix de Minas",31,3161056
+4630,"São Félix do Araguaia",51,5107859
+4631,"São Félix do Coribe",29,2929057
+4632,"São Félix do Piauí",22,2209609
+4633,"São Félix do Tocantins",17,1720150
+4634,"São Félix do Xingu",15,1507300
+4635,"São Fernando",24,2411809
+4636,"São Fidélis",33,3304805
+4638,"São Francisco",25,2513984
+4639,"São Francisco",28,2806909
+4637,"São Francisco",31,3161106
+4640,"São Francisco",35,3549003
+4641,"São Francisco de Assis",43,4318101
+4642,"São Francisco de Assis do Piauí",22,2209658
+4643,"São Francisco de Goiás",52,5219902
+4644,"São Francisco de Itabapoana",33,3304755
+4645,"São Francisco de Paula",31,3161205
+4646,"São Francisco de Paula",43,4318200
+4647,"São Francisco de Sales",31,3161304
+4648,"São Francisco do Brejão",21,2110856
+4649,"São Francisco do Conde",29,2929206
+4650,"São Francisco do Glória",31,3161403
+4651,"São Francisco do Guaporé",11,1101492
+4652,"São Francisco do Maranhão",21,2110906
+4653,"São Francisco do Oeste",24,2411908
+4654,"São Francisco do Pará",15,1507409
+4655,"São Francisco do Piauí",22,2209708
+4656,"São Francisco do Sul",42,4216206
+4657,"São Gabriel",29,2929255
+4658,"São Gabriel",43,4318309
+4659,"São Gabriel da Cachoeira",13,1303809
+4660,"São Gabriel da Palha",32,3204708
+4661,"São Gabriel do Oeste",50,5007695
+4662,"São Geraldo",31,3161502
+4663,"São Geraldo da Piedade",31,3161601
+4664,"São Geraldo do Araguaia",15,1507458
+4665,"São Geraldo do Baixio",31,3161650
+4666,"São Gonçalo",33,3304904
+4667,"São Gonçalo do Abaeté",31,3161700
+4668,"São Gonçalo do Amarante",23,2312403
+4669,"São Gonçalo do Amarante",24,2412005
+4671,"São Gonçalo do Pará",31,3161809
+4672,"São Gonçalo do Piauí",22,2209807
+4673,"São Gonçalo do Rio Abaixo",31,3161908
+4674,"São Gonçalo do Rio Preto",31,3125507
+4675,"São Gonçalo do Sapucaí",31,3162005
+4676,"São Gonçalo dos Campos",29,2929305
+4677,"São Gotardo",31,3162104
+4678,"São Jerônimo",43,4318408
+4679,"São Jerônimo da Serra",41,4124707
+4680,"São João",26,2613206
+4681,"São João",41,4124806
+4682,"São João Batista",21,2111003
+4683,"São João Batista",42,4216305
+4684,"São João Batista do Glória",31,3162203
+4685,"São João da Baliza",14,1400506
+4686,"São João da Barra",33,3305000
+4687,"São João da Boa Vista",35,3549102
+4688,"São João da Canabrava",22,2209856
+4689,"São João da Fronteira",22,2209872
+4690,"São João da Lagoa",31,3162252
+4691,"São João d'Aliança",52,5220009
+4692,"São João da Mata",31,3162302
+1695,"Espera Feliz",31,3124203
+4693,"São João da Paraúna",52,5220058
+4694,"São João da Ponta",15,1507466
+4695,"São João da Ponte",31,3162401
+4696,"São João das Duas Pontes",35,3549201
+4697,"São João da Serra",22,2209906
+4698,"São João das Missões",31,3162450
+4699,"São João da Urtiga",43,4318424
+4700,"São João da Varjota",22,2209955
+4701,"São João de Iracema",35,3549250
+4703,"São João de Meriti",33,3305109
+4704,"São João de Pirabas",15,1507474
+4705,"São João do Araguaia",15,1507508
+4706,"São João do Arraial",22,2209971
+4707,"São João do Caiuá",41,4124905
+4708,"São João do Cariri",25,2514008
+4710,"São João do Itaperiú",42,4216354
+4711,"São João do Ivaí",41,4125001
+4712,"São João do Jaguaribe",23,2312502
+4713,"São João do Manhuaçu",31,3162559
+4714,"São João do Manteninha",31,3162575
+4715,"São João do Oeste",42,4216255
+4716,"São João do Oriente",31,3162609
+4717,"São João do Pacuí",31,3162658
+4718,"São João do Paraíso",21,2111052
+4719,"São João do Paraíso",31,3162708
+4721,"São João do Piauí",22,2210003
+4722,"São João do Polêsine",43,4318432
+4723,"São João do Rio do Peixe",25,2500700
+4724,"São João do Sabugi",24,2412104
+4725,"São João do Soter",21,2111078
+4726,"São João dos Patos",21,2111102
+4727,"São João do Sul",42,4216404
+4728,"São João do Tigre",25,2514107
+4729,"São João do Triunfo",41,4125100
+4730,"São João Evangelista",31,3162807
+4731,"São João Nepomuceno",31,3162906
+4732,"São Joaquim",42,4216503
+4733,"São Joaquim da Barra",35,3549409
+4734,"São Joaquim de Bicas",31,3162922
+4735,"São Joaquim do Monte",26,2613305
+4736,"São Jorge",43,4318440
+4737,"São Jorge d'Oeste",41,4125209
+4738,"São Jorge do Ivaí",41,4125308
+4739,"São Jorge do Patrocínio",41,4125357
+4740,"São José",42,4216602
+4741,"São José da Barra",31,3162948
+4742,"São José da Bela Vista",35,3549508
+4743,"São José da Boa Vista",41,4125407
+4744,"São José da Coroa Grande",26,2613404
+4745,"São José da Lagoa Tapada",25,2514206
+4746,"São José da Laje",27,2708303
+4747,"São José da Lapa",31,3162955
+4748,"São José da Safira",31,3163003
+4749,"São José das Missões",43,4318457
+4750,"São José das Palmeiras",41,4125456
+4751,"São José da Tapera",27,2708402
+4752,"São José da Varginha",31,3163102
+4753,"São José da Vitória",29,2929354
+4754,"São José de Caiana",25,2514305
+4755,"São José de Espinharas",25,2514404
+4756,"São José de Mipibu",24,2412203
+4757,"São José de Piranhas",25,2514503
+4758,"São José de Princesa",25,2514552
+4759,"São José de Ribamar",21,2111201
+4760,"São José de Ubá",33,3305133
+4761,"São José do Alegre",31,3163201
+4762,"São José do Barreiro",35,3549607
+4763,"São José do Belmonte",26,2613503
+4764,"São José do Bonfim",25,2514602
+4765,"São José do Brejo do Cruz",25,2514651
+4766,"São José do Calçado",32,3204807
+4767,"São José do Campestre",24,2412302
+4768,"São José do Cedro",42,4216701
+4769,"São José do Cerrito",42,4216800
+4771,"São José do Divino",22,2210052
+4770,"São José do Divino",31,3163300
+4772,"São José do Egito",26,2613602
+4773,"São José do Goiabal",31,3163409
+4774,"São José do Herval",43,4318465
+4775,"São José do Hortêncio",43,4318481
+4776,"São José do Inhacorá",43,4318499
+4777,"São José do Jacuípe",29,2929370
+4779,"São José do Mantimento",31,3163607
+4780,"São José do Norte",43,4318507
+4781,"São José do Ouro",43,4318606
+4782,"São José do Peixe",22,2210102
+4783,"São José do Piauí",22,2210201
+4784,"São José do Povo",51,5107297
+4785,"São José do Rio Claro",51,5107305
+4786,"São José do Rio Pardo",35,3549706
+4787,"São José do Rio Preto",35,3549805
+4788,"São José do Sabugi",25,2514701
+4789,"São José dos Ausentes",43,4318622
+4790,"São José dos Basílios",21,2111250
+4791,"São José dos Campos",35,3549904
+4792,"São José dos Cordeiros",25,2514800
+4793,"São José do Seridó",24,2412401
+4794,"São José dos Pinhais",41,4125506
+4795,"São José dos Quatro Marcos",51,5107107
+4796,"São José dos Ramos",25,2514453
+4797,"São José do Sul",43,4318614
+4798,"São José do Vale do Rio Preto",33,3305158
+4799,"São José do Xingu",51,5107354
+4800,"São Julião",22,2210300
+4801,"São Leopoldo",43,4318705
+4802,"São Lourenço",31,3163706
+4803,"São Lourenço da Mata",26,2613701
+4804,"São Lourenço da Serra",35,3549953
+4805,"São Lourenço do Oeste",42,4216909
+4806,"São Lourenço do Piauí",22,2210359
+4807,"São Lourenço do Sul",43,4318804
+4808,"São Ludgero",42,4217006
+4809,"São Luís",21,2111300
+4810,"São Luís de Montes Belos",52,5220108
+4811,"São Luís do Curu",23,2312601
+4814,"São Luís do Quitunde",27,2708501
+4818,"São Luís Gonzaga do Maranhão",21,2111409
+4815,"São Luiz",14,1400605
+4812,"São Luiz do Norte",52,5220157
+4816,"São Luiz do Paraitinga",35,3550001
+4817,"São Luiz Gonzaga",43,4318903
+4819,"São Mamede",25,2514909
+1465,"Cristina",31,3120508
+1696,"Esperança",25,2506004
+1697,"Esperança do Sul",43,4307450
+4820,"São Manoel do Paraná",41,4125555
+4821,"São Manuel",35,3550100
+4822,"São Marcos",43,4319000
+4824,"São Martinho",42,4217105
+4823,"São Martinho",43,4319109
+4825,"São Martinho da Serra",43,4319125
+4826,"São Mateus",32,3204906
+4827,"São Mateus do Maranhão",21,2111508
+4828,"São Mateus do Sul",41,4125605
+4829,"São Miguel",24,2412500
+4830,"São Miguel Arcanjo",35,3550209
+4831,"São Miguel da Baixa Grande",22,2210383
+4832,"São Miguel da Boa Vista",42,4217154
+4833,"São Miguel das Matas",29,2929404
+4834,"São Miguel das Missões",43,4319158
+4835,"São Miguel de Taipu",25,2515005
+4836,"São Miguel do Aleixo",28,2807006
+4837,"São Miguel do Anta",31,3163805
+4838,"São Miguel do Araguaia",52,5220207
+4839,"São Miguel do Fidalgo",22,2210391
+4840,"São Miguel do Gostoso",24,2412559
+4841,"São Miguel do Guamá",15,1507607
+4842,"São Miguel do Guaporé",11,1100320
+4843,"São Miguel do Iguaçu",41,4125704
+4844,"São Miguel do Oeste",42,4217204
+4846,"São Miguel dos Campos",27,2708600
+4847,"São Miguel dos Milagres",27,2708709
+4848,"São Miguel do Tapuio",22,2210409
+4849,"São Miguel do Tocantins",17,1720200
+4850,"São Nicolau",43,4319208
+4851,"São Patrício",52,5220280
+4852,"São Paulo",35,3550308
+4853,"São Paulo das Missões",43,4319307
+4854,"São Paulo de Olivença",13,1303908
+4855,"São Paulo do Potengi",24,2412609
+4856,"São Pedro",24,2412708
+4857,"São Pedro",35,3550407
+4858,"São Pedro da Água Branca",21,2111532
+4859,"São Pedro da Aldeia",33,3305208
+4860,"São Pedro da Cipa",51,5107404
+4861,"São Pedro da Serra",43,4319356
+4862,"São Pedro das Missões",43,4319364
+4863,"São Pedro da União",31,3163904
+4864,"São Pedro de Alcântara",42,4217253
+4865,"São Pedro do Butiá",43,4319372
+4866,"São Pedro do Iguaçu",41,4125753
+4867,"São Pedro do Ivaí",41,4125803
+4868,"São Pedro do Paraná",41,4125902
+4869,"São Pedro do Piauí",22,2210508
+4870,"São Pedro dos Crentes",21,2111573
+4871,"São Pedro dos Ferros",31,3164001
+4872,"São Pedro do Suaçuí",31,3164100
+4873,"São Pedro do Sul",43,4319406
+4874,"São Pedro do Turvo",35,3550506
+4875,"São Rafael",24,2412807
+4876,"São Raimundo das Mangabeiras",21,2111607
+4877,"São Raimundo do Doca Bezerra",21,2111631
+4878,"São Raimundo Nonato",22,2210607
+4879,"São Roberto",21,2111672
+4880,"São Romão",31,3164209
+4881,"São Roque",35,3550605
+4882,"São Roque de Minas",31,3164308
+4883,"São Roque do Canaã",32,3204955
+4884,"São Salvador do Tocantins",17,1720259
+4885,"São Sebastião",27,2708808
+4886,"São Sebastião",35,3550704
+4887,"São Sebastião da Amoreira",41,4126009
+4888,"São Sebastião da Bela Vista",31,3164407
+4889,"São Sebastião da Boa Vista",15,1507706
+4890,"São Sebastião da Grama",35,3550803
+4891,"São Sebastião da Vargem Alegre",31,3164431
+4892,"São Sebastião de Lagoa de Roça",25,2515104
+4893,"São Sebastião do Alto",33,3305307
+4894,"São Sebastião do Anta",31,3164472
+4895,"São Sebastião do Caí",43,4319505
+4896,"São Sebastião do Maranhão",31,3164506
+4897,"São Sebastião do Oeste",31,3164605
+4898,"São Sebastião do Paraíso",31,3164704
+4899,"São Sebastião do Passé",29,2929503
+4900,"São Sebastião do Rio Preto",31,3164803
+4901,"São Sebastião do Rio Verde",31,3164902
+4902,"São Sebastião do Tocantins",17,1720309
+4903,"São Sebastião do Uatumã",13,1303957
+4904,"São Sebastião do Umbuzeiro",25,2515203
+4907,"São Simão",35,3550902
+4906,"São Simão",52,5220405
+4909,"São Tiago",31,3165008
+4910,"São Tomás de Aquino",31,3165107
+4912,"São Tomé",24,2412906
+4911,"São Tomé",41,4126108
+4908,"São Tomé das Letras",31,3165206
+4913,"São Valentim",43,4319703
+4914,"São Valentim do Sul",43,4319711
+4915,"São Valério",17,1720499
+4916,"São Valério do Sul",43,4319737
+4917,"São Vendelino",43,4319752
+4918,"São Vicente",24,2413003
+4919,"São Vicente",35,3551009
+4920,"São Vicente de Minas",31,3165305
+4921,"São Vicente do Seridó",25,2515401
+4922,"São Vicente do Sul",43,4319802
+4923,"São Vicente Ferrer",21,2111706
+4924,"São Vicente Férrer",26,2613800
+4925,"Sapé",25,2515302
+4926,"Sapeaçu",29,2929602
+4927,"Sapezal",51,5107875
+4928,"Sapiranga",43,4319901
+4929,"Sapopema",41,4126207
+4930,"Sapucaia",15,1507755
+4931,"Sapucaia",33,3305406
+4932,"Sapucaia do Sul",43,4320008
+4933,"Sapucaí-Mirim",31,3165404
+4934,"Saquarema",33,3305505
+4935,"Sarandi",41,4126256
+4936,"Sarandi",43,4320107
+4937,"Sarapuí",35,3551108
+4938,"Sardoá",31,3165503
+4939,"Sarutaiá",35,3551207
+4940,"Sarzedo",31,3165537
+4941,"Sátiro Dias",29,2929701
+4942,"Satuba",27,2708907
+4943,"Satubinha",21,2111722
+4944,"Saubara",29,2929750
+4945,"Saudade do Iguaçu",41,4126272
+271,"Aparecida d'Oeste",35,3502606
+4946,"Saudades",42,4217303
+4947,"Saúde",29,2929800
+4948,"Schroeder",42,4217402
+4949,"Seabra",29,2929909
+4950,"Seara",42,4217501
+4951,"Sebastianópolis do Sul",35,3551306
+4952,"Sebastião Barros",22,2210623
+4953,"Sebastião Laranjeiras",29,2930006
+4954,"Sebastião Leal",22,2210631
+4955,"Seberi",43,4320206
+4956,"Sede Nova",43,4320230
+4957,"Segredo",43,4320263
+4958,"Selbach",43,4320305
+4959,"Selvíria",50,5007802
+4960,"Sem-Peixe",31,3165560
+4961,"Senador Alexandre Costa",21,2111748
+4962,"Senador Amaral",31,3165578
+4963,"Senador Canedo",52,5220454
+4964,"Senador Cortes",31,3165602
+4965,"Senador Elói de Souza",24,2413102
+4966,"Senador Firmino",31,3165701
+4967,"Senador Georgino Avelino",24,2413201
+4968,"Senador Guiomard",12,1200450
+4969,"Senador José Bento",31,3165800
+4970,"Senador José Porfírio",15,1507805
+4971,"Senador La Rocque",21,2111763
+4972,"Senador Modestino Gonçalves",31,3165909
+4973,"Senador Pompeu",23,2312700
+4974,"Senador Rui Palmeira",27,2708956
+4975,"Senador Sá",23,2312809
+4976,"Senador Salgado Filho",43,4320321
+4977,"Sena Madureira",12,1200500
+4978,"Sengés",41,4126306
+4979,"Senhora de Oliveira",31,3166006
+4980,"Senhora do Porto",31,3166105
+4981,"Senhora dos Remédios",31,3166204
+4982,"Senhor do Bonfim",29,2930105
+4983,"Sentinela do Sul",43,4320354
+4984,"Sento Sé",29,2930204
+4985,"Serafina Corrêa",43,4320404
+4986,"Sericita",31,3166303
+4987,"Seringueiras",11,1101500
+4988,"Sério",43,4320453
+4989,"Seritinga",31,3166402
+4990,"Seropédica",33,3305554
+4991,"Serra",32,3205002
+4992,"Serra Alta",42,4217550
+4993,"Serra Azul",35,3551405
+4994,"Serra Azul de Minas",31,3166501
+4995,"Serra Branca",25,2515500
+4996,"Serra Caiada",24,2410306
+4997,"Serra da Raiz",25,2515609
+4998,"Serra da Saudade",31,3166600
+4999,"Serra de São Bento",24,2413300
+5000,"Serra do Mel",24,2413359
+5001,"Serra do Navio",16,1600055
+5002,"Serra do Ramalho",29,2930154
+5003,"Serra dos Aimorés",31,3166709
+5004,"Serra do Salitre",31,3166808
+5005,"Serra Dourada",29,2930303
+5006,"Serra Grande",25,2515708
+5007,"Serrana",35,3551504
+5009,"Serra Negra",35,3551603
+5010,"Serra Negra do Norte",24,2413409
+5008,"Serrania",31,3166907
+5011,"Serrano do Maranhão",21,2111789
+5012,"Serranópolis",52,5220504
+5013,"Serranópolis de Minas",31,3166956
+5014,"Serranópolis do Iguaçu",41,4126355
+5015,"Serranos",31,3167004
+5016,"Serra Nova Dourada",51,5107883
+5017,"Serra Preta",29,2930402
+5018,"Serra Redonda",25,2515807
+5019,"Serraria",25,2515906
+5020,"Serra Talhada",26,2613909
+5022,"Serrinha",24,2413508
+5021,"Serrinha",29,2930501
+5023,"Serrinha dos Pintos",24,2413557
+5024,"Serrita",26,2614006
+5025,"Serro",31,3167103
+5026,"Serrolândia",29,2930600
+5027,"Sertaneja",41,4126405
+5028,"Sertânia",26,2614105
+5029,"Sertanópolis",41,4126504
+5030,"Sertão",43,4320503
+5031,"Sertão Santana",43,4320552
+5032,"Sertãozinho",25,2515930
+5033,"Sertãozinho",35,3551702
+5034,"Sete Barras",35,3551801
+5035,"Sete de Setembro",43,4320578
+5036,"Sete Lagoas",31,3167202
+5037,"Sete Quedas",50,5007703
+5038,"Setubinha",31,3165552
+5039,"Severiano de Almeida",43,4320602
+5040,"Severiano Melo",24,2413607
+5041,"Severínia",35,3551900
+5042,"Siderópolis",42,4217600
+5043,"Sidrolândia",50,5007901
+5044,"Sigefredo Pacheco",22,2210656
+5045,"Silva Jardim",33,3305604
+5046,"Silvânia",52,5220603
+5047,"Silvanópolis",17,1720655
+5048,"Silveira Martins",43,4320651
+5049,"Silveirânia",31,3167301
+5050,"Silveiras",35,3552007
+5051,"Silves",13,1304005
+5052,"Silvianópolis",31,3167400
+5053,"Simão Dias",28,2807105
+5054,"Simão Pereira",31,3167509
+5055,"Simões",22,2210706
+5056,"Simões Filho",29,2930709
+5057,"Simolândia",52,5220686
+5058,"Simonésia",31,3167608
+5059,"Simplício Mendes",22,2210805
+5060,"Sinimbu",43,4320677
+5061,"Sinop",51,5107909
+5062,"Siqueira Campos",41,4126603
+5063,"Sirinhaém",26,2614204
+5064,"Siriri",28,2807204
+5065,"Sítio d'Abadia",52,5220702
+5066,"Sítio do Mato",29,2930758
+727,"Boraceia",35,3507308
+5067,"Sítio do Quinto",29,2930766
+5068,"Sítio Novo",21,2111805
+5069,"Sítio Novo",24,2413706
+5070,"Sítio Novo do Tocantins",17,1720804
+5071,"Sobradinho",29,2930774
+5072,"Sobradinho",43,4320701
+5073,"Sobrado",25,2515971
+5074,"Sobral",23,2312908
+5075,"Sobrália",31,3167707
+5076,"Socorro",35,3552106
+5077,"Socorro do Piauí",22,2210904
+5078,"Solânea",25,2516003
+5079,"Soledade",25,2516102
+5080,"Soledade",43,4320800
+5081,"Soledade de Minas",31,3167806
+5082,"Solidão",26,2614402
+5083,"Solonópole",23,2313005
+5084,"Sombrio",42,4217709
+1698,"Esperança Nova",41,4107520
+5085,"Sonora",50,5007935
+5086,"Sooretama",32,3205010
+5087,"Sorocaba",35,3552205
+5088,"Sorriso",51,5107925
+5089,"Sossêgo",25,2516151
+5090,"Soure",15,1507904
+5091,"Sousa",25,2516201
+5092,"Souto Soares",29,2930808
+5093,"Sucupira",17,1720853
+5094,"Sucupira do Norte",21,2111904
+5095,"Sucupira do Riachão",21,2111953
+5096,"Sud Mennucci",35,3552304
+5097,"Sul Brasil",42,4217758
+5098,"Sulina",41,4126652
+5099,"Sumaré",35,3552403
+5100,"Sumé",25,2516300
+5101,"Sumidouro",33,3305703
+5102,"Surubim",26,2614501
+5103,"Sussuapara",22,2210938
+5104,"Suzanápolis",35,3552551
+5105,"Suzano",35,3552502
+5106,"Tabaí",43,4320859
+5107,"Tabaporã",51,5107941
+5108,"Tabapuã",35,3552601
+5109,"Tabatinga",13,1304062
+5110,"Tabatinga",35,3552700
+5111,"Tabira",26,2614600
+5112,"Taboão da Serra",35,3552809
+5113,"Tabocão",17,1708254
+5114,"Tabocas do Brejo Velho",29,2930907
+5115,"Taboleiro Grande",24,2413805
+5117,"Tabuleiro",31,3167905
+5116,"Tabuleiro do Norte",23,2313104
+5118,"Tacaimbó",26,2614709
+5119,"Tacaratu",26,2614808
+5120,"Taciba",35,3552908
+5121,"Tacima",25,2516409
+5122,"Tacuru",50,5007950
+5123,"Taguaí",35,3553005
+5124,"Taguatinga",17,1720903
+5125,"Taiaçu",35,3553104
+5126,"Tailândia",15,1507953
+5128,"Taió",42,4217808
+5127,"Taiobeiras",31,3168002
+5129,"Taipas do Tocantins",17,1720937
+5131,"Taiúva",35,3553203
+5132,"Talismã",17,1720978
+5133,"Tamandaré",26,2614857
+5134,"Tamarana",41,4126678
+5135,"Tambaú",35,3553302
+5136,"Tamboara",41,4126702
+5137,"Tamboril",23,2313203
+5138,"Tamboril do Piauí",22,2210953
+5139,"Tanabi",35,3553401
+5140,"Tangará",24,2414001
+5141,"Tangará",42,4217907
+5142,"Tangará da Serra",51,5107958
+5143,"Tanguá",33,3305752
+5144,"Tanhaçu",29,2931004
+5145,"Tanque d'Arca",27,2709004
+5146,"Tanque do Piauí",22,2210979
+5147,"Tanque Novo",29,2931053
+5148,"Tanquinho",29,2931103
+5149,"Taparuba",31,3168051
+5150,"Tapauá",13,1304104
+5151,"Tapejara",41,4126801
+5152,"Tapejara",43,4320909
+5153,"Tapera",43,4321006
+5155,"Taperoá",25,2516508
+5154,"Taperoá",29,2931202
+5156,"Tapes",43,4321105
+5157,"Tapira",31,3168101
+5158,"Tapira",41,4126900
+5159,"Tapiraí",31,3168200
+5160,"Tapiraí",35,3553500
+5161,"Tapiramutá",29,2931301
+5162,"Tapiratiba",35,3553609
+5163,"Tapurah",51,5108006
+5164,"Taquara",43,4321204
+5165,"Taquaraçu de Minas",31,3168309
+5166,"Taquaral",35,3553658
+5167,"Taquaral de Goiás",52,5221007
+5168,"Taquarana",27,2709103
+5169,"Taquari",43,4321303
+5170,"Taquaritinga",35,3553708
+5171,"Taquaritinga do Norte",26,2615003
+5172,"Taquarituba",35,3553807
+5173,"Taquarivaí",35,3553856
+5174,"Taquaruçu do Sul",43,4321329
+5175,"Taquarussu",50,5007976
+5176,"Tarabai",35,3553906
+5177,"Tarauacá",12,1200609
+5178,"Tarrafas",23,2313252
+5179,"Tartarugalzinho",16,1600709
+5180,"Tarumã",35,3553955
+5181,"Tarumirim",31,3168408
+5182,"Tasso Fragoso",21,2112001
+5183,"Tatuí",35,3554003
+5184,"Tauá",23,2313302
+5185,"Taubaté",35,3554102
+5186,"Tavares",25,2516607
+5187,"Tavares",43,4321352
+5188,"Tefé",13,1304203
+5189,"Teixeira",25,2516706
+5190,"Teixeira de Freitas",29,2931350
+5192,"Teixeiras",31,3168507
+5191,"Teixeira Soares",41,4127007
+5193,"Teixeirópolis",11,1101559
+5194,"Tejuçuoca",23,2313351
+5195,"Tejupá",35,3554201
+5196,"Telêmaco Borba",41,4127106
+5197,"Telha",28,2807303
+5198,"Tenente Ananias",24,2414100
+5199,"Tenente Laurentino Cruz",24,2414159
+5200,"Tenente Portela",43,4321402
+5201,"Tenório",25,2516755
+5202,"Teodoro Sampaio",29,2931400
+5203,"Teodoro Sampaio",35,3554300
+5204,"Teofilândia",29,2931509
+5205,"Teófilo Otoni",31,3168606
+5206,"Teolândia",29,2931608
+5207,"Teotônio Vilela",27,2709152
+5208,"Terenos",50,5008008
+5209,"Teresina",22,2211001
+5210,"Teresina de Goiás",52,5221080
+5211,"Teresópolis",33,3305802
+5212,"Terezinha",26,2615102
+5213,"Terezópolis de Goiás",52,5221197
+5214,"Terra Alta",15,1507961
+5215,"Terra Boa",41,4127205
+5216,"Terra de Areia",43,4321436
+5218,"Terra Nova",26,2615201
+5217,"Terra Nova",29,2931707
+5219,"Terra Nova do Norte",51,5108055
+5220,"Terra Rica",41,4127304
+5222,"Terra Roxa",35,3554409
+5221,"Terra Roxa",41,4127403
+5223,"Terra Santa",15,1507979
+5224,"Tesouro",51,5108105
+5225,"Teutônia",43,4321451
+5226,"Theobroma",11,1101609
+5227,"Tianguá",23,2313401
+5228,"Tibagi",41,4127502
+5230,"Tibau",24,2411056
+5229,"Tibau do Sul",24,2414209
+5231,"Tietê",35,3554508
+5232,"Tigrinhos",42,4217956
+5233,"Tijucas",42,4218004
+2813,"Luisiania",35,3527702
+1466,"Cristinápolis",28,2801702
+1467,"Cristino Castro",22,2203107
+1468,"Cristópolis",29,2909703
+1700,"Esperantina",17,1707405
+1699,"Esperantina",22,2203701
+1701,"Esperantinópolis",21,2104008
+5234,"Tijucas do Sul",41,4127601
+5235,"Timbaúba",26,2615300
+5236,"Timbaúba dos Batistas",24,2414308
+5237,"Timbé do Sul",42,4218103
+5238,"Timbiras",21,2112100
+5239,"Timbó",42,4218202
+5240,"Timbó Grande",42,4218251
+5241,"Timburi",35,3554607
+5242,"Timon",21,2112209
+5243,"Timóteo",31,3168705
+5244,"Tio Hugo",43,4321469
+5245,"Tiradentes",31,3168804
+5246,"Tiradentes do Sul",43,4321477
+5247,"Tiros",31,3168903
+5248,"Tobias Barreto",28,2807402
+5249,"Tocantínia",17,1721109
+5250,"Tocantinópolis",17,1721208
+5251,"Tocantins",31,3169000
+5252,"Tocos do Moji",31,3169059
+5253,"Toledo",31,3169109
+5254,"Toledo",41,4127700
+5255,"Tomar do Geru",28,2807501
+5256,"Tomazina",41,4127809
+5257,"Tombos",31,3169208
+5258,"Tomé-Açu",15,1508001
+5259,"Tonantins",13,1304237
+5260,"Toritama",26,2615409
+5261,"Torixoréu",51,5108204
+5262,"Toropi",43,4321493
+5263,"Torre de Pedra",35,3554656
+5264,"Torres",43,4321501
+5265,"Torrinha",35,3554706
+5266,"Touros",24,2414407
+5267,"Trabiju",35,3554755
+5268,"Tracuateua",15,1508035
+5269,"Tracunhaém",26,2615508
+5270,"Traipu",27,2709202
+5271,"Trairão",15,1508050
+5272,"Trairi",23,2313500
+5273,"Trajano de Moraes",33,3305901
+5274,"Tramandaí",43,4321600
+5275,"Travesseiro",43,4321626
+5276,"Tremedal",29,2931806
+5277,"Tremembé",35,3554805
+5278,"Três Arroios",43,4321634
+5280,"Três Barras",42,4218301
+5279,"Três Barras do Paraná",41,4127858
+5281,"Três Cachoeiras",43,4321667
+5282,"Três Corações",31,3169307
+5283,"Três Coroas",43,4321709
+5284,"Três de Maio",43,4321808
+5285,"Três Forquilhas",43,4321832
+5286,"Três Fronteiras",35,3554904
+5287,"Três Lagoas",50,5008305
+5288,"Três Marias",31,3169356
+5289,"Três Palmeiras",43,4321857
+5290,"Três Passos",43,4321907
+5291,"Três Pontas",31,3169406
+5292,"Três Ranchos",52,5221304
+5293,"Três Rios",33,3306008
+5294,"Treviso",42,4218350
+5295,"Treze de Maio",42,4218400
+5296,"Treze Tílias",42,4218509
+5299,"Trindade",26,2615607
+5298,"Trindade",52,5221403
+5300,"Trindade do Sul",43,4321956
+5301,"Triunfo",25,2516805
+5302,"Triunfo",26,2615706
+5303,"Triunfo",43,4322004
+5304,"Triunfo Potiguar",24,2414456
+5297,"Trizidela do Vale",21,2112233
+5305,"Trombas",52,5221452
+5306,"Trombudo Central",42,4218608
+5307,"Tubarão",42,4218707
+5308,"Tucano",29,2931905
+5309,"Tucumã",15,1508084
+5310,"Tucunduva",43,4322103
+5311,"Tucuruí",15,1508100
+5312,"Tufilândia",21,2112274
+5313,"Tuiuti",35,3554953
+5315,"Tunápolis",42,4218756
+5317,"Tunas",43,4322152
+5316,"Tunas do Paraná",41,4127882
+5318,"Tuneiras do Oeste",41,4127908
+5319,"Tuntum",21,2112308
+5327,"Tupã",35,3555000
+5320,"Tupaciguara",31,3169604
+5321,"Tupanatinga",26,2615805
+5322,"Tupanci do Sul",43,4322186
+5323,"Tupanciretã",43,4322202
+5324,"Tupandi",43,4322251
+5325,"Tuparendi",43,4322301
+5326,"Tuparetama",26,2615904
+5328,"Tupãssi",41,4127957
+5329,"Tupi Paulista",35,3555109
+5330,"Tupirama",17,1721257
+5331,"Tupiratins",17,1721307
+5332,"Turiaçu",21,2112407
+5333,"Turilândia",21,2112456
+5334,"Turiúba",35,3555208
+5335,"Turmalina",31,3169703
+5336,"Turmalina",35,3555307
+5337,"Turuçu",43,4322327
+5338,"Tururu",23,2313559
+5339,"Turvânia",52,5221502
+5340,"Turvelândia",52,5221551
+5341,"Turvo",41,4127965
+5342,"Turvo",42,4218806
+5343,"Turvolândia",31,3169802
+5344,"Tutóia",21,2112506
+5345,"Uarini",13,1304260
+5346,"Uauá",29,2932002
+5347,"Ubá",31,3169901
+5348,"Ubaí",31,3170008
+5349,"Ubaíra",29,2932101
+5350,"Ubaitaba",29,2932200
+5351,"Ubajara",23,2313609
+5352,"Ubaporanga",31,3170057
+5353,"Ubarana",35,3555356
+5354,"Ubatã",29,2932309
+5355,"Ubatuba",35,3555406
+5356,"Uberaba",31,3170107
+5357,"Uberlândia",31,3170206
+5358,"Ubirajara",35,3555505
+5359,"Ubiratã",41,4128005
+5360,"Ubiretama",43,4322343
+5361,"Uchoa",35,3555604
+5362,"Uibaí",29,2932408
+5363,"Uiramutã",14,1400704
+5364,"Uirapuru",52,5221577
+5365,"Uiraúna",25,2516904
+5366,"Ulianópolis",15,1508126
+5367,"Umari",23,2313708
+2805,"Luiz Antônio",35,3527603
+5368,"Umarizal",24,2414506
+5369,"Umbaúba",28,280760028
+1469,"Crixás",52,5206404
+1470,"Crixás do Tocantins",17,1706258
+1471,"Croatá",23,2304236
+1472,"Cromínia",52,5206503
+1473,"Crucilândia",31,3120607
+1474,"Cruz",23,2304251
+1475,"Cruzália",35,3513306
+1476,"Cruz Alta",43,4306106
+1477,"Cruzaltense",43,4306130
+1478,"Cruz das Almas",29,2909802
+1479,"Cruz do Espírito Santo",25,2504900
+1480,"Cruzeiro",35,3513405
+1481,"Cruzeiro da Fortaleza",31,3120706
+1482,"Cruzeiro do Iguaçu",41,4106571
+1483,"Cruzeiro do Oeste",41,4106605
+1484,"Cruzeiro do Sul",12,1200203
+1485,"Cruzeiro do Sul",41,4106704
+1486,"Cruzeiro do Sul",43,4306205
+1487,"Cruzeta",24,2403004
+1488,"Cruzília",31,3120805
+1489,"Cruz Machado",41,4106803
+1490,"Cruzmaltina",41,4106852
+1491,"Cubatão",35,3513504
+1492,"Cubati",25,2505006
+1493,"Cuiabá",51,5103403
+1494,"Cuité",25,2505105
+1495,"Cuité de Mamanguape",25,2505238
+1496,"Cuitegi",25,2505204
+1497,"Cujubim",11,1100940
+1498,"Cumari",52,5206602
+1499,"Cumaru",26,2604908
+1500,"Cumaru do Norte",15,1502764
+1501,"Cumbe",28,2801900
+1502,"Cunha",35,3513603
+1503,"Cunha Porã",42,4204707
+1504,"Cunhataí",42,4204756
+1505,"Cuparaque",31,3120839
+1506,"Cupira",26,2605004
+1507,"Curaçá",29,2909901
+1508,"Curimatá",22,2203206
+1509,"Curionópolis",15,1502772
+1510,"Curitiba",41,4106902
+1511,"Curitibanos",42,4204806
+1512,"Curiúva",41,4107009
+1513,"Currais",22,2203230
+1514,"Currais Novos",24,2403103
+1515,"Curral de Cima",25,2505279
+1516,"Curral de Dentro",31,3120870
+1517,"Curralinho",15,1502806
+1518,"Curralinhos",22,2203255
+1519,"Curral Novo do Piauí",22,2203271
+1520,"Curral Velho",25,2505303
+1521,"Curuá",15,1502855
+1522,"Curuçá",15,1502905
+1523,"Cururupu",21,2103703
+1524,"Curvelândia",51,5103437
+1525,"Curvelo",31,3120904
+1526,"Custódia",26,2605103
+1527,"Cutias",16,1600212
+1528,"Damianópolis",52,5206701
+1529,"Damião",25,2505352
+1530,"Damolândia",52,5206800
+1531,"Darcinópolis",17,1706506
+1532,"Dário Meira",29,2910008
+1533,"Datas",31,3121001
+1702,"Espigão Alto do Iguaçu",41,4107546
+5370,"Umburanas",29,2932457
+5371,"Umburatiba",31,3170305
+5372,"Umbuzeiro",25,2517001
+5373,"Umirim",23,2313757
+5374,"Umuarama",41,4128104
+5375,"Una",29,2932507
+5376,"Unaí",31,3170404
+5377,"União",22,2211100
+5378,"União da Serra",43,4322350
+4720,"São João do Pau-d'Alho",35,3549300
+1676,"Entre Rios de Minas",31,3123908
+1679,"Envira",13,1301506
+2116,"Ibirataia",29,2912905
+2438,"Itu",35,3523909
+2771,"Lima Campos",21,2106003
+2894,"Manhuaçu",31,3139409
+2868,"Malacacheta",31,3139201
+4340,"Sandovalina",35,3545506
+4605,"São Carlos",42,4216008
+4778,"São José do Jacuri",31,3163508
+4905,"São Sepé",43,4319604
+1703,"Espigão d'Oeste",11,1100098
+1704,"Espinosa",31,3124302
+1705,"Espírito Santo",24,2403509
+1706,"Espírito Santo do Dourado",31,3124401
+1707,"Espírito Santo do Pinhal",35,3515186
+1708,"Espírito Santo do Turvo",35,3515194
+1709,"Esplanada",29,2910602
+1710,"Espumoso",43,4307500
+1711,"Estação",43,4307559
+1712,"Estância",28,2802106
+1713,"Estância Velha",43,4307609
+1714,"Esteio",43,4307708
+1715,"Estiva",31,3124500
+1716,"Estiva Gerbi",35,3557303
+1717,"Estreito",21,2104057
+1718,"Estrela",43,4307807
+1719,"Estrela Dalva",31,3124609
+1720,"Estrela de Alagoas",27,2702553
+1721,"Estrela d'Oeste",35,3515202
+1580,"Divisa Nova",31,3122405
+1581,"Divisópolis",31,3122454
+1582,"Dobrada",35,3514007
+1583,"Dois Córregos",35,3514106
+1588,"Dois Lajeados",43,4306452
+1589,"Dois Riachos",27,2702504
+1590,"Dois Vizinhos",41,4107207
+1591,"Dolcinópolis",35,3514205
+1592,"Dom Aquino",51,5103601
+1593,"Dom Basílio",29,2910107
+1594,"Dom Bosco",31,3122470
+1595,"Dom Cavati",31,3122504
+1596,"Dom Eliseu",15,1502939
+1597,"Dom Expedito Lopes",22,2203404
+1598,"Dom Feliciano",43,4306502
+1599,"Domingos Martins",32,3201902
+1600,"Domingos Mourão",22,2203420
+1601,"Dom Inocêncio",22,2203453
+1602,"Dom Joaquim",31,3122603
+1603,"Dom Macedo Costa",29,2910206
+1604,"Dom Pedrito",43,4306601
+1605,"Dom Pedro",21,2103802
+1606,"Dom Pedro de Alcântara",43,4306551
+1607,"Dom Silvério",31,3122702
+1608,"Dom Viçoso",31,3122801
+1609,"Dona Emma",42,4205100
+1610,"Dona Euzébia",31,3122900
+1611,"Dona Francisca",43,4306700
+1612,"Dona Inês",25,2505709
+1613,"Dores de Campos",31,3123007
+1614,"Dores de Guanhães",31,3123106
+1615,"Dores do Indaiá",31,3123205
+1616,"Dores do Rio Preto",32,3202009
+1617,"Dores do Turvo",31,3123304
+1618,"Doresópolis",31,3123403
+1619,"Dormentes",26,2605152
+1621,"Douradina",41,4107256
+1620,"Douradina",50,5003504
+1622,"Dourado",35,3514304
+1623,"Douradoquara",31,3123502
+1624,"Dourados",50,5003702
+1625,"Doutor Camargo",41,4107306
+1626,"Doutor Maurício Cardoso",43,4306734
+1627,"Doutor Pedrinho",42,4205159
+1628,"Doutor Ricardo",43,4306759
+1629,"Doutor Severiano",24,2403202
+1630,"Doutor Ulysses",41,4128633
+1631,"Doverlândia",52,5207253
+1632,"Dracena",35,3514403
+1633,"Duartina",35,3514502
+1634,"Duas Barras",33,3301603
+1635,"Duas Estradas",25,2505808
+1636,"Dueré",17,1707306
+1637,"Dumont",35,3514601
+1638,"Duque Bacelar",21,2103901
+1639,"Duque de Caxias",33,3301702
+1640,"Durandé",31,3123528
+1641,"Echaporã",35,3514700
+1642,"Ecoporanga",32,3202108
+1643,"Edealina",52,5207352
+5379,"União da Vitória",41,4128203
+5380,"União de Minas",31,3170438
+5381,"União do Oeste",42,4218855
+5382,"União dos Palmares",27,2709301
+5383,"União do Sul",51,5108303
+5384,"União Paulista",35,3555703
+5385,"Uniflor",41,4128302
+5386,"Unistalda",43,4322376
+5387,"Upanema",24,2414605
+5388,"Uraí",41,4128401
+5389,"Urandi",29,2932606
+5390,"Urânia",35,3555802
+5391,"Urbano Santos",21,2112605
+5392,"Uru",35,3555901
+5393,"Uruaçu",52,5221601
+5394,"Uruana",52,5221700
+5395,"Uruana de Minas",31,3170479
+5396,"Uruará",15,1508159
+5397,"Urubici",42,4218905
+5398,"Uruburetama",23,2313807
+5130,"Taipu",24,2413904
+5314,"Tumiritinga",31,3169505
+5399,"Urucânia",31,3170503
+5400,"Urucará",13,1304302
+5401,"Uruçuca",29,2932705
+5402,"Uruçuí",22,2211209
+5403,"Urucuia",31,3170529
+5404,"Urucurituba",13,1304401
+5405,"Uruguaiana",43,4322400
+5406,"Uruoca",23,2313906
+5407,"Urupá",11,1101708
+5408,"Urupema",42,4218954
+5409,"Urupês",35,3556008
+5410,"Urussanga",42,4219002
+5411,"Urutaí",52,5221809
+5412,"Utinga",29,2932804
+5413,"Vacaria",43,4322509
+5414,"Vale de São Domingos",51,5108352
+5415,"Vale do Anari",11,1101757
+5416,"Vale do Paraíso",11,1101807
+5417,"Vale do Sol",43,4322533
+5418,"Valença",29,2932903
+5419,"Valença",33,3306107
+5420,"Valença do Piauí",22,2211308
+5421,"Valente",29,2933000
+5422,"Valentim Gentil",35,3556107
+5423,"Vale Real",43,4322541
+5424,"Vale Verde",43,4322525
+5425,"Valinhos",35,3556206
+5426,"Valparaíso",35,3556305
+5427,"Valparaíso de Goiás",52,5221858
+5428,"Vanini",43,4322558
+5429,"Vargeão",42,4219101
+5431,"Vargem",35,3556354
+5430,"Vargem",42,4219150
+5432,"Vargem Alegre",31,3170578
+5433,"Vargem Alta",32,3205036
+5434,"Vargem Bonita",31,3170602
+5435,"Vargem Bonita",42,4219176
+5436,"Vargem Grande",21,2112704
+5437,"Vargem Grande do Rio Pardo",31,3170651
+5438,"Vargem Grande do Sul",35,3556404
+5439,"Vargem Grande Paulista",35,3556453
+5440,"Varginha",31,3170701
+5441,"Varjão",52,5221908
+5442,"Varjão de Minas",31,3170750
+5443,"Varjota",23,2313955
+5444,"Varre-Sai",33,3306156
+5446,"Várzea",24,2414704
+5445,"Várzea",25,2517100
+5447,"Várzea Alegre",23,2314003
+5448,"Várzea Branca",22,2211357
+5449,"Várzea da Palma",31,3170800
+5450,"Várzea da Roça",29,2933059
+5451,"Várzea do Poço",29,2933109
+5453,"Várzea Grande",22,2211407
+5452,"Várzea Grande",51,5108402
+5454,"Várzea Nova",29,2933158
+5455,"Várzea Paulista",35,3556503
+5456,"Varzedo",29,2933174
+5457,"Varzelândia",31,3170909
+5458,"Vassouras",33,3306206
+5459,"Vazante",31,3171006
+5460,"Venâncio Aires",43,4322608
+5461,"Venda Nova do Imigrante",32,3205069
+5462,"Venha-Ver",24,2414753
+5463,"Ventania",41,4128534
+5464,"Venturosa",26,2616001
+5465,"Vera",51,5108501
+5467,"Vera Cruz",24,2414803
+5466,"Vera Cruz",29,2933208
+5469,"Vera Cruz",35,3556602
+5468,"Vera Cruz",43,4322707
+5470,"Vera Cruz do Oeste",41,4128559
+5471,"Vera Mendes",22,2211506
+5472,"Veranópolis",43,4322806
+5473,"Verdejante",26,2616100
+5474,"Verdelândia",31,3171030
+5475,"Verê",41,4128609
+5476,"Vereda",29,2933257
+5477,"Veredinha",31,3171071
+5478,"Veríssimo",31,3171105
+5479,"Vermelho Novo",31,3171154
+5480,"Vertente do Lério",26,2616183
+5481,"Vertentes",26,2616209
+5482,"Vespasiano",31,3171204
+5483,"Vespasiano Corrêa",43,4322855
+5484,"Viadutos",43,4322905
+5485,"Viamão",43,4323002
+5487,"Viana",21,2112803
+5486,"Viana",32,3205101
+5488,"Vianópolis",52,5222005
+5489,"Vicência",26,2616308
+5490,"Vicente Dutra",43,4323101
+5491,"Vicentina",50,5008404
+5492,"Vicentinópolis",52,5222054
+5495,"Viçosa",24,2414902
+5493,"Viçosa",27,2709400
+5494,"Viçosa",31,3171303
+5496,"Viçosa do Ceará",23,2314102
+5497,"Victor Graeff",43,4323200
+5498,"Vidal Ramos",42,4219200
+5499,"Videira",42,4219309
+5500,"Vieiras",31,3171402
+5501,"Vieirópolis",25,2517209
+5502,"Vigia",15,1508209
+5503,"Vila Bela da Santíssima Trindade",51,5105507
+5504,"Vila Boa",52,5222203
+5506,"Vila Flor",24,2415008
+5505,"Vila Flores",43,4323309
+5507,"Vila Lângaro",43,4323358
+5508,"Vila Maria",43,4323408
+5509,"Vila Nova do Piauí",22,2211605
+5510,"Vila Nova dos Martírios",21,2112852
+5511,"Vila Nova do Sul",43,4323457
+5512,"Vila Pavão",32,3205150
+5513,"Vila Propício",52,5222302
+5514,"Vila Rica",51,5108600
+5515,"Vila Valério",32,3205176
+5516,"Vila Velha",32,3205200
+5517,"Vilhena",11,1100304
+5518,"Vinhedo",35,3556701
+5519,"Viradouro",35,3556800
+5520,"Virgem da Lapa",31,3171600
+5521,"Virgínia",31,3171709
+5522,"Virginópolis",31,3171808
+5523,"Virgolândia",31,3171907
+5524,"Virmond",41,4128658
+5525,"Visconde do Rio Branco",31,3172004
+5542,"Viseu",15,1508308
+5526,"Vista Alegre",43,4323507
+5527,"Vista Alegre do Alto",35,3556909
+5528,"Vista Alegre do Prata",43,4323606
+5529,"Vista Gaúcha",43,4323705
+5530,"Vista Serrana",25,2505501
+5531,"Vitória",32,3205309
+5532,"Vitória Brasil",35,3556958
+5533,"Vitória da Conquista",29,2933307
+5534,"Vitória das Missões",43,4323754
+5535,"Vitória de Santo Antão",26,2616407
+5536,"Vitória do Jari",16,1600808
+5537,"Vitória do Mearim",21,2112902
+5538,"Vitória do Xingu",15,1508357
+1275,"Cidade Ocidental",52,5205497
+1644,"Edéia",52,5207402
+1645,"Eirunepé",13,1301407
+1647,"Eldorado",35,3514809
+1646,"Eldorado",50,5003751
+1648,"Eldorado do Carajás",15,1502954
+1649,"Eldorado do Sul",43,4306767
+1650,"Elesbão Veloso",22,2203503
+1651,"Elias Fausto",35,3514908
+1652,"Eliseu Martins",22,2203602
+1653,"Elisiário",35,3514924
+1654,"Elísio Medrado",29,2910305
+1655,"Elói Mendes",31,3123601
+1656,"Emas",25,2505907
+1657,"Embaúba",35,3514957
+1658,"Embu das Artes",35,3515004
+1659,"Embu-Guaçu",35,3515103
+1660,"Emilianópolis",35,3515129
+1661,"Encantado",43,4306809
+1662,"Encanto",24,2403301
+1663,"Encruzilhada",29,2910404
+1664,"Encruzilhada do Sul",43,4306908
+1665,"Enéas Marques",41,4107405
+1666,"Engenheiro Beltrão",41,4107504
+1667,"Engenheiro Caldas",31,3123700
+1668,"Engenheiro Coelho",35,3515152
+1669,"Engenheiro Navarro",31,3123809
+1670,"Engenheiro Paulo de Frontin",33,3301801
+1671,"Engenho Velho",43,4306924
+1672,"Entre Folhas",31,3123858
+1674,"Entre Rios",29,2910503
+1675,"Entre Rios",42,4205175
+1677,"Entre Rios do Oeste",41,4107538
+1678,"Entre Rios do Sul",43,4306957
+1680,"Epitaciolândia",12,1200252
+1681,"Equador",24,2403400
+1682,"Erebango",43,4306973
+1683,"Erechim",43,4307005
+1684,"Ereré",23,2304277
+1685,"Érico Cardoso",29,2900504
+5539,"Vitorino",41,4128708
+5540,"Vitorino Freire",21,2113009
+5541,"Vitor Meireles",42,4219358
+5543,"Volta Grande",31,3172103
+5544,"Volta Redonda",33,3306305
+5545,"Votorantim",35,3557006
+5546,"Votuporanga",35,3557105
+5547,"Wagner",29,2933406
+5548,"Wall Ferraz",22,2211704
+5549,"Wanderlândia",17,1722081
+5550,"Wanderley",29,2933455
+5551,"Wenceslau Braz",31,3172202
+5552,"Wenceslau Braz",41,4128500
+5553,"Wenceslau Guimarães",29,2933505
+5554,"Westfália",43,4323770
+5555,"Witmarsum",42,4219408
+5556,"Xambioá",17,1722107
+5557,"Xambrê",41,4128807
+5558,"Xangri-lá",43,4323804
+5559,"Xanxerê",42,4219507
+5560,"Xapuri",12,1200708
+5561,"Xavantina",42,4219606
+5562,"Xaxim",42,4219705
+5563,"Xexéu",26,2616506
+911,"Caldeirão Grande do Piauí",22,2202091
+912,"Califórnia",41,4103503
+1040,"Cantagalo",31,3112059
+1042,"Cantagalo",33,3301108
+1086,"Caputira",31,3112901
+1087,"Caraá",43,4304713
+1088,"Caracaraí",14,1400209
+1090,"Caracol",22,2202505
+1134,"Carmo do Paranaíba",31,3114303
+1221,"Central de Minas",31,3115706
+1259,"Charrua",43,4305371
+1269,"Chuí",43,4305439
+1309,"Colinas do Tocantins",17,1705508
+1310,"Colméia",17,1716703
+1311,"Colniza",51,5103254
+1341,"Conceição do Lago-Açu",21,2103554
+1342,"Conceição do Mato Dentro",31,3117504
+1378,"Coqueiro Seco",27,2702207
+1415,"Córrego Danta",31,3119807
+1455,"Cristais",31,3120201
+1456,"Cristais Paulista",35,3513207
+1457,"Cristal",43,4306056
+1534,"David Canabarro",43,4306304
+1536,"Davinópolis",21,2103752
+1535,"Davinópolis",52,5206909
+1537,"Delfim Moreira",31,3121100
+1538,"Delfinópolis",31,3121209
+1539,"Delmiro Gouveia",27,2702405
+1540,"Delta",31,3121258
+1541,"Demerval Lobão",22,2203305
+1542,"Denise",51,5103452
+1543,"Deodápolis",50,5003454
+1544,"Deputado Irapuan Pinheiro",23,2304269
+1545,"Derrubadas",43,4306320
+1546,"Descalvado",35,3513702
+1547,"Descanso",42,4204905
+1548,"Descoberto",31,3121308
+1549,"Desterro",25,2505402
+1550,"Desterro de Entre Rios",31,3121407
+1551,"Desterro do Melo",31,3121506
+1552,"Dezesseis de Novembro",43,4306353
+1553,"Diadema",35,3513801
+1554,"Diamante",25,2505600
+1555,"Diamante d'Oeste",41,4107157
+1556,"Diamante do Norte",41,4107108
+1557,"Diamante do Sul",41,4107124
+1558,"Diamantina",31,3121605
+1559,"Diamantino",51,5103502
+1560,"Dianópolis",17,1707009
+1561,"Dias d'Ávila",29,2910057
+1562,"Dilermando de Aguiar",43,4306379
+1563,"Diogo de Vasconcelos",31,3121704
+1564,"Dionísio",31,3121803
+1565,"Dionísio Cerqueira",42,4205001
+1566,"Diorama",52,5207105
+1567,"Dirce Reis",35,3513850
+1568,"Dirceu Arcoverde",22,2203354
+1569,"Divina Pastora",28,2802007
+1570,"Divinésia",31,3121902
+1571,"Divino",31,3122009
+1572,"Divino das Laranjeiras",31,3122108
+1573,"Divino de São Lourenço",32,3201803
+1574,"Divinolândia",35,3513900
+1575,"Divinolândia de Minas",31,3122207
+1576,"Divinópolis",31,3122306
+1577,"Divinópolis de Goiás",52,5208301
+1578,"Divinópolis do Tocantins",17,1707108
+1579,"Divisa Alegre",31,3122355
+5564,"Xinguara",15,1508407
+5565,"Xique-Xique",29,2933604
+5566,"Zabelê",25,2517407
+5567,"Zacarias",35,3557154
+5568,"Zé Doca",21,2114007
+5569,"Zortéa",42,4219853

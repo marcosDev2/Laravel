@@ -10,16 +10,11 @@ return new class extends Migration {
      */
     public function up(): void
     {
+        // Tabela de especialização - caracteriza que uma pessoa é sócio
         Schema::create('pessoa.socio', function (Blueprint $table) {
             $table->foreignId('pessoa_id')->primary()->constrained('pessoa.pessoa')->cascadeOnDelete();
             $table->uuid('uuid')->unique();
-            $table->foreignId('pessoa_juridica_id')->constrained('pessoa.pessoa')->cascadeOnDelete();
-            $table->foreignId('qualificacao_socio_id')->nullable()->constrained('pessoa.qualificacao_socio')->nullOnDelete();
-            $table->decimal('cota', 10, 4)->nullable();
-            $table->string('qsa', 100)->nullable();
             $table->timestamps();
-            
-            $table->unique(['pessoa_id', 'pessoa_juridica_id']);
         });
     }
 

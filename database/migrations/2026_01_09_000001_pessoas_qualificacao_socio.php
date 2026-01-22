@@ -15,6 +15,7 @@ return new class extends Migration {
         Schema::create('pessoa.qualificacao_socio', function (Blueprint $table) {
             $table->id();
             $table->uuid('uuid')->unique();
+            $table->string('codigo', 10)->unique();
             $table->string('nome', 100);
             $table->boolean('ativo')->default(true);
             $table->timestamps();

@@ -11,7 +11,9 @@ class QualificacaoSocioFactory extends Factory
     {
         return [
             'uuid' => Str::uuid(),
-            'nome' => $this->faker->unique()->company(),
+            'codigo' => $this->faker->unique()->numerify('##'),
+            'nome' => $this->faker->unique()->jobTitle(),
+            'ativo' => true,
             'created_at' => now(),
             'updated_at' => now(),
         ];

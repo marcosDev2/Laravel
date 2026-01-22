@@ -16,9 +16,9 @@ class QualificacaoSocioCrudTest extends TestCase
         $now = now();
 
         DB::table('pessoa.qualificacao_socio')->insert([
-            ['uuid' => Str::uuid(), 'nome' => 'Q1', 'created_at' => $now, 'updated_at' => $now],
-            ['uuid' => Str::uuid(), 'nome' => 'Q2', 'created_at' => $now, 'updated_at' => $now],
-            ['uuid' => Str::uuid(), 'nome' => 'Q3', 'created_at' => $now, 'updated_at' => $now],
+            ['uuid' => Str::uuid(), 'codigo' => 'Q1', 'nome' => 'Q1', 'created_at' => $now, 'updated_at' => $now],
+            ['uuid' => Str::uuid(), 'codigo' => 'Q2', 'nome' => 'Q2', 'created_at' => $now, 'updated_at' => $now],
+            ['uuid' => Str::uuid(), 'codigo' => 'Q3', 'nome' => 'Q3', 'created_at' => $now, 'updated_at' => $now],
         ]);
 
         $response = $this->getJson('/api/crm/qualificacao-socios');
@@ -33,6 +33,7 @@ class QualificacaoSocioCrudTest extends TestCase
 
         DB::table('pessoa.qualificacao_socio')->insert([
             'uuid' => $uuid,
+            'codigo' => 'QX',
             'nome' => 'Qualificacao X',
             'created_at' => $now,
             'updated_at' => $now,
@@ -45,7 +46,7 @@ class QualificacaoSocioCrudTest extends TestCase
 
     public function test_store_creates_qualificacao_socio(): void
     {
-        $payload = ['nome' => 'Nova Qualificacao', 'ativo' => true];
+        $payload = ['codigo' => '50', 'nome' => 'Nova Qualificacao', 'ativo' => true];
 
         $response = $this->postJson('/api/crm/qualificacao-socios', $payload);
 
@@ -61,6 +62,7 @@ class QualificacaoSocioCrudTest extends TestCase
 
         DB::table('pessoa.qualificacao_socio')->insert([
             'uuid' => $uuid,
+            'codigo' => 'ANT',
             'nome' => 'Antiga',
             'ativo' => true,
             'created_at' => $now,
@@ -83,6 +85,7 @@ class QualificacaoSocioCrudTest extends TestCase
 
         DB::table('pessoa.qualificacao_socio')->insert([
             'uuid' => $uuid,
+            'codigo' => 'REM',
             'nome' => 'Para Remover',
             'ativo' => true,
             'created_at' => $now,

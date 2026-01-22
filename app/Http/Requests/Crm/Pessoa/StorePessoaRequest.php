@@ -31,10 +31,10 @@ class StorePessoaRequest extends FormRequest
             'prospect' => ['boolean'],
             'socio' => ['boolean'],
             
-            // Relacionamentos
-            'grupo_empresarial_id' => ['nullable', 'exists:grupo_empresarial,id'],
-            'classificacao_id' => ['nullable', 'exists:classificacao,id'],
-            'regiao_id' => ['nullable', 'exists:regiao,id'],
+            // Relacionamentos (aceita UUIDs no payload)
+            'grupo_empresarial_uuid' => ['nullable', 'exists:grupo_empresarial,uuid'],
+            'classificacao_uuid' => ['nullable', 'exists:classificacao,uuid'],
+            'regiao_uuid' => ['nullable', 'exists:regiao,uuid'],
             
             // Pessoa Física
             'pessoa_fisica' => ['nullable', 'array'],
@@ -53,12 +53,12 @@ class StorePessoaRequest extends FormRequest
             
             // Pessoa Posto
             'pessoa_posto' => ['nullable', 'array'],
-            'pessoa_posto.bandeira_id' => ['nullable', 'exists:bandeira,id'],
-            'pessoa_posto.rede_id' => ['nullable', 'exists:rede,id'],
+            'pessoa_posto.bandeira_uuid' => ['nullable', 'exists:bandeira,uuid'],
+            'pessoa_posto.rede_uuid' => ['nullable', 'exists:rede,uuid'],
             
             // Pessoa Transportadora
             'pessoa_transportadora' => ['nullable', 'array'],
-            'pessoa_transportadora.tms_id' => ['nullable', 'exists:tms,id'],
+            'pessoa_transportadora.tms_uuid' => ['nullable', 'exists:tms,uuid'],
             'pessoa_transportadora.rntrc' => ['nullable', 'string', 'max:20'],
             'pessoa_transportadora.separar_fatura' => ['boolean'],
             'pessoa_transportadora.enviar_protocolo' => ['boolean'],
@@ -69,19 +69,15 @@ class StorePessoaRequest extends FormRequest
             'pessoa_motorista.cnh_validade' => ['nullable', 'date'],
             'pessoa_motorista.toxicologico_validade' => ['nullable', 'date'],
             
-            // Pessoa Sócio
+            // Pessoa Sócio (especialização - apenas indica que a pessoa é um sócio)
             'pessoa_socio' => ['nullable', 'array'],
-            'pessoa_socio.pessoa_juridica_id' => ['nullable', 'exists:pessoa,id'],
-            'pessoa_socio.qualificacao_socio_id' => ['nullable', 'exists:qualificacao_socio,id'],
-            'pessoa_socio.cota' => ['nullable', 'numeric', 'min:0', 'max:100'],
-            'pessoa_socio.qsa' => ['nullable', 'string', 'max:10'],
             
             // Endereços
             'enderecos' => ['nullable', 'array'],
             'enderecos.*.tipo' => ['required', 'string', 'max:50'],
             'enderecos.*.cep' => ['nullable', 'string', 'max:10'],
-            'enderecos.*.uf' => ['nullable', 'string', 'max:2'],
-            'enderecos.*.cidade' => ['nullable', 'string', 'max:100'],
+            // 'enderecos.*.estado_uuid' => ['nullable', 'exists:estados,uuid'],
+            'enderecos.*.cidade_uuid' => ['nullable', 'exists:cidades,uuid'],
             'enderecos.*.logradouro' => ['nullable', 'string', 'max:255'],
             'enderecos.*.numero' => ['nullable', 'string', 'max:20'],
             'enderecos.*.complemento' => ['nullable', 'string', 'max:100'],
@@ -109,12 +105,18 @@ class StorePessoaRequest extends FormRequest
             
             // Dados Bancários
             'dados_bancarios' => ['nullable', 'array'],
-            'dados_bancarios.*.banco_id' => ['required', 'exists:banco,id'],
+            'dados_bancarios.*.banco_uuid' => ['required', 'exists:banco,uuid'],
             'dados_bancarios.*.agencia' => ['required', 'string', 'max:20'],
             'dados_bancarios.*.conta' => ['required', 'string', 'max:20'],
             'dados_bancarios.*.tipo_conta' => ['required', 'string', 'max:20'],
             'dados_bancarios.*.principal' => ['boolean'],
             'dados_bancarios.*.ativo' => ['boolean'],
+            
+            // Vínculos de Sócios (quando PJ - vincular pessoas como sócios na criação)
+            'vinculos_socios' => ['nullable', 'array'],
+            'vinculos_socios.*.pessoa_uuid' => ['required', 'exists:pessoa,uuid'],
+            'vinculos_socios.*.qualificacao_socio_uuid' => ['nullable', 'exists:qualificacao_socio,uuid'],
+            'vinculos_socios.*.cota' => ['nullable', 'numeric', 'min:0', 'max:100'],
         ];
     }
 

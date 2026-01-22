@@ -64,7 +64,7 @@ class EmpresaCrudTest extends TestCase
         $response = $this->getJson('/api/crm/empresas');
 
         $response->assertStatus(200);
-        $response->assertJsonCount(2);
+        $response->assertJsonCount(2, 'data');
     }
 
     public function test_show_returns_empresa_with_pessoa(): void
