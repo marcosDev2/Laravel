@@ -15,7 +15,7 @@ class VincularSocioRequest extends FormRequest
     {
         return [
             'pessoa_uuid' => ['required', 'exists:pessoa,uuid'],
-            'qualificacao_socio_uuid' => ['nullable', 'exists:pessoa.qualificacao_socio,uuid'],
+            'qualificacao_socio_uuid' => ['nullable', 'exists:qualificacao_socio,uuid'],
             'cota' => ['nullable', 'numeric', 'min:0', 'max:100'],
         ];
     }

@@ -5,7 +5,8 @@ namespace App\Repositories\Crm\Socio;
 use App\Models\Crm\Socio;
 use DomainException;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
-use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+use Illuminate\Support\Collection;
 
 class SocioRepository
 {
@@ -54,8 +55,22 @@ class SocioRepository
         $socio->delete();
     }
 
-    public function getAll(): Collection
+    public function getAll(): EloquentCollection
     {
         return Socio::with('pessoa')->get();
+    }
+
+    public function getAtivos(): Collection
+    {
+        return Socio::with('pessoa')
+            ->whereHas('pessoa', function ($query) {
+                $query->where('ativo', true)
+                      ->where('socio', true);
+            })
+            ->get()
+            ->map(fn ($socio) => [
+                'uuid' => $socio->uuid,
+                'nome' => $socio->pessoa->nome,
+            ]);
     }
 }

@@ -40,6 +40,20 @@ class UpdatePessoaAction
         }
 
         return DB::transaction(function () use ($pessoa, $data) {
+            // Mapear UUIDs de relacionamentos (se enviados) para os respectivos IDs
+            if (!empty($data['grupo_empresarial_uuid'])) {
+                $g = GrupoEmpresarial::where('uuid', $data['grupo_empresarial_uuid'])->first();
+                $data['grupo_empresarial_id'] = $g?->id;
+            }
+            if (!empty($data['classificacao_uuid'])) {
+                $c = Classificacao::where('uuid', $data['classificacao_uuid'])->first();
+                $data['classificacao_id'] = $c?->id;
+            }
+            if (!empty($data['regiao_uuid'])) {
+                $r = Regiao::where('uuid', $data['regiao_uuid'])->first();
+                $data['regiao_id'] = $r?->id;
+            }
+
             // Atualizar dados principais
             $pessoaData = array_filter([
                 'internacional' => $data['internacional'] ?? null,
@@ -145,6 +159,8 @@ class UpdatePessoaAction
                         $ci = Cidade::where('uuid', $endereco['cidade_uuid'])->first();
                         $endereco['cidade_id'] = $ci?->id;
                     }
+                    unset($endereco['estado_uuid']);
+                    unset($endereco['cidade_uuid']);
                     $endereco['uuid'] = (string) Str::uuid();
                     $pessoa->enderecos()->create($endereco);
                 }

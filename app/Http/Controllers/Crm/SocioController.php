@@ -31,6 +31,11 @@ class SocioController extends Controller
         return PaginatedResponse::make($this->repository->paginate($q, $perPage));
     }
 
+    public function ativos(): JsonResponse
+    {
+        return DataResponse::make($this->repository->getAtivos());
+    }
+
     public function show(string $uuid): JsonResponse
     {
         $socio = $this->repository->findByUuidOrFail($uuid);

@@ -14,7 +14,7 @@ class UpdateSocioRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'qualificacao_socio_uuid' => ['nullable', 'exists:pessoa.qualificacao_socio,uuid'],
+            'qualificacao_socio_uuid' => ['nullable', 'exists:qualificacao_socio,uuid'],
             'cota' => ['nullable', 'numeric', 'min:0', 'max:100'],
         ];
     }

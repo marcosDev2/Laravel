@@ -84,8 +84,8 @@ class UpdatePessoaRequest extends FormRequest
             'enderecos.*.uuid' => ['nullable', 'string'],
             'enderecos.*.tipo' => ['required', 'string', 'max:50'],
             'enderecos.*.cep' => ['nullable', 'string', 'max:10'],
-            'enderecos.*.estado_uuid' => ['nullable', 'exists:public.estados,uuid'],
-            'enderecos.*.cidade_uuid' => ['nullable', 'exists:public.cidades,uuid'],
+            'enderecos.*.estado_uuid' => ['nullable', 'exists:estados,uuid'],
+            'enderecos.*.cidade_uuid' => ['nullable', 'exists:cidades,uuid'],
             'enderecos.*.logradouro' => ['nullable', 'string', 'max:255'],
             'enderecos.*.numero' => ['nullable', 'string', 'max:20'],
             'enderecos.*.complemento' => ['nullable', 'string', 'max:100'],
@@ -128,7 +128,7 @@ class UpdatePessoaRequest extends FormRequest
             // Vínculos de Sócios (quando PJ - sincronizar sócios)
             'vinculos_socios' => ['nullable', 'array'],
             'vinculos_socios.*.pessoa_uuid' => ['required', 'exists:pessoa,uuid'],
-            'vinculos_socios.*.qualificacao_socio_uuid' => ['nullable', 'exists:pessoa.qualificacao_socio,uuid'],
+            'vinculos_socios.*.qualificacao_socio_uuid' => ['nullable', 'exists:qualificacao_socio,uuid'],
             'vinculos_socios.*.cota' => ['nullable', 'numeric', 'min:0', 'max:100'],
         ];
     }
