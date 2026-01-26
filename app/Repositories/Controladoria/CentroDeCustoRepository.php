@@ -28,7 +28,10 @@ class CentroDeCustoRepository
 
     public function paginate(int $perPage = 15): LengthAwarePaginator
     {
-        return CentroDeCusto::query()->orderByDesc('created_at')->paginate($perPage);
+        return CentroDeCusto::query()
+            ->with(['empresaCentroDeCustos.empresa.pessoa'])
+            ->orderByDesc('created_at')
+            ->paginate($perPage);
     }
 
     public function updateByUuid(string $uuid, array $data): ?CentroDeCusto
