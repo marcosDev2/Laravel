@@ -14,7 +14,8 @@ class UpdateCentroDeCustoRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'empresa_uuid' => ['nullable', 'uuid'],
+            'empresas_uuid' => ['sometimes', 'array'],
+            'empresas_uuid.*' => ['uuid'],
             'descricao' => ['sometimes', 'string'],
             'ativo' => ['sometimes', 'boolean'],
         ];

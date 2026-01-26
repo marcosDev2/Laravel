@@ -3,8 +3,10 @@
 namespace App\Models\Crm;
 
 use App\Models\BaseModel;
+use App\Models\Controladoria\CentroDeCusto;
 use App\Models\Controladoria\PlanoDeContas;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -46,6 +48,19 @@ class Empresa extends BaseModel
             PlanoDeContas::class,
             'empresa_id',
             'id'
+        );
+    }
+
+    /**
+     * Relação com Centro de Custo
+     */
+    public function centrosDeCusto(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            CentroDeCusto::class,
+            'controladoria.empresa_centro_de_custo',
+            'empresa_id',
+            'centro_de_custo_id'
         );
     }
 }

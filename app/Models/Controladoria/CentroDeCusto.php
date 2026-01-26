@@ -3,9 +3,10 @@
 namespace App\Models\Controladoria;
 
 use App\Models\BaseModel;
-use App\Models\Crm\Empresa;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use App\Models\Controladoria\EmpresaCentroDeCusto;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Str;
 
 class CentroDeCusto extends BaseModel
 {
@@ -15,7 +16,6 @@ class CentroDeCusto extends BaseModel
 
     protected $fillable = [
         'uuid',
-        'empresa_id',
         'descricao',
         'ativo',
     ];
@@ -29,8 +29,18 @@ class CentroDeCusto extends BaseModel
         return 'uuid';
     }
 
-    public function empresa(): BelongsTo
+    protected static function booted(): void
     {
-        return $this->belongsTo(Empresa::class, 'empresa_id');
+        static::creating(function (self $model) {
+            if (empty($model->uuid)) {
+                $model->uuid = Str::uuid()->toString();
+            }
+        });
     }
+
+    public function empresaCentroDeCustos(): HasMany
+    {
+        return $this->hasMany(EmpresaCentroDeCusto::class, 'centro_de_custo_id');
+    }
+
 }

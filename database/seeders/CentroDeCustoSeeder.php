@@ -21,7 +21,6 @@ class CentroDeCustoSeeder extends Seeder
 
         $centroRepo->create([
             'uuid' => 'a4e7b7c4-9a4a-4a7f-8c3a-1b7b3b7a2b9b',
-            'empresa_id' => $empresaRepo->findByUuid($uuids[0])->id,
             'descricao' => 'Centro de Custo Estatico',
             'ativo' => true,
         ]);
@@ -34,12 +33,13 @@ class CentroDeCustoSeeder extends Seeder
                 $descricao = 'Centro padrão';
 
                 // create
-                $centroRepo->create([
+                $centro = $centroRepo->create([
                     'uuid' => (string) Str::uuid(),
-                    'empresa_id' => $empresa->id,
                     'descricao' => $descricao,
                     'ativo' => true,
                 ]);
+
+                $empresa->centrosDeCusto()->attach($centro->id);
             }
         }
     }

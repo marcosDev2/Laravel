@@ -21,9 +21,11 @@ class EmpresaRepository
     {
         return Empresa::query()
             ->with('pessoa')
-            ->when($q, fn($query) => $query->whereHas('pessoa', fn($q2) => 
+            ->when($q, fn($query) => $query->whereHas(
+                'pessoa',
+                fn($q2) =>
                 $q2->where('nome', 'ilike', "%{$q}%")
-                   ->orWhere('cpf_cnpj', 'ilike', "%{$q}%")
+                    ->orWhere('cpf_cnpj', 'ilike', "%{$q}%")
             ))
             ->orderBy('id')
             ->paginate($perPage);
@@ -43,6 +45,14 @@ class EmpresaRepository
             ->with('pessoa')
             ->where('uuid', $uuid)
             ->firstOrFail();
+    }
+
+    public function getByUuids(array $uuids): Collection
+    {
+        return Empresa::query()
+            ->with('pessoa')
+            ->whereIn('uuid', $uuids)
+            ->get();
     }
 
     public function getByUuid(string $uuid): Empresa
