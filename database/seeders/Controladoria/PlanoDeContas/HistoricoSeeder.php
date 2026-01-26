@@ -37,6 +37,17 @@ class HistoricoSeeder extends Seeder
 
         $indices = $planos->pluck('id', 'indice')->all(); // [indice => id]
 
+        $historico = $historicoRepo->create([
+            'uuid' => 'a4e7b7c4-9a4a-4a7f-8c3a-1b7b3b7a2b9c',
+            'descricao' => 'Historico de teste estatico',
+            'tipo' => 1,
+            'conta_debito_id' => $planos->first()->id,
+            'conta_credito_id' => $planos->last()->id,
+            'created_by' => null,
+            'ativo' => true,
+        ]);
+        $historicoRepo->attachEmpresas($historico, $empresas->pluck('id')->all());
+
         // create 50 historicos
         for ($i = 1; $i <= 50; $i++) {
             $descricao = "Historico de teste #{$i}";

@@ -13,7 +13,12 @@ class EmpresaSeeder extends Seeder
     {
         // Empresas fixas para testes/desenvolvimento
         $empresasFixas = [
-            ['nome' => 'Empresa Matriz Ltda', 'cnpj' => '11.111.111/0001-11'],
+            [
+                'nome' => 'Empresa Matriz Ltda',
+                'cnpj' => '11.111.111/0001-11',
+                'pessoa_uuid' => 'a4e7b7c4-9a4a-4a7f-8c3a-1b7b3b7a2b9e',
+                'empresa_uuid' => 'a4e7b7c4-9a4a-4a7f-8c3a-1b7b3b7a2b9f'
+            ],
             ['nome' => 'Filial Norte S.A.', 'cnpj' => '22.222.222/0001-22'],
             ['nome' => 'Filial Sul Ltda', 'cnpj' => '33.333.333/0001-33'],
             ['nome' => 'Distribuidora Central', 'cnpj' => '44.444.444/0001-44'],
@@ -24,7 +29,7 @@ class EmpresaSeeder extends Seeder
             $pessoa = Pessoa::query()->firstOrCreate(
                 ['cpf_cnpj' => $empresaData['cnpj']],
                 [
-                    'uuid' => Str::uuid(),
+                    'uuid' => $empresaData['pessoa_uuid'] ?? Str::uuid(),
                     'pf_pj' => 'PJ',
                     'nome' => $empresaData['nome'],
                     'cliente' => false,
@@ -37,7 +42,7 @@ class EmpresaSeeder extends Seeder
             Empresa::query()->firstOrCreate(
                 ['pessoa_id' => $pessoa->id],
                 [
-                    'uuid' => Str::uuid(),
+                    'uuid' => $empresaData['empresa_uuid'] ?? Str::uuid(),
                     'ativo' => true,
                 ]
             );

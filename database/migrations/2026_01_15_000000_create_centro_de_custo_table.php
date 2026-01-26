@@ -12,7 +12,7 @@ return new class extends Migration
         Schema::create('controladoria.centro_de_custo', function (Blueprint $table) {
             $table->bigIncrements('id');
             $table->string('uuid', 70)->unique();
-            $table->string('empresa_id', 70)->nullable();
+            $table->string('empresa_id', 70);
             $table->text('descricao')->nullable();
             $table->boolean('ativo')->default(true);
             $table->timestamps();
