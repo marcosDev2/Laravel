@@ -21,8 +21,8 @@ class CreateCentroDeCustoAction
         return DB::transaction(function () use ($data) {
             $centroDeCusto = $this->centroDeCustoRepository->create($data);
 
-            if (!empty($data['empresas_uuid'])) {
-                $empresas = $this->empresaRepository->getByUuids($data['empresas_uuid']);
+            if (!empty($data['empresa_uuids'])) {
+                $empresas = $this->empresaRepository->getByUuids($data['empresa_uuids']);
                 foreach ($empresas as $empresa) {
                     EmpresaCentroDeCusto::create([
                         'empresa_id' => $empresa->id,

@@ -35,6 +35,15 @@ class FinanceiroFatura extends BaseModel
         'valor',
         'observacao',
         'status',
+        'adiantamento',
+    ];
+
+    protected $casts = [
+        'tipo' => 'integer',
+        'numero_parcela' => 'integer',
+        'total_parcelas' => 'integer',
+        'valor' => 'float',
+        'adiantamento' => 'boolean',
     ];
 
     public function anotacoes(): HasMany

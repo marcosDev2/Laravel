@@ -14,8 +14,8 @@ class StoreCentroDeCustoRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'empresas_uuid' => ['nullable', 'array'],
-            'empresas_uuid.*' => ['uuid'],
+            'empresa_uuids' => ['nullable', 'array'],
+            'empresa_uuids.*' => ['uuid'],
             'descricao' => ['required', 'string'],
             'ativo' => ['sometimes', 'boolean'],
         ];

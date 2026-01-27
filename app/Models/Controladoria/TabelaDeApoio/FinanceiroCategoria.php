@@ -14,6 +14,7 @@ class FinanceiroCategoria extends BaseModel
 
     protected $fillable = [
         'uuid',
+        'tipo',
         'descricao',
     ];
 

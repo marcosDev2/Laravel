@@ -2,6 +2,7 @@
 
 namespace App\Actions\Controladoria\TabelasDeApoio\FinanceiroCategoria;
 
+use App\Enums\HistoricoTipo;
 use App\Models\Controladoria\TabelaDeApoio\FinanceiroCategoria;
 
 
@@ -11,6 +12,14 @@ class ListFinanceiroCategoriaAction
     {
         $perPage = $params['per_page'] ?? 15;
         $paginator = FinanceiroCategoria::paginate($perPage);
+
+        // expose label attribute expected by consumers
+        $paginator->getCollection()->transform(function (FinanceiroCategoria $categoria) {
+            $tipo = $categoria->tipo !== null ? HistoricoTipo::tryFrom((int) $categoria->tipo) : null;
+            $categoria->setAttribute('tipo_label', $tipo?->label());
+
+            return $categoria;
+        });
 
         return [
             'data' => $paginator->items(),

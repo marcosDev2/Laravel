@@ -45,6 +45,7 @@ class FinanceiroCategoriaController extends Controller
     public function update(UpdateFinanceiroCategoriaRequest $request, string $uuid): JsonResponse
     {
         $result = $this->updateAction->execute($request->validated(), $uuid);
+        
         return response()->json($result);
     }
 

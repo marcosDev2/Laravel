@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura;
 
+use App\Enums\HistoricoTipo;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rules\Enum;
 
 class UpdateFinanceiroFaturaRequest extends FormRequest
 {
@@ -21,7 +23,8 @@ class UpdateFinanceiroFaturaRequest extends FormRequest
             'categoria_financeira_id' => 'sometimes|nullable|integer',
             'centro_custo_id' => 'sometimes|nullable|integer',
             'conta_fluxo_id' => 'sometimes|nullable|integer',
-            'tipo' => 'sometimes|nullable|integer',
+            'tipo' => ['sometimes', 'nullable', new Enum(HistoricoTipo::class)],
+            'adiantamento' => 'sometimes|boolean',
             'documento' => 'sometimes|nullable|string',
             'serie' => 'sometimes|nullable|string',
             'emissao' => 'sometimes|nullable|string',
