@@ -57,20 +57,17 @@ class ListFinanceiroFaturaAction
 
     private function resolveNome(FinanceiroFatura $fatura): ?string
     {
-        $empresa = $fatura->relationLoaded('empresa') ? $fatura->empresa : null;
-        if ($empresa) {
-            if ($empresa->relationLoaded('pessoa') && $empresa->pessoa?->nome) {
-                return $empresa->pessoa->nome;
-            }
-
-            return $empresa->nome
-                ?? $empresa->nome_fantasia
-                ?? $empresa->razao_social;
-        }
-
         $pessoa = $fatura->relationLoaded('pessoa') ? $fatura->pessoa : null;
         if ($pessoa) {
             return $pessoa->nome ?? $pessoa->razao_social;
+        }
+
+        $empresa = $fatura->relationLoaded('empresa') ? $fatura->empresa : null;
+        if ($empresa) {
+            return $empresa->nome
+                ?? $empresa->razao_social
+                ?? $empresa->nome_fantasia
+                ?? ($empresa->relationLoaded('pessoa') ? $empresa->pessoa?->nome : null);
         }
 
         return $fatura->historico?->descricao ?? $fatura->uuid;
