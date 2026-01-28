@@ -9,6 +9,13 @@ class PessoaSeeder extends Seeder
 {
     public function run(): void
     {
+        Pessoa::factory()->create([
+            'uuid' => 'a4e7b7c4-9a4a-4a7f-8c3a-1b7b3b7a2b9d',
+            'nome' => 'Pessoa de Teste',
+            'pf_pj' => 'PF',
+            'cpf_cnpj' => '11122233344',
+        ]);
+
         // Pessoas Físicas - Clientes
         Pessoa::factory()
             ->count(50)

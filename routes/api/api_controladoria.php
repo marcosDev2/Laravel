@@ -1,16 +1,18 @@
 <?php
 
 use App\Http\Controllers\Controladoria\CentroDeCustoController;
+use App\Http\Controllers\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFaturaController;
 use App\Http\Controllers\Controladoria\PlanoDeContasController;
 use App\Http\Controllers\Controladoria\HistoricoController;
 use App\Http\Controllers\Controladoria\OperacaoPadraoController;
 use App\Http\Controllers\Controladoria\OperacaoPadraoEmpresaController;
+use App\Http\Controllers\Controladoria\TabelaDeApoio\FinanceiroCategoriaController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('controladoria')->group(function () {
     Route::apiResource('plano-de-contas', PlanoDeContasController::class);
     // Enum list for historico types
-    Route::get('historicos/tipos', [HistoricoController::class, 'tipos']);
+    Route::get('tipos', [HistoricoController::class, 'tipos']);
     Route::apiResource('historicos', HistoricoController::class);
     Route::apiResource('centro-de-custos', CentroDeCustoController::class);
 
@@ -20,4 +22,17 @@ Route::prefix('controladoria')->group(function () {
     Route::post('operacoes-padrao-empresas', [OperacaoPadraoEmpresaController::class, 'store']);
     Route::patch('operacoes-padrao-empresas/{operacao_padrao_empresa}', [OperacaoPadraoEmpresaController::class, 'update']);
     Route::delete('operacoes-padrao-empresas/{operacao_padrao_empresa}', [OperacaoPadraoEmpresaController::class, 'destroy']);
+
+
+    Route::prefix('tabela-de-apoio')->group(function () {
+        Route::apiResource('financeiro-categorias', FinanceiroCategoriaController::class);
+    });
+
+    Route::prefix('financeiro')->group(function () {
+        Route::apiResource('financeiro-faturas', FinanceiroFaturaController::class);
+        Route::post('financeiro-faturas/{uuid}/anexos', [FinanceiroFaturaController::class, 'storeAnexos'])
+            ->name('financeiro-faturas.anexos.store');
+        Route::get('financeiro-faturas/{uuid}/anexos/{anexo}/download', [FinanceiroFaturaController::class, 'downloadAnexo'])
+            ->name('financeiro-faturas.anexos.download');
+    });
 });

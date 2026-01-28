@@ -15,24 +15,32 @@ class CentroDeCustoSeeder extends Seeder
         $empresaRepo = app(EmpresaRepository::class);
 
         $uuids = [
-            '11111111-1111-1111-1111-111111111111',
+            'a4e7b7c4-9a4a-4a7f-8c3a-1b7b3b7a2b9f',
             '22222222-2222-2222-2222-222222222222',
         ];
 
+        $centroRepo->create([
+            'uuid' => 'a4e7b7c4-9a4a-4a7f-8c3a-1b7b3b7a2b9b',
+            'descricao' => 'Centro de Custo Estatico',
+            'ativo' => true,
+        ]);
+
         foreach ($uuids as $empresaUuid) {
             $empresa = $empresaRepo->findByUuid($empresaUuid);
-            $empresaId = $empresa?->id;
 
-            // avoid duplicates by uuid / descricao combination
-            $descricao = 'Centro padrão';
+            // Only proceed if the company exists
+            if ($empresa) {
+                $descricao = 'Centro padrão';
 
-            // create
-            $centroRepo->create([
-                'uuid' => (string) Str::uuid(),
-                'empresa_id' => $empresaId,
-                'descricao' => $descricao,
-                'ativo' => true,
-            ]);
+                // create
+                $centro = $centroRepo->create([
+                    'uuid' => (string) Str::uuid(),
+                    'descricao' => $descricao,
+                    'ativo' => true,
+                ]);
+
+                $empresa->centrosDeCusto()->attach($centro->id);
+            }
         }
     }
 }

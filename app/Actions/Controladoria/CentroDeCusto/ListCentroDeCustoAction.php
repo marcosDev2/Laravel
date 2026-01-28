@@ -5,7 +5,6 @@ namespace App\Actions\Controladoria\CentroDeCusto;
 use App\Models\Controladoria\CentroDeCusto;
 use App\Models\Crm\Empresa;
 use App\Repositories\Controladoria\CentroDeCustoRepository;
-use App\Repositories\Crm\Empresa\EmpresaRepository;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 
@@ -13,7 +12,6 @@ class ListCentroDeCustoAction
 {
     public function __construct(
         private CentroDeCustoRepository $repo,
-        private EmpresaRepository $empresaRepo
     ) {
     }
 
@@ -21,7 +19,10 @@ class ListCentroDeCustoAction
     {
         $paginator = $this->repo->paginate($perPage);
 
-        $mapped = $paginator->getCollection()->map(fn (CentroDeCusto $c) => $this->transform($c));
+        $collection = $paginator->getCollection();
+        $collection->loadMissing('empresaCentroDeCustos.empresa.pessoa');
+
+        $mapped = $collection->map(fn (CentroDeCusto $c) => $this->transform($c));
         $paginator->setCollection(new Collection($mapped->values()->all()));
 
         return $paginator;
@@ -29,9 +30,20 @@ class ListCentroDeCustoAction
 
     private function transform(CentroDeCusto $c): array
     {
+        $empresasAtivas = $c->empresaCentroDeCustos
+            ->filter(fn ($pivot) => $pivot->ativo && $pivot->empresa);
+
         return [
             'uuid' => $c->uuid,
-            'nome_empresa' => $this->resolveEmpresaNome($c->empresa),
+            'empresa_uuids' => $empresasAtivas
+                ->map(fn ($pivot) => $pivot->empresa->uuid)
+                ->values()
+                ->all(),
+            'empresa_nomes' => $empresasAtivas
+                ->map(fn ($pivot) => $this->resolveEmpresaNome($pivot->empresa))
+                ->filter()
+                ->values()
+                ->all(),
             'descricao' => $c->descricao,
             'ativo' => (bool) $c->ativo,
         ];
@@ -43,7 +55,10 @@ class ListCentroDeCustoAction
             return null;
         }
 
-        return $empresa->nome
+        $pessoaNome = $empresa->relationLoaded('pessoa') ? $empresa->pessoa?->nome : null;
+
+        return $pessoaNome
+            ?? $empresa->nome
             ?? $empresa->nome_fantasia
             ?? $empresa->razao_social
             ?? $empresa->uuid;

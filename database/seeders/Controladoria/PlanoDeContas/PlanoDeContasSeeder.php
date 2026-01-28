@@ -24,10 +24,11 @@ class PlanoDeContasSeeder extends Seeder
         ];
 
         foreach ($planos as [$indice, $descricao, $natureza, $sint, $fluxo, $banc, $ativo]) {
+            $uuid = $indice === '1.1.1' ? 'a4e7b7c4-9a4a-4a7f-8c3a-1b7b3b7a2b99' : (string) Str::uuid();
             PlanoDeContas::query()->updateOrCreate(
                 ['indice' => $indice],
                 [
-                    'uuid' => (string) Str::uuid(),
+                    'uuid' => $uuid,
                     'descricao' => $descricao,
                     'natureza_da_conta' => $natureza,
                     'conta_sintetica' => $sint,
