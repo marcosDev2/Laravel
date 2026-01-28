@@ -9,6 +9,7 @@ use App\Models\Crm\Pessoa;
 use App\Models\Controladoria\Historico;
 use App\Models\Controladoria\CentroDeCusto;
 use App\Models\Controladoria\PlanoDeContas;
+use FinanceiroFaturaAnexo;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
