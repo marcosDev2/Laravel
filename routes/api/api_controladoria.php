@@ -34,5 +34,7 @@ Route::prefix('controladoria')->group(function () {
             ->name('financeiro-faturas.anexos.store');
         Route::get('financeiro-faturas/{uuid}/anexos/{anexo}/download', [FinanceiroFaturaController::class, 'downloadAnexo'])
             ->name('financeiro-faturas.anexos.download');
+        Route::delete('financeiro-faturas/{uuid}/anexos/{anexo}', [FinanceiroFaturaController::class, 'destroyAnexo'])
+            ->name('financeiro-faturas.anexos.destroy');
     });
 });

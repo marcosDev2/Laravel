@@ -1,8 +1,8 @@
 <?php
 
+namespace App\Models\Controladoria\Financeiro\GestaoFinaceira;
 
 use App\Models\BaseModel;
-use App\Models\Controladoria\Financeiro\GestaoFinaceira\FinanceiroFatura;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class FinanceiroFaturaAnexo extends BaseModel
