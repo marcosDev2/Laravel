@@ -2,7 +2,6 @@
 
 namespace App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura;
 
-
 use App\Enums\HistoricoTipo;
 use App\Models\Controladoria\CentroDeCusto;
 use App\Models\Controladoria\Financeiro\GestaoFinaceira\FinanceiroFatura;
@@ -11,59 +10,160 @@ use App\Models\Controladoria\PlanoDeContas;
 use App\Models\Controladoria\TabelaDeApoio\FinanceiroCategoria;
 use App\Models\Crm\Empresa;
 use App\Models\Crm\Pessoa;
+use App\Services\Arquivos\ArquivoStorageService;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use Illuminate\Support\Collection;
+use Throwable;
 
 class CreateFinanceiroFaturaAction
 {
-
-    public function execute(array $data): Collection
+    public function __construct(private readonly ArquivoStorageService $arquivoStorageService)
     {
-        return DB::transaction(function () use ($data) {
-            $pessoaId = Pessoa::where('uuid', $data['pessoa_uuid'])->firstOrFail()->id;
-            $empresaId = Empresa::where('uuid', $data['empresa_uuid'])->firstOrFail()->id;
-            $historico = Historico::where('uuid', $data['historico_uuid'])->firstOrFail();
-            $historicoId = $historico->id;
-            $centroCustoId = CentroDeCusto::where('uuid', $data['centro_custo_uuid'])->firstOrFail()->id;
-            $contaFluxoId = PlanoDeContas::where('uuid', $data['conta_fluxo_uuid'])->firstOrFail()->id;
-            $categoriaFinanceiraId = FinanceiroCategoria::where('uuid', $data['categoria_financeira_uuid'])->firstOrFail()->id;
+    }
 
-            $tipoValue = $data['tipo'] ?? $historico->tipo;
-            $tipoValue = $tipoValue === null ? null : HistoricoTipo::from((int) $tipoValue)->value;
-            $adiantamento = (bool) ($data['adiantamento'] ?? false);
+    /**
+     * @param  array  $data
+     * @param  array<int, UploadedFile>  $arquivos
+     */
+    public function execute(array $data, array $arquivos = []): Collection
+    {
+        $files = $this->filterFiles($arquivos);
+        $storedForRollback = [];
 
-            $totalParcelas = count($data['parcelas']);
-            $createdFaturas = new Collection();
+        try {
+            return DB::transaction(function () use ($data, $files, &$storedForRollback) {
+                $pessoaId = Pessoa::where('uuid', $data['pessoa_uuid'])->firstOrFail()->id;
+                $empresaId = Empresa::where('uuid', $data['empresa_uuid'])->firstOrFail()->id;
+                $historico = Historico::where('uuid', $data['historico_uuid'])->firstOrFail();
+                $historicoId = $historico->id;
+                $centroCustoId = CentroDeCusto::where('uuid', $data['centro_custo_uuid'])->firstOrFail()->id;
+                $contaFluxoId = PlanoDeContas::where('uuid', $data['conta_fluxo_uuid'])->firstOrFail()->id;
+                $categoriaFinanceiraId = FinanceiroCategoria::where('uuid', $data['categoria_financeira_uuid'])->firstOrFail()->id;
 
-            foreach ($data['parcelas'] as $index => $parcela) {
-                $numeroParcela = $index + 1;
+                $tipoValue = $data['tipo'] ?? $historico->tipo;
+                $tipoValue = $tipoValue === null ? null : HistoricoTipo::from((int) $tipoValue)->value;
+                $adiantamento = (bool) ($data['adiantamento'] ?? false);
 
-                $fatura = FinanceiroFatura::create([
-                    'uuid' => (string) Str::uuid(),
-                    'pessoa_id' => $pessoaId,
-                    'empresa_id' => $empresaId,
-                    'historico_id' => $historicoId,
-                    'centro_custo_id' => $centroCustoId,
-                    'conta_fluxo_id' => $contaFluxoId,
-                    'categoria_financeira_id' => $categoriaFinanceiraId,
-                    'tipo' => $tipoValue,
-                    'documento' => $data['documento'],
-                    'serie' => $data['serie'] ?? null,
-                    'emissao' => $data['data_emissao'],
-                    'lancamento' => $data['data_lancamento'],
-                    'vencimento' => $parcela['data_vencimento'],
-                    'valor' => $parcela['valor'],
-                    'observacao' => $parcela['observacao'] ?? null,
-                    'numero_parcela' => $numeroParcela,
-                    'total_parcelas' => $totalParcelas,
-                    'status' => 'A', // Default status
-                    'adiantamento' => $adiantamento,
-                ]);
-                $createdFaturas->push($fatura);
+                $totalParcelas = count($data['parcelas']);
+                $createdFaturas = new Collection();
+
+                foreach ($data['parcelas'] as $index => $parcela) {
+                    $numeroParcela = $index + 1;
+
+                    $fatura = FinanceiroFatura::create([
+                        'uuid' => (string) Str::uuid(),
+                        'pessoa_id' => $pessoaId,
+                        'empresa_id' => $empresaId,
+                        'historico_id' => $historicoId,
+                        'centro_custo_id' => $centroCustoId,
+                        'conta_fluxo_id' => $contaFluxoId,
+                        'categoria_financeira_id' => $categoriaFinanceiraId,
+                        'tipo' => $tipoValue,
+                        'documento' => $data['documento'],
+                        'serie' => $data['serie'] ?? null,
+                        'emissao' => $data['data_emissao'],
+                        'lancamento' => $data['data_lancamento'],
+                        'vencimento' => $parcela['data_vencimento'],
+                        'valor' => $parcela['valor'],
+                        'observacao' => $parcela['observacao'] ?? null,
+                        'numero_parcela' => $numeroParcela,
+                        'total_parcelas' => $totalParcelas,
+                        'status' => 'A', // Default status
+                        'adiantamento' => $adiantamento,
+                    ]);
+
+                    $createdFaturas->push($fatura);
+                }
+
+                if ($files !== [] && $createdFaturas->isNotEmpty()) {
+                    $storedForRollback = array_merge(
+                        $storedForRollback,
+                        $this->handleAttachments($createdFaturas->first(), $files)
+                    );
+                }
+
+                return $createdFaturas;
+            });
+        } catch (Throwable $exception) {
+            $this->cleanupStoredFiles($storedForRollback);
+            throw $exception;
+        }
+    }
+
+    /**
+     * @param  array<int, UploadedFile>  $files
+     * @return array<int, array{disk: string, path: string}>
+     */
+    private function handleAttachments(FinanceiroFatura $fatura, array $files): array
+    {
+        $documento = $fatura->documento ?: (string) $fatura->id;
+
+        $metaList = $this->arquivoStorageService->storeMany(
+            $files,
+            [
+                'context' => 'financeiro',
+                'ref_type' => 'fatura',
+                'ref_id' => $documento,
+            ],
+            (bool) config('arquivos.default_private', true)
+        );
+
+        $storedForRollback = [];
+
+        foreach ($metaList as $meta) {
+            $payload = json_encode([
+                'disk' => $meta['disk'],
+                'path' => $meta['path'],
+            ], JSON_UNESCAPED_SLASHES);
+
+            if ($payload === false) {
+                $payload = $meta['disk'] . ':' . $meta['path'];
             }
 
-            return $createdFaturas;
-        });
+            $fatura->anexos()->create([
+                'fatura_id' => $fatura->id,
+                'documento' => $documento,
+                'data_anexo' => now()->toDateString(),
+                'usuario_anexo' => Auth::user()?->name,
+                'anexo' => $payload,
+            ]);
+
+            $storedForRollback[] = [
+                'disk' => $meta['disk'],
+                'path' => $meta['path'],
+            ];
+        }
+
+        return $storedForRollback;
+    }
+
+    /**
+     * @param  array<int, mixed>  $files
+     * @return array<int, UploadedFile>
+     */
+    private function filterFiles(array $files): array
+    {
+        return array_values(array_filter($files, static fn ($file) => $file instanceof UploadedFile));
+    }
+
+    /**
+     * @param  array<int, array{disk: string, path: string}>  $storedFiles
+     */
+    private function cleanupStoredFiles(array $storedFiles): void
+    {
+        foreach ($storedFiles as $meta) {
+            if (! isset($meta['disk'], $meta['path'])) {
+                continue;
+            }
+
+            try {
+                $this->arquivoStorageService->deleteByPath($meta['disk'], $meta['path']);
+            } catch (Throwable) {
+                // falha de limpeza não deve impedir o erro original
+            }
+        }
     }
 }

@@ -5,12 +5,45 @@ namespace App\Http\Requests\Controladoria\Financeiro\GestaoFinanceira\Financeiro
 use App\Enums\HistoricoTipo;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rules\Enum;
+use Illuminate\Validation\ValidationException;
 
 class StoreFinanceiroFaturaRequest extends FormRequest
 {
     public function authorize()
     {
         return true;
+    }
+
+    protected function prepareForValidation(): void
+    {
+        if (! $this->has('body')) {
+            return;
+        }
+
+        $body = $this->input('body');
+
+        if (is_string($body)) {
+            $body = trim($body);
+
+            if ($body === '') {
+                return;
+            }
+
+            $decoded = json_decode($body, true);
+
+            if (json_last_error() !== JSON_ERROR_NONE || ! is_array($decoded)) {
+                throw ValidationException::withMessages([
+                    'body' => 'Campo body precisa ser um JSON válido quando enviado como multipart.',
+                ]);
+            }
+
+            $this->merge($decoded);
+            return;
+        }
+
+        if (is_array($body)) {
+            $this->merge($body);
+        }
     }
 
     public function rules()

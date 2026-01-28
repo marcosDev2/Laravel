@@ -30,5 +30,9 @@ Route::prefix('controladoria')->group(function () {
 
     Route::prefix('financeiro')->group(function () {
         Route::apiResource('financeiro-faturas', FinanceiroFaturaController::class);
+        Route::post('financeiro-faturas/{uuid}/anexos', [FinanceiroFaturaController::class, 'storeAnexos'])
+            ->name('financeiro-faturas.anexos.store');
+        Route::get('financeiro-faturas/{uuid}/anexos/{anexo}/download', [FinanceiroFaturaController::class, 'downloadAnexo'])
+            ->name('financeiro-faturas.anexos.download');
     });
 });

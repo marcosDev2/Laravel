@@ -2,14 +2,17 @@
 
 namespace App\Http\Controllers\Controladoria\Financeiro\GestaoFinanceira;
 
+use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\AttachFinanceiroFaturaAnexoAction;
 use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\CreateFinanceiroFaturaAction;
 use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\DeleteFinanceiroFaturaAction;
+use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\DownloadFinanceiroFaturaAnexoAction;
 use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\ListFinanceiroFaturaAction;
 use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\ShowFinanceiroFaturaAction;
 use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\UpdateFinanceiroFaturaAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\StoreFinanceiroFaturaRequest;
 use App\Http\Requests\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\UpdateFinanceiroFaturaRequest;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Http\Request;
 
 class FinanceiroFaturaController extends Controller
@@ -19,7 +22,9 @@ class FinanceiroFaturaController extends Controller
         private ShowFinanceiroFaturaAction $showAction,
         private CreateFinanceiroFaturaAction $createAction,
         private UpdateFinanceiroFaturaAction $updateAction,
-        private DeleteFinanceiroFaturaAction $deleteAction
+        private DeleteFinanceiroFaturaAction $deleteAction,
+        private DownloadFinanceiroFaturaAnexoAction $downloadAnexoAction,
+        private AttachFinanceiroFaturaAnexoAction $attachFinanceiroFaturaAnexoAction
     ) {
     }
 
@@ -35,8 +40,17 @@ class FinanceiroFaturaController extends Controller
 
     public function store(StoreFinanceiroFaturaRequest $request)
     {
-        $fatura = $this->createAction->execute($request->validated());
-        return response()->json($fatura, 201);
+        $files = $request->file('arquivos');
+
+        if ($files instanceof UploadedFile) {
+            $files = [$files];
+        } elseif (! is_array($files)) {
+            $files = [];
+        }
+
+        $faturas = $this->createAction->execute($request->validated(), $files);
+
+        return response()->json($faturas, 201);
     }
 
     public function update(UpdateFinanceiroFaturaRequest $request, string $uuid)
@@ -49,5 +63,33 @@ class FinanceiroFaturaController extends Controller
     {
         $this->deleteAction->execute($uuid);
         return response()->json(null, 204);
+    }
+
+    public function storeAnexos(Request $request, string $uuid)
+    {
+        $files = $request->file('arquivos');
+
+        if ($files instanceof UploadedFile) {
+            $files = [$files];
+        } elseif (! is_array($files)) {
+            $files = [];
+        }
+
+        if ($files === []) {
+            return response()->json([
+                'message' => 'Envie pelo menos um arquivo em arquivos ou arquivos[]',
+            ], 422);
+        }
+
+        $anexos = $this->attachFinanceiroFaturaAnexoAction->execute($uuid, $files);
+
+        return response()->json([
+            'data' => $anexos,
+        ], 201);
+    }
+
+    public function downloadAnexo(string $uuid, int $anexoId)
+    {
+        return $this->downloadAnexoAction->execute($uuid, $anexoId);
     }
 }

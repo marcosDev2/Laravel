@@ -11,6 +11,7 @@ class FinanceiroFaturaAnexo extends BaseModel
 
     protected $fillable = [
         'fatura_id',
+        'documento',
         'data_anexo',
         'usuario_anexo',
         'anexo',

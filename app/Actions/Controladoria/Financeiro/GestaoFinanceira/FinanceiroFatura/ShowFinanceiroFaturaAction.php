@@ -22,6 +22,37 @@ class ShowFinanceiroFaturaAction
 
         return [
             'data' => $item,
+            'arquivos' => $this->formatAnexos($item->anexos),
         ];
+    }
+
+    private function formatAnexos($anexos): array
+    {
+        return $anexos->map(function ($anexo) {
+            return [
+                'id' => $anexo->id,
+                'documento' => $anexo->documento,
+                'data_anexo' => $anexo->data_anexo,
+                'usuario_anexo' => $anexo->usuario_anexo,
+                'arquivo' => $this->decodeAnexo($anexo->anexo),
+                'created_at' => $anexo->created_at,
+                'updated_at' => $anexo->updated_at,
+            ];
+        })->all();
+    }
+
+    private function decodeAnexo(?string $payload): array
+    {
+        if ($payload === null) {
+            return [];
+        }
+
+        $decoded = json_decode($payload, true);
+
+        if (json_last_error() === JSON_ERROR_NONE && is_array($decoded)) {
+            return $decoded;
+        }
+
+        return ['raw' => $payload];
     }
 }
