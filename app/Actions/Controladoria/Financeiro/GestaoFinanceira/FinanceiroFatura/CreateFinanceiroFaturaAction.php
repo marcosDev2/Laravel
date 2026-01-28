@@ -146,7 +146,7 @@ class CreateFinanceiroFaturaAction
      */
     private function filterFiles(array $files): array
     {
-        return array_values(array_filter($files, static fn ($file) => $file instanceof UploadedFile));
+        return array_values(array_filter($files, static fn($file) => $file instanceof UploadedFile));
     }
 
     /**
@@ -155,7 +155,7 @@ class CreateFinanceiroFaturaAction
     private function cleanupStoredFiles(array $storedFiles): void
     {
         foreach ($storedFiles as $meta) {
-            if (! isset($meta['disk'], $meta['path'])) {
+            if (!isset($meta['disk'], $meta['path'])) {
                 continue;
             }
 

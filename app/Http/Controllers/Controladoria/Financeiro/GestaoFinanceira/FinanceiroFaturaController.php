@@ -44,7 +44,7 @@ class FinanceiroFaturaController extends Controller
 
         if ($files instanceof UploadedFile) {
             $files = [$files];
-        } elseif (! is_array($files)) {
+        } elseif (!is_array($files)) {
             $files = [];
         }
 
@@ -71,7 +71,7 @@ class FinanceiroFaturaController extends Controller
 
         if ($files instanceof UploadedFile) {
             $files = [$files];
-        } elseif (! is_array($files)) {
+        } elseif (!is_array($files)) {
             $files = [];
         }
 

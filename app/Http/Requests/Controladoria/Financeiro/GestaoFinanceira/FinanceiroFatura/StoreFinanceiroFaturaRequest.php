@@ -16,7 +16,7 @@ class StoreFinanceiroFaturaRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        if (! $this->has('body')) {
+        if (!$this->has('body')) {
             return;
         }
 
@@ -31,7 +31,7 @@ class StoreFinanceiroFaturaRequest extends FormRequest
 
             $decoded = json_decode($body, true);
 
-            if (json_last_error() !== JSON_ERROR_NONE || ! is_array($decoded)) {
+            if (json_last_error() !== JSON_ERROR_NONE || !is_array($decoded)) {
                 throw ValidationException::withMessages([
                     'body' => 'Campo body precisa ser um JSON válido quando enviado como multipart.',
                 ]);
