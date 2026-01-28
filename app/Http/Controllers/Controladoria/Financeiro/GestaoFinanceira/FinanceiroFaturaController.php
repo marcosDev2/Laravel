@@ -7,6 +7,7 @@ use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\Creat
 use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\DeleteFinanceiroFaturaAction;
 use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\DeleteFinanceiroFaturaAnexoAction;
 use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\DownloadFinanceiroFaturaAnexoAction;
+use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\ListFinanceiroFaturaAnexosAction;
 use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\ListFinanceiroFaturaAction;
 use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\ShowFinanceiroFaturaAction;
 use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\StoreFinanceiroFaturaAnexosAction;
@@ -21,6 +22,7 @@ class FinanceiroFaturaController extends Controller
 {
     public function __construct(
         private ListFinanceiroFaturaAction $listAction,
+        private ListFinanceiroFaturaAnexosAction $listAnexosAction,
         private ShowFinanceiroFaturaAction $showAction,
         private CreateFinanceiroFaturaAction $createAction,
         private UpdateFinanceiroFaturaAction $updateAction,
@@ -40,6 +42,11 @@ class FinanceiroFaturaController extends Controller
     public function show(string $uuid)
     {
         return $this->showAction->execute($uuid);
+    }
+
+    public function anexos(string $uuid)
+    {
+        return response()->json($this->listAnexosAction->execute($uuid));
     }
 
     public function store(StoreFinanceiroFaturaRequest $request)

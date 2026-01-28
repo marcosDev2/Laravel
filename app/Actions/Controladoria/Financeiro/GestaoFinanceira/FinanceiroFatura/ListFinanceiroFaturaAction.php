@@ -3,20 +3,20 @@
 namespace App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura;
 
 use App\Models\Controladoria\Financeiro\GestaoFinaceira\FinanceiroFatura;
+use App\Repositories\Controladoria\Financeiro\FinanceiroFaturaRepository;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 
 
 class ListFinanceiroFaturaAction
 {
+    public function __construct(private readonly FinanceiroFaturaRepository $repository)
+    {
+    }
+
     public function execute(array $params = []): array
     {
-        $perPage = $params['per_page'] ?? 15;
-        $paginator = FinanceiroFatura::with([
-            'empresa.pessoa',
-            'pessoa',
-            'historico',
-        ])->paginate($perPage);
+        $paginator = $this->repository->paginate($params);
 
         $collection = $paginator->getCollection()->map(fn (FinanceiroFatura $fatura) => [
             'id' => $fatura->id,

@@ -2,27 +2,22 @@
 
 namespace App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura;
 
-use App\Models\Controladoria\Financeiro\GestaoFinaceira\FinanceiroFatura;
-use App\Models\Controladoria\Financeiro\GestaoFinaceira\FinanceiroFaturaAnexo;
+use App\Repositories\Controladoria\Financeiro\FinanceiroFaturaRepository;
 use App\Services\Arquivos\ArquivoStorageService;
 use Throwable;
 
 class DeleteFinanceiroFaturaAnexoAction
 {
-    public function __construct(private readonly ArquivoStorageService $arquivoStorageService)
-    {
+    public function __construct(
+        private readonly ArquivoStorageService $arquivoStorageService,
+        private readonly FinanceiroFaturaRepository $financeiroFaturaRepository,
+    ) {
     }
 
     public function execute(string $faturaUuid, int $anexoId): void
     {
-        $fatura = FinanceiroFatura::where('uuid', $faturaUuid)->firstOrFail();
-
-        $anexo = FinanceiroFaturaAnexo::where('id', $anexoId)
-            ->where(function ($query) use ($fatura) {
-                $query->where('documento', $fatura->documento)
-                    ->orWhere('fatura_id', $fatura->id);
-            })
-            ->firstOrFail();
+        $fatura = $this->financeiroFaturaRepository->findByUuidOrFail($faturaUuid);
+        $anexo = $this->financeiroFaturaRepository->findAnexoForFatura($fatura, $anexoId);
 
         $payload = json_decode($anexo->anexo ?? '', true);
 
@@ -34,6 +29,6 @@ class DeleteFinanceiroFaturaAnexoAction
             }
         }
 
-        $anexo->delete();
+        $this->financeiroFaturaRepository->deleteAnexo($anexo);
     }
 }

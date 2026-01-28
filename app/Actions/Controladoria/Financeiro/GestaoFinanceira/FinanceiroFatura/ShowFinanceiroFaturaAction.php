@@ -2,57 +2,56 @@
 
 namespace App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura;
 
-use App\Models\Controladoria\Financeiro\GestaoFinaceira\FinanceiroFatura;
+use App\Repositories\Controladoria\Financeiro\FinanceiroFaturaRepository;
 
 
 class ShowFinanceiroFaturaAction
 {
-    public function execute(string $uuid)
+    private const DEFAULT_RELATIONS = [
+        'empresa',
+        'pessoa',
+        'historico',
+        'categoriaFinanceira',
+        'centroDeCusto',
+        'contaFluxo',
+    ];
+
+    public function __construct(private readonly FinanceiroFaturaRepository $repository)
     {
-        $item = FinanceiroFatura::with([
-            'anotacoes',
-            'anexos',
-            'empresa',
-            'pessoa',
-            'historico',
-            'categoriaFinanceira',
-            'centroDeCusto',
-            'contaFluxo',
-        ])->where('uuid', $uuid)->firstOrFail();
+    }
+
+    public function execute(string $uuid): array
+    {
+        $fatura = $this->repository->findByUuidOrFail($uuid, self::DEFAULT_RELATIONS);
 
         return [
-            'data' => $item,
-            'arquivos' => $this->formatAnexos($item->anexos),
+            'data' => $this->transform($fatura),
         ];
     }
 
-    private function formatAnexos($anexos): array
+    private function transform($fatura): array
     {
-        return $anexos->map(function ($anexo) {
-            return [
-                'id' => $anexo->id,
-                'documento' => $anexo->documento,
-                'data_anexo' => $anexo->data_anexo,
-                'usuario_anexo' => $anexo->usuario_anexo,
-                'arquivo' => $this->decodeAnexo($anexo->anexo),
-                'created_at' => $anexo->created_at,
-                'updated_at' => $anexo->updated_at,
-            ];
-        })->all();
-    }
-
-    private function decodeAnexo(?string $payload): array
-    {
-        if ($payload === null) {
-            return [];
-        }
-
-        $decoded = json_decode($payload, true);
-
-        if (json_last_error() === JSON_ERROR_NONE && is_array($decoded)) {
-            return $decoded;
-        }
-
-        return ['raw' => $payload];
+        return [
+            'uuid' => $fatura->uuid,
+            'documento' => $fatura->documento,
+            'serie' => $fatura->serie ?? '',
+            'emissao' => $fatura->emissao,
+            'lancamento' => $fatura->lancamento,
+            'vencimento' => $fatura->vencimento,
+            'numero_parcela' => $fatura->numero_parcela,
+            'total_parcelas' => $fatura->total_parcelas,
+            'valor' => $fatura->valor,
+            'observacao' => $fatura->observacao ?? '',
+            'status' => $fatura->status,
+            'created_at' => $fatura->created_at,
+            'updated_at' => $fatura->updated_at,
+            'adiantamento' => (bool) $fatura->adiantamento,
+            'empresa_uuid' => $fatura->empresa?->uuid,
+            'pessoa_uuid' => $fatura->pessoa?->uuid,
+            'historico_uuid' => $fatura->historico?->uuid,
+            'categoria_financeira_uuid' => $fatura->categoriaFinanceira?->uuid,
+            'centro_de_custo_uuid' => $fatura->centroDeCusto?->uuid,
+            'conta_fluxo_uuid' => $fatura->contaFluxo?->uuid,
+        ];
     }
 }

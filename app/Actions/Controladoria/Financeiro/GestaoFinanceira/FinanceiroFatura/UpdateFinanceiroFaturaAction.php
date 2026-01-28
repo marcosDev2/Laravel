@@ -3,13 +3,17 @@
 namespace App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura;
 
 use App\Enums\HistoricoTipo;
-use App\Models\Controladoria\Financeiro\GestaoFinaceira\FinanceiroFatura;
+use App\Repositories\Controladoria\Financeiro\FinanceiroFaturaRepository;
 
 class UpdateFinanceiroFaturaAction
 {
+    public function __construct(private readonly FinanceiroFaturaRepository $repository)
+    {
+    }
+
     public function execute(array $data, $id)
     {
-        $fatura = FinanceiroFatura::findOrFail($id);
+        $fatura = $this->repository->findByIdOrUuidOrFail($id);
 
         if (array_key_exists('empresa_id', $data) && empty($data['empresa_id']) && !empty($fatura->empresa_id)) {
             unset($data['empresa_id']);
@@ -23,7 +27,8 @@ class UpdateFinanceiroFaturaAction
             $data['adiantamento'] = (bool) $data['adiantamento'];
         }
 
-        $fatura->update($data);
+        $this->repository->update($fatura, $data);
+
         return $fatura->fresh()->load(['anotacoes', 'anexos']);
     }
 }

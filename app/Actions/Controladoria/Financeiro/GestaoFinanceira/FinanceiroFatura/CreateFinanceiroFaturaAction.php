@@ -10,6 +10,7 @@ use App\Models\Controladoria\PlanoDeContas;
 use App\Models\Controladoria\TabelaDeApoio\FinanceiroCategoria;
 use App\Models\Crm\Empresa;
 use App\Models\Crm\Pessoa;
+use App\Repositories\Controladoria\Financeiro\FinanceiroFaturaRepository;
 use App\Services\Arquivos\ArquivoStorageService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
@@ -20,8 +21,10 @@ use Throwable;
 
 class CreateFinanceiroFaturaAction
 {
-    public function __construct(private readonly ArquivoStorageService $arquivoStorageService)
-    {
+    public function __construct(
+        private readonly ArquivoStorageService $arquivoStorageService,
+        private readonly FinanceiroFaturaRepository $financeiroFaturaRepository,
+    ) {
     }
 
     /**
@@ -53,7 +56,7 @@ class CreateFinanceiroFaturaAction
                 foreach ($data['parcelas'] as $index => $parcela) {
                     $numeroParcela = $index + 1;
 
-                    $fatura = FinanceiroFatura::create([
+                    $fatura = $this->financeiroFaturaRepository->create([
                         'uuid' => (string) Str::uuid(),
                         'pessoa_id' => $pessoaId,
                         'empresa_id' => $empresaId,
@@ -123,8 +126,7 @@ class CreateFinanceiroFaturaAction
                 $payload = $meta['disk'] . ':' . $meta['path'];
             }
 
-            $fatura->anexos()->create([
-                'fatura_id' => $fatura->id,
+            $this->financeiroFaturaRepository->createAnexo($fatura, [
                 'documento' => $documento,
                 'data_anexo' => now()->toDateString(),
                 'usuario_anexo' => Auth::user()?->name,
