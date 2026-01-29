@@ -18,14 +18,12 @@ class FinanceiroFaturaAnotacao extends BaseModel
     protected $fillable = [
         'uuid',
         'documento',
-        'data_anotacao',
         'usuario_anotacao',
         'anotacao',
         'parcelamento_serial',
     ];
 
     protected $casts = [
-        'data_anotacao' => 'date',
         'parcelamento_serial' => 'integer',
     ];
 

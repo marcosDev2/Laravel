@@ -60,7 +60,6 @@ class StoreFinanceiroFaturaRequest extends FormRequest
             'parcelas.*.observacao' => 'nullable|string',
             'anotacoes' => 'sometimes|array|min:1',
             'anotacoes.*.anotacao' => 'required_with:anotacoes|string',
-            'anotacoes.*.data_anotacao' => 'nullable|date',
             'anotacoes.*.usuario_anotacao' => 'nullable|string',
             'historico_uuid' => ['uuid'],
             'tipo' => ['sometimes', new Enum(HistoricoTipo::class)],

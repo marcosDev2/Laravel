@@ -25,22 +25,34 @@ class StoreFinanceiroFaturaAnotacoesAction
         $faturaCache = [];
 
         foreach ($normalized as $entry) {
-            $documento = $entry['documento'];
+            $cacheKey = $entry['parcelamento_serial']
+                ? 'serial:' . $entry['parcelamento_serial']
+                : 'documento:' . $entry['documento'];
 
-            if (!isset($faturaCache[$documento])) {
+            if (!isset($faturaCache[$cacheKey])) {
                 try {
-                    $faturaCache[$documento] = $this->financeiroFaturaRepository->findByDocumentoOrFail($documento);
+                    $faturaCache[$cacheKey] = $entry['parcelamento_serial']
+                        ? $this->financeiroFaturaRepository->findByParcelamentoSerialOrFail($entry['parcelamento_serial'])
+                        : $this->financeiroFaturaRepository->findByDocumentoOrFail($entry['documento']);
                 } catch (ModelNotFoundException) {
+                    $identifier = $entry['parcelamento_serial']
+                        ? "serial {$entry['parcelamento_serial']}"
+                        : "documento {$entry['documento']}";
+
                     throw ValidationException::withMessages([
-                        'body' => "Fatura não encontrada para o documento {$documento}.",
+                        'body' => "Fatura não encontrada para o {$identifier}.",
                     ]);
                 }
             }
 
+            $fatura = $faturaCache[$cacheKey];
+            $documentoDestino = $entry['documento']
+                ?? $fatura->documento
+                ?? $fatura->uuid;
+
             $created->push(
-                $this->financeiroFaturaRepository->createAnotacao($faturaCache[$documento], [
-                    'documento' => $documento,
-                    'data_anotacao' => $entry['data_anotacao'] ?? now()->toDateString(),
+                $this->financeiroFaturaRepository->createAnotacao($fatura, [
+                    'documento' => $documentoDestino,
                     'usuario_anotacao' => $entry['usuario_anotacao'] ?? $request->user()?->name,
                     'anotacao' => $entry['anotacao'],
                 ])
@@ -87,9 +99,9 @@ class StoreFinanceiroFaturaAnotacoesAction
     /**
      * @param  array<int, mixed>  $entries
      * @return array<int, array{
-     *     documento: string,
-     *     anotacao: string,
-     *     data_anotacao?: string|null,
+    *     documento?: string|null,
+    *     parcelamento_serial?: int|null,
+    *     anotacao: string,
      *     usuario_anotacao?: string|null,
      * }>
      */
@@ -99,9 +111,9 @@ class StoreFinanceiroFaturaAnotacoesAction
             ['anotacoes' => $entries],
             [
                 'anotacoes' => 'required|array|min:1',
-                'anotacoes.*.documento' => 'required|string',
+                'anotacoes.*.documento' => 'nullable|string',
+                'anotacoes.*.parcelamento_serial' => 'nullable|integer|min:1',
                 'anotacoes.*.anotacao' => 'required|string',
-                'anotacoes.*.data_anotacao' => 'nullable|date',
                 'anotacoes.*.usuario_anotacao' => 'nullable|string',
             ]
         );
@@ -114,18 +126,19 @@ class StoreFinanceiroFaturaAnotacoesAction
         $normalized = [];
 
         foreach ($validated as $index => $item) {
-            $documento = trim((string) $item['documento']);
+            $documento = isset($item['documento']) ? trim((string) $item['documento']) : null;
+            $serial = isset($item['parcelamento_serial']) ? (int) $item['parcelamento_serial'] : null;
 
-            if ($documento === '') {
+            if (($serial === null || $serial <= 0) && ($documento === null || $documento === '')) {
                 throw ValidationException::withMessages([
-                    "anotacoes.{$index}.documento" => 'Documento não pode ser vazio.',
+                    "anotacoes.{$index}.documento" => 'Informe documento ou parcelamento_serial.',
                 ]);
             }
 
             $normalized[] = [
-                'documento' => $documento,
+                'documento' => $documento ?: null,
+                'parcelamento_serial' => $serial && $serial > 0 ? $serial : null,
                 'anotacao' => $item['anotacao'],
-                'data_anotacao' => $item['data_anotacao'] ?? null,
                 'usuario_anotacao' => $item['usuario_anotacao'] ?? null,
             ];
         }

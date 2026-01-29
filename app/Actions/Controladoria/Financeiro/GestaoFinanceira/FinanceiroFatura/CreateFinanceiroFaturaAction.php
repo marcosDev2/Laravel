@@ -169,7 +169,6 @@ class CreateFinanceiroFaturaAction
 
             $this->financeiroFaturaRepository->createAnotacao($fatura, [
                 'documento' => $fatura->documento ?: $fatura->uuid,
-                'data_anotacao' => $entry['data_anotacao'] ?? now()->toDateString(),
                 'usuario_anotacao' => $entry['usuario_anotacao'] ?? $defaultUsuario,
                 'anotacao' => $entry['anotacao'],
             ]);

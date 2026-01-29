@@ -15,7 +15,6 @@ class StoreFinanceiroFaturaAnotacaoRequest extends FormRequest
     {
         return [
             'anotacao' => 'required|string',
-            'data_anotacao' => 'nullable|date',
             'usuario_anotacao' => 'nullable|string',
         ];
     }
