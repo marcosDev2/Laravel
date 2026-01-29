@@ -38,13 +38,12 @@ class CreateFinanceiroFaturaAction
 
         try {
             return DB::transaction(function () use ($data, $files, &$storedForRollback) {
-                $pessoaId = Pessoa::where('uuid', $data['pessoa_uuid'])->firstOrFail()->id;
-                $empresaId = Empresa::where('uuid', $data['empresa_uuid'])->firstOrFail()->id;
+                $pessoa = Pessoa::where('uuid', $data['pessoa_uuid'])->firstOrFail();
+                $empresa = Empresa::where('uuid', $data['empresa_uuid'])->firstOrFail();
                 $historico = Historico::where('uuid', $data['historico_uuid'])->firstOrFail();
-                $historicoId = $historico->id;
-                $centroCustoId = CentroDeCusto::where('uuid', $data['centro_custo_uuid'])->firstOrFail()->id;
-                $contaFluxoId = PlanoDeContas::where('uuid', $data['conta_fluxo_uuid'])->firstOrFail()->id;
-                $categoriaFinanceiraId = FinanceiroCategoria::where('uuid', $data['categoria_financeira_uuid'])->firstOrFail()->id;
+                $centroCusto = CentroDeCusto::where('uuid', $data['centro_custo_uuid'])->firstOrFail();
+                $contaFluxo = PlanoDeContas::where('uuid', $data['conta_fluxo_uuid'])->firstOrFail();
+                $categoriaFinanceira = FinanceiroCategoria::where('uuid', $data['categoria_financeira_uuid'])->firstOrFail();
 
                 $tipoValue = $data['tipo'] ?? $historico->tipo;
                 $tipoValue = $tipoValue === null ? null : HistoricoTipo::from((int) $tipoValue)->value;
@@ -58,12 +57,12 @@ class CreateFinanceiroFaturaAction
 
                     $fatura = $this->financeiroFaturaRepository->create([
                         'uuid' => (string) Str::uuid(),
-                        'pessoa_id' => $pessoaId,
-                        'empresa_id' => $empresaId,
-                        'historico_id' => $historicoId,
-                        'centro_custo_id' => $centroCustoId,
-                        'conta_fluxo_id' => $contaFluxoId,
-                        'categoria_financeira_id' => $categoriaFinanceiraId,
+                        'pessoa_uuid' => $pessoa->uuid,
+                        'empresa_uuid' => $empresa->uuid,
+                        'historico_uuid' => $historico->uuid,
+                        'centro_custo_uuid' => $centroCusto->uuid,
+                        'conta_fluxo_uuid' => $contaFluxo->uuid,
+                        'categoria_financeira_uuid' => $categoriaFinanceira->uuid,
                         'tipo' => $tipoValue,
                         'documento' => $data['documento'],
                         'serie' => $data['serie'] ?? null,
@@ -110,7 +109,7 @@ class CreateFinanceiroFaturaAction
      */
     private function handleAttachments(FinanceiroFatura $fatura, array $files): array
     {
-        $documento = $fatura->documento ?: (string) $fatura->id;
+        $documento = $fatura->documento ?: $fatura->uuid;
 
         $metaList = $this->arquivoStorageService->storeMany(
             $files,
@@ -167,7 +166,7 @@ class CreateFinanceiroFaturaAction
             }
 
             $this->financeiroFaturaRepository->createAnotacao($fatura, [
-                'documento' => $fatura->documento ?: (string) $fatura->id,
+                'documento' => $fatura->documento ?: $fatura->uuid,
                 'data_anotacao' => $entry['data_anotacao'] ?? now()->toDateString(),
                 'usuario_anotacao' => $entry['usuario_anotacao'] ?? $defaultUsuario,
                 'anotacao' => $entry['anotacao'],

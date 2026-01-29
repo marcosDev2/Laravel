@@ -40,7 +40,7 @@ class CentroDeCusto extends BaseModel
 
     public function empresaCentroDeCustos(): HasMany
     {
-        return $this->hasMany(EmpresaCentroDeCusto::class, 'centro_de_custo_id');
+        return $this->hasMany(EmpresaCentroDeCusto::class, 'centro_de_custo_uuid', 'uuid');
     }
 
 }

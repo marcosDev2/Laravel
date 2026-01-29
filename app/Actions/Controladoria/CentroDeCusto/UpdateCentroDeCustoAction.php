@@ -7,6 +7,7 @@ use App\Repositories\Controladoria\CentroDeCustoRepository;
 use App\Repositories\Crm\Empresa\EmpresaRepository;
 use DomainException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class UpdateCentroDeCustoAction
 {
@@ -55,42 +56,47 @@ class UpdateCentroDeCustoAction
             )));
 
             if (empty($incoming)) {
-                EmpresaCentroDeCusto::where('centro_de_custo_id', $model->id)
+                EmpresaCentroDeCusto::where('centro_de_custo_uuid', $model->uuid)
                     ->where('ativo', true)
                     ->update(['ativo' => false]);
 
                 return $model->refresh();
             }
 
-            $empresaIds = [];
+            $empresaUuids = [];
             foreach ($incoming as $empresaUuid) {
-                $empresaIds[] = $this->empresaRepo->getIdByUuid($empresaUuid);
+                $empresa = $this->empresaRepo->findByUuid($empresaUuid);
+                if (!$empresa) {
+                    throw new DomainException("Empresa não encontrada: {$empresaUuid}");
+                }
+                $empresaUuids[] = $empresa->uuid;
             }
 
-            $empresaIds = array_values(array_unique($empresaIds));
+            $empresaUuids = array_values(array_unique($empresaUuids));
 
-            $existing = EmpresaCentroDeCusto::where('centro_de_custo_id', $model->id)
+            $existing = EmpresaCentroDeCusto::where('centro_de_custo_uuid', $model->uuid)
                 ->get()
-                ->keyBy('empresa_id');
+                ->keyBy('empresa_uuid');
 
-            foreach ($empresaIds as $empresaId) {
-                if ($existing->has($empresaId)) {
-                    $pivot = $existing->get($empresaId);
+            foreach ($empresaUuids as $empresaUuid) {
+                if ($existing->has($empresaUuid)) {
+                    $pivot = $existing->get($empresaUuid);
                     if (!$pivot->ativo) {
                         $pivot->ativo = true;
                         $pivot->save();
                     }
                 } else {
                     EmpresaCentroDeCusto::create([
-                        'empresa_id' => $empresaId,
-                        'centro_de_custo_id' => $model->id,
+                        'uuid' => (string) Str::uuid(),
+                        'empresa_uuid' => $empresaUuid,
+                        'centro_de_custo_uuid' => $model->uuid,
                         'ativo' => true,
                     ]);
                 }
             }
 
-            EmpresaCentroDeCusto::where('centro_de_custo_id', $model->id)
-                ->whereNotIn('empresa_id', $empresaIds)
+            EmpresaCentroDeCusto::where('centro_de_custo_uuid', $model->uuid)
+                ->whereNotIn('empresa_uuid', $empresaUuids)
                 ->where('ativo', true)
                 ->update(['ativo' => false]);
 

@@ -14,10 +14,10 @@ class DeleteFinanceiroFaturaAnexoAction
     ) {
     }
 
-    public function execute(string $faturaUuid, int $anexoId): void
+    public function execute(string $faturaUuid, string $anexoUuid): void
     {
         $fatura = $this->financeiroFaturaRepository->findByUuidOrFail($faturaUuid);
-        $anexo = $this->financeiroFaturaRepository->findAnexoForFatura($fatura, $anexoId);
+        $anexo = $this->financeiroFaturaRepository->findAnexoForFatura($fatura, $anexoUuid);
 
         $payload = json_decode($anexo->anexo ?? '', true);
 

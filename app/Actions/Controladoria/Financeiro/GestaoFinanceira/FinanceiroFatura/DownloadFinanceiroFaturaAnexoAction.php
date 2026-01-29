@@ -15,10 +15,10 @@ class DownloadFinanceiroFaturaAnexoAction
     ) {
     }
 
-    public function execute(string $faturaUuid, int $anexoId): StreamedResponse
+    public function execute(string $faturaUuid, string $anexoUuid): StreamedResponse
     {
         $fatura = $this->financeiroFaturaRepository->findByUuidOrFail($faturaUuid);
-        $anexo = $this->financeiroFaturaRepository->findAnexoForFatura($fatura, $anexoId);
+        $anexo = $this->financeiroFaturaRepository->findAnexoForFatura($fatura, $anexoUuid);
 
         $payload = json_decode($anexo->anexo ?? '', true);
 

@@ -11,12 +11,14 @@ class UpdateFinanceiroFaturaAction
     {
     }
 
-    public function execute(array $data, $id)
+    public function execute(array $data, string $uuid)
     {
-        $fatura = $this->repository->findByIdOrUuidOrFail($id);
+        $fatura = $this->repository->findByUuidOrFail($uuid);
 
-        if (array_key_exists('empresa_id', $data) && empty($data['empresa_id']) && !empty($fatura->empresa_id)) {
-            unset($data['empresa_id']);
+        foreach (['empresa_uuid', 'pessoa_uuid', 'historico_uuid', 'categoria_financeira_uuid', 'centro_custo_uuid', 'conta_fluxo_uuid'] as $key) {
+            if (array_key_exists($key, $data) && empty($data[$key]) && !empty($fatura->{$key})) {
+                unset($data[$key]);
+            }
         }
 
         if (array_key_exists('tipo', $data) && $data['tipo'] !== null) {

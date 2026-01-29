@@ -7,6 +7,7 @@ use App\Models\Controladoria\PlanoDeContas;
 use App\Models\Controladoria\SaldoInicialConta;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
 class SaldoInicialContaSeeder extends Seeder
 {
@@ -17,19 +18,21 @@ class SaldoInicialContaSeeder extends Seeder
         // pega planos bancários
         $planosBancarios = PlanoDeContas::query()
             ->where('conta_bancaria', true)
-            ->get(['id']);
+            ->get(['uuid']);
 
         $vinculos = EmpresaPlanoDeContas::query()
-            ->whereIn('plano_de_contas_id', $planosBancarios->pluck('id'))
-            ->get(['id', 'empresa_id', 'plano_de_contas_id']);
+            ->whereIn('plano_de_contas_uuid', $planosBancarios->pluck('uuid'))
+            ->get(['uuid', 'empresa_uuid']);
 
         foreach ($vinculos as $v) {
             SaldoInicialConta::query()->updateOrCreate(
                 [
-                    'empresa_plano_de_contas_id' => $v->id,
-                    'data_referencia' => now()->startOfYear(), // ou sua data fixa
+                    'empresa_plano_de_contas_uuid' => $v->uuid,
+                    'data_referencia' => $dataRef,
                 ],
                 [
+                    'uuid' => (string) Str::uuid(),
+                    'empresa_uuid' => $v->empresa_uuid,
                     'saldo' => 1000,
                 ]
             );

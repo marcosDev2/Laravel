@@ -11,9 +11,9 @@ class DeleteFinanceiroFaturaAction
     {
     }
 
-    public function execute(int|string $identifier): bool
+    public function execute(string $uuid): bool
     {
-        $fatura = $this->financeiroFaturaRepository->findByIdOrUuidOrFail($identifier);
+        $fatura = $this->financeiroFaturaRepository->findByUuidOrFail($uuid);
         $this->financeiroFaturaRepository->delete($fatura);
 
         return true;

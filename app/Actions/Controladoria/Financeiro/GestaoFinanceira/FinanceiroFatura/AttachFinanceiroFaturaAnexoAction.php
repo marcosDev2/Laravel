@@ -31,7 +31,7 @@ class AttachFinanceiroFaturaAnexoAction
 
         try {
             $fatura = $this->financeiroFaturaRepository->findByUuidOrFail($faturaUuid);
-            $documento = $fatura->documento ?: (string) $fatura->id;
+            $documento = $fatura->documento ?: $fatura->uuid;
             $createdAnexos = collect();
 
             $metaList = $this->arquivoStorageService->storeMany(

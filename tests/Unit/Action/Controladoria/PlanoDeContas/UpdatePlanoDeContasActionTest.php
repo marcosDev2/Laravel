@@ -18,6 +18,10 @@ class UpdatePlanoDeContasActionTest extends TestCase
         return new class($overrides) extends \App\Models\Controladoria\PlanoDeContas {
             public function __construct($overrides = [])
             {
+                if (!array_key_exists('uuid', $overrides)) {
+                    $this->uuid = 'plano-test-uuid';
+                }
+
                 foreach ($overrides as $k => $v) {
                     $this->$k = $v;
                 }
@@ -36,7 +40,7 @@ class UpdatePlanoDeContasActionTest extends TestCase
 
     public function test_it_normalizes_uuid_empresa_removing_empty_and_duplicates()
     {
-        $plano = $this->makePlanoObject(['id' => 42]);
+        $plano = $this->makePlanoObject(['id' => 42, 'uuid' => 'plano-uuid-1']);
 
         $planoRepo = $this->createMock(PlanoDeContaRepository::class);
         $empresaRepo = $this->createMock(EmpresaRepository::class);
@@ -46,20 +50,15 @@ class UpdatePlanoDeContasActionTest extends TestCase
         $planoRepo->method('findByUuid')->willReturn($plano);
 
         $empresaRepo->method('findByUuid')->willReturnCallback(function ($uuid) {
-            if ($uuid === 'u1') {
+            if ($uuid === 'u1' || $uuid === 'u2') {
                 $e = new Empresa();
-                $e->id = 10;
-                return $e;
-            }
-            if ($uuid === 'u2') {
-                $e = new Empresa();
-                $e->id = 11;
+                $e->uuid = $uuid;
                 return $e;
             }
             return null;
         });
 
-        $vinculoRepo->expects($this->once())->method('syncByPlanoId')->with($plano->id, [10, 11]);
+        $vinculoRepo->expects($this->once())->method('syncByPlanoUuid')->with('plano-uuid-1', ['u1', 'u2']);
 
         $action = new UpdatePlanoDeContasAction($planoRepo, $vinculoRepo, $saldoRepo, $empresaRepo);
 
@@ -87,7 +86,7 @@ class UpdatePlanoDeContasActionTest extends TestCase
         $empresaRepo->method('findByUuid')->willReturnCallback(function ($uuid) {
             if ($uuid === 'u1') {
                 $e = new Empresa();
-                $e->id = 10;
+                $e->uuid = 'u1';
                 return $e;
             }
             return null;
@@ -133,7 +132,7 @@ class UpdatePlanoDeContasActionTest extends TestCase
         $planoRepo->method('findByUuid')->willReturn($plano);
         $planoRepo->expects($this->once())->method('hasSubContas')->with('1.1')->willReturn(true);
 
-        $vinculoRepo->expects($this->never())->method('syncByPlanoId');
+        $vinculoRepo->expects($this->never())->method('syncByPlanoUuid');
 
         $action = new UpdatePlanoDeContasAction($planoRepo, $vinculoRepo, $saldoRepo, $empresaRepo);
 
@@ -157,7 +156,7 @@ class UpdatePlanoDeContasActionTest extends TestCase
         // no empresas expected: ensure repositorio de empresas não é consultado
         $empresaRepo->expects($this->never())->method('findByUuid');
 
-        $vinculoRepo->expects($this->once())->method('syncByPlanoId')->with($plano->id, []);
+        $vinculoRepo->expects($this->once())->method('syncByPlanoUuid')->with($plano->uuid, []);
 
         $action = new UpdatePlanoDeContasAction($planoRepo, $vinculoRepo, $saldoRepo, $empresaRepo);
 
@@ -181,7 +180,7 @@ class UpdatePlanoDeContasActionTest extends TestCase
         // nenhum empresa encontrado - but saldo items invalid so saldoRepo shouldn't be called
         // do not configure empresaRepo (not called because saldo items are invalid)
 
-        $saldoRepo->expects($this->never())->method('upsertByEmpresaPlanoId');
+        $saldoRepo->expects($this->never())->method('upsertByEmpresaPlanoUuid');
 
         $action = new UpdatePlanoDeContasAction($planoRepo, $vinculoRepo, $saldoRepo, $empresaRepo);
 
@@ -198,7 +197,7 @@ class UpdatePlanoDeContasActionTest extends TestCase
 
     public function test_it_upserts_saldo_inicial_for_each_valid_item_and_parses_date()
     {
-        $plano = $this->makePlanoObject(['id' => 7]);
+        $plano = $this->makePlanoObject(['id' => 7, 'uuid' => 'plano-uuid-2']);
 
         $planoRepo = $this->createMock(PlanoDeContaRepository::class);
         $empresaRepo = $this->createMock(EmpresaRepository::class);
@@ -210,23 +209,23 @@ class UpdatePlanoDeContasActionTest extends TestCase
         $empresaRepo->method('findByUuid')->willReturnCallback(function ($uuid) {
             if ($uuid === 'e1') {
                 $e = new Empresa();
-                $e->id = 100;
+                $e->uuid = 'e1';
                 return $e;
             }
             return null;
         });
 
         // Action should still sync vínculos even when no explicit uuid_empresa provided
-        $vinculoRepo->expects($this->once())->method('syncByPlanoId')->with($plano->id, []);
+        $vinculoRepo->expects($this->once())->method('syncByPlanoUuid')->with('plano-uuid-2', []);
 
         // expect vinculo create and return model instance with id
-        $vinculoRepo->method('firstOrCreateByEmpresaAndPlano')->willReturnCallback(function ($empresaId, $planoId) {
+        $vinculoRepo->method('firstOrCreateByEmpresaAndPlano')->willReturnCallback(function ($empresaUuid, $planoUuid) {
             $v = new \App\Models\Controladoria\EmpresaPlanoDeContas();
-            $v->id = 555;
+            $v->uuid = 'empresa-plano-uuid-1';
             return $v;
         });
 
-        $saldoRepo->expects($this->once())->method('upsertByEmpresaPlanoId')->with(555, 150.0, '2023-02-03');
+        $saldoRepo->expects($this->once())->method('upsertByEmpresaPlanoUuid')->with('empresa-plano-uuid-1', 150.0, '2023-02-03', 'e1');
 
         $action = new UpdatePlanoDeContasAction($planoRepo, $vinculoRepo, $saldoRepo, $empresaRepo);
 
@@ -283,20 +282,20 @@ class UpdatePlanoDeContasActionTest extends TestCase
         $empresaRepo->method('findByUuid')->willReturnCallback(function ($uuid) {
             if ($uuid === 'e1') {
                 $e = new Empresa();
-                $e->id = 1;
+                $e->uuid = 'e1';
                 return $e;
             }
             return null;
         });
 
-        $vinculoRepo->method('firstOrCreateByEmpresaAndPlano')->willReturnCallback(function ($empresaId, $planoId) {
+        $vinculoRepo->method('firstOrCreateByEmpresaAndPlano')->willReturnCallback(function ($empresaUuid, $planoUuid) {
             $v = new \App\Models\Controladoria\EmpresaPlanoDeContas();
-            $v->id = 2;
+            $v->uuid = 'empresa-plano-uuid-2';
             return $v;
         });
 
         // make saldoRepo throw to simulate failure during transaction
-        $saldoRepo->method('upsertByEmpresaPlanoId')->will($this->throwException(new \Exception('boom')));
+        $saldoRepo->method('upsertByEmpresaPlanoUuid')->will($this->throwException(new \Exception('boom')));
 
         $action = new UpdatePlanoDeContasAction($planoRepo, $vinculoRepo, $saldoRepo, $empresaRepo);
 

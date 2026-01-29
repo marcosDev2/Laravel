@@ -36,20 +36,20 @@ class ListHistoricoAction
             }
         }
 
-        // Map uuids to empresa IDs
-        $empresaIds = null;
+        // Validate provided empresa UUIDs
+        $empresaUuids = null;
         if (!empty($uuids)) {
-            $empresaIds = [];
+            $empresaUuids = [];
             foreach ($uuids as $uuid) {
                 $empresa = $this->empresaRepo->findByUuid($uuid);
                 if (!$empresa) {
                     throw new DomainException("Empresa não encontrada: {$uuid}");
                 }
-                $empresaIds[] = $empresa->id;
+                $empresaUuids[] = $empresa->uuid;
             }
         }
 
-        $paginator = $this->repo->paginate($empresaIds, $perPage);
+        $paginator = $this->repo->paginate($empresaUuids, $perPage);
         // Try to eager-load empresas.pessoa for the whole collection so names are available.
         // Wrap in try/catch to avoid failures in mock-only test environments.
         try {
@@ -86,7 +86,9 @@ class ListHistoricoAction
                 'uuid' => $historico->uuid,
                 'nome_empresa' => $this->resolveEmpresaNome($historico->getRelation('empresa')),
                 'descricao' => $historico->descricao,
+                'conta_debito_uuid' => $historico->conta_debito_uuid,
                 'conta_debito' => $historico->contaDebito?->descricao,
+                'conta_credito_uuid' => $historico->conta_credito_uuid,
                 'conta_credito' => $historico->contaCredito?->descricao,
                 'ativo' => (bool) $historico->ativo,
             ];
@@ -116,7 +118,9 @@ class ListHistoricoAction
                 return $e->nome ?? $e->nome_fantasia ?? $e->razao_social ?? null;
             })->all(),
             'descricao' => $historico->descricao,
+            'conta_debito_uuid' => $historico->conta_debito_uuid,
             'conta_debito' => $historico->contaDebito?->descricao,
+            'conta_credito_uuid' => $historico->conta_credito_uuid,
             'conta_credito' => $historico->contaCredito?->descricao,
             'ativo' => (bool) $historico->ativo,
         ];

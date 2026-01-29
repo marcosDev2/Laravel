@@ -24,7 +24,7 @@ class ListFinanceiroFaturaAnexosAction
     {
         return $anexos->map(function ($anexo) {
             return [
-                'id' => $anexo->id,
+                'uuid' => $anexo->uuid,
                 'documento' => $anexo->documento,
                 'data_anexo' => $anexo->data_anexo,
                 'usuario_anexo' => $anexo->usuario_anexo,

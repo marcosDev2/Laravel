@@ -5,6 +5,7 @@ namespace App\Repositories\Controladoria\Financeiro;
 use App\Models\Controladoria\Financeiro\GestaoFinaceira\FinanceiroFatura;
 use App\Models\Controladoria\Financeiro\GestaoFinaceira\FinanceiroFaturaAnexo;
 use App\Models\Controladoria\Financeiro\GestaoFinaceira\FinanceiroFaturaAnotacao;
+use DomainException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 
@@ -21,10 +22,16 @@ class FinanceiroFaturaRepository
         $perPage = (int) ($params['per_page'] ?? 15);
         $perPage = $perPage > 0 ? min($perPage, 100) : 15;
 
-        return FinanceiroFatura::query()
+        $query = FinanceiroFatura::query()
             ->with($relations)
-            ->latest('created_at')
-            ->paginate($perPage);
+            ->latest('created_at');
+
+        $tipoValores = $this->normalizeTipoFiltro($params['tipo'] ?? null);
+        if ($tipoValores !== []) {
+            $query->whereIn('tipo', $tipoValores);
+        }
+
+        return $query->paginate($perPage);
     }
 
     public function findByUuidOrFail(string $uuid, array $relations = []): FinanceiroFatura
@@ -39,27 +46,8 @@ class FinanceiroFaturaRepository
         $documento = trim($documento);
 
         return $this->withRelations($relations)
-            ->where(function (Builder $query) use ($documento) {
-                $query->where('documento', $documento);
-
-                if ($documento !== '' && is_numeric($documento)) {
-                    $query->orWhere('id', (int) $documento);
-                }
-            })
+            ->where('documento', $documento)
             ->firstOrFail();
-    }
-
-    public function findByIdOrUuidOrFail(int|string $identifier, array $relations = []): FinanceiroFatura
-    {
-        $query = $this->withRelations($relations);
-
-        if (is_numeric($identifier)) {
-            $query->where('id', (int) $identifier);
-        } else {
-            $query->where('uuid', (string) $identifier);
-        }
-
-        return $query->firstOrFail();
     }
 
     public function create(array $attributes): FinanceiroFatura
@@ -81,32 +69,44 @@ class FinanceiroFaturaRepository
 
     public function createAnexo(FinanceiroFatura $fatura, array $attributes): FinanceiroFaturaAnexo
     {
+        $documento = $this->resolveDocumentoChave($fatura);
+
         $payload = array_merge([
-            'fatura_id' => $fatura->id,
-            'documento' => $fatura->documento ?: (string) $fatura->id,
+            'documento' => $documento,
         ], $attributes);
 
-        return $fatura->anexos()->create($payload);
+        return FinanceiroFaturaAnexo::create($payload);
     }
 
     public function createAnotacao(FinanceiroFatura $fatura, array $attributes): FinanceiroFaturaAnotacao
     {
+        $documento = $this->resolveDocumentoChave($fatura);
+
         $payload = array_merge([
-            'fatura_id' => $fatura->id,
-            'documento' => $fatura->documento ?: (string) $fatura->id,
+            'documento' => $documento,
         ], $attributes);
 
-        return $fatura->anotacoes()->create($payload);
+        return FinanceiroFaturaAnotacao::create($payload);
     }
 
-    public function findAnexoForFatura(FinanceiroFatura $fatura, int $anexoId): FinanceiroFaturaAnexo
+    public function findAnotacaoForFatura(FinanceiroFatura $fatura, string $anotacaoUuid): FinanceiroFaturaAnotacao
+    {
+        return FinanceiroFaturaAnotacao::query()
+            ->where('uuid', $anotacaoUuid)
+            ->where('documento', $this->resolveDocumentoChave($fatura))
+            ->firstOrFail();
+    }
+
+    public function deleteAnotacao(FinanceiroFaturaAnotacao $anotacao): void
+    {
+        $anotacao->delete();
+    }
+
+    public function findAnexoForFatura(FinanceiroFatura $fatura, string $anexoUuid): FinanceiroFaturaAnexo
     {
         return FinanceiroFaturaAnexo::query()
-            ->where('id', $anexoId)
-            ->where(function (Builder $query) use ($fatura) {
-                $query->where('documento', $fatura->documento)
-                    ->orWhere('fatura_id', $fatura->id);
-            })
+            ->where('uuid', $anexoUuid)
+            ->where('documento', $this->resolveDocumentoChave($fatura))
             ->firstOrFail();
     }
 
@@ -122,5 +122,52 @@ class FinanceiroFaturaRepository
         }
 
         return FinanceiroFatura::query()->with($relations);
+    }
+
+    private function resolveDocumentoChave(FinanceiroFatura $fatura): string
+    {
+        $documento = trim((string) $fatura->documento);
+
+        if ($documento === '') {
+            throw new DomainException('Fatura sem documento não pode receber anexos/anotações.');
+        }
+
+        return $documento;
+    }
+
+    /**
+     * @return array<int>
+     */
+    private function normalizeTipoFiltro(mixed $tipo): array
+    {
+        if (is_null($tipo)) {
+            return [];
+        }
+
+        if (!is_array($tipo)) {
+            $value = trim((string) $tipo);
+            if ($value === '') {
+                return [];
+            }
+
+            $tipo = str_contains($value, ',')
+                ? array_map('trim', explode(',', $value))
+                : [$value];
+        }
+
+        $tipos = [];
+        foreach ($tipo as $entry) {
+            if ($entry === '' || $entry === null) {
+                continue;
+            }
+
+            if (!is_numeric($entry)) {
+                continue;
+            }
+
+            $tipos[] = (int) $entry;
+        }
+
+        return array_values(array_unique($tipos));
     }
 }

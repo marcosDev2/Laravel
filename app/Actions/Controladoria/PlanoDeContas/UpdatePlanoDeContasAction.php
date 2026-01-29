@@ -27,7 +27,7 @@ class UpdatePlanoDeContasAction
             $uuids = array_values(array_unique(array_filter($uuids)));
 
             // resolve empresas EXISTENTES (NÃO CRIAR). se faltar, aborta.
-            $empresaIds = [];
+            $empresaUuids = [];
             $missing = [];
             foreach ($uuids as $u) {
                 $empresa = $this->empresaRepo->findByUuid($u);
@@ -35,7 +35,7 @@ class UpdatePlanoDeContasAction
                     $missing[] = $u;
                     continue;
                 }
-                $empresaIds[] = $empresa->id;
+                $empresaUuids[] = $empresa->uuid;
             }
             if (!empty($missing)) {
                 throw new DomainException('Empresas não encontradas: ' . implode(', ', $missing));
@@ -68,10 +68,10 @@ class UpdatePlanoDeContasAction
             }
 
             // usa repository para sincronizar vínculos e remover os não informados
-            $removedVinculos = $this->vinculoRepo->syncByPlanoId($plano->id, $empresaIds);
+            $removedVinculos = $this->vinculoRepo->syncByPlanoUuid($plano->uuid, $empresaUuids);
 
             if (!empty($removedVinculos)) {
-                $this->saldoRepo->deleteByEmpresaPlanoDeContasIds($removedVinculos);
+                $this->saldoRepo->deleteByEmpresaPlanoDeContasUuids($removedVinculos);
             }
 
             // atualiza dados do plano
@@ -102,10 +102,10 @@ class UpdatePlanoDeContasAction
                     }
 
                     // garante vínculo (repo) e obtém id
-                    $vinculo = $this->vinculoRepo->firstOrCreateByEmpresaAndPlano($empresa->id, $plano->id);
+                    $vinculo = $this->vinculoRepo->firstOrCreateByEmpresaAndPlano($empresa->uuid, $plano->uuid);
 
                     $date = Carbon::parse($dataRef)->toDateString();
-                    $this->saldoRepo->upsertByEmpresaPlanoId($vinculo->id, (float) $valor, $date);
+                    $this->saldoRepo->upsertByEmpresaPlanoUuid($vinculo->uuid, (float) $valor, $date, $empresa->uuid);
                 }
             }
         });

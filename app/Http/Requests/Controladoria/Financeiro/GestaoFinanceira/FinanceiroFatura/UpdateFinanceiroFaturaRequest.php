@@ -16,13 +16,13 @@ class UpdateFinanceiroFaturaRequest extends FormRequest
     public function rules()
     {
         return [
-            'uuid' => 'sometimes|nullable|string',
-            'empresa_id' => 'sometimes|nullable|integer',
-            'pessoa_id' => 'sometimes|nullable|integer',
-            'historico_id' => 'sometimes|nullable|integer',
-            'categoria_financeira_id' => 'sometimes|nullable|integer',
-            'centro_custo_id' => 'sometimes|nullable|integer',
-            'conta_fluxo_id' => 'sometimes|nullable|integer',
+            'uuid' => 'sometimes|nullable|uuid',
+            'empresa_uuid' => 'sometimes|nullable|uuid',
+            'pessoa_uuid' => 'sometimes|nullable|uuid',
+            'historico_uuid' => 'sometimes|nullable|uuid',
+            'categoria_financeira_uuid' => 'sometimes|nullable|uuid',
+            'centro_custo_uuid' => 'sometimes|nullable|uuid',
+            'conta_fluxo_uuid' => 'sometimes|nullable|uuid',
             'tipo' => ['sometimes', 'nullable', new Enum(HistoricoTipo::class)],
             'adiantamento' => 'sometimes|boolean',
             'documento' => 'sometimes|nullable|string',

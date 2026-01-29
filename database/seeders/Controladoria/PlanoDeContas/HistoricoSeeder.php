@@ -28,25 +28,25 @@ class HistoricoSeeder extends Seeder
         // collect analytical accounts (non-synthetic) to use as debit/credit
         $planos = \App\Models\Controladoria\PlanoDeContas::query()
             ->where('conta_sintetica', false)
-            ->select('id', 'indice')
+            ->select('uuid', 'indice')
             ->get();
 
         if ($planos->isEmpty()) {
             return;
         }
 
-        $indices = $planos->pluck('id', 'indice')->all(); // [indice => id]
+        $indices = $planos->pluck('uuid', 'indice')->all(); // [indice => uuid]
 
         $historico = $historicoRepo->create([
             'uuid' => 'a4e7b7c4-9a4a-4a7f-8c3a-1b7b3b7a2b9c',
             'descricao' => 'Historico de teste estatico',
             'tipo' => 1,
-            'conta_debito_id' => $planos->first()->id,
-            'conta_credito_id' => $planos->last()->id,
+            'conta_debito_uuid' => $planos->first()->uuid,
+            'conta_credito_uuid' => $planos->last()->uuid,
             'created_by' => null,
             'ativo' => true,
         ]);
-        $historicoRepo->attachEmpresas($historico, $empresas->pluck('id')->all());
+        $historicoRepo->attachEmpresas($historico, $empresas->pluck('uuid')->all());
 
         // create 50 historicos
         for ($i = 1; $i <= 50; $i++) {
@@ -62,16 +62,16 @@ class HistoricoSeeder extends Seeder
                 }
             }
 
-            $contaDebitoId = $indices[$debIndex] ?? null;
-            $contaCreditoId = $indices[$credIndex] ?? null;
+            $contaDebitoUuid = $indices[$debIndex] ?? null;
+            $contaCreditoUuid = $indices[$credIndex] ?? null;
 
             // choose 1-3 empresas to attach
-            $empresaIds = $empresas->random(min(3, $empresas->count()))->pluck('id')->all();
+            $empresaUuids = $empresas->random(min(3, $empresas->count()))->pluck('uuid')->all();
 
             // Avoid creating exact duplicates for same empresa(s)
             $skip = false;
-            foreach ($empresaIds as $empresaId) {
-                if ($historicoRepo->existsDuplicate($empresaId, $descricao, $contaDebitoId, $contaCreditoId)) {
+            foreach ($empresaUuids as $empresaUuid) {
+                if ($historicoRepo->existsDuplicate($empresaUuid, $descricao, $contaDebitoUuid, $contaCreditoUuid)) {
                     $skip = true;
                     break;
                 }
@@ -84,13 +84,13 @@ class HistoricoSeeder extends Seeder
                 'uuid' => (string) Str::uuid(),
                 'descricao' => $descricao,
                 'tipo' => rand(0, 2),
-                'conta_debito_id' => $contaDebitoId,
-                'conta_credito_id' => $contaCreditoId,
+                'conta_debito_uuid' => $contaDebitoUuid,
+                'conta_credito_uuid' => $contaCreditoUuid,
                 'created_by' => null,
                 'ativo' => true,
             ]);
 
-            $historicoRepo->attachEmpresas($historico, $empresaIds);
+            $historicoRepo->attachEmpresas($historico, $empresaUuids);
         }
     }
 }

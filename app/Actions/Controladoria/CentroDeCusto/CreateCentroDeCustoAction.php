@@ -7,6 +7,7 @@ use App\Models\Controladoria\EmpresaCentroDeCusto;
 use App\Repositories\Controladoria\CentroDeCustoRepository;
 use App\Repositories\Crm\Empresa\EmpresaRepository;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class CreateCentroDeCustoAction
 {
@@ -25,8 +26,9 @@ class CreateCentroDeCustoAction
                 $empresas = $this->empresaRepository->getByUuids($data['empresa_uuids']);
                 foreach ($empresas as $empresa) {
                     EmpresaCentroDeCusto::create([
-                        'empresa_id' => $empresa->id,
-                        'centro_de_custo_id' => $centroDeCusto->id,
+                        'uuid' => (string) Str::uuid(),
+                        'empresa_uuid' => $empresa->uuid,
+                        'centro_de_custo_uuid' => $centroDeCusto->uuid,
                         'ativo' => true,
                     ]);
                 }

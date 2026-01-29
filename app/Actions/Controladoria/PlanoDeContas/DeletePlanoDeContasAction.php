@@ -18,9 +18,9 @@ class DeletePlanoDeContasAction
     ) {
     }
 
-    public function execute(int $planoDeContasId): void
+    public function execute(string $planoDeContasUuid): void
     {
-        $plano = $this->repo->findById($planoDeContasId);
+        $plano = $this->repo->findByUuid($planoDeContasUuid);
 
         if ($plano && $this->repo->hasSubContas($plano->indice)) {
             throw new DomainException('Não é possível apagar plano que possui subcontas.');
@@ -28,24 +28,24 @@ class DeletePlanoDeContasAction
 
         // impedir remoção se houver históricos referenciando esta conta
         $historicoRepo = app(HistoricoRepository::class);
-        if ($historicoRepo->existsByContaId($planoDeContasId)) {
+        if ($plano && $historicoRepo->existsByContaUuid($plano->uuid)) {
             throw new DomainException('Não é possível apagar plano vinculado a um histórico.');
         }
 
-        DB::transaction(function () use ($planoDeContasId) {
+        DB::transaction(function () use ($planoDeContasUuid) {
             // obtém ids dos vínculos (empresa_plano_de_contas)
-            $ids = $this->repoEmpresaPlanoDeContas->getIdsByPlanoDeContasId($planoDeContasId);
+            $ids = $this->repoEmpresaPlanoDeContas->getUuidsByPlanoDeContasUuid($planoDeContasUuid);
 
             // deleta saldos vinculados a esses ids
             if (!empty($ids)) {
-                $this->repoSaldoInicialConta->deleteByEmpresaPlanoDeContasIds($ids);
+                $this->repoSaldoInicialConta->deleteByEmpresaPlanoDeContasUuids($ids);
             }
 
             // deleta vínculos
-            $this->repoEmpresaPlanoDeContas->deleteByPlanoDeContasId($planoDeContasId);
+            $this->repoEmpresaPlanoDeContas->deleteByPlanoDeContasUuid($planoDeContasUuid);
 
-            // deleta o plano (repository espera id)
-            $this->repo->deleteById($planoDeContasId);
+            // deleta o plano
+            $this->repo->deleteByUuid($planoDeContasUuid);
         });
     }
 }

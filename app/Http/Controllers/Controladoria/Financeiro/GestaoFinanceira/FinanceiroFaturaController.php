@@ -3,16 +3,21 @@
 namespace App\Http\Controllers\Controladoria\Financeiro\GestaoFinanceira;
 
 use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\AttachFinanceiroFaturaAnexoAction;
+use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\CreateFinanceiroFaturaAnotacaoAction;
 use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\CreateFinanceiroFaturaAction;
 use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\DeleteFinanceiroFaturaAction;
 use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\DeleteFinanceiroFaturaAnexoAction;
+use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\DeleteFinanceiroFaturaAnotacaoAction;
 use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\DownloadFinanceiroFaturaAnexoAction;
 use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\ListFinanceiroFaturaAnexosAction;
+use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\ListFinanceiroFaturaAnotacoesAction;
 use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\ListFinanceiroFaturaAction;
 use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\ShowFinanceiroFaturaAction;
+use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\ShowFinanceiroFaturaAnotacaoAction;
 use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\StoreFinanceiroFaturaAnexosAction;
 use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\UpdateFinanceiroFaturaAction;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\StoreFinanceiroFaturaAnotacaoRequest;
 use App\Http\Requests\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\StoreFinanceiroFaturaRequest;
 use App\Http\Requests\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\UpdateFinanceiroFaturaRequest;
 use Illuminate\Http\UploadedFile;
@@ -23,13 +28,17 @@ class FinanceiroFaturaController extends Controller
     public function __construct(
         private ListFinanceiroFaturaAction $listAction,
         private ListFinanceiroFaturaAnexosAction $listAnexosAction,
+        private ListFinanceiroFaturaAnotacoesAction $listAnotacoesAction,
         private ShowFinanceiroFaturaAction $showAction,
+        private ShowFinanceiroFaturaAnotacaoAction $showAnotacaoAction,
         private CreateFinanceiroFaturaAction $createAction,
+        private CreateFinanceiroFaturaAnotacaoAction $createAnotacaoAction,
         private UpdateFinanceiroFaturaAction $updateAction,
         private DeleteFinanceiroFaturaAction $deleteAction,
         private DownloadFinanceiroFaturaAnexoAction $downloadAnexoAction,
         private AttachFinanceiroFaturaAnexoAction $attachFinanceiroFaturaAnexoAction,
         private DeleteFinanceiroFaturaAnexoAction $deleteFinanceiroFaturaAnexoAction,
+        private DeleteFinanceiroFaturaAnotacaoAction $deleteAnotacaoAction,
         private StoreFinanceiroFaturaAnexosAction $storeFinanceiroFaturaAnexosAction
     ) {
     }
@@ -47,6 +56,11 @@ class FinanceiroFaturaController extends Controller
     public function anexos(string $uuid)
     {
         return response()->json($this->listAnexosAction->execute($uuid));
+    }
+
+    public function anotacoes(string $uuid)
+    {
+        return response()->json($this->listAnotacoesAction->execute($uuid));
     }
 
     public function store(StoreFinanceiroFaturaRequest $request)
@@ -83,14 +97,33 @@ class FinanceiroFaturaController extends Controller
         return response()->json($payload, 201);
     }
 
-    public function downloadAnexo(string $uuid, int $anexoId)
+    public function storeAnotacao(StoreFinanceiroFaturaAnotacaoRequest $request, string $uuid)
     {
-        return $this->downloadAnexoAction->execute($uuid, $anexoId);
+        $payload = $this->createAnotacaoAction->execute($uuid, $request->validated());
+
+        return response()->json($payload, 201);
     }
 
-    public function destroyAnexo(string $uuid, int $anexoId)
+    public function downloadAnexo(string $uuid, string $anexoUuid)
     {
-        $this->deleteFinanceiroFaturaAnexoAction->execute($uuid, $anexoId);
+        return $this->downloadAnexoAction->execute($uuid, $anexoUuid);
+    }
+
+    public function destroyAnexo(string $uuid, string $anexoUuid)
+    {
+        $this->deleteFinanceiroFaturaAnexoAction->execute($uuid, $anexoUuid);
+
+        return response()->json(null, 204);
+    }
+
+    public function showAnotacao(string $uuid, string $anotacaoUuid)
+    {
+        return response()->json($this->showAnotacaoAction->execute($uuid, $anotacaoUuid));
+    }
+
+    public function destroyAnotacao(string $uuid, string $anotacaoUuid)
+    {
+        $this->deleteAnotacaoAction->execute($uuid, $anotacaoUuid);
 
         return response()->json(null, 204);
     }

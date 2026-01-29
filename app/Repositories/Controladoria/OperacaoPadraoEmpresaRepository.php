@@ -17,11 +17,11 @@ class OperacaoPadraoEmpresaRepository
         return OperacaoPadraoEmpresa::query()->where('uuid', $uuid)->first();
     }
 
-    public function findByOperacaoAndEmpresa(int $operacaoPadraoId, int $empresaId): ?OperacaoPadraoEmpresa
+    public function findByOperacaoAndEmpresa(string $operacaoPadraoUuid, string $empresaUuid): ?OperacaoPadraoEmpresa
     {
         return OperacaoPadraoEmpresa::query()
-            ->where('operacao_padrao_id', $operacaoPadraoId)
-            ->where('empresa_id', $empresaId)
+            ->where('operacao_padrao_uuid', $operacaoPadraoUuid)
+            ->where('empresa_uuid', $empresaUuid)
             ->first();
     }
 

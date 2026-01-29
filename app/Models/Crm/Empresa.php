@@ -59,8 +59,10 @@ class Empresa extends BaseModel
         return $this->belongsToMany(
             CentroDeCusto::class,
             'controladoria.empresa_centro_de_custo',
-            'empresa_id',
-            'centro_de_custo_id'
+            'empresa_uuid',
+            'centro_de_custo_uuid',
+            'uuid',
+            'uuid'
         );
     }
 }
