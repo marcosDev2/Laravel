@@ -51,6 +51,7 @@ class CreateFinanceiroFaturaAction
 
                 $totalParcelas = count($data['parcelas']);
                 $createdFaturas = new Collection();
+                $parcelamentoSerial = $this->financeiroFaturaRepository->reserveParcelamentoSerial();
 
                 foreach ($data['parcelas'] as $index => $parcela) {
                     $numeroParcela = $index + 1;
@@ -64,6 +65,7 @@ class CreateFinanceiroFaturaAction
                         'conta_fluxo_uuid' => $contaFluxo->uuid,
                         'categoria_financeira_uuid' => $categoriaFinanceira->uuid,
                         'tipo' => $tipoValue,
+                        'parcelamento_serial' => $parcelamentoSerial,
                         'documento' => $data['documento'],
                         'serie' => $data['serie'] ?? null,
                         'emissao' => $data['data_emissao'],

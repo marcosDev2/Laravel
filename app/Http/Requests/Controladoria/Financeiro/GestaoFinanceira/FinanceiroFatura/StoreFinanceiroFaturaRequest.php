@@ -50,7 +50,7 @@ class StoreFinanceiroFaturaRequest extends FormRequest
     {
         return [
             'pessoa_uuid' => 'uuid',
-            'documento' => 'required|string|max:255',
+            'documento' => 'nullable|string|max:255',
             'serie' => 'nullable|string|max:255',
             'data_emissao' => 'required|date',
             'data_lancamento' => 'required|date',

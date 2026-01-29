@@ -13,6 +13,7 @@ use App\Models\Controladoria\Financeiro\GestaoFinaceira\FinanceiroFaturaAnexo;
 use App\Models\Controladoria\Financeiro\GestaoFinaceira\FinanceiroFaturaAnotacao;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class FinanceiroFatura extends BaseModel
@@ -43,6 +44,7 @@ class FinanceiroFatura extends BaseModel
         'observacao',
         'status',
         'adiantamento',
+        'parcelamento_serial',
     ];
 
     protected $casts = [
@@ -51,6 +53,7 @@ class FinanceiroFatura extends BaseModel
         'total_parcelas' => 'integer',
         'valor' => 'float',
         'adiantamento' => 'boolean',
+        'parcelamento_serial' => 'integer',
     ];
 
     public function getRouteKeyName(): string
@@ -64,17 +67,22 @@ class FinanceiroFatura extends BaseModel
             if (empty($model->uuid)) {
                 $model->uuid = Str::uuid()->toString();
             }
+
+            if (empty($model->parcelamento_serial)) {
+                $result = DB::selectOne("SELECT nextval('controladoria.financeiro_fatura_parcelamento_serial_seq') AS serial");
+                $model->parcelamento_serial = isset($result->serial) ? (int) $result->serial : null;
+            }
         });
     }
 
     public function anotacoes(): HasMany
     {
-        return $this->hasMany(FinanceiroFaturaAnotacao::class, 'documento', 'documento');
+        return $this->hasMany(FinanceiroFaturaAnotacao::class, 'parcelamento_serial', 'parcelamento_serial');
     }
 
     public function anexos(): HasMany
     {
-        return $this->hasMany(FinanceiroFaturaAnexo::class, 'documento', 'documento');
+        return $this->hasMany(FinanceiroFaturaAnexo::class, 'parcelamento_serial', 'parcelamento_serial');
     }
 
     public function empresa(): BelongsTo

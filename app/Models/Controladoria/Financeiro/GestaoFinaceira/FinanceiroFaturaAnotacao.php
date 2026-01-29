@@ -21,10 +21,12 @@ class FinanceiroFaturaAnotacao extends BaseModel
         'data_anotacao',
         'usuario_anotacao',
         'anotacao',
+        'parcelamento_serial',
     ];
 
     protected $casts = [
         'data_anotacao' => 'date',
+        'parcelamento_serial' => 'integer',
     ];
 
     public function getRouteKeyName(): string
@@ -43,6 +45,6 @@ class FinanceiroFaturaAnotacao extends BaseModel
 
     public function fatura(): BelongsTo
     {
-        return $this->belongsTo(FinanceiroFatura::class, 'documento', 'documento');
+        return $this->belongsTo(FinanceiroFatura::class, 'parcelamento_serial', 'parcelamento_serial');
     }
 }

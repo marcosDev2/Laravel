@@ -33,6 +33,7 @@ class ShowFinanceiroFaturaAction
     {
         return [
             'uuid' => $fatura->uuid,
+            'parcelamento_serial' => $fatura->parcelamento_serial,
             'documento' => $fatura->documento,
             'serie' => $fatura->serie ?? '',
             'emissao' => $fatura->emissao,

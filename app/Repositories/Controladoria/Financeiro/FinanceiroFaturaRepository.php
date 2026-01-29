@@ -8,6 +8,7 @@ use App\Models\Controladoria\Financeiro\GestaoFinaceira\FinanceiroFaturaAnotacao
 use DomainException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
 
 class FinanceiroFaturaRepository
 {
@@ -50,6 +51,25 @@ class FinanceiroFaturaRepository
             ->firstOrFail();
     }
 
+    public function findByParcelamentoSerialOrFail(int $parcelamentoSerial, array $relations = []): FinanceiroFatura
+    {
+        return $this->withRelations($relations)
+            ->where('parcelamento_serial', $parcelamentoSerial)
+            ->orderBy('numero_parcela')
+            ->firstOrFail();
+    }
+
+    public function reserveParcelamentoSerial(): int
+    {
+        $result = DB::selectOne("SELECT nextval('controladoria.financeiro_fatura_parcelamento_serial_seq') AS serial");
+
+        if (! $result || ! isset($result->serial)) {
+            throw new DomainException('Não foi possível gerar o serial de parcelamento.');
+        }
+
+        return (int) $result->serial;
+    }
+
     public function create(array $attributes): FinanceiroFatura
     {
         return FinanceiroFatura::create($attributes);
@@ -69,10 +89,9 @@ class FinanceiroFaturaRepository
 
     public function createAnexo(FinanceiroFatura $fatura, array $attributes): FinanceiroFaturaAnexo
     {
-        $documento = $this->resolveDocumentoChave($fatura);
-
         $payload = array_merge([
-            'documento' => $documento,
+            'parcelamento_serial' => $this->resolveParcelamentoSerial($fatura),
+            'documento' => $fatura->documento ?: $fatura->uuid,
         ], $attributes);
 
         return FinanceiroFaturaAnexo::create($payload);
@@ -80,10 +99,9 @@ class FinanceiroFaturaRepository
 
     public function createAnotacao(FinanceiroFatura $fatura, array $attributes): FinanceiroFaturaAnotacao
     {
-        $documento = $this->resolveDocumentoChave($fatura);
-
         $payload = array_merge([
-            'documento' => $documento,
+            'parcelamento_serial' => $this->resolveParcelamentoSerial($fatura),
+            'documento' => $fatura->documento ?: $fatura->uuid,
         ], $attributes);
 
         return FinanceiroFaturaAnotacao::create($payload);
@@ -93,7 +111,7 @@ class FinanceiroFaturaRepository
     {
         return FinanceiroFaturaAnotacao::query()
             ->where('uuid', $anotacaoUuid)
-            ->where('documento', $this->resolveDocumentoChave($fatura))
+            ->where('parcelamento_serial', $this->resolveParcelamentoSerial($fatura))
             ->firstOrFail();
     }
 
@@ -106,7 +124,7 @@ class FinanceiroFaturaRepository
     {
         return FinanceiroFaturaAnexo::query()
             ->where('uuid', $anexoUuid)
-            ->where('documento', $this->resolveDocumentoChave($fatura))
+            ->where('parcelamento_serial', $this->resolveParcelamentoSerial($fatura))
             ->firstOrFail();
     }
 
@@ -124,15 +142,15 @@ class FinanceiroFaturaRepository
         return FinanceiroFatura::query()->with($relations);
     }
 
-    private function resolveDocumentoChave(FinanceiroFatura $fatura): string
+    private function resolveParcelamentoSerial(FinanceiroFatura $fatura): int
     {
-        $documento = trim((string) $fatura->documento);
+        $serial = (int) ($fatura->parcelamento_serial ?? 0);
 
-        if ($documento === '') {
-            throw new DomainException('Fatura sem documento não pode receber anexos/anotações.');
+        if ($serial <= 0) {
+            throw new DomainException('Fatura sem serial de parcelamento não pode receber anexos/anotações.');
         }
 
-        return $documento;
+        return $serial;
     }
 
     /**
