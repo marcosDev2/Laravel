@@ -88,6 +88,14 @@ class CreateFinanceiroFaturaAction
                     );
                 }
 
+                if (!empty($data['anotacoes']) && $createdFaturas->isNotEmpty()) {
+                    $this->handleAnotacoes(
+                        $createdFaturas->first(),
+                        $data['anotacoes'],
+                        Auth::user()?->name
+                    );
+                }
+
                 return $createdFaturas;
             });
         } catch (Throwable $exception) {
@@ -149,6 +157,22 @@ class CreateFinanceiroFaturaAction
     private function filterFiles(array $files): array
     {
         return array_values(array_filter($files, static fn($file) => $file instanceof UploadedFile));
+    }
+
+    private function handleAnotacoes(FinanceiroFatura $fatura, array $anotacoes, ?string $defaultUsuario = null): void
+    {
+        foreach ($anotacoes as $entry) {
+            if (!is_array($entry) || ($entry['anotacao'] ?? null) === null) {
+                continue;
+            }
+
+            $this->financeiroFaturaRepository->createAnotacao($fatura, [
+                'documento' => $fatura->documento ?: (string) $fatura->id,
+                'data_anotacao' => $entry['data_anotacao'] ?? now()->toDateString(),
+                'usuario_anotacao' => $entry['usuario_anotacao'] ?? $defaultUsuario,
+                'anotacao' => $entry['anotacao'],
+            ]);
+        }
     }
 
     /**

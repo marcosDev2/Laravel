@@ -49,7 +49,7 @@ class FinanceiroFatura extends BaseModel
 
     public function anotacoes(): HasMany
     {
-        return $this->hasMany(FinanceiroFaturaAnotacao::class, 'fatura_id');
+        return $this->hasMany(FinanceiroFaturaAnotacao::class, 'documento', 'documento');
     }
 
     public function anexos(): HasMany

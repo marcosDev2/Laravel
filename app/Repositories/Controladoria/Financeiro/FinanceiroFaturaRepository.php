@@ -4,6 +4,7 @@ namespace App\Repositories\Controladoria\Financeiro;
 
 use App\Models\Controladoria\Financeiro\GestaoFinaceira\FinanceiroFatura;
 use App\Models\Controladoria\Financeiro\GestaoFinaceira\FinanceiroFaturaAnexo;
+use App\Models\Controladoria\Financeiro\GestaoFinaceira\FinanceiroFaturaAnotacao;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 
@@ -30,6 +31,21 @@ class FinanceiroFaturaRepository
     {
         return $this->withRelations($relations)
             ->where('uuid', $uuid)
+            ->firstOrFail();
+    }
+
+    public function findByDocumentoOrFail(string $documento, array $relations = []): FinanceiroFatura
+    {
+        $documento = trim($documento);
+
+        return $this->withRelations($relations)
+            ->where(function (Builder $query) use ($documento) {
+                $query->where('documento', $documento);
+
+                if ($documento !== '' && is_numeric($documento)) {
+                    $query->orWhere('id', (int) $documento);
+                }
+            })
             ->firstOrFail();
     }
 
@@ -71,6 +87,16 @@ class FinanceiroFaturaRepository
         ], $attributes);
 
         return $fatura->anexos()->create($payload);
+    }
+
+    public function createAnotacao(FinanceiroFatura $fatura, array $attributes): FinanceiroFaturaAnotacao
+    {
+        $payload = array_merge([
+            'fatura_id' => $fatura->id,
+            'documento' => $fatura->documento ?: (string) $fatura->id,
+        ], $attributes);
+
+        return $fatura->anotacoes()->create($payload);
     }
 
     public function findAnexoForFatura(FinanceiroFatura $fatura, int $anexoId): FinanceiroFaturaAnexo

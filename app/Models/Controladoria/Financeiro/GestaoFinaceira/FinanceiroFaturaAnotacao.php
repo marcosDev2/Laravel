@@ -12,13 +12,18 @@ class FinanceiroFaturaAnotacao extends BaseModel
 
     protected $fillable = [
         'fatura_id',
+        'documento',
         'data_anotacao',
         'usuario_anotacao',
         'anotacao',
     ];
 
+    protected $casts = [
+        'data_anotacao' => 'date',
+    ];
+
     public function fatura(): BelongsTo
     {
-        return $this->belongsTo(FinanceiroFatura::class, 'fatura_id');
+        return $this->belongsTo(FinanceiroFatura::class, 'documento', 'documento');
     }
 }
