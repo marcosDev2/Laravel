@@ -16,6 +16,7 @@ class FinanceiroFaturaRepository
         'empresa.pessoa',
         'pessoa',
         'historico',
+        'statusPersonalizado',
     ];
 
     public function paginate(array $params = [], array $relations = self::LIST_RELATIONS): LengthAwarePaginator

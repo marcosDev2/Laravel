@@ -15,7 +15,15 @@ class UpdateFinanceiroFaturaAction
     {
         $fatura = $this->repository->findByUuidOrFail($uuid);
 
-        foreach (['empresa_uuid', 'pessoa_uuid', 'historico_uuid', 'categoria_financeira_uuid', 'centro_custo_uuid', 'conta_fluxo_uuid'] as $key) {
+        foreach ([
+            'empresa_uuid',
+            'pessoa_uuid',
+            'historico_uuid',
+            'categoria_financeira_uuid',
+            'centro_custo_uuid',
+            'conta_fluxo_uuid',
+            'status_fatura_personalizado_uuid',
+        ] as $key) {
             if (array_key_exists($key, $data) && empty($data[$key]) && !empty($fatura->{$key})) {
                 unset($data[$key]);
             }

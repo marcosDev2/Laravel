@@ -14,6 +14,7 @@ class ShowFinanceiroFaturaAction
         'categoriaFinanceira',
         'centroDeCusto',
         'contaFluxo',
+        'statusPersonalizado',
     ];
 
     public function __construct(private readonly FinanceiroFaturaRepository $repository)
@@ -53,6 +54,8 @@ class ShowFinanceiroFaturaAction
             'categoria_financeira_uuid' => $fatura->categoriaFinanceira?->uuid,
             'centro_de_custo_uuid' => $fatura->centroDeCusto?->uuid,
             'conta_fluxo_uuid' => $fatura->contaFluxo?->uuid,
+            'status_fatura_personalizado_uuid' => $fatura->statusPersonalizado?->uuid,
+            'status_fatura_personalizado' => $fatura->statusPersonalizado?->descricao,
         ];
     }
 }

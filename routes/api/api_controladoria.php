@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Controladoria\CentroDeCustoController;
 use App\Http\Controllers\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFaturaController;
+use App\Http\Controllers\Controladoria\Financeiro\StatusFaturaPersonalizadoController;
 use App\Http\Controllers\Controladoria\PlanoDeContasController;
 use App\Http\Controllers\Controladoria\HistoricoController;
 use App\Http\Controllers\Controladoria\OperacaoPadraoController;
@@ -30,6 +31,9 @@ Route::prefix('controladoria')->group(function () {
 
     Route::prefix('financeiro')->group(function () {
         Route::apiResource('financeiro-faturas', FinanceiroFaturaController::class);
+
+        Route::apiResource('status-fatura-personalizados', StatusFaturaPersonalizadoController::class);
+        
         Route::get('financeiro-faturas/{uuid}/anexos', [FinanceiroFaturaController::class, 'anexos'])
             ->name('financeiro-faturas.anexos.index');
         Route::post('financeiro-faturas/{uuid}/anexos', [FinanceiroFaturaController::class, 'storeAnexos'])

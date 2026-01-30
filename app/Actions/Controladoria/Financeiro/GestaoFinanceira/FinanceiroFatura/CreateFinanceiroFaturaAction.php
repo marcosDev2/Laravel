@@ -64,6 +64,7 @@ class CreateFinanceiroFaturaAction
                         'centro_custo_uuid' => $centroCusto->uuid,
                         'conta_fluxo_uuid' => $contaFluxo->uuid,
                         'categoria_financeira_uuid' => $categoriaFinanceira->uuid,
+                        'status_fatura_personalizado_uuid' => $data['status_fatura_personalizado_uuid'] ?? null,
                         'tipo' => $tipoValue,
                         'parcelamento_serial' => $parcelamentoSerial,
                         'documento' => $data['documento'],

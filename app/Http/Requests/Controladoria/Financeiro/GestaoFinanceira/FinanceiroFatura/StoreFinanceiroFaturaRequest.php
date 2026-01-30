@@ -4,6 +4,7 @@ namespace App\Http\Requests\Controladoria\Financeiro\GestaoFinanceira\Financeiro
 
 use App\Enums\HistoricoTipo;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Enum;
 use Illuminate\Validation\ValidationException;
 
@@ -68,6 +69,11 @@ class StoreFinanceiroFaturaRequest extends FormRequest
             'conta_fluxo_uuid' => ['uuid'],
             'categoria_financeira_uuid' => ['uuid'],
             'empresa_uuid' => ['uuid'],
+            'status_fatura_personalizado_uuid' => [
+                'nullable',
+                'uuid',
+                Rule::exists('controladoria.status_fatura_personalizado', 'uuid'),
+            ],
         ];
     }
 }

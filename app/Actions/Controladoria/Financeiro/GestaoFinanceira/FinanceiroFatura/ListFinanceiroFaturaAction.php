@@ -28,6 +28,8 @@ class ListFinanceiroFaturaAction
             'nome' => $this->resolveNome($fatura),
             'valor' => $fatura->valor !== null ? (float) $fatura->valor : null,
             'status' => $fatura->status,
+            'status_fatura_personalizado_uuid' => $fatura->status_fatura_personalizado_uuid,
+            'status_fatura_personalizado' => $fatura->statusPersonalizado?->descricao,
             'tipo' => $fatura->tipo,
             'adiantamento' => (bool) $fatura->adiantamento,
         ]);

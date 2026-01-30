@@ -11,6 +11,7 @@ use App\Models\Controladoria\CentroDeCusto;
 use App\Models\Controladoria\PlanoDeContas;
 use App\Models\Controladoria\Financeiro\GestaoFinaceira\FinanceiroFaturaAnexo;
 use App\Models\Controladoria\Financeiro\GestaoFinaceira\FinanceiroFaturaAnotacao;
+use App\Models\Controladoria\Financeiro\StatusFaturaPersonalizado;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
@@ -32,6 +33,7 @@ class FinanceiroFatura extends BaseModel
         'categoria_financeira_uuid',
         'centro_custo_uuid',
         'conta_fluxo_uuid',
+        'status_fatura_personalizado_uuid',
         'tipo',
         'documento',
         'serie',
@@ -113,5 +115,10 @@ class FinanceiroFatura extends BaseModel
     public function contaFluxo(): BelongsTo
     {
         return $this->belongsTo(PlanoDeContas::class, 'conta_fluxo_uuid', 'uuid');
+    }
+
+    public function statusPersonalizado(): BelongsTo
+    {
+        return $this->belongsTo(StatusFaturaPersonalizado::class, 'status_fatura_personalizado_uuid', 'uuid');
     }
 }
