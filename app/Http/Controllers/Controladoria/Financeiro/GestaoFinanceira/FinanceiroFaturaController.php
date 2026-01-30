@@ -6,6 +6,7 @@ use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\Attac
 use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\BaixaFinanceiroFaturaAction;
 use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\CreateFinanceiroFaturaAnotacaoAction;
 use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\CreateFinanceiroFaturaAction;
+use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\GetFinanceiroFaturaResumoAction;
 use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\DeleteFinanceiroFaturaAction;
 use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\DeleteFinanceiroFaturaAnexoAction;
 use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\DeleteFinanceiroFaturaAnotacaoAction;
@@ -37,6 +38,7 @@ class FinanceiroFaturaController extends Controller
         private CreateFinanceiroFaturaAnotacaoAction $createAnotacaoAction,
         private UpdateFinanceiroFaturaAction $updateAction,
         private BaixaFinanceiroFaturaAction $baixaAction,
+        private GetFinanceiroFaturaResumoAction $resumoAction,
         private DeleteFinanceiroFaturaAction $deleteAction,
         private DownloadFinanceiroFaturaAnexoAction $downloadAnexoAction,
         private AttachFinanceiroFaturaAnexoAction $attachFinanceiroFaturaAnexoAction,
@@ -54,6 +56,11 @@ class FinanceiroFaturaController extends Controller
     public function show(string $uuid)
     {
         return $this->showAction->execute($uuid);
+    }
+
+    public function resumo(string $uuid)
+    {
+        return response()->json($this->resumoAction->execute($uuid));
     }
 
     public function anexos(string $uuid)
@@ -87,11 +94,34 @@ class FinanceiroFaturaController extends Controller
         return response()->json($fatura);
     }
 
-    public function baixar(BaixaFinanceiroFaturaRequest $request, string $uuid)
+    public function baixar(BaixaFinanceiroFaturaRequest $request, ?string $uuid = null)
     {
         $data = $request->validated();
 
-        $payload = $this->baixaAction->execute($uuid, (float) $data['valor_pago']);
+        if (!empty($data['faturas'])) {
+            $results = collect($data['faturas'])->map(function (array $item) {
+                $resultado = $this->baixaAction->execute(
+                    $item['uuid'],
+                    (float) $item['valor_pago'],
+                    $item['data_baixa'] ?? null
+                );
+
+                return [
+                    'uuid' => $item['uuid'],
+                    'resultado' => $resultado,
+                ];
+            })->values()->all();
+
+            return response()->json([
+                'data' => $results,
+            ]);
+        }
+
+        if ($uuid === null) {
+            abort(400, 'Fatura não informada para baixa.');
+        }
+
+        $payload = $this->baixaAction->execute($uuid, (float) $data['valor_pago'], $data['data_baixa'] ?? null);
 
         return response()->json($payload);
     }

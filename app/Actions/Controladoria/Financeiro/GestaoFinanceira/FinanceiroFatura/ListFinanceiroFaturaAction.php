@@ -28,6 +28,7 @@ class ListFinanceiroFaturaAction
             'parcela' => $this->formatParcela($fatura->numero_parcela, $fatura->total_parcelas),
             'nome' => $this->resolveNome($fatura),
             'valor' => $fatura->valor !== null ? (float) $fatura->valor : null,
+            'valor_pago' => $fatura->valor_baixa !== null ? (float) $fatura->valor_baixa : null,
             'status' => $fatura->status,
             'status_fatura_personalizado_uuid' => $fatura->status_fatura_personalizado_uuid,
             'status_fatura_personalizado' => $fatura->statusPersonalizado?->descricao,

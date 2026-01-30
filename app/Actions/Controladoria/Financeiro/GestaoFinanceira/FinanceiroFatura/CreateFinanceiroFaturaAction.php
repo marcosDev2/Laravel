@@ -139,6 +139,7 @@ class CreateFinanceiroFaturaAction
 
             $this->financeiroFaturaRepository->createAnexo($fatura, [
                 'documento' => $documento,
+                'nome_original' => $meta['original_name'] ?? null,
                 'data_anexo' => now()->toDateString(),
                 'usuario_anexo' => Auth::user()?->name,
                 'anexo' => $payload,

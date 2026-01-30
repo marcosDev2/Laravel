@@ -26,9 +26,10 @@ class DownloadFinanceiroFaturaAnexoAction
             throw new NotFoundHttpException('Metadados do arquivo inválidos.');
         }
 
-        $downloadName = $anexo->documento
-            ? $anexo->documento . '-' . basename($payload['path'])
-            : basename($payload['path']);
+        $downloadName = $anexo->nome_original
+            ?: ($anexo->documento
+                ? $anexo->documento . '-' . basename($payload['path'])
+                : basename($payload['path']));
 
         $downloadName = $this->sanitizeDownloadName($downloadName);
 

@@ -14,7 +14,12 @@ class BaixaFinanceiroFaturaRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'valor_pago' => ['required', 'numeric', 'gt:0'],
+            'valor_pago' => ['required_without:faturas', 'numeric', 'gt:0'],
+            'data_baixa' => ['nullable', 'date'],
+            'faturas' => ['sometimes', 'array', 'min:1'],
+            'faturas.*.uuid' => ['required_with:faturas', 'uuid'],
+            'faturas.*.valor_pago' => ['required_with:faturas', 'numeric', 'gt:0'],
+            'faturas.*.data_baixa' => ['nullable', 'date'],
         ];
     }
 }

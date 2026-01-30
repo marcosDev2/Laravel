@@ -41,6 +41,8 @@ class FinanceiroFatura extends BaseModel
         'emissao',
         'lancamento',
         'vencimento',
+        'data_baixa',
+        'valor_baixa',
         'numero_parcela',
         'total_parcelas',
         'valor',
@@ -58,6 +60,8 @@ class FinanceiroFatura extends BaseModel
         'adiantamento' => 'boolean',
         'parcelamento_serial' => 'integer',
         'status' => FaturaStatus::class,
+        'data_baixa' => 'date',
+        'valor_baixa' => 'float',
     ];
 
     public function getRouteKeyName(): string

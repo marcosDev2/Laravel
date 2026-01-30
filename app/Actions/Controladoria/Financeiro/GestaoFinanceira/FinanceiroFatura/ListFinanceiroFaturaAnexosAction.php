@@ -26,6 +26,7 @@ class ListFinanceiroFaturaAnexosAction
             return [
                 'uuid' => $anexo->uuid,
                 'documento' => $anexo->documento,
+                'nome_original' => $anexo->nome_original,
                 'parcelamento_serial' => $anexo->parcelamento_serial,
                 'data_anexo' => $anexo->data_anexo,
                 'usuario_anexo' => $anexo->usuario_anexo,

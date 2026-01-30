@@ -5,6 +5,7 @@ namespace App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura
 use App\Enums\FaturaStatus;
 use App\Models\Controladoria\Financeiro\GestaoFinaceira\FinanceiroFatura;
 use App\Repositories\Controladoria\Financeiro\FinanceiroFaturaRepository;
+use Carbon\CarbonImmutable;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -15,9 +16,10 @@ class BaixaFinanceiroFaturaAction
     {
     }
 
-    public function execute(string $uuid, float $valorPago): array
+    public function execute(string $uuid, float $valorPago, ?string $dataBaixa = null): array
     {
         $fatura = $this->repository->findByUuidOrFail($uuid);
+        $dataBaixaValue = $this->resolveDataBaixa($dataBaixa);
 
         if ($fatura->status === FaturaStatus::PAGA) {
             throw new DomainException('Fatura já está paga.');
@@ -35,7 +37,11 @@ class BaixaFinanceiroFaturaAction
         }
 
         if ($valorPago >= $valorOriginal) {
-            $quitada = $this->repository->update($fatura, ['status' => FaturaStatus::PAGA]);
+            $quitada = $this->repository->update($fatura, [
+                'status' => FaturaStatus::PAGA,
+                'data_baixa' => $dataBaixaValue,
+                'valor_baixa' => $valorOriginal,
+            ]);
 
             return [
                 'tipo_baixa' => 'completa',
@@ -46,7 +52,11 @@ class BaixaFinanceiroFaturaAction
         $valorRestante = round($valorOriginal - $valorPago, 2);
 
         if ($valorRestante <= 0) {
-            $quitada = $this->repository->update($fatura, ['status' => FaturaStatus::PAGA]);
+            $quitada = $this->repository->update($fatura, [
+                'status' => FaturaStatus::PAGA,
+                'data_baixa' => $dataBaixaValue,
+                'valor_baixa' => $valorOriginal,
+            ]);
 
             return [
                 'tipo_baixa' => 'completa',
@@ -54,8 +64,12 @@ class BaixaFinanceiroFaturaAction
             ];
         }
 
-        return DB::transaction(function () use ($fatura, $valorRestante) {
-            $quitada = $this->repository->update($fatura, ['status' => FaturaStatus::PAGA]);
+        return DB::transaction(function () use ($fatura, $valorRestante, $dataBaixaValue, $valorPago) {
+            $quitada = $this->repository->update($fatura, [
+                'status' => FaturaStatus::PAGA,
+                'data_baixa' => $dataBaixaValue,
+                'valor_baixa' => $valorPago,
+            ]);
 
             $novaFatura = $this->repository->create($this->replicatePayload($fatura, $valorRestante));
 
@@ -84,6 +98,7 @@ class BaixaFinanceiroFaturaAction
             'emissao' => $fatura->emissao,
             'lancamento' => $fatura->lancamento,
             'vencimento' => $fatura->vencimento,
+            'data_baixa' => null,
             'numero_parcela' => $fatura->numero_parcela,
             'total_parcelas' => $fatura->total_parcelas,
             'valor' => $novoValor,
@@ -92,5 +107,14 @@ class BaixaFinanceiroFaturaAction
             'adiantamento' => $fatura->adiantamento,
             'parcelamento_serial' => $fatura->parcelamento_serial,
         ];
+    }
+
+    private function resolveDataBaixa(?string $dataBaixa): string
+    {
+        if ($dataBaixa === null || $dataBaixa === '') {
+            return now()->toDateString();
+        }
+
+        return CarbonImmutable::parse($dataBaixa)->toDateString();
     }
 }

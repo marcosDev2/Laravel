@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura;
 
 use App\Enums\HistoricoTipo;
+use App\Models\Controladoria\Financeiro\StatusFaturaPersonalizado;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Enum;
@@ -72,7 +73,7 @@ class StoreFinanceiroFaturaRequest extends FormRequest
             'status_fatura_personalizado_uuid' => [
                 'nullable',
                 'uuid',
-                Rule::exists('controladoria.status_fatura_personalizado', 'uuid'),
+                Rule::exists(StatusFaturaPersonalizado::class, 'uuid'),
             ],
         ];
     }

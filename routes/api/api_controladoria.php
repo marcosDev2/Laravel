@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Controladoria\CentroDeCustoController;
 use App\Http\Controllers\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFaturaController;
+use App\Http\Controllers\Controladoria\Financeiro\Relatorios\FinanceiroRelatorioController;
 use App\Http\Controllers\Controladoria\Financeiro\StatusFaturaPersonalizadoController;
 use App\Http\Controllers\Controladoria\PlanoDeContasController;
 use App\Http\Controllers\Controladoria\HistoricoController;
@@ -32,8 +33,17 @@ Route::prefix('controladoria')->group(function () {
     Route::prefix('financeiro')->group(function () {
         Route::apiResource('financeiro-faturas', FinanceiroFaturaController::class);
 
+        Route::get('financeiro-faturas/{uuid}/resumo', [FinanceiroFaturaController::class, 'resumo'])
+            ->name('financeiro-faturas.resumo');
+
+        Route::post('financeiro-faturas/baixas', [FinanceiroFaturaController::class, 'baixar'])
+            ->name('financeiro-faturas.baixas.bulk');
+
         Route::post('financeiro-faturas/{uuid}/baixas', [FinanceiroFaturaController::class, 'baixar'])
             ->name('financeiro-faturas.baixas.store');
+
+        Route::get('relatorios/fluxo-diario', [FinanceiroRelatorioController::class, 'fluxoDiario'])
+            ->name('financeiro-relatorios.fluxo-diario');
 
         Route::apiResource('status-fatura-personalizados', StatusFaturaPersonalizadoController::class);
         

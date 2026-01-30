@@ -4,6 +4,7 @@ namespace App\Http\Requests\Controladoria\Financeiro\GestaoFinanceira\Financeiro
 
 use App\Enums\FaturaStatus;
 use App\Enums\HistoricoTipo;
+use App\Models\Controladoria\Financeiro\StatusFaturaPersonalizado;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Enum;
@@ -29,7 +30,7 @@ class UpdateFinanceiroFaturaRequest extends FormRequest
                 'sometimes',
                 'nullable',
                 'uuid',
-                Rule::exists('controladoria.status_fatura_personalizado', 'uuid'),
+                Rule::exists(StatusFaturaPersonalizado::class, 'uuid'),
             ],
             'tipo' => ['sometimes', 'nullable', new Enum(HistoricoTipo::class)],
             'adiantamento' => 'sometimes|boolean',
