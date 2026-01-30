@@ -3,9 +3,9 @@
 namespace App\Repositories\Controladoria;
 
 use App\Models\Controladoria\PlanoDeContas;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
 
 class PlanoDeContaRepository
 {
@@ -40,29 +40,24 @@ class PlanoDeContaRepository
         return PlanoDeContas::query()->where('uuid', $uuid)->first();
     }
 
-    public function findById(int $id): ?PlanoDeContas
-    {
-        return PlanoDeContas::query()->find($id);
-    }
-
     public function getSubContas(string $indiceRaiz): Collection
     {
         return PlanoDeContas::query()
             ->leftJoin('controladoria.empresa_plano_de_contas as ep', function ($join) {
-                $join->on('ep.plano_de_contas_id', '=', 'controladoria.plano_de_contas.id');
+                $join->on('ep.plano_de_contas_uuid', '=', 'controladoria.plano_de_contas.uuid');
                 $join->whereNull('ep.deleted_at');
                 $join->where('ep.ativo', true);
             })
-            ->leftJoin('pessoa.empresa as e', 'e.id', '=', 'ep.empresa_id')
+            ->leftJoin('pessoa.empresa as e', 'e.uuid', '=', 'ep.empresa_uuid')
             ->leftJoin('controladoria.saldo_inicial_conta as sic', function ($join) {
-                $join->on('sic.empresa_plano_de_contas_id', '=', 'ep.id');
+                $join->on('sic.empresa_plano_de_contas_uuid', '=', 'ep.uuid');
                 $join->whereNull('sic.deleted_at');
             })
             ->where('controladoria.plano_de_contas.indice', 'like', $indiceRaiz . '.%')
             ->select(
                 'controladoria.plano_de_contas.*',
                 'e.uuid as uuid_empresa',
-                'ep.empresa_id',
+                'ep.empresa_uuid',
                 'sic.saldo as saldo_inicial',
                 'sic.data_referencia as data_saldo_inicial'
             )
@@ -88,29 +83,29 @@ class PlanoDeContaRepository
     {
         return DB::table('controladoria.plano_de_contas as p')
             ->leftJoin('controladoria.empresa_plano_de_contas as ep', function ($join) {
-                $join->on('ep.plano_de_contas_id', '=', 'p.id');
+                $join->on('ep.plano_de_contas_uuid', '=', 'p.uuid');
                 $join->whereNull('ep.deleted_at');
                 $join->where('ep.ativo', true);
             })
-            ->leftJoin('pessoa.empresa as e', 'e.id', '=', 'ep.empresa_id')
+            ->leftJoin('pessoa.empresa as e', 'e.uuid', '=', 'ep.empresa_uuid')
             ->leftJoin('controladoria.saldo_inicial_conta as sic', function ($join) {
-                $join->on('sic.empresa_plano_de_contas_id', '=', 'ep.id');
+                $join->on('sic.empresa_plano_de_contas_uuid', '=', 'ep.uuid');
                 $join->whereNull('sic.deleted_at');
             })
             ->where('p.indice', $indice)
             ->select(
                 'p.*',
                 'e.uuid as uuid_empresa',
-                'ep.empresa_id',
+                'ep.empresa_uuid',
                 'sic.saldo as saldo_inicial',
                 'sic.data_referencia as data_saldo_inicial'
             )
             ->get();
     }
 
-    public function deleteById(int $id): void
+    public function deleteByUuid(string $uuid): void
     {
-        $model = PlanoDeContas::query()->find($id);
+        $model = $this->findByUuid($uuid);
         if ($model) {
             $model->delete(); // SoftDeletes => seta deleted_at and triggers events
         }

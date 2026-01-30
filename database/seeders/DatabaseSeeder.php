@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\User;
 use Database\Seeders\Controladoria\Financeiro\FinanceiroCategoriaSeeder;
+use Database\Seeders\Controladoria\Financeiro\StatusFaturaPersonalizadoSeeder;
 use Database\Seeders\Controladoria\OperacaoPadraoSeeder;
 use Database\Seeders\Controladoria\PlanoDeContas\EmpresaPlanoDeContasSeeder;
 use Database\Seeders\Controladoria\PlanoDeContas\HistoricoSeeder;
@@ -66,6 +67,7 @@ class DatabaseSeeder extends Seeder
             CentroDeCustoSeeder::class,
             OperacaoPadraoSeeder::class,
             FinanceiroCategoriaSeeder::class,
+            StatusFaturaPersonalizadoSeeder::class,
         ]);
     }
 }

@@ -3,31 +3,35 @@
 namespace App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura;
 
 use App\Models\Controladoria\Financeiro\GestaoFinaceira\FinanceiroFatura;
+use App\Repositories\Controladoria\Financeiro\FinanceiroFaturaRepository;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 
 
 class ListFinanceiroFaturaAction
 {
+    public function __construct(private readonly FinanceiroFaturaRepository $repository)
+    {
+    }
+
     public function execute(array $params = []): array
     {
-        $perPage = $params['per_page'] ?? 15;
-        $paginator = FinanceiroFatura::with([
-            'empresa.pessoa',
-            'pessoa',
-            'historico',
-        ])->paginate($perPage);
+        $paginator = $this->repository->paginate($params);
 
         $collection = $paginator->getCollection()->map(fn (FinanceiroFatura $fatura) => [
-            'id' => $fatura->id,
+            'id' => $fatura->parcelamento_serial,
             'uuid' => $fatura->uuid,
+            'parcelamento_serial' => $fatura->parcelamento_serial,
             'emissao' => $this->formatDate($fatura->emissao),
             'vencimento' => $this->formatDate($fatura->vencimento),
             'documento' => $fatura->documento,
             'parcela' => $this->formatParcela($fatura->numero_parcela, $fatura->total_parcelas),
             'nome' => $this->resolveNome($fatura),
             'valor' => $fatura->valor !== null ? (float) $fatura->valor : null,
+            'valor_pago' => $fatura->valor_baixa !== null ? (float) $fatura->valor_baixa : null,
             'status' => $fatura->status,
+            'status_fatura_personalizado_uuid' => $fatura->status_fatura_personalizado_uuid,
+            'status_fatura_personalizado' => $fatura->statusPersonalizado?->descricao,
             'tipo' => $fatura->tipo,
             'adiantamento' => (bool) $fatura->adiantamento,
         ]);
@@ -57,20 +61,17 @@ class ListFinanceiroFaturaAction
 
     private function resolveNome(FinanceiroFatura $fatura): ?string
     {
-        $empresa = $fatura->relationLoaded('empresa') ? $fatura->empresa : null;
-        if ($empresa) {
-            if ($empresa->relationLoaded('pessoa') && $empresa->pessoa?->nome) {
-                return $empresa->pessoa->nome;
-            }
-
-            return $empresa->nome
-                ?? $empresa->nome_fantasia
-                ?? $empresa->razao_social;
-        }
-
         $pessoa = $fatura->relationLoaded('pessoa') ? $fatura->pessoa : null;
         if ($pessoa) {
             return $pessoa->nome ?? $pessoa->razao_social;
+        }
+
+        $empresa = $fatura->relationLoaded('empresa') ? $fatura->empresa : null;
+        if ($empresa) {
+            return $empresa->nome
+                ?? $empresa->razao_social
+                ?? $empresa->nome_fantasia
+                ?? ($empresa->relationLoaded('pessoa') ? $empresa->pessoa?->nome : null);
         }
 
         return $fatura->historico?->descricao ?? $fatura->uuid;

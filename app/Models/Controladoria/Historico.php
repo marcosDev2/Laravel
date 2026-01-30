@@ -4,9 +4,10 @@ namespace App\Models\Controladoria;
 
 use App\Enums\HistoricoTipo;
 use App\Models\BaseModel;
+use App\Models\Controladoria\PlanoDeContas;
 use App\Models\Crm\Empresa;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Historico extends BaseModel
@@ -17,11 +18,10 @@ class Historico extends BaseModel
 
     protected $fillable = [
         'uuid',
-        // 'empresa_id',
         'descricao',
         'tipo',
-        'conta_debito_id',
-        'conta_credito_id',
+        'conta_debito_uuid',
+        'conta_credito_uuid',
         'created_by',
         'ativo',
     ];
@@ -43,20 +43,27 @@ class Historico extends BaseModel
         throw new \BadMethodCallException('empresa() relation removed; use empresas() pivot relation');
     }
 
-    public function empresas()
+    public function empresas(): BelongsToMany
     {
-        return $this->belongsToMany(Empresa::class, 'controladoria.empresa_historico', 'historico_id', 'empresa_id')
+        return $this->belongsToMany(
+            Empresa::class,
+            'controladoria.empresa_historico',
+            'historico_uuid',
+            'empresa_uuid',
+            'uuid',
+            'uuid'
+        )
             ->withPivot('ativo')
             ->withTimestamps();
     }
 
     public function contaDebito(): BelongsTo
     {
-        return $this->belongsTo(PlanoDeContas::class, 'conta_debito_id');
+        return $this->belongsTo(PlanoDeContas::class, 'conta_debito_uuid', 'uuid');
     }
 
     public function contaCredito(): BelongsTo
     {
-        return $this->belongsTo(PlanoDeContas::class, 'conta_credito_id');
+        return $this->belongsTo(PlanoDeContas::class, 'conta_credito_uuid', 'uuid');
     }
 }

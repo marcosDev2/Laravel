@@ -3,16 +3,30 @@
 namespace App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura;
 
 use App\Enums\HistoricoTipo;
-use App\Models\Controladoria\Financeiro\GestaoFinaceira\FinanceiroFatura;
+use App\Repositories\Controladoria\Financeiro\FinanceiroFaturaRepository;
 
 class UpdateFinanceiroFaturaAction
 {
-    public function execute(array $data, $id)
+    public function __construct(private readonly FinanceiroFaturaRepository $repository)
     {
-        $fatura = FinanceiroFatura::findOrFail($id);
+    }
 
-        if (array_key_exists('empresa_id', $data) && empty($data['empresa_id']) && !empty($fatura->empresa_id)) {
-            unset($data['empresa_id']);
+    public function execute(array $data, string $uuid)
+    {
+        $fatura = $this->repository->findByUuidOrFail($uuid);
+
+        foreach ([
+            'empresa_uuid',
+            'pessoa_uuid',
+            'historico_uuid',
+            'categoria_financeira_uuid',
+            'centro_custo_uuid',
+            'conta_fluxo_uuid',
+            'status_fatura_personalizado_uuid',
+        ] as $key) {
+            if (array_key_exists($key, $data) && empty($data[$key]) && !empty($fatura->{$key})) {
+                unset($data[$key]);
+            }
         }
 
         if (array_key_exists('tipo', $data) && $data['tipo'] !== null) {
@@ -23,7 +37,8 @@ class UpdateFinanceiroFaturaAction
             $data['adiantamento'] = (bool) $data['adiantamento'];
         }
 
-        $fatura->update($data);
+        $this->repository->update($fatura, $data);
+
         return $fatura->fresh()->load(['anotacoes', 'anexos']);
     }
 }

@@ -26,34 +26,34 @@ class HistoricoRepository
         return Historico::query()->where('uuid', $uuid)->first();
     }
 
-    public function listByEmpresa(int $empresaId): Collection
+    public function listByEmpresa(string $empresaUuid): Collection
     {
         $historicoTable = (new Historico())->getTable();
 
         return Historico::query()
             ->with(['empresas', 'contaDebito', 'contaCredito'])
-            ->whereExists(function ($q) use ($empresaId, $historicoTable) {
+            ->whereExists(function ($q) use ($empresaUuid, $historicoTable) {
                 $q->select(DB::raw(1))
                   ->from('controladoria.empresa_historico')
-                  ->whereColumn('controladoria.empresa_historico.historico_id', "{$historicoTable}.id")
-                  ->where('controladoria.empresa_historico.empresa_id', $empresaId)
+                  ->whereColumn('controladoria.empresa_historico.historico_uuid', "{$historicoTable}.uuid")
+                  ->where('controladoria.empresa_historico.empresa_uuid', $empresaUuid)
                   ->where('controladoria.empresa_historico.ativo', true);
             })
             ->orderByDesc('created_at')
             ->get();
     }
 
-    public function listByEmpresas(array $empresaIds): Collection
+    public function listByEmpresas(array $empresaUuids): Collection
     {
         $historicoTable = (new Historico())->getTable();
 
         return Historico::query()
             ->with(['empresas', 'contaDebito', 'contaCredito'])
-            ->whereExists(function ($q) use ($empresaIds, $historicoTable) {
+            ->whereExists(function ($q) use ($empresaUuids, $historicoTable) {
                 $q->select(DB::raw(1))
                   ->from('controladoria.empresa_historico')
-                  ->whereColumn('controladoria.empresa_historico.historico_id', "{$historicoTable}.id")
-                  ->whereIn('controladoria.empresa_historico.empresa_id', $empresaIds)
+                  ->whereColumn('controladoria.empresa_historico.historico_uuid', "{$historicoTable}.uuid")
+                  ->whereIn('controladoria.empresa_historico.empresa_uuid', $empresaUuids)
                   ->where('controladoria.empresa_historico.ativo', true);
             })
             ->orderByDesc('created_at')
@@ -68,19 +68,19 @@ class HistoricoRepository
             ->get();
     }
 
-    public function paginate(?array $empresaIds = null, int $perPage = 15): LengthAwarePaginator
+    public function paginate(?array $empresaUuids = null, int $perPage = 15): LengthAwarePaginator
     {
         $query = Historico::query()
             ->with(['empresas', 'contaDebito', 'contaCredito'])
             ->orderByDesc('created_at');
 
-        if (!empty($empresaIds)) {
+        if (!empty($empresaUuids)) {
             $historicoTable = (new Historico())->getTable();
-            $query->whereExists(function ($q) use ($empresaIds, $historicoTable) {
+            $query->whereExists(function ($q) use ($empresaUuids, $historicoTable) {
                 $q->select(DB::raw(1))
                   ->from('controladoria.empresa_historico')
-                  ->whereColumn('controladoria.empresa_historico.historico_id', "{$historicoTable}.id")
-                  ->whereIn('controladoria.empresa_historico.empresa_id', $empresaIds)
+                  ->whereColumn('controladoria.empresa_historico.historico_uuid', "{$historicoTable}.uuid")
+                  ->whereIn('controladoria.empresa_historico.empresa_uuid', $empresaUuids)
                   ->where('controladoria.empresa_historico.ativo', true);
             });
         }
@@ -88,33 +88,33 @@ class HistoricoRepository
         return $query->paginate($perPage);
     }
 
-    public function existsDuplicate(?int $empresaId, ?string $descricao, ?int $contaDebitoId, ?int $contaCreditoId): bool
+    public function existsDuplicate(?string $empresaUuid, ?string $descricao, ?string $contaDebitoUuid, ?string $contaCreditoUuid): bool
     {
         $query = Historico::query()->where('descricao', $descricao);
 
-        if (is_null($empresaId)) {
+        if (is_null($empresaUuid)) {
             $query->whereDoesntHave('empresas');
         } else {
             $historicoTable = (new Historico())->getTable();
-            $query->whereExists(function ($q) use ($empresaId, $historicoTable) {
+            $query->whereExists(function ($q) use ($empresaUuid, $historicoTable) {
                 $q->select(DB::raw(1))
                   ->from('controladoria.empresa_historico')
-                  ->whereColumn('controladoria.empresa_historico.historico_id', "{$historicoTable}.id")
-                  ->where('controladoria.empresa_historico.empresa_id', $empresaId)
+                  ->whereColumn('controladoria.empresa_historico.historico_uuid', "{$historicoTable}.uuid")
+                  ->where('controladoria.empresa_historico.empresa_uuid', $empresaUuid)
                   ->where('controladoria.empresa_historico.ativo', true);
             });
         }
 
-        if (is_null($contaDebitoId)) {
-            $query->whereNull('conta_debito_id');
+        if (is_null($contaDebitoUuid)) {
+            $query->whereNull('conta_debito_uuid');
         } else {
-            $query->where('conta_debito_id', $contaDebitoId);
+            $query->where('conta_debito_uuid', $contaDebitoUuid);
         }
 
-        if (is_null($contaCreditoId)) {
-            $query->whereNull('conta_credito_id');
+        if (is_null($contaCreditoUuid)) {
+            $query->whereNull('conta_credito_uuid');
         } else {
-            $query->where('conta_credito_id', $contaCreditoId);
+            $query->where('conta_credito_uuid', $contaCreditoUuid);
         }
 
         return $query->exists();
@@ -141,21 +141,21 @@ class HistoricoRepository
         return $historico;
     }
 
-    public function attachEmpresas(Historico $historico, array $empresaIds): void
+    public function attachEmpresas(Historico $historico, array $empresaUuids): void
     {
-        if (empty($empresaIds)) {
+        if (empty($empresaUuids)) {
             return;
         }
         $pairs = [];
-        foreach ($empresaIds as $id) {
-            $pairs[$id] = ['ativo' => true];
+        foreach ($empresaUuids as $uuid) {
+            $pairs[$uuid] = ['ativo' => true];
         }
         $historico->empresas()->syncWithoutDetaching($pairs);
     }
 
-    public function syncEmpresas(Historico $historico, array $empresaIds): void
+    public function syncEmpresas(Historico $historico, array $empresaUuids): void
     {
-        $historico->empresas()->sync($empresaIds);
+        $historico->empresas()->sync($empresaUuids);
     }
 
     /**
@@ -163,24 +163,24 @@ class HistoricoRepository
      * - empresas in $empresaIds: attach if missing and set ativo=true
      * - empresas attached but not in $empresaIds: set ativo=false
      */
-    public function syncEmpresasAtivo(Historico $historico, array $empresaIds): void
+    public function syncEmpresasAtivo(Historico $historico, array $empresaUuids): void
     {
         $historico->loadMissing('empresas');
-        $attached = $historico->empresas->pluck('id')->all();
+        $attached = $historico->empresas->pluck('uuid')->all();
 
         // activate or attach provided ids
-        foreach ($empresaIds as $id) {
-            if (in_array($id, $attached, true)) {
-                $historico->empresas()->updateExistingPivot($id, ['ativo' => true]);
+        foreach ($empresaUuids as $uuid) {
+            if (in_array($uuid, $attached, true)) {
+                $historico->empresas()->updateExistingPivot($uuid, ['ativo' => true]);
             } else {
-                $historico->empresas()->attach($id, ['ativo' => true]);
+                $historico->empresas()->attach($uuid, ['ativo' => true]);
             }
         }
 
         // deactivate attachments not in provided list
-        $toDeactivate = array_diff($attached, $empresaIds);
-        foreach ($toDeactivate as $id) {
-            $historico->empresas()->updateExistingPivot($id, ['ativo' => false]);
+        $toDeactivate = array_diff($attached, $empresaUuids);
+        foreach ($toDeactivate as $uuid) {
+            $historico->empresas()->updateExistingPivot($uuid, ['ativo' => false]);
         }
     }
 
@@ -192,11 +192,11 @@ class HistoricoRepository
     /**
      * Verifica se existe algum histórico que referencia a conta (como débito ou crédito).
      */
-    public function existsByContaId(int $planoId): bool
+    public function existsByContaUuid(string $planoUuid): bool
     {
         return Historico::query()
-            ->where('conta_debito_id', $planoId)
-            ->orWhere('conta_credito_id', $planoId)
+            ->where('conta_debito_uuid', $planoUuid)
+            ->orWhere('conta_credito_uuid', $planoUuid)
             ->exists();
     }
 }

@@ -60,42 +60,42 @@ class CreateHistoricoAction
             return [];
         }
 
-        $contaDebitoId = null;
+        $contaDebitoUuid = null;
         if (!empty($data['conta_debito_indice'])) {
             $plano = $this->planoRepo->findByIndice($data['conta_debito_indice']);
             if (!$plano) {
                 throw new DomainException("Conta débito não encontrada: {$data['conta_debito_indice']}");
             }
-            $contaDebitoId = $plano->id;
+            $contaDebitoUuid = $plano->uuid;
         }
 
-        $contaCreditoId = null;
+        $contaCreditoUuid = null;
         if (!empty($data['conta_credito_indice'])) {
             $plano = $this->planoRepo->findByIndice($data['conta_credito_indice']);
             if (!$plano) {
                 throw new DomainException("Conta crédito não encontrada: {$data['conta_credito_indice']}");
             }
-            $contaCreditoId = $plano->id;
+            $contaCreditoUuid = $plano->uuid;
         }
 
         $basePayload = [
             'descricao' => $data['descricao'] ?? null,
             'tipo' => isset($data['tipo']) ? (int) $data['tipo'] : HistoricoTipo::ENTRADA->value,
-            'conta_debito_id' => $contaDebitoId,
-            'conta_credito_id' => $contaCreditoId,
+            'conta_debito_uuid' => $contaDebitoUuid,
+            'conta_credito_uuid' => $contaCreditoUuid,
             'created_by' => $data['created_by'] ?? null,
             'ativo' => $data['ativo'] ?? true,
         ];
 
         // Normalize UUIDs -> empresa IDs
-        $empresaIds = [];
+        $empresaUuids = [];
         if ($uuids !== null) {
             foreach ($uuids as $empresaUuid) {
                 $empresa = $this->empresaRepo->findByUuid($empresaUuid);
                 if (!$empresa) {
                     throw new DomainException("Empresa não encontrada: {$empresaUuid}");
                 }
-                $empresaIds[] = $empresa->id;
+                $empresaUuids[] = $empresa->uuid;
             }
         }
 
@@ -106,15 +106,15 @@ class CreateHistoricoAction
 
         $historico = $this->repo->create($payload);
 
-        if (!empty($empresaIds)) {
+        if (!empty($empresaUuids)) {
             // Prevent duplicates per empresa
-            foreach ($empresaIds as $empresaId) {
-                if ($this->repo->existsDuplicate($empresaId, $basePayload['descricao'], $basePayload['conta_debito_id'], $basePayload['conta_credito_id'])) {
-                    throw new DomainException("Histórico já existe para a empresa id: {$empresaId}");
+            foreach ($empresaUuids as $empresaUuid) {
+                if ($this->repo->existsDuplicate($empresaUuid, $basePayload['descricao'], $basePayload['conta_debito_uuid'], $basePayload['conta_credito_uuid'])) {
+                    throw new DomainException("Histórico já existe para a empresa: {$empresaUuid}");
                 }
             }
 
-            $this->repo->attachEmpresas($historico, $empresaIds);
+            $this->repo->attachEmpresas($historico, $empresaUuids);
         }
 
         return $historico;

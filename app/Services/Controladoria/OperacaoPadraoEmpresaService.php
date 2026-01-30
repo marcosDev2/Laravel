@@ -54,7 +54,7 @@ class OperacaoPadraoEmpresaService
         }
 
         // ensure operacao is available
-        $operacao = $pivot->operacao ?? OperacaoPadrao::find($pivot->operacao_padrao_id);
+        $operacao = $pivot->operacao ?? $this->operacaoRepo->findByUuid($pivot->operacao_padrao_uuid);
         if (!$operacao) {
             throw new DomainException('Operação padrão não encontrada.');
         }
@@ -75,7 +75,7 @@ class OperacaoPadraoEmpresaService
             throw new DomainException('Vínculo não encontrado.');
         }
 
-        $operacao = $pivot->operacao ?? OperacaoPadrao::find($pivot->operacao_padrao_id);
+        $operacao = $pivot->operacao ?? $this->operacaoRepo->findByUuid($pivot->operacao_padrao_uuid);
         if (!$operacao) {
             throw new DomainException('Operação padrão não encontrada.');
         }
@@ -133,9 +133,9 @@ class OperacaoPadraoEmpresaService
             'empresa_nome' => $pivot->empresa?->pessoa?->nome,
             'historico_uuid' => $pivot->historico?->uuid,
             'historico_nome' => $pivot->historico?->descricao,
-            'historico_conta_debito_id' => $pivot->historico_conta_debito_id,
+            'historico_conta_debito_uuid' => $pivot->historico_conta_debito_uuid,
             'historico_conta_debito_nome' => $pivot->contaDebito?->descricao,
-            'historico_conta_credito_id' => $pivot->historico_conta_credito_id,
+            'historico_conta_credito_uuid' => $pivot->historico_conta_credito_uuid,
             'historico_conta_credito_nome' => $pivot->contaCredito?->descricao,
             'conta_fluxo_uuid' => $contaFluxoUuid,
             'conta_fluxo_nome' => $contaFluxoNome,
@@ -152,7 +152,7 @@ class OperacaoPadraoEmpresaService
             throw new DomainException('Empresa não encontrada.');
         }
 
-        $existing = $this->pivotRepo->findByOperacaoAndEmpresa($operacao->id, $empresa->id);
+        $existing = $this->pivotRepo->findByOperacaoAndEmpresa($operacao->uuid, $empresa->uuid);
         if ($existing) {
             throw new DomainException('Operação padrão já vinculada à empresa.');
         }
@@ -166,14 +166,14 @@ class OperacaoPadraoEmpresaService
 
         return $this->pivotRepo->create(array_merge($attributes, [
             'uuid' => (string) Str::uuid(),
-            'operacao_padrao_id' => $operacao->id,
-            'empresa_id' => $empresa->id,
+            'operacao_padrao_uuid' => $operacao->uuid,
+            'empresa_uuid' => $empresa->uuid,
         ]));
     }
 
     public function updateExisting(OperacaoPadrao $operacao, OperacaoPadraoEmpresa $pivot, array $payload): OperacaoPadraoEmpresa
     {
-        if ($pivot->operacao_padrao_id !== $operacao->id) {
+        if ($pivot->operacao_padrao_uuid !== $operacao->uuid) {
             throw new DomainException('Vínculo informado não pertence à operação.');
         }
 
@@ -182,7 +182,7 @@ class OperacaoPadraoEmpresaService
             $willHaveContaFluxo = false;
             if (!empty($payload['conta_fluxo_uuid'])) {
                 $willHaveContaFluxo = true;
-            } elseif (!empty($pivot->conta_fluxo_id)) {
+            } elseif (!empty($pivot->conta_fluxo_uuid)) {
                 $willHaveContaFluxo = true;
             }
 
@@ -218,7 +218,7 @@ class OperacaoPadraoEmpresaService
             throw new DomainException('Empresa não encontrada.');
         }
 
-        $existing = $this->pivotRepo->findByOperacaoAndEmpresa($operacao->id, $empresa->id);
+        $existing = $this->pivotRepo->findByOperacaoAndEmpresa($operacao->uuid, $empresa->uuid);
         if ($existing) {
             return $this->updateExisting($operacao, $existing, $payload);
         }
@@ -228,7 +228,7 @@ class OperacaoPadraoEmpresaService
 
     public function delete(OperacaoPadrao $operacao, OperacaoPadraoEmpresa $pivot): void
     {
-        if ($pivot->operacao_padrao_id !== $operacao->id) {
+        if ($pivot->operacao_padrao_uuid !== $operacao->uuid) {
             throw new DomainException('Vínculo informado não pertence à operação.');
         }
 
@@ -242,20 +242,20 @@ class OperacaoPadraoEmpresaService
             throw new DomainException('Histórico não encontrado.');
         }
 
-        if (!$historico->conta_debito_id || !$historico->conta_credito_id) {
+        if (!$historico->conta_debito_uuid || !$historico->conta_credito_uuid) {
             throw new DomainException('Histórico precisa ter contas de débito e crédito.');
         }
 
-        $centroId = null;
+        $centroUuid = null;
         if (!empty($payload['centro_de_custo_uuid'])) {
             $centro = $this->centroRepo->findByUuid($payload['centro_de_custo_uuid']);
             if (!$centro) {
                 throw new DomainException('Centro de custo não encontrado.');
             }
-            $centroId = $centro->id;
+            $centroUuid = $centro->uuid;
         }
 
-        $contaFluxoId = null;
+        $contaFluxoUuid = null;
         // only set conta_fluxo when the operation requires fluxo
         if (!empty($operacao->precisa_fluxo)) {
             if (!empty($payload['conta_fluxo_uuid'])) {
@@ -263,16 +263,16 @@ class OperacaoPadraoEmpresaService
                 if (!$plano) {
                     throw new DomainException('Conta fluxo não encontrada.');
                 }
-                $contaFluxoId = $plano->id;
+                $contaFluxoUuid = $plano->uuid;
             }
         }
 
         return [
-            'historico_id' => $historico->id,
-            'historico_conta_debito_id' => $historico->conta_debito_id,
-            'historico_conta_credito_id' => $historico->conta_credito_id,
-            'centro_de_custo_id' => $centroId,
-            'conta_fluxo_id' => $contaFluxoId,
+            'historico_uuid' => $historico->uuid,
+            'historico_conta_debito_uuid' => $historico->conta_debito_uuid,
+            'historico_conta_credito_uuid' => $historico->conta_credito_uuid,
+            'centro_de_custo_uuid' => $centroUuid,
+            'conta_fluxo_uuid' => $contaFluxoUuid,
             'ativo' => (bool) Arr::get($payload, 'ativo', true),
         ];
     }

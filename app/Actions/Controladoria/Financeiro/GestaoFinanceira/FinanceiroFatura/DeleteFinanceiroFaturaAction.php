@@ -2,15 +2,20 @@
 
 namespace App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura;
 
-use App\Models\Controladoria\Financeiro\GestaoFinaceira\FinanceiroFatura;
+use App\Repositories\Controladoria\Financeiro\FinanceiroFaturaRepository;
 
 
 class DeleteFinanceiroFaturaAction
 {
-    public function execute($id)
+    public function __construct(private readonly FinanceiroFaturaRepository $financeiroFaturaRepository)
     {
-        $fatura = FinanceiroFatura::findOrFail($id);
-        $fatura->delete();
+    }
+
+    public function execute(string $uuid): bool
+    {
+        $fatura = $this->financeiroFaturaRepository->findByUuidOrFail($uuid);
+        $this->financeiroFaturaRepository->delete($fatura);
+
         return true;
     }
 }

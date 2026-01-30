@@ -32,18 +32,18 @@ class CreatePlanoDeContasAction
             foreach ($uuidsEmpresa as $uuidEmpresa) {
                 $empresa = $this->getEmpresaOrFail($uuidEmpresa);
 
-                $vinculo = $this->getOrCreateVinculoAtivo($empresa->id, $plano->id);
+                $vinculo = $this->getOrCreateVinculoAtivo($empresa->uuid, $plano->uuid);
 
                 $this->applySaldosIniciais(
-                    vinculoId: $vinculo->id,
+                    vinculoUuid: $vinculo->uuid,
                     uuidEmpresa: $uuidEmpresa,
                     saldosIniciais: $data['saldos_iniciais'] ?? []
                 );
 
                 $vinculos[] = [
-                    'empresa_id' => $empresa->id,
+                    'empresa_uuid' => $empresa->uuid,
                     'uuid_empresa' => $uuidEmpresa,
-                    'empresa_plano_de_contas_id' => $vinculo->id,
+                    'empresa_plano_de_contas_uuid' => $vinculo->uuid,
                 ];
             }
 
@@ -109,9 +109,9 @@ class CreatePlanoDeContasAction
         return $empresa;
     }
 
-    private function getOrCreateVinculoAtivo(int $empresaId, int $planoId)
+    private function getOrCreateVinculoAtivo(string $empresaUuid, string $planoUuid)
     {
-        $vinculo = $this->vinculoRepo->firstOrCreateByEmpresaAndPlano($empresaId, $planoId);
+        $vinculo = $this->vinculoRepo->firstOrCreateByEmpresaAndPlano($empresaUuid, $planoUuid);
 
         if (!$vinculo->ativo) {
             $vinculo->ativo = true;
@@ -121,7 +121,7 @@ class CreatePlanoDeContasAction
         return $vinculo;
     }
 
-    private function applySaldosIniciais(int $vinculoId, string $uuidEmpresa, array $saldosIniciais): void
+    private function applySaldosIniciais(string $vinculoUuid, string $uuidEmpresa, array $saldosIniciais): void
     {
         if (empty($saldosIniciais)) {
             return;
@@ -141,10 +141,11 @@ class CreatePlanoDeContasAction
 
             $date = Carbon::parse($dataRef)->toDateString();
 
-            $this->saldoRepo->upsertByEmpresaPlanoId(
-                $vinculoId,
+            $this->saldoRepo->upsertByEmpresaPlanoUuid(
+                $vinculoUuid,
                 (float) $valor,
-                $date
+                $date,
+                $uuidEmpresa
             );
         }
     }

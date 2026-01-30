@@ -31,7 +31,7 @@ class OperacaoPadrao extends BaseModel
 
     public function empresas(): HasMany
     {
-        return $this->hasMany(OperacaoPadraoEmpresa::class, 'operacao_padrao_id');
+        return $this->hasMany(OperacaoPadraoEmpresa::class, 'operacao_padrao_uuid', 'uuid');
     }
 
 }

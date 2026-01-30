@@ -39,7 +39,7 @@ class CentroDeCustoSeeder extends Seeder
                     'ativo' => true,
                 ]);
 
-                $empresa->centrosDeCusto()->attach($centro->id);
+                $empresa->centrosDeCusto()->attach($centro->uuid);
             }
         }
     }

@@ -15,13 +15,13 @@ class OperacaoPadraoEmpresa extends BaseModel
 
     protected $fillable = [
         'uuid',
-        'operacao_padrao_id',
-        'empresa_id',
-        'historico_id',
-        'historico_conta_debito_id',
-        'historico_conta_credito_id',
-        'conta_fluxo_id',
-        'centro_de_custo_id',
+        'operacao_padrao_uuid',
+        'empresa_uuid',
+        'historico_uuid',
+        'historico_conta_debito_uuid',
+        'historico_conta_credito_uuid',
+        'conta_fluxo_uuid',
+        'centro_de_custo_uuid',
         'ativo',
     ];
 
@@ -36,36 +36,36 @@ class OperacaoPadraoEmpresa extends BaseModel
 
     public function operacao(): BelongsTo
     {
-        return $this->belongsTo(OperacaoPadrao::class, 'operacao_padrao_id');
+        return $this->belongsTo(OperacaoPadrao::class, 'operacao_padrao_uuid', 'uuid');
     }
 
     public function empresa(): BelongsTo
     {
-        return $this->belongsTo(Empresa::class, 'empresa_id');
+        return $this->belongsTo(Empresa::class, 'empresa_uuid', 'uuid');
     }
 
     public function historico(): BelongsTo
     {
-        return $this->belongsTo(Historico::class, 'historico_id');
+        return $this->belongsTo(Historico::class, 'historico_uuid', 'uuid');
     }
 
     public function contaDebito(): BelongsTo
     {
-        return $this->belongsTo(PlanoDeContas::class, 'historico_conta_debito_id');
+        return $this->belongsTo(PlanoDeContas::class, 'historico_conta_debito_uuid', 'uuid');
     }
 
     public function contaCredito(): BelongsTo
     {
-        return $this->belongsTo(PlanoDeContas::class, 'historico_conta_credito_id');
+        return $this->belongsTo(PlanoDeContas::class, 'historico_conta_credito_uuid', 'uuid');
     }
 
     public function contaFluxo(): BelongsTo
     {
-        return $this->belongsTo(PlanoDeContas::class, 'conta_fluxo_id');
+        return $this->belongsTo(PlanoDeContas::class, 'conta_fluxo_uuid', 'uuid');
     }
 
     public function centroDeCusto(): BelongsTo
     {
-        return $this->belongsTo(CentroDeCusto::class, 'centro_de_custo_id');
+        return $this->belongsTo(CentroDeCusto::class, 'centro_de_custo_uuid', 'uuid');
     }
 }

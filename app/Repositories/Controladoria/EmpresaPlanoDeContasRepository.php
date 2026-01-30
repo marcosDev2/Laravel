@@ -4,13 +4,14 @@ namespace App\Repositories\Controladoria;
 
 use App\Models\Controladoria\EmpresaPlanoDeContas;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Str;
 
 class EmpresaPlanoDeContasRepository
 {
-    public function existsByEmpresaAndIndice(int $empresaId, string $indice): bool
+    public function existsByEmpresaAndIndice(string $empresaUuid, string $indice): bool
     {
         return EmpresaPlanoDeContas::query()
-            ->where('empresa_id', $empresaId)
+            ->where('empresa_uuid', $empresaUuid)
             ->whereHas('planoDeContas', fn($q) => $q->where('indice', $indice))
             ->exists();
     }
@@ -21,24 +22,24 @@ class EmpresaPlanoDeContasRepository
     }
 
     // new: obter vínculos por plano
-    public function getByPlanoId(int $planoId): Collection
+    public function getByPlanoUuid(string $planoUuid): Collection
     {
         return EmpresaPlanoDeContas::query()
-            ->where('plano_de_contas_id', $planoId)
+            ->where('plano_de_contas_uuid', $planoUuid)
             ->get();
     }
 
-    // new: sincroniza vínculos (mantém apenas os informados). Retorna IDs removidos.
-    public function syncByPlanoId(int $planoId, array $empresaIds): array
+    // new: sincroniza vínculos (mantém apenas os informados). Retorna UUIDs removidos.
+    public function syncByPlanoUuid(string $planoUuid, array $empresaUuids): array
     {
-        $existing = $this->getByPlanoId($planoId);
-        $existingEmpresaIds = $existing->pluck('empresa_id')->all();
+        $existing = $this->getByPlanoUuid($planoUuid);
+        $existingEmpresaUuids = $existing->pluck('empresa_uuid')->all();
 
-        $removedIds = [];
+        $removedUuids = [];
 
         foreach ($existing as $v) {
-            if (!in_array($v->empresa_id, $empresaIds, true)) {
-                $removedIds[] = $v->id;
+            if (!in_array($v->empresa_uuid, $empresaUuids, true)) {
+                $removedUuids[] = $v->uuid;
                 $v->delete();
                 continue;
             }
@@ -49,40 +50,44 @@ class EmpresaPlanoDeContasRepository
             }
         }
 
-        $toCreate = array_diff($empresaIds, $existingEmpresaIds);
-        foreach ($toCreate as $empresaId) {
+        $toCreate = array_diff($empresaUuids, $existingEmpresaUuids);
+        foreach ($toCreate as $empresaUuid) {
             EmpresaPlanoDeContas::create([
-                'empresa_id' => $empresaId,
-                'plano_de_contas_id' => $planoId,
+                'uuid' => (string) Str::uuid(),
+                'empresa_uuid' => $empresaUuid,
+                'plano_de_contas_uuid' => $planoUuid,
                 'ativo' => true,
             ]);
         }
 
-        return $removedIds;
+        return $removedUuids;
     }
 
     // new: garante e retorna o vínculo (firstOrCreate)
-    public function firstOrCreateByEmpresaAndPlano(int $empresaId, int $planoId): EmpresaPlanoDeContas
+    public function firstOrCreateByEmpresaAndPlano(string $empresaUuid, string $planoUuid): EmpresaPlanoDeContas
     {
         return EmpresaPlanoDeContas::query()->firstOrCreate(
-            ['empresa_id' => $empresaId, 'plano_de_contas_id' => $planoId],
-            ['ativo' => true]
+            ['empresa_uuid' => $empresaUuid, 'plano_de_contas_uuid' => $planoUuid],
+            [
+                'uuid' => (string) Str::uuid(),
+                'ativo' => true,
+            ]
         );
     }
 
 
-    public function getIdsByPlanoDeContasId(int $planoDeContasId): array
+    public function getUuidsByPlanoDeContasUuid(string $planoDeContasUuid): array
     {
         return EmpresaPlanoDeContas::query()
-            ->where('plano_de_contas_id', $planoDeContasId)
-            ->pluck('id')
+            ->where('plano_de_contas_uuid', $planoDeContasUuid)
+            ->pluck('uuid')
             ->all();
     }
 
-    public function deleteByPlanoDeContasId(int $planoDeContasId): void
+    public function deleteByPlanoDeContasUuid(string $planoDeContasUuid): void
     {
         $items = EmpresaPlanoDeContas::query()
-            ->where('plano_de_contas_id', $planoDeContasId)
+            ->where('plano_de_contas_uuid', $planoDeContasUuid)
             ->get();
 
         foreach ($items as $item) {

@@ -11,7 +11,14 @@ class ListFinanceiroCategoriaAction
     public function execute(array $params = [])
     {
         $perPage = $params['per_page'] ?? 15;
-        $paginator = FinanceiroCategoria::paginate($perPage);
+        $query = FinanceiroCategoria::query();
+
+        $tiposFilter = $this->normalizeTipoFilter($params['tipo'] ?? null);
+        if (!empty($tiposFilter)) {
+            $query->whereIn('tipo', $tiposFilter);
+        }
+
+        $paginator = $query->paginate($perPage);
 
         // expose label attribute expected by consumers
         $paginator->getCollection()->transform(function (FinanceiroCategoria $categoria) {
@@ -33,5 +40,35 @@ class ListFinanceiroCategoriaAction
                 'total' => $paginator->total(),
             ],
         ];
+    }
+
+    private function normalizeTipoFilter($raw): array
+    {
+        if ($raw === null || $raw === '') {
+            return [];
+        }
+
+        $values = is_array($raw)
+            ? $raw
+            : (str_contains((string) $raw, ',')
+                ? array_map('trim', explode(',', (string) $raw))
+                : [trim((string) $raw)]);
+
+        $tipos = [];
+        foreach ($values as $value) {
+            if (is_string($value)) {
+                $value = trim($value);
+            }
+
+            if ($value === null || $value === '') {
+                continue;
+            }
+
+            if (is_numeric($value)) {
+                $tipos[] = (int) $value;
+            }
+        }
+
+        return array_values(array_unique($tipos));
     }
 }

@@ -3,7 +3,9 @@
 namespace App\Models\Crm;
 
 use App\Models\BaseModel;
+use App\Models\Controladoria\PlanoDeContasDadosBancarios;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Banco extends BaseModel
@@ -22,8 +24,17 @@ class Banco extends BaseModel
         return 'uuid';
     }
 
-    public function dadosBancarios()
+    public function dadosBancarios(): HasMany
     {
         return $this->hasMany(DadoBancario::class, 'banco_id');
+    }
+
+    public function planosDeContasBancarios(): HasMany
+    {
+        return $this->hasMany(
+            PlanoDeContasDadosBancarios::class,
+            'banco_uuid',
+            'uuid'
+        );
     }
 }

@@ -3,7 +3,9 @@
 namespace App\Http\Requests\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura;
 
 use App\Enums\HistoricoTipo;
+use App\Models\Controladoria\Financeiro\StatusFaturaPersonalizado;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Enum;
 use Illuminate\Validation\ValidationException;
 
@@ -50,7 +52,7 @@ class StoreFinanceiroFaturaRequest extends FormRequest
     {
         return [
             'pessoa_uuid' => 'uuid',
-            'documento' => 'required|string|max:255',
+            'documento' => 'nullable|string|max:255',
             'serie' => 'nullable|string|max:255',
             'data_emissao' => 'required|date',
             'data_lancamento' => 'required|date',
@@ -58,6 +60,9 @@ class StoreFinanceiroFaturaRequest extends FormRequest
             'parcelas.*.data_vencimento' => 'required|date',
             'parcelas.*.valor' => 'required|numeric|min:0',
             'parcelas.*.observacao' => 'nullable|string',
+            'anotacoes' => 'sometimes|array',
+            'anotacoes.*.anotacao' => 'nullable|string',
+            'anotacoes.*.usuario_anotacao' => 'nullable|string',
             'historico_uuid' => ['uuid'],
             'tipo' => ['sometimes', new Enum(HistoricoTipo::class)],
             'adiantamento' => ['sometimes', 'boolean'],
@@ -65,6 +70,11 @@ class StoreFinanceiroFaturaRequest extends FormRequest
             'conta_fluxo_uuid' => ['uuid'],
             'categoria_financeira_uuid' => ['uuid'],
             'empresa_uuid' => ['uuid'],
+            'status_fatura_personalizado_uuid' => [
+                'nullable',
+                'uuid',
+                Rule::exists(StatusFaturaPersonalizado::class, 'uuid'),
+            ],
         ];
     }
 }

@@ -2,7 +2,7 @@
 
 namespace App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura;
 
-use App\Models\Controladoria\Financeiro\GestaoFinaceira\FinanceiroFatura;
+use App\Repositories\Controladoria\Financeiro\FinanceiroFaturaRepository;
 use App\Services\Arquivos\ArquivoStorageService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
@@ -11,8 +11,10 @@ use Throwable;
 
 class AttachFinanceiroFaturaAnexoAction
 {
-    public function __construct(private readonly ArquivoStorageService $arquivoStorageService)
-    {
+    public function __construct(
+        private readonly ArquivoStorageService $arquivoStorageService,
+        private readonly FinanceiroFaturaRepository $financeiroFaturaRepository,
+    ) {
     }
 
     /**
@@ -28,8 +30,8 @@ class AttachFinanceiroFaturaAnexoAction
         $storedForRollback = [];
 
         try {
-            $fatura = FinanceiroFatura::where('uuid', $faturaUuid)->firstOrFail();
-            $documento = $fatura->documento ?: (string) $fatura->id;
+            $fatura = $this->financeiroFaturaRepository->findByUuidOrFail($faturaUuid);
+            $documento = $fatura->documento ?: $fatura->uuid;
             $createdAnexos = collect();
 
             $metaList = $this->arquivoStorageService->storeMany(
@@ -52,9 +54,9 @@ class AttachFinanceiroFaturaAnexoAction
                     $payload = $meta['disk'] . ':' . $meta['path'];
                 }
 
-                $anexo = $fatura->anexos()->create([
-                    'fatura_id' => $fatura->id,
+                $anexo = $this->financeiroFaturaRepository->createAnexo($fatura, [
                     'documento' => $documento,
+                    'nome_original' => $meta['original_name'] ?? null,
                     'data_anexo' => now()->toDateString(),
                     'usuario_anexo' => Auth::user()?->name,
                     'anexo' => $payload,

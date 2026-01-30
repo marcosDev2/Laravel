@@ -61,7 +61,7 @@ class PlanoDeContasController
     public function destroy(string $uuid, DeletePlanoDeContasAction $deleteAction): JsonResponse
     {
         $plano = PlanoDeContas::where('uuid', $uuid)->firstOrFail();
-        $deleteAction->execute((int) $plano->id);
+        $deleteAction->execute($plano->uuid);
         return response()->json(null, Response::HTTP_NO_CONTENT);
     }
 }

@@ -3,8 +3,8 @@
 namespace App\Models\Controladoria;
 
 use App\Models\BaseModel;
+use App\Models\Crm\Empresa;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -16,7 +16,9 @@ class SaldoInicialConta extends BaseModel
     protected $table = 'controladoria.saldo_inicial_conta';
 
     protected $fillable = [
-        'empresa_plano_de_contas_id',
+        'uuid',
+        'empresa_uuid',
+        'empresa_plano_de_contas_uuid',
         'saldo',
         'data_referencia',
     ];
@@ -33,7 +35,17 @@ class SaldoInicialConta extends BaseModel
     {
         return $this->belongsTo(
             EmpresaPlanoDeContas::class,
-            'empresa_plano_de_contas_id'
+            'empresa_plano_de_contas_uuid',
+            'uuid'
+        );
+    }
+
+    public function empresa(): BelongsTo
+    {
+        return $this->belongsTo(
+            Empresa::class,
+            'empresa_uuid',
+            'uuid'
         );
     }
 
