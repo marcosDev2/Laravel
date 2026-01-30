@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Controladoria\Financeiro\GestaoFinanceira;
 
 use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\AttachFinanceiroFaturaAnexoAction;
+use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\BaixaFinanceiroFaturaAction;
 use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\CreateFinanceiroFaturaAnotacaoAction;
 use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\CreateFinanceiroFaturaAction;
 use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\GetFinanceiroFaturaResumoAction;
@@ -22,7 +23,6 @@ use App\Http\Requests\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura
 use App\Http\Requests\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\StoreFinanceiroFaturaAnotacaoRequest;
 use App\Http\Requests\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\StoreFinanceiroFaturaRequest;
 use App\Http\Requests\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\UpdateFinanceiroFaturaRequest;
-use BaixaFinanceiroFaturaAction;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Http\Request;
 
