@@ -32,6 +32,9 @@ Route::prefix('controladoria')->group(function () {
     Route::prefix('financeiro')->group(function () {
         Route::apiResource('financeiro-faturas', FinanceiroFaturaController::class);
 
+        Route::post('financeiro-faturas/{uuid}/baixas', [FinanceiroFaturaController::class, 'baixar'])
+            ->name('financeiro-faturas.baixas.store');
+
         Route::apiResource('status-fatura-personalizados', StatusFaturaPersonalizadoController::class);
         
         Route::get('financeiro-faturas/{uuid}/anexos', [FinanceiroFaturaController::class, 'anexos'])

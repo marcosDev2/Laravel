@@ -2,6 +2,7 @@
 
 namespace App\Models\Controladoria\Financeiro\GestaoFinaceira;
 
+use App\Enums\FaturaStatus;
 use App\Models\BaseModel;
 use App\Models\Controladoria\TabelaDeApoio\FinanceiroCategoria;
 use App\Models\Crm\Empresa;
@@ -56,6 +57,7 @@ class FinanceiroFatura extends BaseModel
         'valor' => 'float',
         'adiantamento' => 'boolean',
         'parcelamento_serial' => 'integer',
+        'status' => FaturaStatus::class,
     ];
 
     public function getRouteKeyName(): string

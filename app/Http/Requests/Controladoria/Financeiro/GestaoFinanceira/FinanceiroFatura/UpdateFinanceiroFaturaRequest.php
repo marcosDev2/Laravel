@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura;
 
+use App\Enums\FaturaStatus;
 use App\Enums\HistoricoTipo;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -41,7 +42,7 @@ class UpdateFinanceiroFaturaRequest extends FormRequest
             'total_parcelas' => 'sometimes|nullable|integer',
             'valor' => 'sometimes|nullable|numeric',
             'observacao' => 'sometimes|nullable|string',
-            'status' => 'sometimes|nullable|string|max:1',
+            'status' => ['sometimes', 'nullable', 'string', 'max:1', new Enum(FaturaStatus::class)],
         ];
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura;
 
+use App\Enums\FaturaStatus;
 use App\Enums\HistoricoTipo;
 use App\Models\Controladoria\CentroDeCusto;
 use App\Models\Controladoria\Financeiro\GestaoFinaceira\FinanceiroFatura;
@@ -76,7 +77,7 @@ class CreateFinanceiroFaturaAction
                         'observacao' => $parcela['observacao'] ?? null,
                         'numero_parcela' => $numeroParcela,
                         'total_parcelas' => $totalParcelas,
-                        'status' => 'A', // Default status
+                        'status' => FaturaStatus::ABERTA, // Default status
                         'adiantamento' => $adiantamento,
                     ]);
 

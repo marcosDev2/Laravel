@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Controladoria\Financeiro\GestaoFinanceira;
 
 use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\AttachFinanceiroFaturaAnexoAction;
+use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\BaixaFinanceiroFaturaAction;
 use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\CreateFinanceiroFaturaAnotacaoAction;
 use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\CreateFinanceiroFaturaAction;
 use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\DeleteFinanceiroFaturaAction;
@@ -17,6 +18,7 @@ use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\ShowF
 use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\StoreFinanceiroFaturaAnexosAction;
 use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\UpdateFinanceiroFaturaAction;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\BaixaFinanceiroFaturaRequest;
 use App\Http\Requests\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\StoreFinanceiroFaturaAnotacaoRequest;
 use App\Http\Requests\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\StoreFinanceiroFaturaRequest;
 use App\Http\Requests\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\UpdateFinanceiroFaturaRequest;
@@ -34,6 +36,7 @@ class FinanceiroFaturaController extends Controller
         private CreateFinanceiroFaturaAction $createAction,
         private CreateFinanceiroFaturaAnotacaoAction $createAnotacaoAction,
         private UpdateFinanceiroFaturaAction $updateAction,
+        private BaixaFinanceiroFaturaAction $baixaAction,
         private DeleteFinanceiroFaturaAction $deleteAction,
         private DownloadFinanceiroFaturaAnexoAction $downloadAnexoAction,
         private AttachFinanceiroFaturaAnexoAction $attachFinanceiroFaturaAnexoAction,
@@ -82,6 +85,15 @@ class FinanceiroFaturaController extends Controller
     {
         $fatura = $this->updateAction->execute($request->validated(), $uuid);
         return response()->json($fatura);
+    }
+
+    public function baixar(BaixaFinanceiroFaturaRequest $request, string $uuid)
+    {
+        $data = $request->validated();
+
+        $payload = $this->baixaAction->execute($uuid, (float) $data['valor_pago']);
+
+        return response()->json($payload);
     }
 
     public function destroy(string $uuid)
