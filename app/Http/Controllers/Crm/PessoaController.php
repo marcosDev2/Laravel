@@ -24,16 +24,35 @@ class PessoaController extends Controller
 
     public function index(): JsonResponse
     {
-        $q = request()->query('q');
         $perPage = (int) request()->query('per_page', 15);
-        $tipo = request()->query('tipo'); // cliente, fornecedor, transportadora, etc.
         
+        // Filtros de busca (múltiplos simultâneos)
+        $searchFilters = [];
+        $searchFields = ['nome', 'cpf_cnpj', 'ruc'];
+        foreach ($searchFields as $field) {
+            $value = request()->query($field);
+            if ($value) {
+                $searchFilters[$field] = $value;
+            }
+        }
+        
+        // Filtros diretos via query params
+        $possibleFilters = ['cliente', 'fornecedor', 'frota', 'motorista', 'transportadora', 'posto', 'prospect', 'socio', 'pf_pj', 'ativo'];
         $filters = [];
+        foreach ($possibleFilters as $filter) {
+            $value = request()->query($filter);
+            if ($value !== null) {
+                $filters[$filter] = $value === 'true' ? true : ($value === 'false' ? false : $value);
+            }
+        }
+        
+        // Filtros via 'tipo' (para compatibilidade)
+        $tipo = request()->query('tipo');
         if ($tipo) {
             $filters[$tipo] = true;
         }
 
-        return PaginatedResponse::make($this->repository->paginate($q, $filters, $perPage));
+        return PaginatedResponse::make($this->repository->paginate($searchFilters, $filters, $perPage));
     }
 
     public function listEmpresas(): JsonResponse

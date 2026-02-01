@@ -54,21 +54,20 @@ class UpdatePessoaAction
                 $data['regiao_id'] = $r?->id;
             }
 
-            // Atualizar dados principais
+            // Atualizar dados principais (cliente e fornecedor são tratados separadamente)
             $pessoaData = array_filter([
                 'internacional' => $data['internacional'] ?? null,
                 'ruc' => $data['ruc'] ?? null,
                 'cpf_cnpj' => $data['cpf_cnpj'] ?? null,
                 'pf_pj' => $data['pf_pj'] ?? null,
                 'nome' => $data['nome'] ?? null,
-                'cliente' => $data['cliente'] ?? null,
-                'fornecedor' => $data['fornecedor'] ?? null,
                 'frota' => $data['frota'] ?? null,
                 'motorista' => $data['motorista'] ?? null,
                 'transportadora' => $data['transportadora'] ?? null,
                 'posto' => $data['posto'] ?? null,
                 'prospect' => $data['prospect'] ?? null,
                 'socio' => $data['socio'] ?? null,
+                'empresa' => $data['empresa'] ?? null,
                 'grupo_empresarial_id' => $data['grupo_empresarial_id'] ?? null,
                 'classificacao_id' => $data['classificacao_id'] ?? null,
                 'regiao_id' => $data['regiao_id'] ?? null,
@@ -147,9 +146,53 @@ class UpdatePessoaAction
                 );
             }
 
-            // Sincronizar endereços (substituir todos)
+            // Atualizar/Criar pessoa empresa (especialização - apenas indica que a pessoa é uma empresa)
+            if (array_key_exists('empresa', $data)) {
+                if ($data['empresa']) {
+                    $pessoa->empresa()->updateOrCreate(
+                        ['pessoa_id' => $pessoa->id],
+                        ['uuid' => $pessoa->empresa?->uuid ?? (string) Str::uuid(), 'ativo' => true]
+                    );
+                } else {
+                    $pessoa->empresa()->delete();
+                }
+            }
+
+            // Atualizar/Criar cliente
+            if (array_key_exists('cliente', $data)) {
+                if (isset($data['cliente']) && is_array($data['cliente'])) {
+                    $pessoa->cliente()->updateOrCreate(
+                        ['pessoa_id' => $pessoa->id],
+                        ['financeiro_categoria_uuid' => $data['cliente']['financeiro_categoria_uuid'], 'ativo' => true]
+                    );
+                    $pessoa->update(['cliente' => true]);
+                } else {
+                    $pessoa->cliente()->delete();
+                    $pessoa->update(['cliente' => false]);
+                }
+            }
+
+            // Atualizar/Criar fornecedor
+            if (array_key_exists('fornecedor', $data)) {
+                if (isset($data['fornecedor']) && is_array($data['fornecedor'])) {
+                    $pessoa->fornecedor()->updateOrCreate(
+                        ['pessoa_id' => $pessoa->id],
+                        ['financeiro_categoria_uuid' => $data['fornecedor']['financeiro_categoria_uuid'], 'ativo' => true]
+                    );
+                    $pessoa->update(['fornecedor' => true]);
+                } else {
+                    $pessoa->fornecedor()->delete();
+                    $pessoa->update(['fornecedor' => false]);
+                }
+            }
+
+            // Deletar endereços específicos
+            if (!empty($data['enderecos_deleted_uuids'])) {
+                $pessoa->enderecos()->whereIn('uuid', $data['enderecos_deleted_uuids'])->delete();
+            }
+
+            // Atualizar/Criar endereços
             if (isset($data['enderecos'])) {
-                $pessoa->enderecos()->delete();
                 foreach ($data['enderecos'] as $endereco) {
                     if (!empty($endereco['estado_uuid'])) {
                         $e = Estado::where('uuid', $endereco['estado_uuid'])->first();
@@ -161,57 +204,104 @@ class UpdatePessoaAction
                     }
                     unset($endereco['estado_uuid']);
                     unset($endereco['cidade_uuid']);
-                    $endereco['uuid'] = (string) Str::uuid();
-                    $pessoa->enderecos()->create($endereco);
+                    if (!empty($endereco['uuid'])) {
+                        // Atualizar existente
+                        $pessoa->enderecos()->where('uuid', $endereco['uuid'])->update($endereco);
+                    } else {
+                        // Criar novo
+                        $endereco['uuid'] = (string) Str::uuid();
+                        $pessoa->enderecos()->create($endereco);
+                    }
                 }
             }
 
-            // Sincronizar telefones
+            // Deletar telefones específicos
+            if (!empty($data['telefones_deleted_uuids'])) {
+                $pessoa->telefones()->whereIn('uuid', $data['telefones_deleted_uuids'])->delete();
+            }
+
+            // Atualizar/Criar telefones
             if (isset($data['telefones'])) {
-                $pessoa->telefones()->delete();
                 foreach ($data['telefones'] as $telefone) {
-                    $telefone['uuid'] = (string) Str::uuid();
-                    $pessoa->telefones()->create($telefone);
+                    if (!empty($telefone['uuid'])) {
+                        // Atualizar existente
+                        $pessoa->telefones()->where('uuid', $telefone['uuid'])->update($telefone);
+                    } else {
+                        // Criar novo
+                        $telefone['uuid'] = (string) Str::uuid();
+                        $pessoa->telefones()->create($telefone);
+                    }
                 }
             }
 
-            // Sincronizar emails
+            // Deletar emails específicos
+            if (!empty($data['emails_deleted_uuids'])) {
+                $pessoa->emails()->whereIn('uuid', $data['emails_deleted_uuids'])->delete();
+            }
+
+            // Atualizar/Criar emails
             if (isset($data['emails'])) {
-                $pessoa->emails()->delete();
                 foreach ($data['emails'] as $email) {
-                    $email['uuid'] = (string) Str::uuid();
-                    $pessoa->emails()->create($email);
+                    if (!empty($email['uuid'])) {
+                        // Atualizar existente
+                        $pessoa->emails()->where('uuid', $email['uuid'])->update($email);
+                    } else {
+                        // Criar novo
+                        $email['uuid'] = (string) Str::uuid();
+                        $pessoa->emails()->create($email);
+                    }
                 }
             }
 
-            // Sincronizar contatos
+            // Deletar contatos específicos
+            if (!empty($data['contatos_deleted_uuids'])) {
+                $pessoa->contatos()->whereIn('uuid', $data['contatos_deleted_uuids'])->delete();
+            }
+
+            // Atualizar/Criar contatos
             if (isset($data['contatos'])) {
-                $pessoa->contatos()->delete();
                 foreach ($data['contatos'] as $contato) {
-                    $contato['uuid'] = (string) Str::uuid();
-                    $pessoa->contatos()->create($contato);
+                    if (!empty($contato['uuid'])) {
+                        // Atualizar existente
+                        $pessoa->contatos()->where('uuid', $contato['uuid'])->update($contato);
+                    } else {
+                        // Criar novo
+                        $contato['uuid'] = (string) Str::uuid();
+                        $pessoa->contatos()->create($contato);
+                    }
                 }
             }
 
-            // Sincronizar dados bancários
+            // Deletar dados bancários específicos
+            if (!empty($data['dados_bancarios_deleted_uuids'])) {
+                $pessoa->dadosBancarios()->whereIn('uuid', $data['dados_bancarios_deleted_uuids'])->delete();
+            }
+
+            // Atualizar/Criar dados bancários
             if (isset($data['dados_bancarios'])) {
-                $pessoa->dadosBancarios()->delete();
                 foreach ($data['dados_bancarios'] as $dadoBancario) {
                     if (!empty($dadoBancario['banco_uuid'])) {
                         $b = Banco::where('uuid', $dadoBancario['banco_uuid'])->first();
                         $dadoBancario['banco_id'] = $b?->id;
                     }
-                    $dadoBancario['uuid'] = (string) Str::uuid();
-                    $pessoa->dadosBancarios()->create($dadoBancario);
+                    if (!empty($dadoBancario['uuid'])) {
+                        // Atualizar existente
+                        $pessoa->dadosBancarios()->where('uuid', $dadoBancario['uuid'])->update($dadoBancario);
+                    } else {
+                        // Criar novo
+                        $dadoBancario['uuid'] = (string) Str::uuid();
+                        $pessoa->dadosBancarios()->create($dadoBancario);
+                    }
                 }
             }
 
-            // Sincronizar vínculos de sócios (quando PJ)
+            // Deletar vínculos de sócios específicos
+            if (!empty($data['vinculos_socios_deleted_uuids'])) {
+                $pessoa->sociosVinculos()->whereIn('uuid', $data['vinculos_socios_deleted_uuids'])->delete();
+            }
+
+            // Atualizar/Criar vínculos de sócios (quando PJ)
             if ($pessoa->pf_pj === 'PJ' && isset($data['vinculos_socios'])) {
-                // Remover vínculos antigos
-                $pessoa->sociosVinculos()->delete();
-                
-                // Criar novos vínculos
                 foreach ($data['vinculos_socios'] as $vinculoData) {
                     $pessoaSocio = Pessoa::where('uuid', $vinculoData['pessoa_uuid'])->first();
                     if (!$pessoaSocio) continue;
@@ -234,14 +324,22 @@ class UpdatePessoaAction
                         $qualificacaoId = $qs?->id;
                     }
                     
-                    // Criar vínculo
-                    SocioVinculo::create([
-                        'uuid' => (string) Str::uuid(),
-                        'pessoa_juridica_id' => $pessoa->id,
-                        'pessoa_socio_id' => $pessoaSocio->id,
-                        'qualificacao_socio_id' => $qualificacaoId,
-                        'cota' => $vinculoData['cota'] ?? null,
-                    ]);
+                    if (!empty($vinculoData['uuid'])) {
+                        // Atualizar existente
+                        $pessoa->sociosVinculos()->where('uuid', $vinculoData['uuid'])->update([
+                            'qualificacao_socio_id' => $qualificacaoId,
+                            'cota' => $vinculoData['cota'] ?? null,
+                        ]);
+                    } else {
+                        // Criar novo vínculo
+                        SocioVinculo::create([
+                            'uuid' => (string) Str::uuid(),
+                            'pessoa_juridica_id' => $pessoa->id,
+                            'pessoa_socio_id' => $pessoaSocio->id,
+                            'qualificacao_socio_id' => $qualificacaoId,
+                            'cota' => $vinculoData['cota'] ?? null,
+                        ]);
+                    }
                 }
             }
 
@@ -256,6 +354,9 @@ class UpdatePessoaAction
                 'transportadora.tms',
                 'motorista',
                 'socio',
+                'empresa',
+                'cliente.financeiroCategoria',
+                'fornecedor.financeiroCategoria',
                 'enderecos.estado',
                 'enderecos.cidade',
                 'telefones',
