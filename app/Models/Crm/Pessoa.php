@@ -26,6 +26,7 @@ class Pessoa extends BaseModel
         'posto' => 'boolean',
         'prospect' => 'boolean',
         'socio' => 'boolean',
+        'empresa' => 'boolean',
         'ativo' => 'boolean',
     ];
 
@@ -86,6 +87,16 @@ class Pessoa extends BaseModel
     public function empresa(): HasOne
     {
         return $this->hasOne(Empresa::class, 'pessoa_id');
+    }
+
+    public function cliente(): HasOne
+    {
+        return $this->hasOne(Cliente::class, 'pessoa_id');
+    }
+
+    public function fornecedor(): HasOne
+    {
+        return $this->hasOne(Fornecedor::class, 'pessoa_id');
     }
 
     // Relacionamentos 1:N

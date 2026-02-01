@@ -15,6 +15,7 @@ class Juridica extends BaseModel
 
     protected $casts = [
         'data_fundacao' => 'date',
+        'capital_social' => 'decimal:2',
     ];
 
     public function getRouteKeyName(): string

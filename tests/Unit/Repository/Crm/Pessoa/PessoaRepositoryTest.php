@@ -64,7 +64,7 @@ class PessoaRepositoryTest extends TestCase
             'fornecedor' => true,
         ]);
 
-        $result = $this->repo->paginate(null, ['pf_pj' => 'PF']);
+        $result = $this->repo->paginate([], ['pf_pj' => 'PF']);
 
         $this->assertEquals(1, $result->total());
         $this->assertEquals('João da Silva', $result->items()[0]->nome);
@@ -90,8 +90,8 @@ class PessoaRepositoryTest extends TestCase
             'fornecedor' => true,
         ]);
 
-        $clientes = $this->repo->paginate(null, ['cliente' => true]);
-        $fornecedores = $this->repo->paginate(null, ['fornecedor' => true]);
+        $clientes = $this->repo->paginate([], ['cliente' => true]);
+        $fornecedores = $this->repo->paginate([], ['fornecedor' => true]);
 
         $this->assertEquals(1, $clientes->total());
         $this->assertEquals('Cliente João', $clientes->items()[0]->nome);
@@ -118,7 +118,7 @@ class PessoaRepositoryTest extends TestCase
             'fornecedor' => true,
         ]);
 
-        $result = $this->repo->paginate('João');
+        $result = $this->repo->paginate(['nome' => 'João']);
 
         $this->assertEquals(1, $result->total());
         $this->assertEquals('João da Silva', $result->items()[0]->nome);
@@ -142,7 +142,7 @@ class PessoaRepositoryTest extends TestCase
             'fornecedor' => true,
         ]);
 
-        $result = $this->repo->paginate('12345678901');
+        $result = $this->repo->paginate(['cpf_cnpj' => '12345678901']);
 
         $this->assertEquals(1, $result->total());
         $this->assertEquals('João da Silva', $result->items()[0]->nome);

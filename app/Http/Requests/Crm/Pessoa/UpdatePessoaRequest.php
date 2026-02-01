@@ -29,14 +29,21 @@ class UpdatePessoaRequest extends FormRequest
             'ativo' => ['boolean'],
             
             // Tipos (flags)
-            'cliente' => ['boolean'],
-            'fornecedor' => ['boolean'],
             'frota' => ['boolean'],
             'motorista' => ['boolean'],
             'transportadora' => ['boolean'],
             'posto' => ['boolean'],
             'prospect' => ['boolean'],
             'socio' => ['boolean'],
+            'empresa' => ['boolean'],
+            
+            // Cliente (objeto com categoria financeira)
+            'cliente' => ['nullable', 'array'],
+            'cliente.financeiro_categoria_uuid' => ['nullable', 'exists:financeiro_categoria,uuid'],
+            
+            // Fornecedor (objeto com categoria financeira)
+            'fornecedor' => ['nullable', 'array'],
+            'fornecedor.financeiro_categoria_uuid' => ['nullable', 'exists:financeiro_categoria,uuid'],
             
             // Relacionamentos (aceita UUIDs no payload)
             'grupo_empresarial_uuid' => ['nullable', 'exists:grupo_empresarial,uuid'],
@@ -57,6 +64,8 @@ class UpdatePessoaRequest extends FormRequest
             'pessoa_juridica.im' => ['nullable', 'string', 'max:20'],
             'pessoa_juridica.enquadramento_fiscal' => ['nullable', 'string', 'max:50'],
             'pessoa_juridica.data_fundacao' => ['nullable', 'date'],
+            'pessoa_juridica.cnae' => ['nullable', 'string', 'max:20'],
+            'pessoa_juridica.capital_social' => ['nullable', 'numeric', 'min:0'],
             
             // Pessoa Posto
             'pessoa_posto' => ['nullable', 'array'],
@@ -94,17 +103,26 @@ class UpdatePessoaRequest extends FormRequest
             'enderecos.*.longitude' => ['nullable', 'numeric'],
             'enderecos.*.principal' => ['boolean'],
             
+            'enderecos_deleted_uuids' => ['nullable', 'array'],
+            'enderecos_deleted_uuids.*' => ['string', 'uuid'],
+            
             // Telefones
             'telefones' => ['nullable', 'array'],
             'telefones.*.uuid' => ['nullable', 'string'],
             'telefones.*.tipo' => ['required', 'string', 'max:50'],
             'telefones.*.telefone' => ['required', 'string', 'max:20'],
             
+            'telefones_deleted_uuids' => ['nullable', 'array'],
+            'telefones_deleted_uuids.*' => ['string', 'uuid'],
+            
             // Emails
             'emails' => ['nullable', 'array'],
             'emails.*.uuid' => ['nullable', 'string'],
             'emails.*.tipo' => ['required', 'string', 'max:50'],
             'emails.*.email' => ['required', 'email', 'max:255'],
+            
+            'emails_deleted_uuids' => ['nullable', 'array'],
+            'emails_deleted_uuids.*' => ['string', 'uuid'],
             
             // Contatos
             'contatos' => ['nullable', 'array'],
@@ -114,6 +132,9 @@ class UpdatePessoaRequest extends FormRequest
             'contatos.*.telefone_celular' => ['nullable', 'string', 'max:20'],
             'contatos.*.email' => ['nullable', 'email', 'max:255'],
             'contatos.*.departamento_funcao' => ['nullable', 'string', 'max:100'],
+            
+            'contatos_deleted_uuids' => ['nullable', 'array'],
+            'contatos_deleted_uuids.*' => ['string', 'uuid'],
             
             // Dados Bancários
             'dados_bancarios' => ['nullable', 'array'],
@@ -125,11 +146,18 @@ class UpdatePessoaRequest extends FormRequest
             'dados_bancarios.*.principal' => ['boolean'],
             'dados_bancarios.*.ativo' => ['boolean'],
             
+            'dados_bancarios_deleted_uuids' => ['nullable', 'array'],
+            'dados_bancarios_deleted_uuids.*' => ['string', 'uuid'],
+            
             // Vínculos de Sócios (quando PJ - sincronizar sócios)
             'vinculos_socios' => ['nullable', 'array'],
+            'vinculos_socios.*.uuid' => ['nullable', 'string'],
             'vinculos_socios.*.pessoa_uuid' => ['required', 'exists:pessoa,uuid'],
             'vinculos_socios.*.qualificacao_socio_uuid' => ['nullable', 'exists:qualificacao_socio,uuid'],
             'vinculos_socios.*.cota' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            
+            'vinculos_socios_deleted_uuids' => ['nullable', 'array'],
+            'vinculos_socios_deleted_uuids.*' => ['string', 'uuid'],
         ];
     }
 

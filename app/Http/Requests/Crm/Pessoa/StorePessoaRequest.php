@@ -22,14 +22,21 @@ class StorePessoaRequest extends FormRequest
             'internacional' => ['boolean'],
             
             // Tipos (flags)
-            'cliente' => ['boolean'],
-            'fornecedor' => ['boolean'],
             'frota' => ['boolean'],
             'motorista' => ['boolean'],
             'transportadora' => ['boolean'],
             'posto' => ['boolean'],
             'prospect' => ['boolean'],
             'socio' => ['boolean'],
+            'empresa' => ['boolean'],
+            
+            // Cliente (objeto com categoria financeira)
+            'cliente' => ['nullable', 'array'],
+            'cliente.financeiro_categoria_uuid' => ['nullable', 'exists:financeiro_categoria,uuid'],
+            
+            // Fornecedor (objeto com categoria financeira)
+            'fornecedor' => ['nullable', 'array'],
+            'fornecedor.financeiro_categoria_uuid' => ['nullable', 'exists:financeiro_categoria,uuid'],
             
             // Relacionamentos (aceita UUIDs no payload)
             'grupo_empresarial_uuid' => ['nullable', 'exists:grupo_empresarial,uuid'],
@@ -50,6 +57,8 @@ class StorePessoaRequest extends FormRequest
             'pessoa_juridica.im' => ['nullable', 'string', 'max:20'],
             'pessoa_juridica.enquadramento_fiscal' => ['nullable', 'string', 'max:50'],
             'pessoa_juridica.data_fundacao' => ['nullable', 'date'],
+            'pessoa_juridica.cnae' => ['nullable', 'string', 'max:20'],
+            'pessoa_juridica.capital_social' => ['nullable', 'numeric', 'min:0'],
             
             // Pessoa Posto
             'pessoa_posto' => ['nullable', 'array'],

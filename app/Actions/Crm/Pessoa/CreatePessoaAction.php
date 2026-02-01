@@ -63,14 +63,15 @@ class CreatePessoaAction
                 'cpf_cnpj' => $data['cpf_cnpj'] ?? null,
                 'pf_pj' => $data['pf_pj'],
                 'nome' => $data['nome'],
-                'cliente' => $data['cliente'] ?? false,
-                'fornecedor' => $data['fornecedor'] ?? false,
+                'cliente' => isset($data['cliente']) && is_array($data['cliente']),
+                'fornecedor' => isset($data['fornecedor']) && is_array($data['fornecedor']),
                 'frota' => $data['frota'] ?? false,
                 'motorista' => $data['motorista'] ?? false,
                 'transportadora' => $data['transportadora'] ?? false,
                 'posto' => $data['posto'] ?? false,
                 'prospect' => $data['prospect'] ?? false,
                 'socio' => $data['socio'] ?? false,
+                'empresa' => $data['empresa'] ?? false,
                 'grupo_empresarial_id' => $data['grupo_empresarial_id'] ?? null,
                 'classificacao_id' => $data['classificacao_id'] ?? null,
                 'regiao_id' => $data['regiao_id'] ?? null,
@@ -128,6 +129,34 @@ class CreatePessoaAction
                 $pessoa->socio()->create([
                     'uuid' => (string) Str::uuid(),
                 ]);
+            }
+
+            // Criar especialização empresa (apenas indica que a pessoa é uma empresa)
+            if (($data['empresa'] ?? false)) {
+                $pessoa->empresa()->create([
+                    'uuid' => (string) Str::uuid(),
+                    'ativo' => true,
+                ]);
+            }
+
+            // Criar cliente
+            if (isset($data['cliente']) && is_array($data['cliente'])) {
+                $pessoa->cliente()->create([
+                    'financeiro_categoria_uuid' => $data['cliente']['financeiro_categoria_uuid'],
+                    'ativo' => true,
+                ]);
+                // Atualizar flag na pessoa
+                $pessoa->update(['cliente' => true]);
+            }
+
+            // Criar fornecedor
+            if (isset($data['fornecedor']) && is_array($data['fornecedor'])) {
+                $pessoa->fornecedor()->create([
+                    'financeiro_categoria_uuid' => $data['fornecedor']['financeiro_categoria_uuid'],
+                    'ativo' => true,
+                ]);
+                // Atualizar flag na pessoa
+                $pessoa->update(['fornecedor' => true]);
             }
 
             // Criar relacionamentos 1:N
@@ -227,6 +256,9 @@ class CreatePessoaAction
                 'transportadora.tms',
                 'motorista',
                 'socio',
+                'empresa',
+                'cliente.financeiroCategoria',
+                'fornecedor.financeiroCategoria',
                 'enderecos.estado',
                 'enderecos.cidade',
                 'telefones',

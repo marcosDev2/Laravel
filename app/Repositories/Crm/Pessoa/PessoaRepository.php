@@ -9,15 +9,13 @@ use Illuminate\Support\Collection;
 
 class PessoaRepository
 {
-    public function paginate(?string $q, array $filters = [], int $perPage = 15): LengthAwarePaginator
+    public function paginate(array $searchFilters = [], array $filters = [], int $perPage = 15): LengthAwarePaginator
     {
         return Pessoa::query()
             ->with(['grupoEmpresarial', 'classificacao', 'regiao'])
-            ->when($q, fn($query) => $query->where(function ($q2) use ($q) {
-                $q2->where('nome', 'ilike', "%{$q}%")
-                    ->orWhere('cpf_cnpj', 'ilike', "%{$q}%")
-                    ->orWhere('ruc', 'ilike', "%{$q}%");
-            }))
+            ->when(!empty($searchFilters['nome']), fn($query) => $query->where('nome', 'ilike', "%{$searchFilters['nome']}%"))
+            ->when(!empty($searchFilters['cpf_cnpj']), fn($query) => $query->where('cpf_cnpj', 'ilike', "%{$searchFilters['cpf_cnpj']}%"))
+            ->when(!empty($searchFilters['ruc']), fn($query) => $query->where('ruc', 'ilike', "%{$searchFilters['ruc']}%"))
             ->when(isset($filters['pf_pj']), fn($query) => $query->where('pf_pj', $filters['pf_pj']))
             ->when(isset($filters['cliente']), fn($query) => $query->where('cliente', $filters['cliente']))
             ->when(isset($filters['fornecedor']), fn($query) => $query->where('fornecedor', $filters['fornecedor']))
@@ -46,6 +44,9 @@ class PessoaRepository
                 'transportadora.tms',
                 'motorista',
                 'socio', // especialização - indica que esta pessoa é um sócio
+                'empresa', // especialização - indica que esta pessoa é uma empresa
+                'cliente.financeiroCategoria',
+                'fornecedor.financeiroCategoria',
                 'enderecos.cidade.estado',
                 'telefones',
                 'emails',

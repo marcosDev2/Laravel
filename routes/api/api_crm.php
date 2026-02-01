@@ -102,10 +102,10 @@ Route::prefix('crm')->group(function () {
     Route::delete('empresas/{uuid}', [EmpresaController::class, 'destroy']);
 
     Route::post('upload', [UploadController::class, 'upload']);
+    Route::get('/pessoas/empresa', [PessoaController::class, 'listEmpresas']);
 
     // ============ CADASTRO PRINCIPAL DE PESSOAS ============
 
-    Route::get('/pessoas/empresa', [PessoaController::class, 'listEmpresas']);
     Route::get('/pessoas', [PessoaController::class, 'index']);
     Route::post('/pessoas', [PessoaController::class, 'store']);
     Route::get('/pessoas/{uuid}', [PessoaController::class, 'show']);
