@@ -66,6 +66,11 @@ class PessoaRepository
         return Pessoa::find($id);
     }
 
+    public function findByUuid(string $uuid): ?Pessoa
+    {
+        return Pessoa::query()->where('uuid', $uuid)->first();
+    }
+
     public function existsByCpfCnpj(string $cpfCnpj, ?int $ignoreId = null): bool
     {
         return Pessoa::query()
