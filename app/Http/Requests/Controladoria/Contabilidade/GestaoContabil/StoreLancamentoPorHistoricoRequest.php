@@ -21,8 +21,6 @@ class StoreLancamentoPorHistoricoRequest extends FormRequest
             'data_lancamento' => ['required', 'date'],
             'documento' => ['nullable', 'string', 'max:120'],
             'historico_uuid' => ['required', 'uuid', Rule::exists('historico', 'uuid')],
-            'centro_custo_uuid' => ['nullable', 'uuid', Rule::exists('centro_de_custo', 'uuid')],
-            'conta_fluxo_uuid' => ['nullable', 'uuid', Rule::exists('plano_de_contas', 'uuid')],
         ];
     }
 }

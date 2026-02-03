@@ -33,12 +33,11 @@ return new class extends Migration
             $table->uuid('uuid')->primary()->default(DB::raw('gen_random_uuid()'));
             $table->uuid('lancamento_uuid');
             $table->uuid('historico_uuid')->nullable();
-            $table->uuid('conta_debito_uuid');
-            $table->uuid('conta_credito_uuid');
+            $table->uuid('conta_uuid');
+            $table->unsignedTinyInteger('tipo_lancamento_detalhado');
             $table->decimal('valor', 15, 2);
-            $table->uuid('centro_custo_uuid')->nullable();
-            $table->uuid('conta_fluxo_uuid')->nullable();
             $table->timestamps();
+            $table->softDeletes();
 
             $table->foreign('lancamento_uuid')
                 ->references('uuid')
@@ -50,25 +49,11 @@ return new class extends Migration
                 ->on('controladoria.historico')
                 ->nullOnDelete();
 
-            $table->foreign('conta_debito_uuid')
+            $table->foreign('conta_uuid')
                 ->references('uuid')
                 ->on('controladoria.plano_de_contas')
                 ->restrictOnDelete();
 
-            $table->foreign('conta_credito_uuid')
-                ->references('uuid')
-                ->on('controladoria.plano_de_contas')
-                ->restrictOnDelete();
-
-            $table->foreign('centro_custo_uuid')
-                ->references('uuid')
-                ->on('controladoria.centro_de_custo')
-                ->nullOnDelete();
-
-            $table->foreign('conta_fluxo_uuid')
-                ->references('uuid')
-                ->on('controladoria.plano_de_contas')
-                ->nullOnDelete();
         });
     }
 

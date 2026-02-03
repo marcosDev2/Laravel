@@ -19,10 +19,7 @@ class LancamentoRepository
                 'empresa.pessoa',
                 'pessoa',
                 'detalhes.historico',
-                'detalhes.contaDebito',
-                'detalhes.contaCredito',
-                'detalhes.centroDeCusto',
-                'detalhes.contaFluxo',
+                'detalhes.conta',
             ])
             ->when($filters['empresa_uuid'] ?? null, fn($query, $empresaUuid) => $query->where('empresa_uuid', $empresaUuid))
             ->when($filters['pessoa_uuid'] ?? null, fn($query, $pessoaUuid) => $query->where('pessoa_uuid', $pessoaUuid))
@@ -41,10 +38,7 @@ class LancamentoRepository
                 'empresa.pessoa',
                 'pessoa',
                 'detalhes.historico',
-                'detalhes.contaDebito',
-                'detalhes.contaCredito',
-                'detalhes.centroDeCusto',
-                'detalhes.contaFluxo',
+                'detalhes.conta',
             ])
             ->orderByDesc('data_lancamento')
             ->orderByDesc('created_at')
@@ -59,10 +53,7 @@ class LancamentoRepository
                 'empresa.pessoa',
                 'pessoa',
                 'detalhes.historico',
-                'detalhes.contaDebito',
-                'detalhes.contaCredito',
-                'detalhes.centroDeCusto',
-                'detalhes.contaFluxo',
+                'detalhes.conta',
             ])
             ->where('uuid', $uuid)
             ->first();
@@ -79,10 +70,7 @@ class LancamentoRepository
                 'empresa.pessoa',
                 'pessoa',
                 'detalhes.historico',
-                'detalhes.contaDebito',
-                'detalhes.contaCredito',
-                'detalhes.centroDeCusto',
-                'detalhes.contaFluxo',
+                'detalhes.conta',
             ]);
         });
     }
@@ -102,10 +90,7 @@ class LancamentoRepository
                 'empresa.pessoa',
                 'pessoa',
                 'detalhes.historico',
-                'detalhes.contaDebito',
-                'detalhes.contaCredito',
-                'detalhes.centroDeCusto',
-                'detalhes.contaFluxo',
+                'detalhes.conta',
             ]);
         });
     }

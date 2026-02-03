@@ -3,13 +3,18 @@
 namespace App\Models\Controladoria\Contabilidade\GestaoContabil;
 
 use App\Models\BaseModel;
-use App\Models\Controladoria\CentroDeCusto;
 use App\Models\Controladoria\Historico;
 use App\Models\Controladoria\PlanoDeContas;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class LancamentoDetalhado extends BaseModel
 {
+    public const TIPO_DEBITO = 1;
+    public const TIPO_CREDITO = 2;
+
+    use SoftDeletes;
+
     protected $table = 'controladoria.lancamento_detalhado';
 
     protected $primaryKey = 'uuid';
@@ -22,15 +27,15 @@ class LancamentoDetalhado extends BaseModel
         'uuid',
         'lancamento_uuid',
         'historico_uuid',
-        'conta_debito_uuid',
-        'conta_credito_uuid',
+        'conta_uuid',
+        'tipo_lancamento_detalhado',
         'valor',
-        'centro_custo_uuid',
-        'conta_fluxo_uuid',
+        'deleted_at',
     ];
 
     protected $casts = [
         'valor' => 'decimal:2',
+        'tipo_lancamento_detalhado' => 'integer',
     ];
 
     public function getRouteKeyName(): string
@@ -48,23 +53,9 @@ class LancamentoDetalhado extends BaseModel
         return $this->belongsTo(Historico::class, 'historico_uuid', 'uuid');
     }
 
-    public function contaDebito(): BelongsTo
+    public function conta(): BelongsTo
     {
-        return $this->belongsTo(PlanoDeContas::class, 'conta_debito_uuid', 'uuid');
+        return $this->belongsTo(PlanoDeContas::class, 'conta_uuid', 'uuid');
     }
 
-    public function contaCredito(): BelongsTo
-    {
-        return $this->belongsTo(PlanoDeContas::class, 'conta_credito_uuid', 'uuid');
-    }
-
-    public function centroDeCusto(): BelongsTo
-    {
-        return $this->belongsTo(CentroDeCusto::class, 'centro_custo_uuid', 'uuid');
-    }
-
-    public function contaFluxo(): BelongsTo
-    {
-        return $this->belongsTo(PlanoDeContas::class, 'conta_fluxo_uuid', 'uuid');
-    }
 }
