@@ -26,19 +26,22 @@ jobs:
             cp .env.example .env
           fi
 
+      # ✅ Cache só do Composer (evita "dubious ownership" vindo de vendor cacheado)
       - name: Cache Composer
         uses: actions/cache@v4
         with:
           path: |
             ~/.composer/cache/files
-            vendor
           key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
           restore-keys: |
             ${{ runner.os }}-composer-
 
+      # ✅ Garante vendor limpo e instala deps no container com o mesmo UID/GID do runner
       - name: Install dependencies (Composer in container)
         run: |
+          rm -rf vendor
           docker run --rm \
+            --user "$(id -u):$(id -g)" \
             -v "${{ github.workspace }}:/var/www/html" \
             -w /var/www/html \
             laravelsail/php82-composer:latest \
