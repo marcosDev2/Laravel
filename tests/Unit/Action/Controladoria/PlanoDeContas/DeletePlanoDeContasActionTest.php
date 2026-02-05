@@ -32,7 +32,7 @@ class DeletePlanoDeContasActionTest extends TestCase
 
         // prevent real HistoricoRepository DB access in tests: bind mock that reports no historicos
         $histRepo = $this->createMock(HistoricoRepository::class);
-        $histRepo->method('existsByContaId')->willReturn(false);
+        $histRepo->method('existsByContaUuid')->willReturn(false);
         $this->app->instance(HistoricoRepository::class, $histRepo);
 
         $repo = $this->createMock(PlanoDeContaRepository::class);
@@ -82,7 +82,7 @@ class DeletePlanoDeContasActionTest extends TestCase
 
         // prevent real HistoricoRepository DB access in tests
         $histRepo = $this->createMock(HistoricoRepository::class);
-        $histRepo->method('existsByContaId')->willReturn(false);
+        $histRepo->method('existsByContaUuid')->willReturn(false);
         $this->app->instance(HistoricoRepository::class, $histRepo);
 
         $repo = $this->createMock(PlanoDeContaRepository::class);
@@ -132,7 +132,7 @@ class DeletePlanoDeContasActionTest extends TestCase
 
         // prevent real HistoricoRepository DB access in tests
         $histRepo = $this->createMock(HistoricoRepository::class);
-        $histRepo->method('existsByContaId')->willReturn(false);
+        $histRepo->method('existsByContaUuid')->willReturn(false);
         $this->app->instance(HistoricoRepository::class, $histRepo);
 
         $repo = $this->createMock(PlanoDeContaRepository::class);
@@ -170,7 +170,7 @@ class DeletePlanoDeContasActionTest extends TestCase
 
         // prevent real HistoricoRepository DB access in tests
         $histRepo = $this->createMock(HistoricoRepository::class);
-        $histRepo->method('existsByContaId')->willReturn(false);
+        $histRepo->method('existsByContaUuid')->willReturn(false);
         $this->app->instance(HistoricoRepository::class, $histRepo);
 
         $repo = $this->createMock(PlanoDeContaRepository::class);
@@ -221,7 +221,7 @@ class DeletePlanoDeContasActionTest extends TestCase
 
         // prevent real HistoricoRepository DB access in tests
         $histRepo = $this->createMock(HistoricoRepository::class);
-        $histRepo->method('existsByContaId')->willReturn(false);
+        $histRepo->method('existsByContaUuid')->willReturn(false);
         $this->app->instance(HistoricoRepository::class, $histRepo);
 
         $repo = $this->createMock(PlanoDeContaRepository::class);
@@ -304,8 +304,8 @@ class DeletePlanoDeContasActionTest extends TestCase
         // bind a mock HistoricoRepository into the container that reports existence
         $histRepo = $this->createMock(HistoricoRepository::class);
         $histRepo->expects($this->once())
-            ->method('existsByContaId')
-            ->with(321)
+            ->method('existsByContaUuid')
+            ->with('plano-uuid-321')
             ->willReturn(true);
 
         $this->app->instance(HistoricoRepository::class, $histRepo);

@@ -5,6 +5,7 @@ namespace App\Actions\Crm\Pessoa;
 use App\Models\Crm\Pessoa;
 use App\Repositories\Crm\Pessoa\PessoaRepository;
 use DomainException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use App\Models\Crm\Rede;
@@ -28,7 +29,11 @@ class UpdatePessoaAction
 
     public function execute(string $uuid, array $data): Pessoa
     {
-        $pessoa = $this->repo->findByUuidOrFail($uuid);
+        try {
+            $pessoa = $this->repo->findByUuidOrFail($uuid);
+        } catch (ModelNotFoundException $e) {
+            throw new DomainException('Pessoa não encontrada.');
+        }
 
         // Validações de unicidade
         if (!empty($data['cpf_cnpj']) && $this->repo->existsByCpfCnpj($data['cpf_cnpj'], $pessoa->id)) {
@@ -166,6 +171,8 @@ class UpdatePessoaAction
                         ['financeiro_categoria_uuid' => $data['cliente']['financeiro_categoria_uuid'], 'ativo' => true]
                     );
                     $pessoa->update(['cliente' => true]);
+                } elseif ($data['cliente']) {
+                    $pessoa->update(['cliente' => true]);
                 } else {
                     $pessoa->cliente()->delete();
                     $pessoa->update(['cliente' => false]);
@@ -179,6 +186,8 @@ class UpdatePessoaAction
                         ['pessoa_id' => $pessoa->id],
                         ['financeiro_categoria_uuid' => $data['fornecedor']['financeiro_categoria_uuid'], 'ativo' => true]
                     );
+                    $pessoa->update(['fornecedor' => true]);
+                } elseif ($data['fornecedor']) {
                     $pessoa->update(['fornecedor' => true]);
                 } else {
                     $pessoa->fornecedor()->delete();
@@ -283,6 +292,7 @@ class UpdatePessoaAction
                     if (!empty($dadoBancario['banco_uuid'])) {
                         $b = Banco::where('uuid', $dadoBancario['banco_uuid'])->first();
                         $dadoBancario['banco_id'] = $b?->id;
+                        unset($dadoBancario['banco_uuid']);
                     }
                     if (!empty($dadoBancario['uuid'])) {
                         // Atualizar existente

@@ -36,7 +36,7 @@ class CreatePlanoDeContasActionTest extends TestCase
         $planoRepo = $this->createMock(PlanoDeContaRepository::class);
         $vincRepo = $this->createMock(EmpresaPlanoDeContasRepository::class);
         $saldoRepo = $this->getMockBuilder(SaldoInicialContaRepository::class)
-            ->onlyMethods(['upsertByEmpresaPlanoId'])
+            ->onlyMethods(['upsertByEmpresaPlanoUuid'])
             ->getMock();
         $empresaRepo = $this->createMock(EmpresaRepository::class);
 
@@ -56,26 +56,30 @@ class CreatePlanoDeContasActionTest extends TestCase
 
         $empresa1 = new Empresa();
         $empresa1->id = 11;
+        $empresa1->uuid = '11111111-1111-1111-1111-111111111111';
         $empresa2 = new Empresa();
         $empresa2->id = 22;
+        $empresa2->uuid = '22222222-2222-2222-2222-222222222222';
 
         $empresaRepo->expects($this->exactly(2))->method('findByUuid')
             ->willReturnOnConsecutiveCalls($empresa1, $empresa2);
 
         $vinc1 = new \App\Models\Controladoria\EmpresaPlanoDeContas();
         $vinc1->id = 201;
+        $vinc1->uuid = 'empresa-plano-uuid-201';
         $vinc1->ativo = true;
         $vinc2 = new \App\Models\Controladoria\EmpresaPlanoDeContas();
         $vinc2->id = 202;
+        $vinc2->uuid = 'empresa-plano-uuid-202';
         $vinc2->ativo = true;
 
         $vincRepo->expects($this->exactly(2))->method('firstOrCreateByEmpresaAndPlano')
             ->willReturnOnConsecutiveCalls($vinc1, $vinc2);
 
         $calls = [];
-        $saldoRepo->expects($this->exactly(2))->method('upsertByEmpresaPlanoId')
-            ->willReturnCallback(function ($vinculoId, $valor, $date) use (&$calls) {
-                $calls[] = [$vinculoId, $valor, $date];
+        $saldoRepo->expects($this->exactly(2))->method('upsertByEmpresaPlanoUuid')
+            ->willReturnCallback(function ($vinculoUuid, $valor, $date, $empresaUuid) use (&$calls) {
+                $calls[] = [$vinculoUuid, $valor, $date, $empresaUuid];
             });
 
         $action = new CreatePlanoDeContasAction($planoRepo, $vincRepo, $saldoRepo, $empresaRepo);
@@ -100,8 +104,8 @@ class CreatePlanoDeContasActionTest extends TestCase
         $this->assertSame($plano, $result['plano']);
         $this->assertCount(2, $result['vinculos']);
         $this->assertEquals([
-            [201, 1000.0, '2023-01-01'],
-            [202, 500.5, '2023-01-01']
+            ['empresa-plano-uuid-201', 1000.0, '2023-01-01', '11111111-1111-1111-1111-111111111111'],
+            ['empresa-plano-uuid-202', 500.5, '2023-01-01', '22222222-2222-2222-2222-222222222222']
         ], $calls);
     }
 
