@@ -6,6 +6,7 @@ use App\Models\Crm\Pessoa;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 class PessoaRepository
 {
@@ -107,12 +108,17 @@ class PessoaRepository
 
     public function listEmpresas(int $limit = 5): Collection
     {
-        return Pessoa::query()
-            ->select(['id', 'uuid', 'nome'])
-            ->with(['empresa' => fn($query) => $query->select(['id', 'uuid', 'pessoa_id'])])
-            ->where('pf_pj', 'PJ')
-            ->whereHas('empresa')
-            ->orderBy('nome')
+        return DB::table('pessoa.empresa as e')
+            ->join('pessoa.pessoa as p', 'p.id', '=', 'e.pessoa_id')
+            ->select([
+                'e.uuid as empresa_uuid',
+                'p.uuid as pessoa_uuid',
+                'p.nome',
+            ])
+            ->whereNull('e.deleted_at')
+            ->whereNull('p.deleted_at')
+            ->where('p.pf_pj', 'PJ')
+            ->orderBy('p.nome')
             ->limit($limit)
             ->get();
     }

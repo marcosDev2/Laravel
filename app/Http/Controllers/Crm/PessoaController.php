@@ -61,11 +61,13 @@ class PessoaController extends Controller
         $limit = max(1, min($limit, 50));
 
         $empresas = $this->repository->listEmpresas($limit)
-            ->map(fn($pessoa) => [
-                'uuid' => $pessoa->empresa?->uuid,
-                'name' => $pessoa->nome,
+            ->map(fn($empresa) => [
+                'uuid' => $empresa->empresa_uuid,
+                'empresa_uuid' => $empresa->empresa_uuid,
+                'pessoa_uuid' => $empresa->pessoa_uuid,
+                'name' => $empresa->nome,
             ])
-            ->filter(fn($item) => !empty($item['uuid']))
+            // ->filter(fn($item) => !empty($item['uuid']))
             ->all();
 
         return response()->json(['data' => $empresas]);
