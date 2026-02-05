@@ -4,6 +4,7 @@ namespace Tests\Unit\Action\Crm\Pessoa;
 
 use App\Actions\Crm\Pessoa\CreatePessoaAction;
 use App\Models\Crm\Banco;
+use App\Models\Crm\Bandeira;
 use App\Models\Crm\Cidade;
 use App\Models\Crm\Estado;
 use App\Models\Crm\GrupoEmpresarial;
@@ -79,7 +80,7 @@ class CreatePessoaActionTest extends TestCase
             'cpf_cnpj' => '12345678000199',
             'pf_pj' => 'PJ',
         ]);
-        $this->assertDatabaseHas('pessoa.pessoa_juridica', [
+        $this->assertDatabaseHas('pessoa.juridica', [
             'nome_fantasia' => 'ABC Transportes',
             'ie' => '123456789',
         ]);
@@ -116,11 +117,16 @@ class CreatePessoaActionTest extends TestCase
 
     public function test_execute_creates_pessoa_with_enderecos(): void
     {
-        // Criar cidade
+        $estado = Estado::create([
+            'uuid' => Str::uuid(),
+            'nome' => 'São Paulo',
+            'uf' => 'SP',
+        ]);
+
         $cidade = Cidade::create([
             'uuid' => Str::uuid(),
             'nome' => 'São Paulo',
-            'estado_id' => 1, // Assumindo que existe
+            'estado_id' => $estado->id,
         ]);
 
         $payload = [
@@ -256,7 +262,7 @@ class CreatePessoaActionTest extends TestCase
 
         $pessoa = $this->action->execute($payload);
 
-        $this->assertDatabaseHas('pessoa.pessoa_transportadora', [
+        $this->assertDatabaseHas('pessoa.transportadora', [
             'rntrc' => '12345678',
             'separar_fatura' => true,
         ]);
@@ -289,7 +295,7 @@ class CreatePessoaActionTest extends TestCase
 
         $pessoa = $this->action->execute($payload);
 
-        $this->assertDatabaseHas('pessoa.pessoa_posto', [
+        $this->assertDatabaseHas('pessoa.posto', [
             'bandeira_id' => $bandeira->id,
             'rede_id' => $rede->id,
         ]);
@@ -311,7 +317,7 @@ class CreatePessoaActionTest extends TestCase
 
         $pessoa = $this->action->execute($payload);
 
-        $this->assertDatabaseHas('pessoa.pessoa_motorista', [
+        $this->assertDatabaseHas('pessoa.motorista', [
             'cnh' => '123456789',
         ]);
     }

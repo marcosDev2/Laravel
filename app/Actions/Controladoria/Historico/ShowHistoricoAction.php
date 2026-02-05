@@ -77,7 +77,7 @@ class ShowHistoricoAction
         })->all();
 
         // remover campos internos que não devem ser expostos (opcional)
-        unset($data['empresa_id']);
+        unset($data['empresa_id'], $data['conta_debito_id'], $data['conta_credito_id']);
 
         return ['data' => $data];
     }

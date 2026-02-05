@@ -54,8 +54,8 @@ class ShowOperacaoPadraoActionTest extends TestCase
 
         $pivot = new OperacaoPadraoEmpresa();
         $pivot->uuid = 'pivot-uuid';
-        $pivot->historico_conta_debito_id = 1;
-        $pivot->historico_conta_credito_id = 2;
+        $pivot->historico_conta_debito_uuid = 'deb-uuid';
+        $pivot->historico_conta_credito_uuid = 'cred-uuid';
         $pivot->ativo = 1;
         $pivot->setRelation('historico', $historico);
         $pivot->setRelation('empresa', $empresa);
@@ -97,12 +97,12 @@ class ShowOperacaoPadraoActionTest extends TestCase
         $this->assertSame('Empresa Teste', $pivotPayload['empresa_nome']);
         $this->assertSame('hist-uuid', $pivotPayload['historico_uuid']);
         $this->assertSame('Historico Fluxo', $pivotPayload['historico_nome']);
-        $this->assertSame(1, $pivotPayload['historico_conta_debito_id']);
+        $this->assertSame('deb-uuid', $pivotPayload['historico_conta_debito_uuid']);
         $this->assertSame('Conta Debito', $pivotPayload['historico_conta_debito_nome']);
-        $this->assertSame(2, $pivotPayload['historico_conta_credito_id']);
+        $this->assertSame('cred-uuid', $pivotPayload['historico_conta_credito_uuid']);
         $this->assertSame('Conta Credito', $pivotPayload['historico_conta_credito_nome']);
+        $this->assertSame('fluxo-uuid', $pivotPayload['conta_fluxo_uuid']);
         $this->assertSame('Conta Fluxo', $pivotPayload['conta_fluxo_nome']);
-        $this->assertArrayNotHasKey('conta_fluxo_uuid', $pivotPayload);
         $this->assertSame('centro-uuid', $pivotPayload['centro_de_custo_uuid']);
         $this->assertSame('Centro Operacional', $pivotPayload['centro_de_custo_nome']);
         $this->assertTrue($pivotPayload['ativo']);

@@ -28,7 +28,10 @@ class UpdateHistoricoActionTest extends TestCase
 
     public function test_execute_calls_repo_find_by_uuid_with_given_uuid()
     {
-        $h = new HistoricoModel(); $h->uuid = 'u'; $h->empresa_id = 1; $h->conta_debito_id = 2; $h->conta_credito_id = 3;
+        $h = new HistoricoModel();
+        $h->uuid = 'u';
+        $h->conta_debito_uuid = 'deb-existing';
+        $h->conta_credito_uuid = 'cred-existing';
         $h->setRelation('contaDebito', null); $h->setRelation('contaCredito', null);
 
         $repo = $this->createMock(HistoricoRepository::class);
@@ -43,7 +46,10 @@ class UpdateHistoricoActionTest extends TestCase
 
     public function test_execute_keeps_existing_empresa_id_when_empresa_uuid_not_provided()
     {
-        $h = new HistoricoModel(); $h->uuid='e1'; $h->empresa_id = 77; $h->conta_debito_id = 0; $h->conta_credito_id = 0;
+        $h = new HistoricoModel();
+        $h->uuid='e1';
+        $h->conta_debito_uuid = 'deb-existing';
+        $h->conta_credito_uuid = 'cred-existing';
         $h->setRelation('contaDebito', null); $h->setRelation('contaCredito', null);
 
         $captured = null;
@@ -60,10 +66,15 @@ class UpdateHistoricoActionTest extends TestCase
 
     public function test_execute_sets_empresa_id_when_empresa_uuid_is_provided_and_found()
     {
-        $h = new HistoricoModel(); $h->uuid='e2'; $h->empresa_id = 1; $h->conta_debito_id = 0; $h->conta_credito_id = 0;
+        $h = new HistoricoModel();
+        $h->uuid='e2';
+        $h->conta_debito_uuid = 'deb-existing';
+        $h->conta_credito_uuid = 'cred-existing';
         $h->setRelation('contaDebito', null); $h->setRelation('contaCredito', null);
 
-        $empresa = new EmpresaModel(); $empresa->id = 10;
+        $empresa = new EmpresaModel();
+        $empresa->id = 10;
+        $empresa->uuid = 'company-uuid';
         $empresaRepo = $this->createMock(EmpresaRepository::class);
         $empresaRepo->expects($this->once())->method('findByUuid')->with('new-uuid')->willReturn($empresa);
 
@@ -71,7 +82,7 @@ class UpdateHistoricoActionTest extends TestCase
         $repo = $this->createMock(HistoricoRepository::class);
         $repo->method('findByUuid')->willReturn($h);
         $repo->expects($this->once())->method('updateByUuid')->willReturnCallback(function ($uuid, $payload) use (&$captured, $h) { $captured = $payload; return $h; });
-        $repo->expects($this->once())->method('syncEmpresasAtivo')->with($this->isInstanceOf(HistoricoModel::class), [10]);
+        $repo->expects($this->once())->method('syncEmpresasAtivo')->with($this->isInstanceOf(HistoricoModel::class), ['company-uuid']);
 
         $action = new UpdateHistoricoAction($repo, $empresaRepo, $this->createMock(PlanoDeContaRepository::class));
         $action->execute('e2', ['empresa_uuid' => 'new-uuid']);
@@ -81,7 +92,10 @@ class UpdateHistoricoActionTest extends TestCase
 
     public function test_execute_sets_empresa_id_null_when_empresa_uuid_is_provided_as_null_or_empty()
     {
-        $h = new HistoricoModel(); $h->uuid='e3'; $h->empresa_id = 5; $h->conta_debito_id = 0; $h->conta_credito_id = 0;
+        $h = new HistoricoModel();
+        $h->uuid='e3';
+        $h->conta_debito_uuid = 'deb-existing';
+        $h->conta_credito_uuid = 'cred-existing';
         $h->setRelation('contaDebito', null); $h->setRelation('contaCredito', null);
 
         $repo = $this->createMock(HistoricoRepository::class);
@@ -98,7 +112,10 @@ class UpdateHistoricoActionTest extends TestCase
 
     public function test_execute_throws_domain_exception_when_empresa_uuid_not_found()
     {
-        $h = new HistoricoModel(); $h->uuid='e4'; $h->empresa_id = 1; $h->setRelation('contaDebito', null); $h->setRelation('contaCredito', null);
+        $h = new HistoricoModel();
+        $h->uuid='e4';
+        $h->setRelation('contaDebito', null);
+        $h->setRelation('contaCredito', null);
 
         $empresaRepo = $this->createMock(EmpresaRepository::class);
         $empresaRepo->expects($this->once())->method('findByUuid')->with('bad')->willReturn(null);
@@ -112,9 +129,13 @@ class UpdateHistoricoActionTest extends TestCase
         $action->execute('e4', ['empresa_uuid' => 'bad']);
     }
 
-    public function test_execute_keeps_existing_conta_debito_id_when_conta_debito_indice_not_provided()
+    public function test_execute_keeps_existing_conta_debito_uuid_when_conta_debito_indice_not_provided()
     {
-        $h = new HistoricoModel(); $h->uuid='c1'; $h->conta_debito_id = 33; $h->conta_credito_id = 0; $h->setRelation('contaDebito', null); $h->setRelation('contaCredito', null);
+        $h = new HistoricoModel();
+        $h->uuid='c1';
+        $h->conta_debito_uuid = 'deb-33';
+        $h->conta_credito_uuid = 'cred-existing';
+        $h->setRelation('contaDebito', null); $h->setRelation('contaCredito', null);
 
         $captured = null;
         $repo = $this->createMock(HistoricoRepository::class);
@@ -124,14 +145,20 @@ class UpdateHistoricoActionTest extends TestCase
         $action = new UpdateHistoricoAction($repo, $this->createMock(EmpresaRepository::class), $this->createMock(PlanoDeContaRepository::class));
         $action->execute('c1', []);
 
-        $this->assertEquals(33, $captured['conta_debito_id']);
+        $this->assertEquals('deb-33', $captured['conta_debito_uuid']);
     }
 
-    public function test_execute_sets_conta_debito_id_when_conta_debito_indice_is_provided_and_found()
+    public function test_execute_sets_conta_debito_uuid_when_conta_debito_indice_is_provided_and_found()
     {
-        $h = new HistoricoModel(); $h->uuid='c2'; $h->conta_debito_id = 0; $h->conta_credito_id = 0; $h->setRelation('contaDebito', null); $h->setRelation('contaCredito', null);
+        $h = new HistoricoModel();
+        $h->uuid='c2';
+        $h->conta_debito_uuid = 'old-debito';
+        $h->conta_credito_uuid = 'old-credito';
+        $h->setRelation('contaDebito', null); $h->setRelation('contaCredito', null);
 
-        $plano = new PlanoDeContasModel(); $plano->id = 55;
+        $plano = new PlanoDeContasModel();
+        $plano->id = 55;
+        $plano->uuid = 'plano-55';
         $planoRepo = $this->createMock(PlanoDeContaRepository::class);
         $planoRepo->expects($this->once())->method('findByIndice')->with('1.1')->willReturn($plano);
 
@@ -143,12 +170,16 @@ class UpdateHistoricoActionTest extends TestCase
         $action = new UpdateHistoricoAction($repo, $this->createMock(EmpresaRepository::class), $planoRepo);
         $action->execute('c2', ['conta_debito_indice' => '1.1']);
 
-        $this->assertEquals(55, $captured['conta_debito_id']);
+        $this->assertEquals('plano-55', $captured['conta_debito_uuid']);
     }
 
-    public function test_execute_sets_conta_debito_id_null_when_conta_debito_indice_is_provided_as_null_or_empty()
+    public function test_execute_sets_conta_debito_uuid_null_when_conta_debito_indice_is_provided_as_null_or_empty()
     {
-        $h = new HistoricoModel(); $h->uuid='c3'; $h->conta_debito_id = 44; $h->conta_credito_id = 0; $h->setRelation('contaDebito', null); $h->setRelation('contaCredito', null);
+        $h = new HistoricoModel();
+        $h->uuid='c3';
+        $h->conta_debito_uuid = 'deb-44';
+        $h->conta_credito_uuid = 'cred-existing';
+        $h->setRelation('contaDebito', null); $h->setRelation('contaCredito', null);
 
         $captured = null;
         $repo = $this->createMock(HistoricoRepository::class);
@@ -158,8 +189,8 @@ class UpdateHistoricoActionTest extends TestCase
         $action = new UpdateHistoricoAction($repo, $this->createMock(EmpresaRepository::class), $this->createMock(PlanoDeContaRepository::class));
         $action->execute('c3', ['conta_debito_indice' => '']);
 
-        $this->assertArrayHasKey('conta_debito_id', $captured);
-        $this->assertNull($captured['conta_debito_id']);
+        $this->assertArrayHasKey('conta_debito_uuid', $captured);
+        $this->assertNull($captured['conta_debito_uuid']);
     }
 
     public function test_execute_throws_domain_exception_when_conta_debito_indice_not_found()
@@ -178,9 +209,13 @@ class UpdateHistoricoActionTest extends TestCase
         $action->execute('c4', ['conta_debito_indice' => 'bad']);
     }
 
-    public function test_execute_keeps_existing_conta_credito_id_when_conta_credito_indice_not_provided()
+    public function test_execute_keeps_existing_conta_credito_uuid_when_conta_credito_indice_not_provided()
     {
-        $h = new HistoricoModel(); $h->uuid='cc1'; $h->conta_credito_id = 77; $h->conta_debito_id = 0; $h->setRelation('contaDebito', null); $h->setRelation('contaCredito', null);
+        $h = new HistoricoModel();
+        $h->uuid='cc1';
+        $h->conta_credito_uuid = 'cred-77';
+        $h->conta_debito_uuid = 'deb-existing';
+        $h->setRelation('contaDebito', null); $h->setRelation('contaCredito', null);
 
         $captured = null;
         $repo = $this->createMock(HistoricoRepository::class);
@@ -190,14 +225,20 @@ class UpdateHistoricoActionTest extends TestCase
         $action = new UpdateHistoricoAction($repo, $this->createMock(EmpresaRepository::class), $this->createMock(PlanoDeContaRepository::class));
         $action->execute('cc1', []);
 
-        $this->assertEquals(77, $captured['conta_credito_id']);
+        $this->assertEquals('cred-77', $captured['conta_credito_uuid']);
     }
 
-    public function test_execute_sets_conta_credito_id_when_conta_credito_indice_is_provided_and_found()
+    public function test_execute_sets_conta_credito_uuid_when_conta_credito_indice_is_provided_and_found()
     {
-        $h = new HistoricoModel(); $h->uuid='cc2'; $h->conta_credito_id = 0; $h->conta_debito_id = 0; $h->setRelation('contaDebito', null); $h->setRelation('contaCredito', null);
+        $h = new HistoricoModel();
+        $h->uuid='cc2';
+        $h->conta_credito_uuid = 'old-cred';
+        $h->conta_debito_uuid = 'old-deb';
+        $h->setRelation('contaDebito', null); $h->setRelation('contaCredito', null);
 
-        $plano = new PlanoDeContasModel(); $plano->id = 88;
+        $plano = new PlanoDeContasModel();
+        $plano->id = 88;
+        $plano->uuid = 'plano-88';
         $planoRepo = $this->createMock(PlanoDeContaRepository::class);
         $planoRepo->expects($this->once())->method('findByIndice')->with('2.2')->willReturn($plano);
 
@@ -209,12 +250,16 @@ class UpdateHistoricoActionTest extends TestCase
         $action = new UpdateHistoricoAction($repo, $this->createMock(EmpresaRepository::class), $planoRepo);
         $action->execute('cc2', ['conta_credito_indice' => '2.2']);
 
-        $this->assertEquals(88, $captured['conta_credito_id']);
+        $this->assertEquals('plano-88', $captured['conta_credito_uuid']);
     }
 
-    public function test_execute_sets_conta_credito_id_null_when_conta_credito_indice_is_provided_as_null_or_empty()
+    public function test_execute_sets_conta_credito_uuid_null_when_conta_credito_indice_is_provided_as_null_or_empty()
     {
-        $h = new HistoricoModel(); $h->uuid='cc3'; $h->conta_credito_id = 99; $h->conta_debito_id = 0; $h->setRelation('contaDebito', null); $h->setRelation('contaCredito', null);
+        $h = new HistoricoModel();
+        $h->uuid='cc3';
+        $h->conta_credito_uuid = 'cred-99';
+        $h->conta_debito_uuid = 'deb-existing';
+        $h->setRelation('contaDebito', null); $h->setRelation('contaCredito', null);
 
         $captured = null;
         $repo = $this->createMock(HistoricoRepository::class);
@@ -224,8 +269,8 @@ class UpdateHistoricoActionTest extends TestCase
         $action = new UpdateHistoricoAction($repo, $this->createMock(EmpresaRepository::class), $this->createMock(PlanoDeContaRepository::class));
         $action->execute('cc3', ['conta_credito_indice' => '']);
 
-        $this->assertArrayHasKey('conta_credito_id', $captured);
-        $this->assertNull($captured['conta_credito_id']);
+        $this->assertArrayHasKey('conta_credito_uuid', $captured);
+        $this->assertNull($captured['conta_credito_uuid']);
     }
 
     public function test_execute_throws_domain_exception_when_conta_credito_indice_not_found()
@@ -307,9 +352,13 @@ class UpdateHistoricoActionTest extends TestCase
 
     public function test_execute_calls_repo_update_by_uuid_with_expected_payload_and_returns_result()
     {
-        $h = new HistoricoModel(); $h->uuid='r1'; $h->empresa_id = 2; $h->conta_debito_id = 3; $h->conta_credito_id = 4; $h->setRelation('contaDebito', null); $h->setRelation('contaCredito', null);
+        $h = new HistoricoModel();
+        $h->uuid='r1';
+        $h->conta_debito_uuid = 'deb-keep';
+        $h->conta_credito_uuid = 'cred-keep';
+        $h->setRelation('contaDebito', null); $h->setRelation('contaCredito', null);
 
-        $expectedPayload = ['conta_debito_id' => 3, 'conta_credito_id' => 4, 'descricao' => 'd'];
+        $expectedPayload = ['conta_debito_uuid' => 'deb-keep', 'conta_credito_uuid' => 'cred-keep', 'descricao' => 'd'];
 
         $repo = $this->createMock(HistoricoRepository::class);
         $repo->expects($this->once())->method('findByUuid')->willReturn($h);

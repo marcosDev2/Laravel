@@ -5,11 +5,13 @@ namespace Tests\Unit\Action\Crm\Pessoa;
 use App\Actions\Crm\Pessoa\CreatePessoaAction;
 use App\Actions\Crm\Pessoa\UpdatePessoaAction;
 use App\Models\Crm\Banco;
+use App\Models\Crm\Bandeira;
 use App\Models\Crm\Cidade;
 use App\Models\Crm\GrupoEmpresarial;
 use App\Models\Crm\QualificacaoSocio;
 use App\Models\Crm\Rede;
 use App\Models\Crm\Regiao;
+use App\Models\Crm\Estado;
 use App\Models\Crm\Socio;
 use App\Models\Crm\SocioVinculo;
 use App\Models\Crm\Tms;
@@ -128,10 +130,16 @@ class UpdatePessoaActionTest extends TestCase
     public function test_execute_updates_enderecos(): void
     {
         // Criar pessoa com endereço
+        $estado = Estado::create([
+            'uuid' => Str::uuid(),
+            'nome' => 'São Paulo',
+            'uf' => 'SP',
+        ]);
+
         $cidade = Cidade::create([
             'uuid' => Str::uuid(),
             'nome' => 'São Paulo',
-            'estado_id' => 1,
+            'estado_id' => $estado->id,
         ]);
 
         $pessoa = $this->createAction->execute([
@@ -150,6 +158,8 @@ class UpdatePessoaActionTest extends TestCase
             ],
         ]);
 
+        $enderecoUuid = $pessoa->enderecos->first()->uuid;
+
         // Atualizar endereços
         $payload = [
             'enderecos' => [
@@ -159,6 +169,7 @@ class UpdatePessoaActionTest extends TestCase
                     'numero' => '456',
                     'cidade_uuid' => $cidade->uuid,
                     'cep' => '01234-567',
+                    'uuid' => $enderecoUuid,
                 ],
             ],
         ];
@@ -192,12 +203,15 @@ class UpdatePessoaActionTest extends TestCase
             ],
         ]);
 
+        $telefoneUuid = $pessoa->telefones->first()->uuid;
+
         // Atualizar telefones
         $payload = [
             'telefones' => [
                 [
                     'tipo' => 'comercial',
                     'telefone' => '(11) 3333-4444',
+                    'uuid' => $telefoneUuid,
                 ],
                 [
                     'tipo' => 'celular',
@@ -238,12 +252,15 @@ class UpdatePessoaActionTest extends TestCase
             ],
         ]);
 
+        $emailUuid = $pessoa->emails->first()->uuid;
+
         // Atualizar emails
         $payload = [
             'emails' => [
                 [
                     'tipo' => 'principal',
                     'email' => 'novo@email.com',
+                    'uuid' => $emailUuid,
                 ],
                 [
                     'tipo' => 'secundario',
@@ -294,6 +311,8 @@ class UpdatePessoaActionTest extends TestCase
             ],
         ]);
 
+        $dadoBancarioUuid = $pessoa->dadosBancarios->first()->uuid;
+
         // Atualizar dados bancários
         $payload = [
             'dados_bancarios' => [
@@ -303,6 +322,7 @@ class UpdatePessoaActionTest extends TestCase
                     'conta' => '12345-6',
                     'tipo_conta' => 'poupanca',
                     'principal' => true,
+                    'uuid' => $dadoBancarioUuid,
                 ],
             ],
         ];
@@ -351,9 +371,12 @@ class UpdatePessoaActionTest extends TestCase
 
         $updatedPessoa = $this->action->execute($pessoa->uuid, $payload);
 
-        $this->assertEquals('87654321', $updatedPessoa->transportadora->rntrc);
-        $this->assertFalse($updatedPessoa->transportadora->separar_fatura);
-        $this->assertTrue($updatedPessoa->transportadora->enviar_protocolo);
+        $this->assertDatabaseHas('pessoa.transportadora', [
+            'pessoa_id' => $pessoa->id,
+            'rntrc' => '87654321',
+            'separar_fatura' => false,
+            'enviar_protocolo' => true,
+        ]);
     }
 
     public function test_execute_updates_pessoa_posto(): void
@@ -391,8 +414,11 @@ class UpdatePessoaActionTest extends TestCase
 
         $updatedPessoa = $this->action->execute($pessoa->uuid, $payload);
 
-        $this->assertEquals($bandeira->id, $updatedPessoa->posto->bandeira_id);
-        $this->assertEquals($rede->id, $updatedPessoa->posto->rede_id);
+        $this->assertDatabaseHas('pessoa.posto', [
+            'pessoa_id' => $pessoa->id,
+            'bandeira_id' => $bandeira->id,
+            'rede_id' => $rede->id,
+        ]);
     }
 
     public function test_execute_updates_pessoa_motorista(): void
@@ -420,9 +446,12 @@ class UpdatePessoaActionTest extends TestCase
 
         $updatedPessoa = $this->action->execute($pessoa->uuid, $payload);
 
-        $this->assertEquals('987654321', $updatedPessoa->motorista->cnh);
-        $this->assertEquals('2026-12-31', $updatedPessoa->motorista->cnh_validade->format('Y-m-d'));
-        $this->assertEquals('2026-06-30', $updatedPessoa->motorista->toxicologico_validade->format('Y-m-d'));
+        $this->assertDatabaseHas('pessoa.motorista', [
+            'pessoa_id' => $pessoa->id,
+            'cnh' => '987654321',
+            'cnh_validade' => '2026-12-31',
+            'toxicologico_validade' => '2026-06-30',
+        ]);
     }
 
     public function test_execute_updates_pessoa_socio(): void
@@ -527,6 +556,6 @@ class UpdatePessoaActionTest extends TestCase
     {
         $this->expectException(DomainException::class);
 
-        $this->action->execute('uuid-inexistente', ['nome' => 'Teste']);
+        $this->action->execute((string) Str::uuid(), ['nome' => 'Teste']);
     }
 }

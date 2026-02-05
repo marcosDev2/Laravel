@@ -41,6 +41,11 @@ class CreatePessoaAction
         return DB::transaction(function () use ($data) {
             $uuid = (string) Str::uuid();
 
+            $clientePayload = $data['cliente'] ?? null;
+            $fornecedorPayload = $data['fornecedor'] ?? null;
+            $clienteFlag = is_array($clientePayload) ? true : (bool) $clientePayload;
+            $fornecedorFlag = is_array($fornecedorPayload) ? true : (bool) $fornecedorPayload;
+
             // Mapear UUIDs de relacionamentos (se enviados) para os respectivos IDs
             if (!empty($data['grupo_empresarial_uuid'])) {
                 $g = GrupoEmpresarial::where('uuid', $data['grupo_empresarial_uuid'])->first();
@@ -63,8 +68,8 @@ class CreatePessoaAction
                 'cpf_cnpj' => $data['cpf_cnpj'] ?? null,
                 'pf_pj' => $data['pf_pj'],
                 'nome' => $data['nome'],
-                'cliente' => isset($data['cliente']) && is_array($data['cliente']),
-                'fornecedor' => isset($data['fornecedor']) && is_array($data['fornecedor']),
+                'cliente' => $clienteFlag,
+                'fornecedor' => $fornecedorFlag,
                 'frota' => $data['frota'] ?? false,
                 'motorista' => $data['motorista'] ?? false,
                 'transportadora' => $data['transportadora'] ?? false,
