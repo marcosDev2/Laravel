@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Controladoria\CentroDeCustoController;
+use App\Http\Controllers\Controladoria\Contabilidade\GestaoContabil\LancamentoController;
 use App\Http\Controllers\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFaturaController;
 use App\Http\Controllers\Controladoria\Financeiro\Relatorios\FinanceiroRelatorioController;
 use App\Http\Controllers\Controladoria\Financeiro\StatusFaturaPersonalizadoController;
@@ -28,6 +29,15 @@ Route::prefix('controladoria')->group(function () {
 
     Route::prefix('tabela-de-apoio')->group(function () {
         Route::apiResource('financeiro-categorias', FinanceiroCategoriaController::class);
+    });
+
+    Route::prefix('contabilidade/gestao-contabil')->group(function () {
+        Route::get('lancamentos', [LancamentoController::class, 'index']);
+        Route::get('lancamentos/{uuid}', [LancamentoController::class, 'show']);
+        Route::post('lancamentos/historico', [LancamentoController::class, 'storeByHistorico']);
+        Route::post('lancamentos/conta', [LancamentoController::class, 'storeByConta']);
+        Route::match(['put', 'patch'], 'lancamentos/{uuid}', [LancamentoController::class, 'update']);
+        Route::delete('lancamentos/{uuid}', [LancamentoController::class, 'destroy']);
     });
 
     Route::prefix('financeiro')->group(function () {
