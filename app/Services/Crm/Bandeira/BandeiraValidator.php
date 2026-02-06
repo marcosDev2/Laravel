@@ -1,7 +1,7 @@
 <?php
 namespace App\Services\Crm\Bandeira;
 
-use App\Repositories\Crm\Bandeira\BandeiraRepository;
+use App\Repositories\Crm\BandeiraRepository;
 use DomainException;
 
 class BandeiraValidator

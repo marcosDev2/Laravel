@@ -11,7 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('pessoa.juridica', function (Blueprint $table) {
+        Schema::table('crm.juridica', function (Blueprint $table) {
             $table->string('cnae', 20)->nullable();
             $table->decimal('capital_social', 15, 2)->nullable();
         });
@@ -22,7 +22,7 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('pessoa.juridica', function (Blueprint $table) {
+        Schema::table('crm.juridica', function (Blueprint $table) {
             $table->dropColumn(['cnae', 'capital_social']);
         });
     }

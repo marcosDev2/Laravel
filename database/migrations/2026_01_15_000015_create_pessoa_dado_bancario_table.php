@@ -10,11 +10,11 @@ return new class extends Migration {
      */
     public function up(): void
     {
-        Schema::create('pessoa.dado_bancario', function (Blueprint $table) {
+        Schema::create('crm.dado_bancario', function (Blueprint $table) {
             $table->id();
             $table->uuid('uuid')->unique();
-            $table->foreignId('pessoa_id')->constrained('pessoa.pessoa')->cascadeOnDelete();
-            $table->foreignId('banco_id')->constrained('pessoa.banco')->cascadeOnDelete();
+            $table->uuid('pessoa_uuid')->index();
+            $table->uuid('banco_uuid')->nullable()->index();
             $table->string('agencia', 20);
             $table->string('conta', 30);
             $table->string('tipo_conta', 30); // Corrente, Poupança
@@ -22,8 +22,6 @@ return new class extends Migration {
             $table->boolean('ativo')->default(true);
             $table->timestamps();
             $table->softDeletes();
-            
-            $table->index('pessoa_id');
         });
     }
 
@@ -32,6 +30,6 @@ return new class extends Migration {
      */
     public function down(): void
     {
-        Schema::dropIfExists('pessoa.dado_bancario');
+        Schema::dropIfExists('crm.dado_bancario');
     }
 };

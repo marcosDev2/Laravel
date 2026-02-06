@@ -15,7 +15,7 @@ class TmsCrudTest extends TestCase
     {
         $now = now();
 
-        DB::table('pessoa.tms')->insert([
+        DB::table('crm.tms')->insert([
             ['uuid' => Str::uuid(), 'nome' => 'T1', 'created_at' => $now, 'updated_at' => $now],
             ['uuid' => Str::uuid(), 'nome' => 'T2', 'created_at' => $now, 'updated_at' => $now],
             ['uuid' => Str::uuid(), 'nome' => 'T3', 'created_at' => $now, 'updated_at' => $now],
@@ -31,7 +31,7 @@ class TmsCrudTest extends TestCase
         $uuid = (string) Str::uuid();
         $now = now();
 
-        DB::table('pessoa.tms')->insert([
+        DB::table('crm.tms')->insert([
             'uuid' => $uuid,
             'nome' => 'TMS X',
             'created_at' => $now,
@@ -51,7 +51,7 @@ class TmsCrudTest extends TestCase
 
         $response->assertStatus(201);
 
-        $this->assertDatabaseHas('pessoa.tms', ['nome' => 'Novo TMS']);
+        $this->assertDatabaseHas('crm.tms', ['nome' => 'Novo TMS']);
     }
 
     public function test_update_updates_tms(): void
@@ -59,7 +59,7 @@ class TmsCrudTest extends TestCase
         $uuid = (string) Str::uuid();
         $now = now();
 
-        DB::table('pessoa.tms')->insert([
+        DB::table('crm.tms')->insert([
             'uuid' => $uuid,
             'nome' => 'Antigo',
             'ativo' => true,
@@ -73,7 +73,7 @@ class TmsCrudTest extends TestCase
 
         $response->assertStatus(200);
 
-        $this->assertDatabaseHas('pessoa.tms', ['nome' => 'Atualizado']);
+        $this->assertDatabaseHas('crm.tms', ['nome' => 'Atualizado']);
     }
 
     public function test_destroy_soft_deletes_tms(): void
@@ -81,7 +81,7 @@ class TmsCrudTest extends TestCase
         $uuid = (string) Str::uuid();
         $now = now();
 
-        DB::table('pessoa.tms')->insert([
+        DB::table('crm.tms')->insert([
             'uuid' => $uuid,
             'nome' => 'Para Remover',
             'ativo' => true,
@@ -93,6 +93,6 @@ class TmsCrudTest extends TestCase
 
         $response->assertStatus(204);
 
-        $this->assertSoftDeleted('pessoa.tms', ['uuid' => $uuid]);
+        $this->assertSoftDeleted('crm.tms', ['uuid' => $uuid]);
     }
 }

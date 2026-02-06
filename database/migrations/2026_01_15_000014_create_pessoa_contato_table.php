@@ -10,10 +10,10 @@ return new class extends Migration {
      */
     public function up(): void
     {
-        Schema::create('pessoa.contato', function (Blueprint $table) {
+        Schema::create('crm.contato', function (Blueprint $table) {
             $table->id();
             $table->uuid('uuid')->unique();
-            $table->foreignId('pessoa_id')->constrained('pessoa.pessoa')->cascadeOnDelete();
+            $table->uuid('pessoa_uuid')->index();
             $table->string('nome', 100);
             $table->string('ramal', 10)->nullable();
             $table->string('telefone_celular', 20)->nullable();
@@ -23,8 +23,6 @@ return new class extends Migration {
             $table->boolean('ativo')->default(true);
             $table->timestamps();
             $table->softDeletes();
-            
-            $table->index('pessoa_id');
         });
     }
 
@@ -33,6 +31,6 @@ return new class extends Migration {
      */
     public function down(): void
     {
-        Schema::dropIfExists('pessoa.contato');
+        Schema::dropIfExists('crm.contato');
     }
 };

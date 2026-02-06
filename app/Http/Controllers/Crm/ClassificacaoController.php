@@ -8,7 +8,7 @@ use App\Http\Requests\Crm\Classificacao\StoreClassificacaoRequest;
 use App\Http\Requests\Crm\Classificacao\UpdateClassificacaoRequest;
 use App\Http\Responses\DataResponse;
 use App\Http\Responses\PaginatedResponse;
-use App\Repositories\Crm\Classificacao\ClassificacaoRepository;
+use App\Repositories\Crm\ClassificacaoRepository;
 use DomainException;
 use Illuminate\Http\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;

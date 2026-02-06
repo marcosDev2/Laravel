@@ -2,7 +2,7 @@
 namespace App\Actions\Crm\Bandeira;
 
 use App\Models\Crm\Bandeira;
-use App\Repositories\Crm\Bandeira\BandeiraRepository;
+use App\Repositories\Crm\BandeiraRepository;
 use App\Services\Crm\Bandeira\BandeiraValidator;
 
 class UpdateBandeiraAction

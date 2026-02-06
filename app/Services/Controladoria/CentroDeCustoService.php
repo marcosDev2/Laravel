@@ -4,7 +4,7 @@ namespace App\Services\Controladoria;
 
 use App\Models\Controladoria\CentroDeCusto;
 use App\Repositories\Controladoria\CentroDeCustoRepository;
-use App\Repositories\Crm\Empresa\EmpresaRepository;
+use App\Repositories\Crm\EmpresaRepository;
 use Illuminate\Support\Facades\DB;
 
 class CentroDeCustoService

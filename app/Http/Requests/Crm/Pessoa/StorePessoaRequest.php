@@ -30,12 +30,12 @@ class StorePessoaRequest extends FormRequest
             'socio' => ['boolean'],
             'empresa' => ['boolean'],
             
-            // Cliente (objeto com categoria financeira)
-            'cliente' => ['nullable', 'array'],
+            // Cliente (boolean ou objeto com categoria financeira)
+            'cliente' => ['nullable'],
             'cliente.financeiro_categoria_uuid' => ['nullable', 'exists:financeiro_categoria,uuid'],
             
-            // Fornecedor (objeto com categoria financeira)
-            'fornecedor' => ['nullable', 'array'],
+            // Fornecedor (boolean ou objeto com categoria financeira)
+            'fornecedor' => ['nullable'],
             'fornecedor.financeiro_categoria_uuid' => ['nullable', 'exists:financeiro_categoria,uuid'],
             
             // Relacionamentos (aceita UUIDs no payload)
@@ -85,7 +85,6 @@ class StorePessoaRequest extends FormRequest
             'enderecos' => ['nullable', 'array'],
             'enderecos.*.tipo' => ['required', 'string', 'max:50'],
             'enderecos.*.cep' => ['nullable', 'string', 'max:10'],
-            // 'enderecos.*.estado_uuid' => ['nullable', 'exists:estados,uuid'],
             'enderecos.*.cidade_uuid' => ['nullable', 'exists:cidades,uuid'],
             'enderecos.*.logradouro' => ['nullable', 'string', 'max:255'],
             'enderecos.*.numero' => ['nullable', 'string', 'max:20'],

@@ -15,6 +15,7 @@ use Database\Seeders\Crm\BandeiraSeeder;
 use Database\Seeders\Crm\CidadeSeeder;
 use Database\Seeders\Crm\ClassificacaoSeeder;
 use Database\Seeders\Crm\EmpresaSeeder;
+use Database\Seeders\Crm\EnquadramentoFiscalSeeder;
 use Database\Seeders\Crm\EstadoSeeder;
 use Database\Seeders\Crm\GrupoEmpresarialSeeder;
 use Database\Seeders\Crm\PessoaSeeder;
@@ -53,6 +54,7 @@ class DatabaseSeeder extends Seeder
             QualificacaoSocioSeeder::class,
             GrupoEmpresarialSeeder::class,
             TmsSeeder::class,
+            EnquadramentoFiscalSeeder::class,
 
                 // Pessoas (depende de lookups)
             PessoaSeeder::class,

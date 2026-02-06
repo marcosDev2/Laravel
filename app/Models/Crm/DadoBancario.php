@@ -11,7 +11,7 @@ class DadoBancario extends BaseModel
 {
     use SoftDeletes, HasFactory;
 
-    protected $table = 'pessoa.dado_bancario';
+    protected $table = 'crm.dado_bancario';
     protected $guarded = [];
 
     protected $casts = [
@@ -26,11 +26,11 @@ class DadoBancario extends BaseModel
 
     public function pessoa(): BelongsTo
     {
-        return $this->belongsTo(Pessoa::class, 'pessoa_id');
+        return $this->belongsTo(Pessoa::class, 'pessoa_uuid', 'uuid');
     }
 
     public function banco(): BelongsTo
     {
-        return $this->belongsTo(Banco::class, 'banco_id');
+        return $this->belongsTo(Banco::class, 'banco_uuid', 'uuid');
     }
 }

@@ -15,7 +15,7 @@ class BancoCrudTest extends TestCase
     {
         $now = now();
 
-        DB::table('pessoa.banco')->insert([
+        DB::table('crm.banco')->insert([
             ['uuid' => Str::uuid(), 'codigo' => '001', 'nome' => 'Banco do Brasil', 'created_at' => $now, 'updated_at' => $now],
             ['uuid' => Str::uuid(), 'codigo' => '104', 'nome' => 'Caixa Econômica', 'created_at' => $now, 'updated_at' => $now],
             ['uuid' => Str::uuid(), 'codigo' => '237', 'nome' => 'Bradesco', 'created_at' => $now, 'updated_at' => $now],
@@ -31,7 +31,7 @@ class BancoCrudTest extends TestCase
         $uuid = (string) Str::uuid();
         $now = now();
 
-        DB::table('pessoa.banco')->insert([
+        DB::table('crm.banco')->insert([
             'uuid' => $uuid,
             'codigo' => '341',
             'nome' => 'Itaú',
@@ -52,7 +52,7 @@ class BancoCrudTest extends TestCase
 
         $response->assertStatus(201);
 
-        $this->assertDatabaseHas('pessoa.banco', ['nome' => 'Sicoob', 'codigo' => '756']);
+        $this->assertDatabaseHas('crm.banco', ['nome' => 'Sicoob', 'codigo' => '756']);
     }
 
     public function test_update_updates_banco(): void
@@ -60,7 +60,7 @@ class BancoCrudTest extends TestCase
         $uuid = (string) Str::uuid();
         $now = now();
 
-        DB::table('pessoa.banco')->insert([
+        DB::table('crm.banco')->insert([
             'uuid' => $uuid,
             'codigo' => '033',
             'nome' => 'Santander Antigo',
@@ -75,7 +75,7 @@ class BancoCrudTest extends TestCase
 
         $response->assertStatus(200);
 
-        $this->assertDatabaseHas('pessoa.banco', ['nome' => 'Santander Brasil']);
+        $this->assertDatabaseHas('crm.banco', ['nome' => 'Santander Brasil']);
     }
 
     public function test_destroy_soft_deletes_banco(): void
@@ -83,7 +83,7 @@ class BancoCrudTest extends TestCase
         $uuid = (string) Str::uuid();
         $now = now();
 
-        DB::table('pessoa.banco')->insert([
+        DB::table('crm.banco')->insert([
             'uuid' => $uuid,
             'codigo' => '999',
             'nome' => 'Banco Para Remover',
@@ -96,14 +96,14 @@ class BancoCrudTest extends TestCase
 
         $response->assertStatus(204);
 
-        $this->assertSoftDeleted('pessoa.banco', ['uuid' => $uuid]);
+        $this->assertSoftDeleted('crm.banco', ['uuid' => $uuid]);
     }
 
     public function test_store_fails_with_duplicate_codigo(): void
     {
         $now = now();
 
-        DB::table('pessoa.banco')->insert([
+        DB::table('crm.banco')->insert([
             'uuid' => Str::uuid(),
             'codigo' => '001',
             'nome' => 'Banco do Brasil',
@@ -122,7 +122,7 @@ class BancoCrudTest extends TestCase
     {
         $now = now();
 
-        DB::table('pessoa.banco')->insert([
+        DB::table('crm.banco')->insert([
             ['uuid' => Str::uuid(), 'codigo' => '001', 'nome' => 'Banco do Brasil', 'created_at' => $now, 'updated_at' => $now],
             ['uuid' => Str::uuid(), 'codigo' => '104', 'nome' => 'Caixa Econômica', 'created_at' => $now, 'updated_at' => $now],
         ]);

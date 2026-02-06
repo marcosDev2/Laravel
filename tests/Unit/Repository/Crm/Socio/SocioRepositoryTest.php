@@ -35,8 +35,8 @@ class SocioRepositoryTest extends TestCase
             'nome' => 'Maria Santos',
         ]);
 
-        Socio::create(['pessoa_id' => $pessoa1->id, 'uuid' => $pessoa1->uuid]);
-        Socio::create(['pessoa_id' => $pessoa2->id, 'uuid' => $pessoa2->uuid]);
+        Socio::create(['pessoa_uuid' => $pessoa1->uuid, 'uuid' => $pessoa1->uuid]);
+        Socio::create(['pessoa_uuid' => $pessoa2->uuid, 'uuid' => $pessoa2->uuid]);
 
         $result = $this->repository->paginate();
 
@@ -54,7 +54,7 @@ class SocioRepositoryTest extends TestCase
         ]);
 
         $socio = Socio::create([
-            'pessoa_id' => $pessoa->id,
+            'pessoa_uuid' => $pessoa->uuid,
             'uuid' => $pessoa->uuid,
         ]);
 
@@ -80,14 +80,14 @@ class SocioRepositoryTest extends TestCase
         ]);
 
         $socio = Socio::create([
-            'pessoa_id' => $pessoa->id,
+            'pessoa_uuid' => $pessoa->uuid,
             'uuid' => $pessoa->uuid,
         ]);
 
         $found = $this->repository->findByUuidOrFail($socio->uuid);
 
         $this->assertInstanceOf(Socio::class, $found);
-        $this->assertEquals($pessoa->id, $found->pessoa_id);
+        $this->assertEquals($pessoa->uuid, $found->pessoa_uuid);
         $this->assertEquals($pessoa->uuid, $found->uuid);
     }
 
@@ -99,7 +99,7 @@ class SocioRepositoryTest extends TestCase
         ]);
 
         $socio = Socio::create([
-            'pessoa_id' => $pessoa->id,
+            'pessoa_uuid' => $pessoa->uuid,
             'uuid' => $pessoa->uuid,
         ]);
 
@@ -120,13 +120,13 @@ class SocioRepositoryTest extends TestCase
         ]);
 
         $socio = Socio::create([
-            'pessoa_id' => $pessoa->id,
+            'pessoa_uuid' => $pessoa->uuid,
             'uuid' => $pessoa->uuid,
         ]);
 
         $this->repository->deleteByUuid($socio->uuid);
 
-        $this->assertDatabaseMissing('pessoa.socio', ['pessoa_id' => $pessoa->id]);
-        $this->assertDatabaseHas('pessoa.pessoa', ['id' => $pessoa->id, 'socio' => false]);
+        $this->assertDatabaseMissing('crm.socio', ['pessoa_uuid' => $pessoa->uuid]);
+        $this->assertDatabaseHas('crm.pessoa', ['id' => $pessoa->id, 'socio' => false]);
     }
 }

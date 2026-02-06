@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Repositories\Crm\Pessoa;
+namespace App\Repositories\Crm;
 
 use App\Models\Crm\Pessoa;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -45,7 +45,7 @@ class PessoaRepository
                 'transportadora.tms',
                 'motorista',
                 'socio', // especialização - indica que esta pessoa é um sócio
-                'empresa', // especialização - indica que esta pessoa é uma empresa
+                'pessoaEmpresa', // especialização - indica que esta pessoa é uma empresa
                 'cliente.financeiroCategoria',
                 'fornecedor.financeiroCategoria',
                 'enderecos.cidade.estado',
@@ -105,7 +105,6 @@ class PessoaRepository
     {
         $pessoa->delete();
     }
-
     public function listEmpresas(int $limit = 5): Collection
     {
         return DB::table('pessoa.empresa as e')
@@ -122,4 +121,5 @@ class PessoaRepository
             ->limit($limit)
             ->get();
     }
+
 }

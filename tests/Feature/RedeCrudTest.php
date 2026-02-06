@@ -15,7 +15,7 @@ class RedeCrudTest extends TestCase
     {
         $now = now();
 
-        DB::table('pessoa.rede')->insert([
+        DB::table('crm.rede')->insert([
             ['uuid' => Str::uuid(), 'nome' => 'R1', 'created_at' => $now, 'updated_at' => $now],
             ['uuid' => Str::uuid(), 'nome' => 'R2', 'created_at' => $now, 'updated_at' => $now],
             ['uuid' => Str::uuid(), 'nome' => 'R3', 'created_at' => $now, 'updated_at' => $now],
@@ -31,7 +31,7 @@ class RedeCrudTest extends TestCase
         $uuid = (string) Str::uuid();
         $now = now();
 
-        DB::table('pessoa.rede')->insert([
+        DB::table('crm.rede')->insert([
             'uuid' => $uuid,
             'nome' => 'Rede X',
             'created_at' => $now,
@@ -51,7 +51,7 @@ class RedeCrudTest extends TestCase
 
         $response->assertStatus(201);
 
-        $this->assertDatabaseHas('pessoa.rede', ['nome' => 'Nova Rede']);
+        $this->assertDatabaseHas('crm.rede', ['nome' => 'Nova Rede']);
     }
 
     public function test_update_updates_rede(): void
@@ -59,7 +59,7 @@ class RedeCrudTest extends TestCase
         $uuid = (string) Str::uuid();
         $now = now();
 
-        DB::table('pessoa.rede')->insert([
+        DB::table('crm.rede')->insert([
             'uuid' => $uuid,
             'nome' => 'Antiga',
             'ativo' => true,
@@ -73,7 +73,7 @@ class RedeCrudTest extends TestCase
 
         $response->assertStatus(200);
 
-        $this->assertDatabaseHas('pessoa.rede', ['nome' => 'Atualizada']);
+        $this->assertDatabaseHas('crm.rede', ['nome' => 'Atualizada']);
     }
 
     public function test_destroy_soft_deletes_rede(): void
@@ -81,7 +81,7 @@ class RedeCrudTest extends TestCase
         $uuid = (string) Str::uuid();
         $now = now();
 
-        DB::table('pessoa.rede')->insert([
+        DB::table('crm.rede')->insert([
             'uuid' => $uuid,
             'nome' => 'Para Remover',
             'ativo' => true,
@@ -93,6 +93,6 @@ class RedeCrudTest extends TestCase
 
         $response->assertStatus(204);
 
-        $this->assertSoftDeleted('pessoa.rede', ['uuid' => $uuid]);
+        $this->assertSoftDeleted('crm.rede', ['uuid' => $uuid]);
     }
 }

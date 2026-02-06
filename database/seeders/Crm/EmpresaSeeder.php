@@ -40,7 +40,7 @@ class EmpresaSeeder extends Seeder
 
             // Cria a empresa vinculada
             Empresa::query()->firstOrCreate(
-                ['pessoa_id' => $pessoa->id],
+                ['pessoa_uuid' => $pessoa->uuid],
                 [
                     'uuid' => $empresaData['empresa_uuid'] ?? Str::uuid(),
                     'ativo' => true,
@@ -51,13 +51,13 @@ class EmpresaSeeder extends Seeder
         // Cria mais empresas a partir de pessoas PJ existentes que ainda não são empresas
         $pessoasPjSemEmpresa = Pessoa::query()
             ->where('pf_pj', 'PJ')
-            ->whereDoesntHave('empresa')
+            ->whereDoesntHave('pessoaEmpresa')
             ->limit(10)
             ->get();
 
         foreach ($pessoasPjSemEmpresa as $pessoa) {
             Empresa::query()->firstOrCreate(
-                ['pessoa_id' => $pessoa->id],
+                ['pessoa_uuid' => $pessoa->uuid],
                 [
                     'uuid' => Str::uuid(),
                     'ativo' => true,

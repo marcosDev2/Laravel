@@ -14,6 +14,7 @@ use App\Http\Controllers\Crm\RegiaoController;
 use App\Http\Controllers\Crm\SocioVinculoController;
 use App\Http\Controllers\Crm\TmsController;
 use App\Http\Controllers\Crm\UploadController;
+use App\Http\Controllers\Crm\EnquadramentoFiscalController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('crm')->group(function () {
@@ -41,6 +42,14 @@ Route::prefix('crm')->group(function () {
     Route::get('bandeiras/{uuid}', [BandeiraController::class, 'show']);
     Route::put('bandeiras/{uuid}', [BandeiraController::class, 'update']);
     Route::delete('bandeiras/{uuid}', [BandeiraController::class, 'destroy']);
+
+    // Enquadramentos Fiscais
+    Route::get('enquadramento-fiscal', [EnquadramentoFiscalController::class, 'index']);
+    Route::get('enquadramento-fiscal/ativos', [EnquadramentoFiscalController::class, 'ativos']);
+    Route::post('enquadramento-fiscal', [EnquadramentoFiscalController::class, 'store']);
+    Route::get('enquadramento-fiscal/{uuid}', [EnquadramentoFiscalController::class, 'show']);
+    Route::put('enquadramento-fiscal/{uuid}', [EnquadramentoFiscalController::class, 'update']);
+    Route::delete('enquadramento-fiscal/{uuid}', [EnquadramentoFiscalController::class, 'destroy']);
 
     // Classificações
     Route::get('classificacoes', [ClassificacaoController::class, 'index']);
@@ -95,14 +104,15 @@ Route::prefix('crm')->group(function () {
     Route::get('cidades/{uuid}', [CidadeController::class, 'show']);
 
     // Empresas (do sistema)
-    Route::get('empresas', [PessoaController::class, 'listEmpresas']);
+    Route::get('empresas', [EmpresaController::class, 'index']);
+    Route::get('empresas/list', [EmpresaController::class, 'listEmpresas']);
     Route::post('empresas', [EmpresaController::class, 'store']);
     Route::get('empresas/{uuid}', [EmpresaController::class, 'show']);
     Route::put('empresas/{uuid}', [EmpresaController::class, 'update']);
     Route::delete('empresas/{uuid}', [EmpresaController::class, 'destroy']);
 
     Route::post('upload', [UploadController::class, 'upload']);
-    Route::get('/pessoas/empresa', [PessoaController::class, 'listEmpresas']);
+    Route::get('/pessoas/empresa', [EmpresaController::class, 'listEmpresas']);
 
     // ============ CADASTRO PRINCIPAL DE PESSOAS ============
 

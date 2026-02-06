@@ -11,16 +11,16 @@ return new class extends Migration {
      */
     public function up(): void
     {
-        Schema::table('pessoa.pessoa', function (Blueprint $table) {
+        Schema::table('crm.pessoa', function (Blueprint $table) {
             $table->boolean('empresa')->default(false)->after('socio');
         });
 
-        // Atualizar a flag empresa para pessoas que já têm registro na tabela pessoa.empresa
+        // Atualizar a flag empresa para pessoas que já têm registro na tabela crm.empresa
         DB::statement('
-            UPDATE pessoa.pessoa AS p
+            UPDATE crm.pessoa AS p
             SET empresa = true
-            FROM pessoa.empresa AS e
-            WHERE e.pessoa_id = p.id
+            FROM crm.empresa AS e
+            WHERE e.pessoa_uuid = p.uuid
         ');
     }
 
@@ -29,7 +29,7 @@ return new class extends Migration {
      */
     public function down(): void
     {
-        Schema::table('pessoa.pessoa', function (Blueprint $table) {
+        Schema::table('crm.pessoa', function (Blueprint $table) {
             $table->dropColumn('empresa');
         });
     }

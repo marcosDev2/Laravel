@@ -29,7 +29,7 @@ return new class extends Migration
 
             $table->foreign('banco_uuid')
                 ->references('uuid')
-                ->on('pessoa.banco')
+                ->on('crm.banco')
                 ->cascadeOnDelete();
         });
     }

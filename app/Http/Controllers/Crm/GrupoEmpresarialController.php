@@ -8,7 +8,7 @@ use App\Http\Requests\Crm\GrupoEmpresarial\StoreGrupoEmpresarialRequest;
 use App\Http\Requests\Crm\GrupoEmpresarial\UpdateGrupoEmpresarialRequest;
 use App\Http\Responses\DataResponse;
 use App\Http\Responses\PaginatedResponse;
-use App\Repositories\Crm\GrupoEmpresarial\GrupoEmpresarialRepository;
+use App\Repositories\Crm\GrupoEmpresarialRepository;
 use DomainException;
 use Illuminate\Http\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;

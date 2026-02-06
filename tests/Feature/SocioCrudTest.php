@@ -24,7 +24,7 @@ class SocioCrudTest extends TestCase
     {
         // Criar uma pessoa física primeiro
         $pessoaUuid = (string) Str::uuid();
-        $pessoaId = DB::table('pessoa.pessoa')->insertGetId([
+        $pessoaId = DB::table('crm.pessoa')->insertGetId([
             'uuid' => $pessoaUuid,
             'cpf_cnpj' => '12345678901',
             'pf_pj' => 'PF',
@@ -45,15 +45,15 @@ class SocioCrudTest extends TestCase
 
         $response->assertStatus(201);
 
-        $this->assertDatabaseHas('pessoa.socio', ['pessoa_id' => $pessoaId]);
-        $this->assertDatabaseHas('pessoa.pessoa', ['uuid' => $pessoaUuid, 'socio' => true]);
+        $this->assertDatabaseHas('crm.socio', ['pessoa_uuid' => $pessoaUuid]);
+        $this->assertDatabaseHas('crm.pessoa', ['uuid' => $pessoaUuid, 'socio' => true]);
     }
 
     public function test_show_returns_socio(): void
     {
         // Criar pessoa e sócio
         $pessoaUuid = (string) Str::uuid();
-        $pessoaId = DB::table('pessoa.pessoa')->insertGetId([
+        $pessoaId = DB::table('crm.pessoa')->insertGetId([
             'uuid' => $pessoaUuid,
             'cpf_cnpj' => '12345678901',
             'pf_pj' => 'PF',
@@ -66,8 +66,8 @@ class SocioCrudTest extends TestCase
             'updated_at' => now(),
         ]);
 
-        DB::table('pessoa.socio')->insert([
-            'pessoa_id' => $pessoaId,
+        DB::table('crm.socio')->insert([
+            'pessoa_uuid' => $pessoaUuid,
             'uuid' => $pessoaUuid,
             'created_at' => now(),
             'updated_at' => now(),
@@ -83,7 +83,7 @@ class SocioCrudTest extends TestCase
     {
         // Criar pessoa e sócio
         $pessoaUuid = (string) Str::uuid();
-        $pessoaId = DB::table('pessoa.pessoa')->insertGetId([
+        $pessoaId = DB::table('crm.pessoa')->insertGetId([
             'uuid' => $pessoaUuid,
             'cpf_cnpj' => '12345678901',
             'pf_pj' => 'PF',
@@ -96,8 +96,8 @@ class SocioCrudTest extends TestCase
             'updated_at' => now(),
         ]);
 
-        DB::table('pessoa.socio')->insert([
-            'pessoa_id' => $pessoaId,
+        DB::table('crm.socio')->insert([
+            'pessoa_uuid' => $pessoaUuid,
             'uuid' => $pessoaUuid,
             'created_at' => now(),
             'updated_at' => now(),
@@ -116,7 +116,7 @@ class SocioCrudTest extends TestCase
     {
         // Criar pessoa e sócio
         $pessoaUuid = (string) Str::uuid();
-        $pessoaId = DB::table('pessoa.pessoa')->insertGetId([
+        $pessoaId = DB::table('crm.pessoa')->insertGetId([
             'uuid' => $pessoaUuid,
             'cpf_cnpj' => '12345678901',
             'pf_pj' => 'PF',
@@ -129,8 +129,8 @@ class SocioCrudTest extends TestCase
             'updated_at' => now(),
         ]);
 
-        DB::table('pessoa.socio')->insert([
-            'pessoa_id' => $pessoaId,
+        DB::table('crm.socio')->insert([
+            'pessoa_uuid' => $pessoaUuid,
             'uuid' => $pessoaUuid,
             'created_at' => now(),
             'updated_at' => now(),
@@ -140,7 +140,7 @@ class SocioCrudTest extends TestCase
 
         $response->assertStatus(204);
 
-        $this->assertDatabaseMissing('pessoa.socio', ['uuid' => $pessoaUuid]);
-        $this->assertDatabaseHas('pessoa.pessoa', ['uuid' => $pessoaUuid, 'socio' => false]);
+        $this->assertDatabaseMissing('crm.socio', ['uuid' => $pessoaUuid]);
+        $this->assertDatabaseHas('crm.pessoa', ['uuid' => $pessoaUuid, 'socio' => false]);
     }
 }

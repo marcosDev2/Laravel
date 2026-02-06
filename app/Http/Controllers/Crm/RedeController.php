@@ -8,7 +8,7 @@ use App\Http\Requests\Crm\Rede\StoreRedeRequest;
 use App\Http\Requests\Crm\Rede\UpdateRedeRequest;
 use App\Http\Responses\DataResponse;
 use App\Http\Responses\PaginatedResponse;
-use App\Repositories\Crm\Rede\RedeRepository;
+use App\Repositories\Crm\RedeRepository;
 use DomainException;
 use Illuminate\Http\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;

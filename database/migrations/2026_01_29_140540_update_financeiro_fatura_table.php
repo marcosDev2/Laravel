@@ -21,14 +21,14 @@ return new class extends Migration
         DB::statement('
             UPDATE controladoria.financeiro_fatura AS ff
             SET empresa_uuid = emp.uuid
-            FROM pessoa.empresa AS emp
+            FROM crm.empresa AS emp
             WHERE emp.id = ff.empresa_id
         ');
 
         DB::statement('
             UPDATE controladoria.financeiro_fatura AS ff
             SET pessoa_uuid = p.uuid
-            FROM pessoa.pessoa AS p
+            FROM crm.pessoa AS p
             WHERE p.id = ff.pessoa_id
         ');
 
@@ -74,11 +74,11 @@ return new class extends Migration
         Schema::table('controladoria.financeiro_fatura', function (Blueprint $table) {
             $table->foreign('empresa_uuid')
                 ->references('uuid')
-                ->on('pessoa.empresa')
+                ->on('crm.empresa')
                 ->cascadeOnDelete();
             $table->foreign('pessoa_uuid')
                 ->references('uuid')
-                ->on('pessoa.pessoa')
+                ->on('crm.pessoa')
                 ->cascadeOnDelete();
             $table->foreign('historico_uuid')
                 ->references('uuid')
@@ -144,14 +144,14 @@ return new class extends Migration
         DB::statement('
             UPDATE controladoria.financeiro_fatura AS ff
             SET empresa_id = emp.id
-            FROM pessoa.empresa AS emp
+            FROM crm.empresa AS emp
             WHERE emp.uuid = ff.empresa_uuid
         ');
 
         DB::statement('
             UPDATE controladoria.financeiro_fatura AS ff
             SET pessoa_id = p.id
-            FROM pessoa.pessoa AS p
+            FROM crm.pessoa AS p
             WHERE p.uuid = ff.pessoa_uuid
         ');
 
@@ -186,11 +186,11 @@ return new class extends Migration
         Schema::table('controladoria.financeiro_fatura', function (Blueprint $table) {
             $table->foreign('empresa_id')
                 ->references('id')
-                ->on('pessoa.empresa')
+                ->on('crm.empresa')
                 ->cascadeOnDelete();
             $table->foreign('pessoa_id')
                 ->references('id')
-                ->on('pessoa.pessoa')
+                ->on('crm.pessoa')
                 ->cascadeOnDelete();
             $table->foreign('historico_id')
                 ->references('id')

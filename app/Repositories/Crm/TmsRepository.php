@@ -1,14 +1,14 @@
 <?php
-namespace App\Repositories\Crm\GrupoEmpresarial;
+namespace App\Repositories\Crm;
 
-use App\Models\Crm\GrupoEmpresarial;
+use App\Models\Crm\Tms;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
-class GrupoEmpresarialRepository
+class TmsRepository
 {
   public function paginate(?string $q, int $perPage = 15): LengthAwarePaginator
   {
-    return GrupoEmpresarial::query()
+    return Tms::query()
       ->when($q, fn($query) => $query->where('nome', 'ilike', "%{$q}%"))
       ->orderBy('nome')
       ->paginate($perPage);
@@ -16,38 +16,38 @@ class GrupoEmpresarialRepository
 
   public function ativos(): \Illuminate\Support\Collection
   {
-    return GrupoEmpresarial::query()
+    return Tms::query()
       ->where('ativo', true)
       ->orderBy('nome')
       ->get(['uuid', 'nome']);
   }
 
-  public function findByUuidOrFail(string $uuid): GrupoEmpresarial
+  public function findByUuidOrFail(string $uuid): Tms
   {
-    return GrupoEmpresarial::where('uuid', $uuid)->firstOrFail();
+    return Tms::where('uuid', $uuid)->firstOrFail();
   }
 
   public function existsByNome(string $nome, ?int $ignoreId = null): bool
   {
-    return GrupoEmpresarial::query()
+    return Tms::query()
       ->whereRaw('lower(nome) = lower(?)', [$nome])
       ->when($ignoreId, fn($q) => $q->where('id', '!=', $ignoreId))
       ->exists();
   }
 
-  public function create(array $data): GrupoEmpresarial
+  public function create(array $data): Tms
   {
-    return GrupoEmpresarial::query()->create($data);
+    return Tms::query()->create($data);
   }
 
-  public function update(GrupoEmpresarial $item, array $data): GrupoEmpresarial
+  public function update(Tms $item, array $data): Tms
   {
     $item->fill($data);
     $item->save();
     return $item->refresh();
   }
 
-  public function delete(GrupoEmpresarial $item): void
+  public function delete(Tms $item): void
   {
     $item->delete();
   }

@@ -2,7 +2,7 @@
 
 namespace App\Actions\Crm\Banco;
 
-use App\Repositories\Crm\Banco\BancoRepository;
+use App\Repositories\Crm\BancoRepository;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 

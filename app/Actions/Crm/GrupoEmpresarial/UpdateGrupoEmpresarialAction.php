@@ -2,7 +2,7 @@
 namespace App\Actions\Crm\GrupoEmpresarial;
 
 use App\Models\Crm\GrupoEmpresarial;
-use App\Repositories\Crm\GrupoEmpresarial\GrupoEmpresarialRepository;
+use App\Repositories\Crm\GrupoEmpresarialRepository;
 
 class UpdateGrupoEmpresarialAction
 {

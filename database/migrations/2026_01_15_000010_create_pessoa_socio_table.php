@@ -11,8 +11,8 @@ return new class extends Migration {
     public function up(): void
     {
         // Tabela de especialização - caracteriza que uma pessoa é sócio
-        Schema::create('pessoa.socio', function (Blueprint $table) {
-            $table->foreignId('pessoa_id')->primary()->constrained('pessoa.pessoa')->cascadeOnDelete();
+        Schema::create('crm.socio', function (Blueprint $table) {
+            $table->uuid('pessoa_uuid')->primary();
             $table->uuid('uuid')->unique();
             $table->timestamps();
         });
@@ -23,6 +23,6 @@ return new class extends Migration {
      */
     public function down(): void
     {
-        Schema::dropIfExists('pessoa.socio');
+        Schema::dropIfExists('crm.socio');
     }
 };

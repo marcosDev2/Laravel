@@ -39,7 +39,7 @@ class SocioSeeder extends Seeder
             
             foreach ($sociosParaVincular as $index => $pf) {
                 // Verificar se já existe vínculo na tabela socio_vinculo
-                if (SocioVinculo::where('pessoa_socio_id', $pf->id)->where('pessoa_juridica_id', $pj->id)->exists()) {
+                if (SocioVinculo::where('pessoa_socio_uuid', $pf->uuid)->where('pessoa_juridica_uuid', $pj->uuid)->exists()) {
                     continue;
                 }
                 
@@ -56,16 +56,16 @@ class SocioSeeder extends Seeder
                 
                 // Criar especialização de sócio (se não existir)
                 Socio::firstOrCreate(
-                    ['pessoa_id' => $pf->id],
+                    ['pessoa_uuid' => $pf->uuid],
                     ['uuid' => (string) Str::uuid()]
                 );
                 
                 // Criar vínculo na tabela socio_vinculo
                 SocioVinculo::create([
                     'uuid' => (string) Str::uuid(),
-                    'pessoa_juridica_id' => $pj->id,
-                    'pessoa_socio_id' => $pf->id,
-                    'qualificacao_socio_id' => $qualificacoes->random()->id,
+                    'pessoa_juridica_uuid' => $pj->uuid,
+                    'pessoa_socio_uuid' => $pf->uuid,
+                    'qualificacao_socio_uuid' => $qualificacoes->random()->uuid,
                     'cota' => $cota,
                 ]);
             }

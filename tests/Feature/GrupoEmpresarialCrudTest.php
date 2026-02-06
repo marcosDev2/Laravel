@@ -15,7 +15,7 @@ class GrupoEmpresarialCrudTest extends TestCase
     {
         $now = now();
 
-        DB::table('pessoa.grupo_empresarial')->insert([
+        DB::table('crm.grupo_empresarial')->insert([
             ['uuid' => Str::uuid(), 'nome' => 'G1', 'created_at' => $now, 'updated_at' => $now],
             ['uuid' => Str::uuid(), 'nome' => 'G2', 'created_at' => $now, 'updated_at' => $now],
             ['uuid' => Str::uuid(), 'nome' => 'G3', 'created_at' => $now, 'updated_at' => $now],
@@ -31,7 +31,7 @@ class GrupoEmpresarialCrudTest extends TestCase
         $uuid = (string) Str::uuid();
         $now = now();
 
-        DB::table('pessoa.grupo_empresarial')->insert([
+        DB::table('crm.grupo_empresarial')->insert([
             'uuid' => $uuid,
             'nome' => 'Grupo X',
             'created_at' => $now,
@@ -51,7 +51,7 @@ class GrupoEmpresarialCrudTest extends TestCase
 
         $response->assertStatus(201);
 
-        $this->assertDatabaseHas('pessoa.grupo_empresarial', ['nome' => 'Novo Grupo']);
+        $this->assertDatabaseHas('crm.grupo_empresarial', ['nome' => 'Novo Grupo']);
     }
 
     public function test_update_updates_grupo_empresarial(): void
@@ -59,7 +59,7 @@ class GrupoEmpresarialCrudTest extends TestCase
         $uuid = (string) Str::uuid();
         $now = now();
 
-        DB::table('pessoa.grupo_empresarial')->insert([
+        DB::table('crm.grupo_empresarial')->insert([
             'uuid' => $uuid,
             'nome' => 'Antigo',
             'ativo' => true,
@@ -73,7 +73,7 @@ class GrupoEmpresarialCrudTest extends TestCase
 
         $response->assertStatus(200);
 
-        $this->assertDatabaseHas('pessoa.grupo_empresarial', ['nome' => 'Atualizado']);
+        $this->assertDatabaseHas('crm.grupo_empresarial', ['nome' => 'Atualizado']);
     }
 
     public function test_destroy_soft_deletes_grupo_empresarial(): void
@@ -81,7 +81,7 @@ class GrupoEmpresarialCrudTest extends TestCase
         $uuid = (string) Str::uuid();
         $now = now();
 
-        DB::table('pessoa.grupo_empresarial')->insert([
+        DB::table('crm.grupo_empresarial')->insert([
             'uuid' => $uuid,
             'nome' => 'Para Remover',
             'ativo' => true,
@@ -93,6 +93,6 @@ class GrupoEmpresarialCrudTest extends TestCase
 
         $response->assertStatus(204);
 
-        $this->assertSoftDeleted('pessoa.grupo_empresarial', ['uuid' => $uuid]);
+        $this->assertSoftDeleted('crm.grupo_empresarial', ['uuid' => $uuid]);
     }
 }

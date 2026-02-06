@@ -4,7 +4,7 @@ namespace Tests\Unit\Actions\Controladoria\Historico;
 
 use App\Actions\Controladoria\Historico\CreateHistoricoAction;
 use App\Repositories\Controladoria\HistoricoRepository;
-use App\Repositories\Crm\Empresa\EmpresaRepository;
+use App\Repositories\Crm\EmpresaRepository;
 use App\Repositories\Controladoria\PlanoDeContaRepository;
 use DomainException;
 use PHPUnit\Framework\TestCase;

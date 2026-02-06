@@ -1,7 +1,7 @@
 <?php
 namespace App\Services\Crm\Classificacao;
 
-use App\Repositories\Crm\Classificacao\ClassificacaoRepository;
+use App\Repositories\Crm\ClassificacaoRepository;
 use DomainException;
 
 class ClassificacaoValidator

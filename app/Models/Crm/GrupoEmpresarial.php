@@ -10,7 +10,7 @@ class GrupoEmpresarial extends BaseModel
 {
     use SoftDeletes;
     use HasFactory;
-    protected $table = 'pessoa.grupo_empresarial';
+    protected $table = 'crm.grupo_empresarial';
     protected $guarded = [];
 
     public function getRouteKeyName(): string

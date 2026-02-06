@@ -11,7 +11,7 @@ class Contato extends BaseModel
 {
     use SoftDeletes, HasFactory;
 
-    protected $table = 'pessoa.contato';
+    protected $table = 'crm.contato';
     protected $guarded = [];
 
     protected $casts = [
@@ -26,6 +26,6 @@ class Contato extends BaseModel
 
     public function pessoa(): BelongsTo
     {
-        return $this->belongsTo(Pessoa::class, 'pessoa_id');
+        return $this->belongsTo(Pessoa::class, 'pessoa_uuid', 'uuid');
     }
 }

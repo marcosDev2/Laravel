@@ -10,7 +10,7 @@ class Tms extends BaseModel
 {
     use SoftDeletes;
     use HasFactory;
-    protected $table = 'pessoa.tms';
+    protected $table = 'crm.tms';
     protected $guarded = [];
 
     public function getRouteKeyName(): string

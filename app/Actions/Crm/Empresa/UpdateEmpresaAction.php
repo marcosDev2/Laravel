@@ -2,7 +2,7 @@
 
 namespace App\Actions\Crm\Empresa;
 
-use App\Repositories\Crm\Empresa\EmpresaRepository;
+use App\Repositories\Crm\EmpresaRepository;
 use Illuminate\Support\Facades\DB;
 
 class UpdateEmpresaAction
@@ -20,7 +20,7 @@ class UpdateEmpresaAction
 
             return [
                 'uuid' => $empresa->uuid,
-                'pessoa_id' => $empresa->pessoa_id,
+                'pessoa_uuid' => $empresa->pessoa_uuid,
                 'ativo' => $empresa->ativo,
                 'pessoa' => $empresa->pessoa ? [
                     'uuid' => $empresa->pessoa->uuid,

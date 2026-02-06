@@ -7,8 +7,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Posto extends BaseModel
 {
-    protected $table = 'pessoa.posto';
-    protected $primaryKey = 'pessoa_id';
+    protected $table = 'crm.posto';
+    protected $primaryKey = 'pessoa_uuid';
+    protected $keyType = 'string';
     public $incrementing = false;
     protected $guarded = [];
 
@@ -19,16 +20,16 @@ class Posto extends BaseModel
 
     public function pessoa(): BelongsTo
     {
-        return $this->belongsTo(Pessoa::class, 'pessoa_id');
+        return $this->belongsTo(Pessoa::class, 'pessoa_uuid', 'uuid');
     }
 
     public function rede(): BelongsTo
     {
-        return $this->belongsTo(Rede::class, 'rede_id');
+        return $this->belongsTo(Rede::class, 'rede_uuid', 'uuid');
     }
 
     public function bandeira(): BelongsTo
     {
-        return $this->belongsTo(Bandeira::class, 'bandeira_id');
+        return $this->belongsTo(Bandeira::class, 'bandeira_uuid', 'uuid');
     }
 }

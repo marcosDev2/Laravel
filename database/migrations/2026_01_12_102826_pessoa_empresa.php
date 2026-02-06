@@ -10,16 +10,15 @@ return new class extends Migration {
      */
     public function up(): void
     {
-        Schema::dropIfExists('pessoa.empresa');
+        Schema::dropIfExists('crm.empresa');
 
-        Schema::create('pessoa.empresa', function (Blueprint $table) {
+        Schema::create('crm.empresa', function (Blueprint $table) {
             $table->id();
-            $table->bigInteger('pessoa_id')->unsigned()->unique();
+            $table->uuid('pessoa_uuid')->unique();
             $table->uuid('uuid')->unique();
             $table->boolean('ativo')->default(true);
             $table->timestamps();
             $table->softDeletes();
-            // $table->foreign('pessoa_id')->references('id')->on('pessoa.pessoa');
         });
     }
 
@@ -28,6 +27,6 @@ return new class extends Migration {
      */
     public function down(): void
     {
-        Schema::dropIfExists('pessoa.empresa');
+        Schema::dropIfExists('crm.empresa');
     }
 };

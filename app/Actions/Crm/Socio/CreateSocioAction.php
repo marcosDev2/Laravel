@@ -6,6 +6,7 @@ use App\Models\Crm\Socio;
 use App\Models\Crm\Pessoa;
 use DomainException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class CreateSocioAction
 {
@@ -30,8 +31,8 @@ class CreateSocioAction
 
             // Criar a especialização de sócio
             $socio = Socio::create([
-                'pessoa_id' => $pessoa->id,
-                'uuid' => $pessoa->uuid, // Mesmo UUID da pessoa
+                'pessoa_uuid' => $pessoa->uuid,
+                'uuid' => (string) Str::uuid(),
             ]);
 
             return $socio->load('pessoa');

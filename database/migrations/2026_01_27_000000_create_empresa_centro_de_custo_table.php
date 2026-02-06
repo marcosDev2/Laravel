@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::create('controladoria.empresa_centro_de_custo', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('empresa_id')->constrained('pessoa.empresa');
+            $table->foreignId('empresa_id')->constrained('crm.empresa');
             $table->foreignId('centro_de_custo_id')->constrained('controladoria.centro_de_custo');
             $table->boolean('ativo')->default(true);
             $table->timestamps();

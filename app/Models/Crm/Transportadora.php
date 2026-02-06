@@ -7,8 +7,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Transportadora extends BaseModel
 {
-    protected $table = 'pessoa.transportadora';
-    protected $primaryKey = 'pessoa_id';
+    protected $table = 'crm.transportadora';
+    protected $primaryKey = 'pessoa_uuid';
+    protected $keyType = 'string';
     public $incrementing = false;
     protected $guarded = [];
 
@@ -24,11 +25,11 @@ class Transportadora extends BaseModel
 
     public function pessoa(): BelongsTo
     {
-        return $this->belongsTo(Pessoa::class, 'pessoa_id');
+        return $this->belongsTo(Pessoa::class, 'pessoa_uuid', 'uuid');
     }
 
     public function tms(): BelongsTo
     {
-        return $this->belongsTo(Tms::class, 'tms_id');
+        return $this->belongsTo(Tms::class, 'tms_uuid', 'uuid');
     }
 }

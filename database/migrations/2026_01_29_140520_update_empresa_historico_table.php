@@ -18,7 +18,7 @@ return new class extends Migration
         DB::statement('
             UPDATE controladoria.empresa_historico AS eh
             SET empresa_uuid = emp.uuid
-            FROM pessoa.empresa AS emp
+            FROM crm.empresa AS emp
             WHERE emp.id = eh.empresa_id
         ');
 
@@ -36,7 +36,7 @@ return new class extends Migration
             $table->unique(['empresa_uuid', 'historico_uuid'], 'empresa_historico_uuid_unique');
             $table->foreign('empresa_uuid')
                 ->references('uuid')
-                ->on('pessoa.empresa')
+                ->on('crm.empresa')
                 ->cascadeOnDelete();
             $table->foreign('historico_uuid')
                 ->references('uuid')
@@ -66,7 +66,7 @@ return new class extends Migration
         DB::statement('
             UPDATE controladoria.empresa_historico AS eh
             SET empresa_id = emp.id
-            FROM pessoa.empresa AS emp
+            FROM crm.empresa AS emp
             WHERE emp.uuid = eh.empresa_uuid
         ');
 

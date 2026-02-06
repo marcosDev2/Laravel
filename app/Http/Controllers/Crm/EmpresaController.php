@@ -8,7 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Crm\Empresa\StoreEmpresaRequest;
 use App\Http\Requests\Crm\Empresa\UpdateEmpresaRequest;
 use App\Http\Responses\DataResponse;
-use App\Repositories\Crm\Empresa\EmpresaRepository;
+use App\Repositories\Crm\EmpresaRepository;
 use DomainException;
 use Illuminate\Http\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -19,12 +19,31 @@ class EmpresaController extends Controller
         private readonly EmpresaRepository $repository,
         private readonly CreateEmpresaAction $createAction,
         private readonly UpdateEmpresaAction $updateAction
-    ) {}
+    ) {
+    }
 
     public function index(): JsonResponse
     {
-        return response()->json($this->repository->all());
+        $empresas = $this->repository->all();
+        return response()->json(['data' => $empresas]);
     }
+
+    public function listEmpresas(): JsonResponse
+    {
+        $limit = (int) request()->query('limit', 5);
+        $limit = max(1, min($limit, 50));
+
+        $empresas = $this->repository->listEmpresas($limit)
+            ->map(fn($pessoa) => [
+                'uuid' => $pessoa->pessoaEmpresa?->uuid,
+                'name' => $pessoa->nome,
+            ])
+            ->filter(fn($item) => !empty($item['uuid']))
+            ->all();
+
+        return response()->json(['data' => $empresas]);
+    }
+
 
     public function show(string $uuid): JsonResponse
     {

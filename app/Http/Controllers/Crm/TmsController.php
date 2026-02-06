@@ -8,7 +8,7 @@ use App\Http\Requests\Crm\Tms\StoreTmsRequest;
 use App\Http\Requests\Crm\Tms\UpdateTmsRequest;
 use App\Http\Responses\DataResponse;
 use App\Http\Responses\PaginatedResponse;
-use App\Repositories\Crm\Tms\TmsRepository;
+use App\Repositories\Crm\TmsRepository;
 use DomainException;
 use Illuminate\Http\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;

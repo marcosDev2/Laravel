@@ -9,7 +9,7 @@ use App\Http\Requests\Crm\Pessoa\StorePessoaRequest;
 use App\Http\Requests\Crm\Pessoa\UpdatePessoaRequest;
 use App\Http\Responses\DataResponse;
 use App\Http\Responses\PaginatedResponse;
-use App\Repositories\Crm\Pessoa\PessoaRepository;
+use App\Repositories\Crm\PessoaRepository;
 use DomainException;
 use Illuminate\Http\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;

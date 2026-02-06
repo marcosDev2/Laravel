@@ -12,7 +12,7 @@ class Banco extends BaseModel
 {
     use SoftDeletes, HasFactory;
 
-    protected $table = 'pessoa.banco';
+    protected $table = 'crm.banco';
     protected $guarded = [];
 
     protected $casts = [
@@ -26,7 +26,7 @@ class Banco extends BaseModel
 
     public function dadosBancarios(): HasMany
     {
-        return $this->hasMany(DadoBancario::class, 'banco_id');
+        return $this->hasMany(DadoBancario::class, 'banco_uuid', 'uuid');
     }
 
     public function planosDeContasBancarios(): HasMany

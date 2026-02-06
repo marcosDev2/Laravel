@@ -1,14 +1,14 @@
 <?php
-namespace App\Repositories\Crm\Rede;
+namespace App\Repositories\Crm;
 
-use App\Models\Crm\Rede;
+use App\Models\Crm\Bandeira;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
-class RedeRepository
+class BandeiraRepository
 {
   public function paginate(?string $q, int $perPage = 15): LengthAwarePaginator
   {
-    return Rede::query()
+    return Bandeira::query()
       ->when($q, fn($query) => $query->where('nome', 'ilike', "%{$q}%"))
       ->orderBy('nome')
       ->paginate($perPage);
@@ -16,39 +16,39 @@ class RedeRepository
 
   public function ativos(): \Illuminate\Support\Collection
   {
-    return Rede::query()
+    return Bandeira::query()
       ->where('ativo', true)
       ->orderBy('nome')
       ->get(['uuid', 'nome']);
   }
 
-  public function findByUuidOrFail(string $uuid): Rede
+  public function findByUuidOrFail(string $uuid): Bandeira
   {
-    return Rede::where('uuid', $uuid)->firstOrFail();
+    return Bandeira::where('uuid', $uuid)->firstOrFail();
   }
 
   public function existsByNome(string $nome, ?int $ignoreId = null): bool
   {
-    return Rede::query()
+    return Bandeira::query()
       ->whereRaw('lower(nome) = lower(?)', [$nome])
       ->when($ignoreId, fn($q) => $q->where('id', '!=', $ignoreId))
       ->exists();
   }
 
-  public function create(array $data): Rede
+  public function create(array $data): Bandeira
   {
-    return Rede::query()->create($data);
+    return Bandeira::query()->create($data);
   }
 
-  public function update(Rede $rede, array $data): Rede
+  public function update(Bandeira $bandeira, array $data): Bandeira
   {
-    $rede->fill($data);
-    $rede->save();
-    return $rede->refresh();
+    $bandeira->fill($data);
+    $bandeira->save();
+    return $bandeira->refresh();
   }
 
-  public function delete(Rede $rede): void
+  public function delete(Bandeira $bandeira): void
   {
-    $rede->delete();
+    $bandeira->delete();
   }
 }

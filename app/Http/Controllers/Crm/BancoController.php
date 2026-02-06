@@ -9,7 +9,7 @@ use App\Http\Requests\Crm\Banco\StoreBancoRequest;
 use App\Http\Requests\Crm\Banco\UpdateBancoRequest;
 use App\Http\Responses\DataResponse;
 use App\Http\Responses\PaginatedResponse;
-use App\Repositories\Crm\Banco\BancoRepository;
+use App\Repositories\Crm\BancoRepository;
 use DomainException;
 use Illuminate\Http\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;

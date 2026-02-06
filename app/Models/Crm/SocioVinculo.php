@@ -13,7 +13,7 @@ class SocioVinculo extends BaseModel
 {
     use HasFactory;
     
-    protected $table = 'pessoa.socio_vinculo';
+    protected $table = 'crm.socio_vinculo';
     protected $guarded = [];
 
     protected $casts = [
@@ -30,7 +30,7 @@ class SocioVinculo extends BaseModel
      */
     public function pessoaJuridica(): BelongsTo
     {
-        return $this->belongsTo(Pessoa::class, 'pessoa_juridica_id');
+        return $this->belongsTo(Pessoa::class, 'pessoa_juridica_uuid', 'uuid');
     }
 
     /**
@@ -38,7 +38,7 @@ class SocioVinculo extends BaseModel
      */
     public function pessoaSocio(): BelongsTo
     {
-        return $this->belongsTo(Pessoa::class, 'pessoa_socio_id');
+        return $this->belongsTo(Pessoa::class, 'pessoa_socio_uuid', 'uuid');
     }
 
     /**
@@ -46,6 +46,6 @@ class SocioVinculo extends BaseModel
      */
     public function qualificacaoSocio(): BelongsTo
     {
-        return $this->belongsTo(QualificacaoSocio::class, 'qualificacao_socio_id');
+        return $this->belongsTo(QualificacaoSocio::class, 'qualificacao_socio_uuid', 'uuid');
     }
 }

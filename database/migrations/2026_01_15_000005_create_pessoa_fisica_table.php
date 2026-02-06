@@ -10,8 +10,8 @@ return new class extends Migration {
      */
     public function up(): void
     {
-        Schema::create('pessoa.fisica', function (Blueprint $table) {
-            $table->foreignId('pessoa_id')->primary()->constrained('pessoa.pessoa')->cascadeOnDelete();
+        Schema::create('crm.fisica', function (Blueprint $table) {
+            $table->uuid('pessoa_uuid')->primary();
             $table->uuid('uuid')->unique();
             $table->string('rg', 20)->nullable()->unique();
             $table->string('orgao_emissor', 20)->nullable();
@@ -26,6 +26,6 @@ return new class extends Migration {
      */
     public function down(): void
     {
-        Schema::dropIfExists('pessoa.fisica');
+        Schema::dropIfExists('crm.fisica');
     }
 };

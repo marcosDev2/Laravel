@@ -10,7 +10,7 @@ return new class extends Migration {
      */
     public function up(): void
     {
-        DB::statement('CREATE SCHEMA IF NOT EXISTS pessoa');
+        DB::statement('CREATE SCHEMA IF NOT EXISTS crm');
     }
 
     /**
@@ -18,6 +18,6 @@ return new class extends Migration {
      */
     public function down(): void
     {
-        // DB::statement('DROP SCHEMA IF EXISTS pessoa');
+        // DB::statement('DROP SCHEMA IF EXISTS crm');
     }
 };

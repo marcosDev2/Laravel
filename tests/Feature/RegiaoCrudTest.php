@@ -15,7 +15,7 @@ class RegiaoCrudTest extends TestCase
     {
         $now = now();
 
-        DB::table('pessoa.regiao')->insert([
+        DB::table('crm.regiao')->insert([
             ['uuid' => Str::uuid(), 'nome' => 'Norte', 'created_at' => $now, 'updated_at' => $now],
             ['uuid' => Str::uuid(), 'nome' => 'Sul', 'created_at' => $now, 'updated_at' => $now],
             ['uuid' => Str::uuid(), 'nome' => 'Sudeste', 'created_at' => $now, 'updated_at' => $now],
@@ -31,7 +31,7 @@ class RegiaoCrudTest extends TestCase
         $uuid = (string) Str::uuid();
         $now = now();
 
-        DB::table('pessoa.regiao')->insert([
+        DB::table('crm.regiao')->insert([
             'uuid' => $uuid,
             'nome' => 'Centro-Oeste',
             'created_at' => $now,
@@ -51,7 +51,7 @@ class RegiaoCrudTest extends TestCase
 
         $response->assertStatus(201);
 
-        $this->assertDatabaseHas('pessoa.regiao', ['nome' => 'Nordeste']);
+        $this->assertDatabaseHas('crm.regiao', ['nome' => 'Nordeste']);
     }
 
     public function test_update_updates_regiao(): void
@@ -59,7 +59,7 @@ class RegiaoCrudTest extends TestCase
         $uuid = (string) Str::uuid();
         $now = now();
 
-        DB::table('pessoa.regiao')->insert([
+        DB::table('crm.regiao')->insert([
             'uuid' => $uuid,
             'nome' => 'Região Antiga',
             'ativo' => true,
@@ -73,7 +73,7 @@ class RegiaoCrudTest extends TestCase
 
         $response->assertStatus(200);
 
-        $this->assertDatabaseHas('pessoa.regiao', ['nome' => 'Região Atualizada']);
+        $this->assertDatabaseHas('crm.regiao', ['nome' => 'Região Atualizada']);
     }
 
     public function test_destroy_soft_deletes_regiao(): void
@@ -81,7 +81,7 @@ class RegiaoCrudTest extends TestCase
         $uuid = (string) Str::uuid();
         $now = now();
 
-        DB::table('pessoa.regiao')->insert([
+        DB::table('crm.regiao')->insert([
             'uuid' => $uuid,
             'nome' => 'Região Para Remover',
             'ativo' => true,
@@ -93,14 +93,14 @@ class RegiaoCrudTest extends TestCase
 
         $response->assertStatus(204);
 
-        $this->assertSoftDeleted('pessoa.regiao', ['uuid' => $uuid]);
+        $this->assertSoftDeleted('crm.regiao', ['uuid' => $uuid]);
     }
 
     public function test_index_search_by_nome(): void
     {
         $now = now();
 
-        DB::table('pessoa.regiao')->insert([
+        DB::table('crm.regiao')->insert([
             ['uuid' => Str::uuid(), 'nome' => 'Norte', 'created_at' => $now, 'updated_at' => $now],
             ['uuid' => Str::uuid(), 'nome' => 'Nordeste', 'created_at' => $now, 'updated_at' => $now],
             ['uuid' => Str::uuid(), 'nome' => 'Sul', 'created_at' => $now, 'updated_at' => $now],

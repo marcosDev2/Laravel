@@ -18,7 +18,7 @@ return new class extends Migration
         DB::statement('
             UPDATE controladoria.empresa_centro_de_custo AS ecc
             SET empresa_uuid = emp.uuid
-            FROM pessoa.empresa AS emp
+            FROM crm.empresa AS emp
             WHERE emp.id = ecc.empresa_id
         ');
 
@@ -36,7 +36,7 @@ return new class extends Migration
             $table->unique(['empresa_uuid', 'centro_de_custo_uuid'], 'empresa_centro_de_custo_uuid_unique');
             $table->foreign('empresa_uuid')
                 ->references('uuid')
-                ->on('pessoa.empresa')
+                ->on('crm.empresa')
                 ->cascadeOnDelete();
             $table->foreign('centro_de_custo_uuid')
                 ->references('uuid')
@@ -66,7 +66,7 @@ return new class extends Migration
         DB::statement('
             UPDATE controladoria.empresa_centro_de_custo AS ecc
             SET empresa_id = emp.id
-            FROM pessoa.empresa AS emp
+            FROM crm.empresa AS emp
             WHERE emp.uuid = ecc.empresa_uuid
         ');
 
@@ -83,7 +83,7 @@ return new class extends Migration
         Schema::table('controladoria.empresa_centro_de_custo', function (Blueprint $table) {
             $table->foreign('empresa_id')
                 ->references('id')
-                ->on('pessoa.empresa')
+                ->on('crm.empresa')
                 ->cascadeOnDelete();
             $table->foreign('centro_de_custo_id')
                 ->references('id')
