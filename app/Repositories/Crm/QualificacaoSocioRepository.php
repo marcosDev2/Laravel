@@ -1,14 +1,14 @@
 <?php
-namespace App\Repositories\Crm\Tms;
+namespace App\Repositories\Crm;
 
-use App\Models\Crm\Tms;
+use App\Models\Crm\QualificacaoSocio;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
-class TmsRepository
+class QualificacaoSocioRepository
 {
   public function paginate(?string $q, int $perPage = 15): LengthAwarePaginator
   {
-    return Tms::query()
+    return QualificacaoSocio::query()
       ->when($q, fn($query) => $query->where('nome', 'ilike', "%{$q}%"))
       ->orderBy('nome')
       ->paginate($perPage);
@@ -16,38 +16,38 @@ class TmsRepository
 
   public function ativos(): \Illuminate\Support\Collection
   {
-    return Tms::query()
+    return QualificacaoSocio::query()
       ->where('ativo', true)
       ->orderBy('nome')
       ->get(['uuid', 'nome']);
   }
 
-  public function findByUuidOrFail(string $uuid): Tms
+  public function findByUuidOrFail(string $uuid): QualificacaoSocio
   {
-    return Tms::where('uuid', $uuid)->firstOrFail();
+    return QualificacaoSocio::where('uuid', $uuid)->firstOrFail();
   }
 
   public function existsByNome(string $nome, ?int $ignoreId = null): bool
   {
-    return Tms::query()
+    return QualificacaoSocio::query()
       ->whereRaw('lower(nome) = lower(?)', [$nome])
       ->when($ignoreId, fn($q) => $q->where('id', '!=', $ignoreId))
       ->exists();
   }
 
-  public function create(array $data): Tms
+  public function create(array $data): QualificacaoSocio
   {
-    return Tms::query()->create($data);
+    return QualificacaoSocio::query()->create($data);
   }
 
-  public function update(Tms $item, array $data): Tms
+  public function update(QualificacaoSocio $item, array $data): QualificacaoSocio
   {
     $item->fill($data);
     $item->save();
     return $item->refresh();
   }
 
-  public function delete(Tms $item): void
+  public function delete(QualificacaoSocio $item): void
   {
     $item->delete();
   }

@@ -48,7 +48,7 @@ class PlanoDeContaRepository
                 $join->whereNull('ep.deleted_at');
                 $join->where('ep.ativo', true);
             })
-            ->leftJoin('pessoa.empresa as e', 'e.uuid', '=', 'ep.empresa_uuid')
+            ->leftJoin('crm.empresa as e', 'e.uuid', '=', 'ep.empresa_uuid')
             ->leftJoin('controladoria.saldo_inicial_conta as sic', function ($join) {
                 $join->on('sic.empresa_plano_de_contas_uuid', '=', 'ep.uuid');
                 $join->whereNull('sic.deleted_at');
@@ -87,7 +87,7 @@ class PlanoDeContaRepository
                 $join->whereNull('ep.deleted_at');
                 $join->where('ep.ativo', true);
             })
-            ->leftJoin('pessoa.empresa as e', 'e.uuid', '=', 'ep.empresa_uuid')
+            ->leftJoin('crm.empresa as e', 'e.uuid', '=', 'ep.empresa_uuid')
             ->leftJoin('controladoria.saldo_inicial_conta as sic', function ($join) {
                 $join->on('sic.empresa_plano_de_contas_uuid', '=', 'ep.uuid');
                 $join->whereNull('sic.deleted_at');

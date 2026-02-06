@@ -8,7 +8,7 @@ use App\Actions\Controladoria\PlanoDeContas\UpdatePlanoDeContasAction;
 use App\Repositories\Controladoria\PlanoDeContaRepository;
 use App\Repositories\Controladoria\EmpresaPlanoDeContasRepository;
 use App\Repositories\Controladoria\SaldoInicialContaRepository;
-use App\Repositories\Crm\Empresa\EmpresaRepository;
+use App\Repositories\Crm\EmpresaRepository;
 use DomainException;
 
 class UpdatePlanoDeContasActionTest extends TestCase

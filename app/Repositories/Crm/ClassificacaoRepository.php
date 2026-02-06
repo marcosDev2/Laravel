@@ -1,5 +1,5 @@
 <?php
-namespace App\Repositories\Crm\Classificacao;
+namespace App\Repositories\Crm;
 
 use App\Models\Crm\Classificacao;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;

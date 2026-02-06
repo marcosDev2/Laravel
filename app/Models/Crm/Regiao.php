@@ -10,7 +10,7 @@ class Regiao extends BaseModel
 {
     use SoftDeletes, HasFactory;
 
-    protected $table = 'pessoa.regiao';
+    protected $table = 'crm.regiao';
     protected $guarded = [];
 
     protected $casts = [
@@ -24,6 +24,6 @@ class Regiao extends BaseModel
 
     public function pessoas()
     {
-        return $this->hasMany(Pessoa::class, 'regiao_id');
+        return $this->hasMany(Pessoa::class, 'regiao_uuid', 'uuid');
     }
 }

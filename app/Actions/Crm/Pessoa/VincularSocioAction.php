@@ -44,27 +44,20 @@ class VincularSocioAction
             }
             
             // Verificar se já existe vínculo
-            $vinculoExistente = SocioVinculo::where('pessoa_socio_id', $pessoaSocio->id)
-                ->where('pessoa_juridica_id', $pessoaJuridica->id)
+            $vinculoExistente = SocioVinculo::where('pessoa_socio_uuid', $pessoaSocio->uuid)
+                ->where('pessoa_juridica_uuid', $pessoaJuridica->uuid)
                 ->exists();
                 
             if ($vinculoExistente) {
                 throw new DomainException('Esta pessoa já é sócia desta pessoa jurídica.');
             }
             
-            // Mapear qualificação se enviada
-            $qualificacaoId = null;
-            if (!empty($data['qualificacao_socio_uuid'])) {
-                $qualificacao = QualificacaoSocio::where('uuid', $data['qualificacao_socio_uuid'])->first();
-                $qualificacaoId = $qualificacao?->id;
-            }
-            
-            // Criar vínculo
+            // Criar vínculo (usa qualificacao_socio_uuid diretamente)
             $vinculo = SocioVinculo::create([
                 'uuid' => (string) Str::uuid(),
-                'pessoa_juridica_id' => $pessoaJuridica->id,
-                'pessoa_socio_id' => $pessoaSocio->id,
-                'qualificacao_socio_id' => $qualificacaoId,
+                'pessoa_juridica_uuid' => $pessoaJuridica->uuid,
+                'pessoa_socio_uuid' => $pessoaSocio->uuid,
+                'qualificacao_socio_uuid' => $data['qualificacao_socio_uuid'] ?? null,
                 'cota' => $data['cota'] ?? null,
             ]);
             
@@ -85,7 +78,7 @@ class VincularSocioAction
             }
             
             $vinculo = SocioVinculo::where('uuid', $vinculoUuid)
-                ->where('pessoa_juridica_id', $pessoaJuridica->id)
+                ->where('pessoa_juridica_uuid', $pessoaJuridica->uuid)
                 ->first();
             
             if (!$vinculo) {
@@ -96,14 +89,11 @@ class VincularSocioAction
             if (array_key_exists('qualificacao_socio_uuid', $data)) {
                 if ($data['qualificacao_socio_uuid']) {
                     $qualificacao = QualificacaoSocio::where('uuid', $data['qualificacao_socio_uuid'])->first();
-                    $data['qualificacao_socio_id'] = $qualificacao?->id;
+                    $data['qualificacao_socio_uuid'] = $qualificacao?->uuid;
                 } else {
-                    $data['qualificacao_socio_id'] = null;
+                    $data['qualificacao_socio_uuid'] = null;
                 }
             }
-            
-            // Sempre remover qualificacao_socio_uuid se existir
-            unset($data['qualificacao_socio_uuid']);
             
             $vinculo->update($data);
             
@@ -124,7 +114,7 @@ class VincularSocioAction
             }
             
             $vinculo = SocioVinculo::where('uuid', $vinculoUuid)
-                ->where('pessoa_juridica_id', $pessoaJuridica->id)
+                ->where('pessoa_juridica_uuid', $pessoaJuridica->uuid)
                 ->first();
             
             if (!$vinculo) {

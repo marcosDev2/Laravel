@@ -10,7 +10,7 @@ class Rede extends BaseModel
 {
     use SoftDeletes;
     use HasFactory;
-    protected $table = 'pessoa.rede';
+    protected $table = 'crm.rede';
     protected $guarded = [];
 
     public function getRouteKeyName(): string

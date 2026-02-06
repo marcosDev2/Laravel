@@ -7,13 +7,11 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration {
     /**
      * Run the migrations.
+     * Nota: Esta migration foi desativada pois pessoa_id foi substituído por pessoa_uuid
      */
     public function up(): void
     {
-        // Adiciona a foreign key para pessoa.pessoa
-        Schema::table('pessoa.empresa', function (Blueprint $table) {
-            $table->foreign('pessoa_id')->references('id')->on('pessoa.pessoa')->cascadeOnDelete();
-        });
+        // Nada a fazer - pessoa_uuid é usado agora
     }
 
     /**
@@ -21,8 +19,6 @@ return new class extends Migration {
      */
     public function down(): void
     {
-        Schema::table('pessoa.empresa', function (Blueprint $table) {
-            $table->dropForeign(['pessoa_id']);
-        });
+        // Nada a fazer
     }
 };

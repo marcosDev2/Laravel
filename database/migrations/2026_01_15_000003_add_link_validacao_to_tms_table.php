@@ -10,7 +10,7 @@ return new class extends Migration {
      */
     public function up(): void
     {
-        Schema::table('pessoa.tms', function (Blueprint $table) {
+        Schema::table('crm.tms', function (Blueprint $table) {
             $table->string('link_validacao', 255)->nullable()->after('nome');
         });
     }
@@ -20,7 +20,7 @@ return new class extends Migration {
      */
     public function down(): void
     {
-        Schema::table('pessoa.tms', function (Blueprint $table) {
+        Schema::table('crm.tms', function (Blueprint $table) {
             $table->dropColumn('link_validacao');
         });
     }

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Repositories\Crm\Regiao;
+namespace App\Repositories\Crm;
 
 use App\Models\Crm\Regiao;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;

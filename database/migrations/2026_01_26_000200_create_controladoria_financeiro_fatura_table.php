@@ -31,12 +31,12 @@ return new class extends Migration {
 
             $table->foreign('empresa_id')
                 ->references('id')
-                ->on('pessoa.empresa')
+                ->on('crm.empresa')
                 ->onDelete('restrict');
 
             $table->foreign('pessoa_id')
                 ->references('id')
-                ->on('pessoa.pessoa')
+                ->on('crm.pessoa')
                 ->onDelete('restrict');
 
             $table->foreign('historico_id')

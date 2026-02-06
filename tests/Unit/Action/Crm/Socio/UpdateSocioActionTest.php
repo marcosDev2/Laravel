@@ -30,7 +30,7 @@ class UpdateSocioActionTest extends TestCase
         ]);
 
         $socio = Socio::create([
-            'pessoa_id' => $pessoa->id,
+            'pessoa_uuid' => $pessoa->uuid,
             'uuid' => $pessoa->uuid,
         ]);
 

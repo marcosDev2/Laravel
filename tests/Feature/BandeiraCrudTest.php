@@ -15,7 +15,7 @@ class BandeiraCrudTest extends TestCase
     {
         $now = now();
 
-        DB::table('pessoa.bandeira')->insert([
+        DB::table('crm.bandeira')->insert([
             ['uuid' => Str::uuid(), 'nome' => 'B1', 'created_at' => $now, 'updated_at' => $now],
             ['uuid' => Str::uuid(), 'nome' => 'B2', 'created_at' => $now, 'updated_at' => $now],
             ['uuid' => Str::uuid(), 'nome' => 'B3', 'created_at' => $now, 'updated_at' => $now],
@@ -31,7 +31,7 @@ class BandeiraCrudTest extends TestCase
         $uuid = (string) Str::uuid();
         $now = now();
 
-        DB::table('pessoa.bandeira')->insert([
+        DB::table('crm.bandeira')->insert([
             'uuid' => $uuid,
             'nome' => 'Bandeira X',
             'created_at' => $now,
@@ -51,7 +51,7 @@ class BandeiraCrudTest extends TestCase
 
         $response->assertStatus(201);
 
-        $this->assertDatabaseHas('pessoa.bandeira', ['nome' => 'Nova Bandeira']);
+        $this->assertDatabaseHas('crm.bandeira', ['nome' => 'Nova Bandeira']);
     }
 
     public function test_update_updates_bandeira(): void
@@ -59,7 +59,7 @@ class BandeiraCrudTest extends TestCase
         $uuid = (string) Str::uuid();
         $now = now();
 
-        DB::table('pessoa.bandeira')->insert([
+        DB::table('crm.bandeira')->insert([
             'uuid' => $uuid,
             'nome' => 'Antiga',
             'ativo' => true,
@@ -73,7 +73,7 @@ class BandeiraCrudTest extends TestCase
 
         $response->assertStatus(200);
 
-        $this->assertDatabaseHas('pessoa.bandeira', ['nome' => 'Atualizada']);
+        $this->assertDatabaseHas('crm.bandeira', ['nome' => 'Atualizada']);
     }
 
     public function test_destroy_soft_deletes_bandeira(): void
@@ -81,7 +81,7 @@ class BandeiraCrudTest extends TestCase
         $uuid = (string) Str::uuid();
         $now = now();
 
-        DB::table('pessoa.bandeira')->insert([
+        DB::table('crm.bandeira')->insert([
             'uuid' => $uuid,
             'nome' => 'Para Remover',
             'ativo' => true,
@@ -93,6 +93,6 @@ class BandeiraCrudTest extends TestCase
 
         $response->assertStatus(204);
 
-        $this->assertSoftDeleted('pessoa.bandeira', ['uuid' => $uuid]);
+        $this->assertSoftDeleted('crm.bandeira', ['uuid' => $uuid]);
     }
 }

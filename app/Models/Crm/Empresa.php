@@ -14,10 +14,10 @@ class Empresa extends BaseModel
 {
     use SoftDeletes;
 
-    protected $table = 'pessoa.empresa';
+    protected $table = 'crm.empresa';
 
     protected $fillable = [
-        'pessoa_id',
+        'pessoa_uuid',
         'uuid',
         'ativo',
     ];
@@ -36,7 +36,7 @@ class Empresa extends BaseModel
      */
     public function pessoa(): BelongsTo
     {
-        return $this->belongsTo(Pessoa::class, 'pessoa_id');
+        return $this->belongsTo(Pessoa::class, 'pessoa_uuid', 'uuid');
     }
 
     /**

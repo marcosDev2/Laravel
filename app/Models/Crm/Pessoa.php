@@ -13,7 +13,7 @@ class Pessoa extends BaseModel
 {
     use SoftDeletes, HasFactory;
 
-    protected $table = 'pessoa.pessoa';
+    protected $table = 'crm.pessoa';
     protected $guarded = [];
 
     protected $casts = [
@@ -40,101 +40,101 @@ class Pessoa extends BaseModel
     // Lookups
     public function grupoEmpresarial(): BelongsTo
     {
-        return $this->belongsTo(GrupoEmpresarial::class, 'grupo_empresarial_id');
+        return $this->belongsTo(GrupoEmpresarial::class, 'grupo_empresarial_uuid', 'uuid');
     }
 
     public function classificacao(): BelongsTo
     {
-        return $this->belongsTo(Classificacao::class, 'classificacao_id');
+        return $this->belongsTo(Classificacao::class, 'classificacao_uuid', 'uuid');
     }
 
     public function regiao(): BelongsTo
     {
-        return $this->belongsTo(Regiao::class, 'regiao_id');
+        return $this->belongsTo(Regiao::class, 'regiao_uuid', 'uuid');
     }
 
     // Especializações (1:1)
     public function fisica(): HasOne
     {
-        return $this->hasOne(Fisica::class, 'pessoa_id');
+        return $this->hasOne(Fisica::class, 'pessoa_uuid', 'uuid');
     }
 
     public function juridica(): HasOne
     {
-        return $this->hasOne(Juridica::class, 'pessoa_id');
+        return $this->hasOne(Juridica::class, 'pessoa_uuid', 'uuid');
     }
 
     public function posto(): HasOne
     {
-        return $this->hasOne(Posto::class, 'pessoa_id');
+        return $this->hasOne(Posto::class, 'pessoa_uuid', 'uuid');
     }
 
     public function transportadora(): HasOne
     {
-        return $this->hasOne(Transportadora::class, 'pessoa_id');
+        return $this->hasOne(Transportadora::class, 'pessoa_uuid', 'uuid');
     }
 
     public function motorista(): HasOne
     {
-        return $this->hasOne(Motorista::class, 'pessoa_id');
+        return $this->hasOne(Motorista::class, 'pessoa_uuid', 'uuid');
     }
 
     public function socio(): HasOne
     {
-        return $this->hasOne(Socio::class, 'pessoa_id');
+        return $this->hasOne(Socio::class, 'pessoa_uuid', 'uuid');
     }
 
-    public function empresa(): HasOne
+    public function pessoaEmpresa(): HasOne
     {
-        return $this->hasOne(Empresa::class, 'pessoa_id');
+        return $this->hasOne(Empresa::class, 'pessoa_uuid', 'uuid');
     }
 
     public function cliente(): HasOne
     {
-        return $this->hasOne(Cliente::class, 'pessoa_id');
+        return $this->hasOne(Cliente::class, 'pessoa_uuid', 'uuid');
     }
 
     public function fornecedor(): HasOne
     {
-        return $this->hasOne(Fornecedor::class, 'pessoa_id');
+        return $this->hasOne(Fornecedor::class, 'pessoa_uuid', 'uuid');
     }
 
     // Relacionamentos 1:N
     public function enderecos(): HasMany
     {
-        return $this->hasMany(Endereco::class, 'pessoa_id');
+        return $this->hasMany(Endereco::class, 'pessoa_uuid', 'uuid');
     }
 
     public function telefones(): HasMany
     {
-        return $this->hasMany(Telefone::class, 'pessoa_id');
+        return $this->hasMany(Telefone::class, 'pessoa_uuid', 'uuid');
     }
 
     public function emails(): HasMany
     {
-        return $this->hasMany(Email::class, 'pessoa_id');
+        return $this->hasMany(Email::class, 'pessoa_uuid', 'uuid');
     }
 
     public function contatos(): HasMany
     {
-        return $this->hasMany(Contato::class, 'pessoa_id');
+        return $this->hasMany(Contato::class, 'pessoa_uuid', 'uuid');
     }
 
     public function dadosBancarios(): HasMany
     {
-        return $this->hasMany(DadoBancario::class, 'pessoa_id');
+        return $this->hasMany(DadoBancario::class, 'pessoa_uuid', 'uuid');
     }
 
     // Vínculos de sócios (quando é PJ - retorna os sócios desta PJ)
     public function sociosVinculos(): HasMany
     {
-        return $this->hasMany(SocioVinculo::class, 'pessoa_juridica_id');
+        return $this->hasMany(SocioVinculo::class, 'pessoa_juridica_uuid', 'uuid');
     }
 
     // Empresas onde é sócio (quando é sócio - retorna as PJs onde esta pessoa é sócia)
     public function empresasComoSocio(): HasMany
     {
-        return $this->hasMany(SocioVinculo::class, 'pessoa_socio_id');
+        return $this->hasMany(SocioVinculo::class, 'pessoa_socio_uuid', 'uuid');
     }
 
     // ==================== HELPERS ====================

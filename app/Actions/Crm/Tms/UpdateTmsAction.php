@@ -2,7 +2,7 @@
 namespace App\Actions\Crm\Tms;
 
 use App\Models\Crm\Tms;
-use App\Repositories\Crm\Tms\TmsRepository;
+use App\Repositories\Crm\TmsRepository;
 
 class UpdateTmsAction
 {

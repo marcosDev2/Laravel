@@ -2,7 +2,7 @@
 
 namespace App\Actions\Crm\Regiao;
 
-use App\Repositories\Crm\Regiao\RegiaoRepository;
+use App\Repositories\Crm\RegiaoRepository;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 

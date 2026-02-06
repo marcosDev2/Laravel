@@ -66,10 +66,10 @@ class EmpresaRepository
         return $this->getByUuid($uuid)->id;
     }
 
-    public function existsByPessoaId(int $pessoaId, ?int $ignoreId = null): bool
+    public function existsByPessoaUuid(string $pessoaUuid, ?int $ignoreId = null): bool
     {
         return Empresa::query()
-            ->where('pessoa_id', $pessoaId)
+            ->where('pessoa_uuid', $pessoaUuid)
             ->when($ignoreId, fn($q) => $q->where('id', '!=', $ignoreId))
             ->exists();
     }
@@ -86,8 +86,23 @@ class EmpresaRepository
         return $empresa->refresh()->load('pessoa');
     }
 
+    public function updateOrCreate(array $attributes, array $values): Empresa
+    {
+        return Empresa::query()->updateOrCreate($attributes, $values);
+    }
+
+    public function findByPessoaUuid(string $pessoaUuid): ?Empresa
+    {
+        return Empresa::where('pessoa_uuid', $pessoaUuid)->first();
+    }
+
     public function delete(Empresa $empresa): void
     {
         $empresa->delete();
+    }
+
+    public function deleteByPessoaUuid(string $pessoaUuid): bool
+    {
+        return Empresa::where('pessoa_uuid', $pessoaUuid)->delete() > 0;
     }
 }

@@ -10,7 +10,7 @@ class Bandeira extends BaseModel
 {
     use SoftDeletes;
     use HasFactory;
-    protected $table = 'pessoa.bandeira';
+    protected $table = 'crm.bandeira';
     protected $guarded = [];
 
     public function getRouteKeyName(): string

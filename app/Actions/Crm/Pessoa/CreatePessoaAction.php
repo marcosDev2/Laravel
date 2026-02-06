@@ -3,38 +3,56 @@
 namespace App\Actions\Crm\Pessoa;
 
 use App\Models\Crm\Pessoa;
-use App\Repositories\Crm\Pessoa\PessoaRepository;
+use App\Repositories\Crm\ClienteRepository;
+use App\Repositories\Crm\ContatoRepository;
+use App\Repositories\Crm\DadoBancarioRepository;
+use App\Repositories\Crm\EmailRepository;
+use App\Repositories\Crm\EmpresaRepository;
+use App\Repositories\Crm\EnderecoRepository;
+use App\Repositories\Crm\FisicaRepository;
+use App\Repositories\Crm\FornecedorRepository;
+use App\Repositories\Crm\JuridicaRepository;
+use App\Repositories\Crm\MotoristaRepository;
+use App\Repositories\Crm\PessoaRepository;
+use App\Repositories\Crm\PostoRepository;
+use App\Repositories\Crm\SocioRepository;
+use App\Repositories\Crm\SocioVinculoRepository;
+use App\Repositories\Crm\TelefoneRepository;
+use App\Repositories\Crm\TransportadoraRepository;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use App\Models\Crm\Rede;
-use App\Models\Crm\Bandeira;
-use App\Models\Crm\GrupoEmpresarial;
-use App\Models\Crm\Classificacao;
-use App\Models\Crm\Regiao;
-use App\Models\Crm\Tms;
-use App\Models\Crm\Estado;
-use App\Models\Crm\Cidade;
-use App\Models\Crm\Banco;
-use App\Models\Crm\Socio;
-use App\Models\Crm\SocioVinculo;
-use App\Models\Crm\QualificacaoSocio;
 
 class CreatePessoaAction
 {
     public function __construct(
-        private PessoaRepository $repo
+        private PessoaRepository $pessoaRepo,
+        private FisicaRepository $fisicaRepo,
+        private JuridicaRepository $juridicaRepo,
+        private PostoRepository $postoRepo,
+        private TransportadoraRepository $transportadoraRepo,
+        private MotoristaRepository $motoristaRepo,
+        private SocioRepository $socioRepo,
+        private EmpresaRepository $empresaRepo,
+        private ClienteRepository $clienteRepo,
+        private FornecedorRepository $fornecedorRepo,
+        private EnderecoRepository $enderecoRepo,
+        private TelefoneRepository $telefoneRepo,
+        private EmailRepository $emailRepo,
+        private ContatoRepository $contatoRepo,
+        private DadoBancarioRepository $dadoBancarioRepo,
+        private SocioVinculoRepository $socioVinculoRepo,
     ) {
     }
 
     public function execute(array $data): Pessoa
     {
         // Validações de unicidade
-        if (!empty($data['cpf_cnpj']) && $this->repo->existsByCpfCnpj($data['cpf_cnpj'])) {
+        if (!empty($data['cpf_cnpj']) && $this->pessoaRepo->existsByCpfCnpj($data['cpf_cnpj'])) {
             throw new DomainException('Já existe uma pessoa com este CPF/CNPJ.');
         }
 
-        if (!empty($data['ruc']) && $this->repo->existsByRuc($data['ruc'])) {
+        if (!empty($data['ruc']) && $this->pessoaRepo->existsByRuc($data['ruc'])) {
             throw new DomainException('Já existe uma pessoa com este RUC.');
         }
 
@@ -46,21 +64,7 @@ class CreatePessoaAction
             $clienteFlag = is_array($clientePayload) ? true : (bool) $clientePayload;
             $fornecedorFlag = is_array($fornecedorPayload) ? true : (bool) $fornecedorPayload;
 
-            // Mapear UUIDs de relacionamentos (se enviados) para os respectivos IDs
-            if (!empty($data['grupo_empresarial_uuid'])) {
-                $g = GrupoEmpresarial::where('uuid', $data['grupo_empresarial_uuid'])->first();
-                $data['grupo_empresarial_id'] = $g?->id;
-            }
-            if (!empty($data['classificacao_uuid'])) {
-                $c = Classificacao::where('uuid', $data['classificacao_uuid'])->first();
-                $data['classificacao_id'] = $c?->id;
-            }
-            if (!empty($data['regiao_uuid'])) {
-                $r = Regiao::where('uuid', $data['regiao_uuid'])->first();
-                $data['regiao_id'] = $r?->id;
-            }
-
-            // Criar pessoa principal
+            // Criar pessoa principal (usando uuid diretamente para relacionamentos)
             $pessoaData = [
                 'uuid' => $uuid,
                 'internacional' => $data['internacional'] ?? false,
@@ -77,9 +81,9 @@ class CreatePessoaAction
                 'prospect' => $data['prospect'] ?? false,
                 'socio' => $data['socio'] ?? false,
                 'empresa' => $data['empresa'] ?? false,
-                'grupo_empresarial_id' => $data['grupo_empresarial_id'] ?? null,
-                'classificacao_id' => $data['classificacao_id'] ?? null,
-                'regiao_id' => $data['regiao_id'] ?? null,
+                'grupo_empresarial_uuid' => $data['grupo_empresarial_uuid'] ?? null,
+                'classificacao_uuid' => $data['classificacao_uuid'] ?? null,
+                'regiao_uuid' => $data['regiao_uuid'] ?? null,
                 'ativo' => $data['ativo'] ?? true,
             ];
 
@@ -87,66 +91,63 @@ class CreatePessoaAction
 
             // Criar especializações baseadas no tipo PF/PJ
             if ($data['pf_pj'] === 'PF' && isset($data['pessoa_fisica'])) {
-                $data['pessoa_fisica']['uuid'] = (string) Str::uuid();
-                $pessoa->fisica()->create($data['pessoa_fisica']);
+                $fisicaData = $data['pessoa_fisica'];
+                $fisicaData['uuid'] = (string) Str::uuid();
+                $fisicaData['pessoa_uuid'] = $pessoa->uuid;
+                $this->fisicaRepo->create($fisicaData);
             }
 
             if ($data['pf_pj'] === 'PJ' && isset($data['pessoa_juridica'])) {
-                $data['pessoa_juridica']['uuid'] = (string) Str::uuid();
-                $pessoa->juridica()->create($data['pessoa_juridica']);
+                $juridicaData = $data['pessoa_juridica'];
+                $juridicaData['uuid'] = (string) Str::uuid();
+                $juridicaData['pessoa_uuid'] = $pessoa->uuid;
+                $this->juridicaRepo->create($juridicaData);
             }
 
-            // Criar especializações baseadas nos tipos (flags)
-            if (($data['posto'] ?? false) && isset($data['pessoa_posto'])) {
-                // aceitar `rede_uuid` / `bandeira_uuid` no payload e mapear para ids
-                if (!empty($data['pessoa_posto']['rede_uuid'])) {
-                    $rede = Rede::where('uuid', $data['pessoa_posto']['rede_uuid'])->first();
-                    $data['pessoa_posto']['rede_id'] = $rede?->id;
-                    unset($data['pessoa_posto']['rede_uuid']);
-                }
-                if (!empty($data['pessoa_posto']['bandeira_uuid'])) {
-                    $bandeira = Bandeira::where('uuid', $data['pessoa_posto']['bandeira_uuid'])->first();
-                    $data['pessoa_posto']['bandeira_id'] = $bandeira?->id;
-                    unset($data['pessoa_posto']['bandeira_uuid']);
-                }
-
-                $data['pessoa_posto']['uuid'] = (string) Str::uuid();
-                $pessoa->posto()->create($data['pessoa_posto']);
+            // Criar especializações baseadas nas flags
+            if ($data['posto'] ?? false) {
+                $postoData = $data['pessoa_posto'] ?? [];
+                $postoData['uuid'] = (string) Str::uuid();
+                $postoData['pessoa_uuid'] = $pessoa->uuid;
+                $this->postoRepo->create($postoData);
             }
 
-            if (($data['transportadora'] ?? false) && isset($data['pessoa_transportadora'])) {
-                if (!empty($data['pessoa_transportadora']['tms_uuid'])) {
-                    $t = Tms::where('uuid', $data['pessoa_transportadora']['tms_uuid'])->first();
-                    $data['pessoa_transportadora']['tms_id'] = $t?->id;
-                    unset($data['pessoa_transportadora']['tms_uuid']);
-                }
-                $data['pessoa_transportadora']['uuid'] = (string) Str::uuid();
-                $pessoa->transportadora()->create($data['pessoa_transportadora']);
+            if ($data['transportadora'] ?? false) {
+                $transportadoraData = $data['pessoa_transportadora'] ?? [];
+                $transportadoraData['uuid'] = (string) Str::uuid();
+                $transportadoraData['pessoa_uuid'] = $pessoa->uuid;
+                $this->transportadoraRepo->create($transportadoraData);
             }
 
-            if (($data['motorista'] ?? false) && isset($data['pessoa_motorista'])) {
-                $data['pessoa_motorista']['uuid'] = (string) Str::uuid();
-                $pessoa->motorista()->create($data['pessoa_motorista']);
+            if ($data['motorista'] ?? false) {
+                $motoristaData = $data['pessoa_motorista'] ?? [];
+                $motoristaData['uuid'] = (string) Str::uuid();
+                $motoristaData['pessoa_uuid'] = $pessoa->uuid;
+                $this->motoristaRepo->create($motoristaData);
             }
 
             // Criar especialização sócio (apenas indica que a pessoa é um sócio)
-            if (($data['socio'] ?? false)) {
-                $pessoa->socio()->create([
+            if ($data['socio'] ?? false) {
+                $this->socioRepo->create([
                     'uuid' => (string) Str::uuid(),
+                    'pessoa_uuid' => $pessoa->uuid,
                 ]);
             }
 
             // Criar especialização empresa (apenas indica que a pessoa é uma empresa)
-            if (($data['empresa'] ?? false)) {
-                $pessoa->empresa()->create([
+            if ($data['empresa'] ?? false) {
+                $this->empresaRepo->create([
                     'uuid' => (string) Str::uuid(),
+                    'pessoa_uuid' => $pessoa->uuid,
                     'ativo' => true,
                 ]);
             }
 
             // Criar cliente
             if (isset($data['cliente']) && is_array($data['cliente'])) {
-                $pessoa->cliente()->create([
+                $this->clienteRepo->create([
+                    'uuid' => (string) Str::uuid(),
+                    'pessoa_uuid' => $pessoa->uuid,
                     'financeiro_categoria_uuid' => $data['cliente']['financeiro_categoria_uuid'],
                     'ativo' => true,
                 ]);
@@ -156,7 +157,9 @@ class CreatePessoaAction
 
             // Criar fornecedor
             if (isset($data['fornecedor']) && is_array($data['fornecedor'])) {
-                $pessoa->fornecedor()->create([
+                $this->fornecedorRepo->create([
+                    'uuid' => (string) Str::uuid(),
+                    'pessoa_uuid' => $pessoa->uuid,
                     'financeiro_categoria_uuid' => $data['fornecedor']['financeiro_categoria_uuid'],
                     'ativo' => true,
                 ]);
@@ -167,58 +170,48 @@ class CreatePessoaAction
             // Criar relacionamentos 1:N
             if (isset($data['enderecos'])) {
                 foreach ($data['enderecos'] as $endereco) {
-                    // if (!empty($endereco['estado_uuid'])) {
-                    //     $e = Estado::where('uuid', $endereco['estado_uuid'])->first();
-                    //     $endereco['estado_id'] = $e?->id;
-                    // }
-                    if (!empty($endereco['cidade_uuid'])) {
-                        $ci = Cidade::where('uuid', $endereco['cidade_uuid'])->first();
-                        $endereco['cidade_id'] = $ci?->id;
-                    }
-                    unset($endereco['estado_uuid']);
-                    unset($endereco['cidade_uuid']);
                     $endereco['uuid'] = (string) Str::uuid();
-                    $pessoa->enderecos()->create($endereco);
+                    $endereco['pessoa_uuid'] = $pessoa->uuid;
+                    $this->enderecoRepo->create($endereco);
                 }
             }
 
             if (isset($data['telefones'])) {
                 foreach ($data['telefones'] as $telefone) {
                     $telefone['uuid'] = (string) Str::uuid();
-                    $pessoa->telefones()->create($telefone);
+                    $telefone['pessoa_uuid'] = $pessoa->uuid;
+                    $this->telefoneRepo->create($telefone);
                 }
             }
 
             if (isset($data['emails'])) {
                 foreach ($data['emails'] as $email) {
                     $email['uuid'] = (string) Str::uuid();
-                    $pessoa->emails()->create($email);
+                    $email['pessoa_uuid'] = $pessoa->uuid;
+                    $this->emailRepo->create($email);
                 }
             }
 
             if (isset($data['contatos'])) {
                 foreach ($data['contatos'] as $contato) {
                     $contato['uuid'] = (string) Str::uuid();
-                    $pessoa->contatos()->create($contato);
+                    $contato['pessoa_uuid'] = $pessoa->uuid;
+                    $this->contatoRepo->create($contato);
                 }
             }
 
             if (isset($data['dados_bancarios'])) {
                 foreach ($data['dados_bancarios'] as $dadoBancario) {
-                    if (!empty($dadoBancario['banco_uuid'])) {
-                        $b = Banco::where('uuid', $dadoBancario['banco_uuid'])->first();
-                        $dadoBancario['banco_id'] = $b?->id;
-                    }
                     $dadoBancario['uuid'] = (string) Str::uuid();
-                    unset($dadoBancario['banco_uuid']);
-                    $pessoa->dadosBancarios()->create($dadoBancario);
+                    $dadoBancario['pessoa_uuid'] = $pessoa->uuid;
+                    $this->dadoBancarioRepo->create($dadoBancario);
                 }
             }
 
             // Vincular sócios (quando PJ é criada já com sócios)
             if ($data['pf_pj'] === 'PJ' && isset($data['vinculos_socios'])) {
                 foreach ($data['vinculos_socios'] as $vinculoData) {
-                    $pessoaSocio = Pessoa::where('uuid', $vinculoData['pessoa_uuid'])->first();
+                    $pessoaSocio = $this->pessoaRepo->findByUuid($vinculoData['pessoa_uuid']);
                     if (!$pessoaSocio) continue;
                     
                     // Verificar se a pessoa tem flag socio=true
@@ -227,24 +220,20 @@ class CreatePessoaAction
                     }
                     
                     // Criar especialização de sócio se não existir
-                    Socio::firstOrCreate(
-                        ['pessoa_id' => $pessoaSocio->id],
-                        ['uuid' => (string) Str::uuid()]
-                    );
-                    
-                    // Mapear qualificação se enviada
-                    $qualificacaoId = null;
-                    if (!empty($vinculoData['qualificacao_socio_uuid'])) {
-                        $qs = QualificacaoSocio::where('uuid', $vinculoData['qualificacao_socio_uuid'])->first();
-                        $qualificacaoId = $qs?->id;
+                    $existingSocio = $this->socioRepo->findByPessoaUuid($pessoaSocio->uuid);
+                    if (!$existingSocio) {
+                        $this->socioRepo->create([
+                            'uuid' => (string) Str::uuid(),
+                            'pessoa_uuid' => $pessoaSocio->uuid,
+                        ]);
                     }
                     
-                    // Criar vínculo
-                    SocioVinculo::create([
+                    // Criar vínculo (usa qualificacao_socio_uuid diretamente)
+                    $this->socioVinculoRepo->create([
                         'uuid' => (string) Str::uuid(),
-                        'pessoa_juridica_id' => $pessoa->id,
-                        'pessoa_socio_id' => $pessoaSocio->id,
-                        'qualificacao_socio_id' => $qualificacaoId,
+                        'pessoa_juridica_uuid' => $pessoa->uuid,
+                        'pessoa_socio_uuid' => $pessoaSocio->uuid,
+                        'qualificacao_socio_uuid' => $vinculoData['qualificacao_socio_uuid'] ?? null,
                         'cota' => $vinculoData['cota'] ?? null,
                     ]);
                 }
@@ -261,11 +250,10 @@ class CreatePessoaAction
                 'transportadora.tms',
                 'motorista',
                 'socio',
-                'empresa',
+                'pessoaEmpresa',
                 'cliente.financeiroCategoria',
                 'fornecedor.financeiroCategoria',
-                'enderecos.estado',
-                'enderecos.cidade',
+                'enderecos.cidade.estado',
                 'telefones',
                 'emails',
                 'contatos',

@@ -28,7 +28,7 @@ class SocioVinculoController extends Controller
         $pessoa = Pessoa::where('uuid', $pessoaJuridicaUuid)->firstOrFail();
         
         $vinculos = SocioVinculo::with(['pessoaSocio', 'qualificacaoSocio'])
-            ->where('pessoa_juridica_id', $pessoa->id)
+            ->where('pessoa_juridica_uuid', $pessoa->uuid)
             ->get();
         
         return DataResponse::make($vinculos);
@@ -43,7 +43,7 @@ class SocioVinculoController extends Controller
         
         $vinculo = SocioVinculo::with(['pessoaSocio', 'qualificacaoSocio'])
             ->where('uuid', $vinculoUuid)
-            ->where('pessoa_juridica_id', $pessoa->id)
+            ->where('pessoa_juridica_uuid', $pessoa->uuid)
             ->firstOrFail();
         
         return DataResponse::make($vinculo);

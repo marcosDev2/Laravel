@@ -29,7 +29,7 @@ return new class extends Migration
         DB::statement('
             UPDATE controladoria.operacao_padrao_empresa AS ope
             SET empresa_uuid = emp.uuid
-            FROM pessoa.empresa AS emp
+            FROM crm.empresa AS emp
             WHERE emp.id = ope.empresa_id
         ');
 
@@ -79,7 +79,7 @@ return new class extends Migration
                 ->cascadeOnDelete();
             $table->foreign('empresa_uuid')
                 ->references('uuid')
-                ->on('pessoa.empresa')
+                ->on('crm.empresa')
                 ->cascadeOnDelete();
             $table->foreign('historico_uuid')
                 ->references('uuid')
@@ -160,7 +160,7 @@ return new class extends Migration
         DB::statement('
             UPDATE controladoria.operacao_padrao_empresa AS ope
             SET empresa_id = emp.id
-            FROM pessoa.empresa AS emp
+            FROM crm.empresa AS emp
             WHERE emp.uuid = ope.empresa_uuid
         ');
 
@@ -206,7 +206,7 @@ return new class extends Migration
                 ->cascadeOnDelete();
             $table->foreign('empresa_id')
                 ->references('id')
-                ->on('pessoa.empresa')
+                ->on('crm.empresa')
                 ->cascadeOnDelete();
             $table->foreign('historico_id')
                 ->references('id')

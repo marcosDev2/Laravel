@@ -9,7 +9,7 @@ use App\Http\Requests\Crm\Regiao\StoreRegiaoRequest;
 use App\Http\Requests\Crm\Regiao\UpdateRegiaoRequest;
 use App\Http\Responses\DataResponse;
 use App\Http\Responses\PaginatedResponse;
-use App\Repositories\Crm\Regiao\RegiaoRepository;
+use App\Repositories\Crm\RegiaoRepository;
 use DomainException;
 use Illuminate\Http\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;

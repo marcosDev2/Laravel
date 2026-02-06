@@ -20,7 +20,7 @@ return new class extends Migration
             SET empresa_plano_de_contas_uuid = ep.uuid,
                 empresa_uuid = e.uuid
             FROM controladoria.empresa_plano_de_contas AS ep
-            INNER JOIN pessoa.empresa AS e ON e.uuid = ep.empresa_uuid
+            INNER JOIN crm.empresa AS e ON e.uuid = ep.empresa_uuid
             WHERE ep.id = sic.empresa_plano_de_contas_id
         ');
 
@@ -32,7 +32,7 @@ return new class extends Migration
             $table->unique(['empresa_plano_de_contas_uuid', 'data_referencia'], 'saldo_inicial_uuid_unique');
             $table->foreign('empresa_uuid')
                 ->references('uuid')
-                ->on('pessoa.empresa')
+                ->on('crm.empresa')
                 ->cascadeOnDelete();
             $table->foreign('empresa_plano_de_contas_uuid')
                 ->references('uuid')

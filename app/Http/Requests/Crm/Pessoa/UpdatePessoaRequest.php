@@ -37,12 +37,12 @@ class UpdatePessoaRequest extends FormRequest
             'socio' => ['boolean'],
             'empresa' => ['boolean'],
             
-            // Cliente (objeto com categoria financeira)
-            'cliente' => ['nullable', 'array'],
+            // Cliente (boolean ou objeto com categoria financeira)
+            'cliente' => ['nullable'],
             'cliente.financeiro_categoria_uuid' => ['nullable', 'exists:financeiro_categoria,uuid'],
             
-            // Fornecedor (objeto com categoria financeira)
-            'fornecedor' => ['nullable', 'array'],
+            // Fornecedor (boolean ou objeto com categoria financeira)
+            'fornecedor' => ['nullable'],
             'fornecedor.financeiro_categoria_uuid' => ['nullable', 'exists:financeiro_categoria,uuid'],
             
             // Relacionamentos (aceita UUIDs no payload)

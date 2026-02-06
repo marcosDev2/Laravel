@@ -2,7 +2,7 @@
 namespace App\Actions\Crm\QualificacaoSocio;
 
 use App\Models\Crm\QualificacaoSocio;
-use App\Repositories\Crm\QualificacaoSocio\QualificacaoSocioRepository;
+use App\Repositories\Crm\QualificacaoSocioRepository;
 
 class UpdateQualificacaoSocioAction
 {

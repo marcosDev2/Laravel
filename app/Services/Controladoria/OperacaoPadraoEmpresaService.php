@@ -10,7 +10,7 @@ use App\Repositories\Controladoria\OperacaoPadraoEmpresaRepository;
 use App\Repositories\Controladoria\PlanoDeContaRepository;
 use App\Repositories\Controladoria\OperacaoPadraoRepository;
 
-use App\Repositories\Crm\Empresa\EmpresaRepository;
+use App\Repositories\Crm\EmpresaRepository;
 use DomainException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;

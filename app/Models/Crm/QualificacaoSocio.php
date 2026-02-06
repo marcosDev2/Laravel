@@ -10,7 +10,7 @@ class QualificacaoSocio extends BaseModel
 {
     use SoftDeletes;
     use HasFactory;
-    protected $table = 'pessoa.qualificacao_socio';
+    protected $table = 'crm.qualificacao_socio';
     protected $guarded = [];
 
     public function getRouteKeyName(): string

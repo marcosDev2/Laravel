@@ -23,7 +23,7 @@ return new class extends Migration {
             // FK manual (com schema)
             $table->foreign('empresa_id')
                 ->references('id')
-                ->on('pessoa.empresa')
+                ->on('crm.empresa')
                 ->cascadeOnDelete();
 
             $table->foreign('plano_de_contas_id')

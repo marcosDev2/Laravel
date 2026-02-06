@@ -7,7 +7,7 @@ use App\Actions\Crm\Pessoa\VincularSocioAction;
 use App\Models\Crm\QualificacaoSocio;
 use App\Models\Crm\Socio;
 use App\Models\Crm\SocioVinculo;
-use App\Repositories\Crm\Pessoa\PessoaRepository;
+use App\Repositories\Crm\PessoaRepository;
 use DomainException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -24,9 +24,9 @@ class VincularSocioActionTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->repo = new PessoaRepository();
-        $this->action = new VincularSocioAction();
-        $this->createAction = new CreatePessoaAction($this->repo);
+        $this->repo = app(PessoaRepository::class);
+        $this->action = app(VincularSocioAction::class);
+        $this->createAction = app(CreatePessoaAction::class);
     }
 
     public function test_execute_vincula_socio_a_pessoa_juridica(): void
@@ -64,14 +64,14 @@ class VincularSocioActionTest extends TestCase
 
         $vinculo = $this->action->execute($pj->uuid, $payload);
 
-        $this->assertEquals($pj->id, $vinculo->pessoa_juridica_id);
-        $this->assertEquals($socioPessoa->id, $vinculo->pessoa_socio_id);
-        $this->assertEquals($qualificacao->id, $vinculo->qualificacao_socio_id);
+        $this->assertEquals($pj->uuid, $vinculo->pessoa_juridica_uuid);
+        $this->assertEquals($socioPessoa->uuid, $vinculo->pessoa_socio_uuid);
+        $this->assertEquals($qualificacao->uuid, $vinculo->qualificacao_socio_uuid);
         $this->assertEquals(100.00, $vinculo->cota);
 
         // Verificar que a pessoa sócia tem a especialização
-        $this->assertDatabaseHas('pessoa.socio', [
-            'pessoa_id' => $socioPessoa->id,
+        $this->assertDatabaseHas('crm.socio', [
+            'pessoa_uuid' => $socioPessoa->uuid,
         ]);
 
         // Verificar que o flag socio está true
@@ -106,9 +106,9 @@ class VincularSocioActionTest extends TestCase
 
         $vinculo = $this->action->execute($pj->uuid, $payload);
 
-        $this->assertEquals($pj->id, $vinculo->pessoa_juridica_id);
-        $this->assertEquals($socioPessoa->id, $vinculo->pessoa_socio_id);
-        $this->assertNull($vinculo->qualificacao_socio_id);
+        $this->assertEquals($pj->uuid, $vinculo->pessoa_juridica_uuid);
+        $this->assertEquals($socioPessoa->uuid, $vinculo->pessoa_socio_uuid);
+        $this->assertNull($vinculo->qualificacao_socio_uuid);
         $this->assertEquals(50.00, $vinculo->cota);
     }
 
@@ -138,8 +138,8 @@ class VincularSocioActionTest extends TestCase
 
         $vinculo = $this->action->execute($pj->uuid, $payload);
 
-        $this->assertEquals($pj->id, $vinculo->pessoa_juridica_id);
-        $this->assertEquals($socioPessoa->id, $vinculo->pessoa_socio_id);
+        $this->assertEquals($pj->uuid, $vinculo->pessoa_juridica_uuid);
+        $this->assertEquals($socioPessoa->uuid, $vinculo->pessoa_socio_uuid);
         $this->assertNull($vinculo->cota);
     }
 
@@ -306,7 +306,7 @@ class VincularSocioActionTest extends TestCase
             'cota' => 75.00,
         ]);
 
-        $this->assertEquals($qualificacao2->id, $updatedVinculo->qualificacao_socio_id);
+        $this->assertEquals($qualificacao2->uuid, $updatedVinculo->qualificacao_socio_uuid);
         $this->assertEquals(75.00, $updatedVinculo->cota);
     }
 
@@ -381,7 +381,7 @@ class VincularSocioActionTest extends TestCase
         // Desvincular
         $this->action->desvincular($pj->uuid, $vinculo->uuid);
 
-        $this->assertDatabaseMissing('pessoa.socio_vinculo', [
+        $this->assertDatabaseMissing('crm.socio_vinculo', [
             'id' => $vinculo->id,
         ]);
     }

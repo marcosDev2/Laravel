@@ -8,7 +8,7 @@ use App\Http\Requests\Crm\Bandeira\StoreBandeiraRequest;
 use App\Http\Requests\Crm\Bandeira\UpdateBandeiraRequest;
 use App\Http\Responses\DataResponse;
 use App\Http\Responses\PaginatedResponse;
-use App\Repositories\Crm\Bandeira\BandeiraRepository;
+use App\Repositories\Crm\BandeiraRepository;
 use DomainException;
 use Illuminate\Http\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;

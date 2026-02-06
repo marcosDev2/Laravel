@@ -7,8 +7,8 @@ use App\Actions\Controladoria\Contabilidade\GestaoContabil\Concerns\HandlesLanca
 use App\Repositories\Controladoria\Contabilidade\GestaoContabil\LancamentoRepository;
 use App\Repositories\Controladoria\HistoricoRepository;
 use App\Repositories\Controladoria\PlanoDeContaRepository;
-use App\Repositories\Crm\Empresa\EmpresaRepository;
-use App\Repositories\Crm\Pessoa\PessoaRepository;
+use App\Repositories\Crm\EmpresaRepository;
+use App\Repositories\Crm\PessoaRepository;
 use DomainException;
 
 class CreateLancamentoPorHistoricoAction

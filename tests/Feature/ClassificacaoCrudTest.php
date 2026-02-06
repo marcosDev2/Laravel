@@ -15,7 +15,7 @@ class ClassificacaoCrudTest extends TestCase
     {
         $now = now();
 
-        DB::table('pessoa.classificacao')->insert([
+        DB::table('crm.classificacao')->insert([
             ['uuid' => Str::uuid(), 'nome' => 'C1', 'created_at' => $now, 'updated_at' => $now],
             ['uuid' => Str::uuid(), 'nome' => 'C2', 'created_at' => $now, 'updated_at' => $now],
             ['uuid' => Str::uuid(), 'nome' => 'C3', 'created_at' => $now, 'updated_at' => $now],
@@ -31,7 +31,7 @@ class ClassificacaoCrudTest extends TestCase
         $uuid = (string) Str::uuid();
         $now = now();
 
-        DB::table('pessoa.classificacao')->insert([
+        DB::table('crm.classificacao')->insert([
             'uuid' => $uuid,
             'nome' => 'Classificação X',
             'created_at' => $now,
@@ -51,7 +51,7 @@ class ClassificacaoCrudTest extends TestCase
 
         $response->assertStatus(201);
 
-        $this->assertDatabaseHas('pessoa.classificacao', ['nome' => 'Nova Classificacao']);
+        $this->assertDatabaseHas('crm.classificacao', ['nome' => 'Nova Classificacao']);
     }
 
     public function test_update_updates_classificacao(): void
@@ -59,7 +59,7 @@ class ClassificacaoCrudTest extends TestCase
         $uuid = (string) Str::uuid();
         $now = now();
 
-        DB::table('pessoa.classificacao')->insert([
+        DB::table('crm.classificacao')->insert([
             'uuid' => $uuid,
             'nome' => 'Antiga',
             'ativo' => true,
@@ -73,7 +73,7 @@ class ClassificacaoCrudTest extends TestCase
 
         $response->assertStatus(200);
 
-        $this->assertDatabaseHas('pessoa.classificacao', ['nome' => 'Atualizada']);
+        $this->assertDatabaseHas('crm.classificacao', ['nome' => 'Atualizada']);
     }
 
     public function test_destroy_soft_deletes_classificacao(): void
@@ -81,7 +81,7 @@ class ClassificacaoCrudTest extends TestCase
         $uuid = (string) Str::uuid();
         $now = now();
 
-        DB::table('pessoa.classificacao')->insert([
+        DB::table('crm.classificacao')->insert([
             'uuid' => $uuid,
             'nome' => 'Para Remover',
             'ativo' => true,
@@ -93,6 +93,6 @@ class ClassificacaoCrudTest extends TestCase
 
         $response->assertStatus(204);
 
-        $this->assertSoftDeleted('pessoa.classificacao', ['uuid' => $uuid]);
+        $this->assertSoftDeleted('crm.classificacao', ['uuid' => $uuid]);
     }
 }

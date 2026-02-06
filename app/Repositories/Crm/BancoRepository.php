@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Repositories\Crm\Banco;
+namespace App\Repositories\Crm;
 
 use App\Models\Crm\Banco;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;

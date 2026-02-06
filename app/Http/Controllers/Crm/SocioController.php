@@ -10,7 +10,7 @@ use App\Http\Requests\Crm\Socio\UpdateSocioRequest;
 use App\Http\Responses\DataResponse;
 use App\Http\Responses\PaginatedResponse;
 use App\Models\Crm\Socio;
-use App\Repositories\Crm\Socio\SocioRepository;
+use App\Repositories\Crm\SocioRepository;
 use DomainException;
 use Illuminate\Http\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;

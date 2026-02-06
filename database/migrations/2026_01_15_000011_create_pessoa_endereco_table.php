@@ -10,14 +10,13 @@ return new class extends Migration {
      */
     public function up(): void
     {
-        Schema::create('pessoa.endereco', function (Blueprint $table) {
+        Schema::create('crm.endereco', function (Blueprint $table) {
             $table->id();
             $table->uuid('uuid')->unique();
-            $table->foreignId('pessoa_id')->constrained('pessoa.pessoa')->cascadeOnDelete();
+            $table->uuid('pessoa_uuid')->index();
             $table->string('tipo', 50)->nullable(); // Comercial, Residencial, Entrega, Cobrança
             $table->string('cep', 10)->nullable();
-            $table->foreignId('estado_id')->nullable()->constrained('public.estados')->nullOnDelete();
-            $table->foreignId('cidade_id')->nullable()->constrained('public.cidades')->nullOnDelete();
+            $table->uuid('cidade_uuid')->nullable()->index();
             $table->string('logradouro', 200)->nullable();
             $table->string('numero', 20)->nullable();
             $table->string('complemento', 100)->nullable();
@@ -29,7 +28,7 @@ return new class extends Migration {
             $table->timestamps();
             $table->softDeletes();
             
-            $table->index(['pessoa_id', 'tipo']);
+            $table->index(['pessoa_uuid', 'tipo']);
         });
     }
 
@@ -38,6 +37,6 @@ return new class extends Migration {
      */
     public function down(): void
     {
-        Schema::dropIfExists('pessoa.endereco');
+        Schema::dropIfExists('crm.endereco');
     }
 };

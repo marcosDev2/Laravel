@@ -10,9 +10,9 @@ return new class extends Migration {
      */
     public function up(): void
     {
-        Schema::dropIfExists('pessoa.classificacao');
+        Schema::dropIfExists('crm.classificacao');
 
-        Schema::create('pessoa.classificacao', function (Blueprint $table) {
+        Schema::create('crm.classificacao', function (Blueprint $table) {
             $table->id();
             $table->uuid('uuid')->unique();
             $table->string('nome', 100);
@@ -27,6 +27,6 @@ return new class extends Migration {
      */
     public function down(): void
     {
-        Schema::dropIfExists('pessoa.classificacao');
+        Schema::dropIfExists('crm.classificacao');
     }
 };

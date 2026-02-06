@@ -1,7 +1,7 @@
 <?php
 namespace App\Services\Crm\Rede;
 
-use App\Repositories\Crm\Rede\RedeRepository;
+use App\Repositories\Crm\RedeRepository;
 use DomainException;
 
 class RedeValidator

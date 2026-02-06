@@ -10,7 +10,7 @@ class Classificacao extends BaseModel
 {
     use SoftDeletes;
     use HasFactory;
-    protected $table = 'pessoa.classificacao';
+    protected $table = 'crm.classificacao';
     protected $guarded = [];
 
     public function getRouteKeyName(): string

@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Crm;
 use App\Http\Controllers\Controller;
 use App\Http\Responses\DataResponse;
 use App\Http\Responses\PaginatedResponse;
-use App\Repositories\Crm\Cidade\CidadeRepository;
+use App\Repositories\Crm\CidadeRepository;
 use Illuminate\Http\JsonResponse;
 
 class CidadeController extends Controller

@@ -25,8 +25,7 @@ class PessoaFactory extends Factory
                     'uuid' => (string) Str::uuid(),
                     'tipo' => 'Principal',
                     'cep' => $this->faker->numerify('#####-###'),
-                    'estado_id' => $cidade->estado_id,
-                    'cidade_id' => $cidade->id,
+                    'cidade_uuid' => $cidade->uuid,
                     'logradouro' => $this->faker->streetName(),
                     'numero' => $this->faker->buildingNumber(),
                     'bairro' => $this->faker->word(),
@@ -88,10 +87,10 @@ class PessoaFactory extends Factory
             'prospect' => false,
             'socio' => false,
 
-            // Relacionamentos
-            'grupo_empresarial_id' => GrupoEmpresarial::query()->inRandomOrder()->value('id'),
-            'classificacao_id' => Classificacao::query()->inRandomOrder()->value('id'),
-            'regiao_id' => Regiao::query()->inRandomOrder()->value('id'),
+            // Relacionamentos (via UUID)
+            'grupo_empresarial_uuid' => GrupoEmpresarial::query()->inRandomOrder()->value('uuid'),
+            'classificacao_uuid' => Classificacao::query()->inRandomOrder()->value('uuid'),
+            'regiao_uuid' => Regiao::query()->inRandomOrder()->value('uuid'),
 
             'ativo' => true,
         ];
@@ -213,7 +212,7 @@ class PessoaFactory extends Factory
             }
             $pessoa->transportadora()->create([
                 'uuid' => (string) Str::uuid(),
-                'tms_id' => Tms::query()->inRandomOrder()->value('id'),
+                'tms_uuid' => Tms::query()->inRandomOrder()->value('uuid'),
                 'rntrc' => $this->faker->numerify('########'),
                 'separar_fatura' => $this->faker->boolean(),
                 'enviar_protocolo' => $this->faker->boolean(),
@@ -243,8 +242,8 @@ class PessoaFactory extends Factory
             }
             $pessoa->posto()->create([
                 'uuid' => (string) Str::uuid(),
-                'rede_id' => Rede::query()->inRandomOrder()->value('id'),
-                'bandeira_id' => Bandeira::query()->inRandomOrder()->value('id'),
+                'rede_uuid' => Rede::query()->inRandomOrder()->value('uuid'),
+                'bandeira_uuid' => Bandeira::query()->inRandomOrder()->value('uuid'),
             ]);
         });
     }

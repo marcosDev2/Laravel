@@ -6,7 +6,7 @@ use App\Enums\HistoricoTipo;
 use App\Models\Controladoria\Historico;
 use App\Models\Crm\Empresa;
 use App\Repositories\Controladoria\HistoricoRepository;
-use App\Repositories\Crm\Empresa\EmpresaRepository;
+use App\Repositories\Crm\EmpresaRepository;
 use DomainException;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;

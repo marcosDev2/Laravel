@@ -15,7 +15,7 @@ class PessoaCrudTest extends TestCase
     {
         $now = now();
 
-        DB::table('pessoa.pessoa')->insert([
+        DB::table('crm.pessoa')->insert([
             'uuid' => Str::uuid(),
             'cpf_cnpj' => '12345678901',
             'pf_pj' => 'PF',
@@ -25,7 +25,7 @@ class PessoaCrudTest extends TestCase
             'updated_at' => $now,
         ]);
 
-        DB::table('pessoa.pessoa')->insert([
+        DB::table('crm.pessoa')->insert([
             'uuid' => Str::uuid(),
             'cpf_cnpj' => '12345678000199',
             'pf_pj' => 'PJ',
@@ -35,7 +35,7 @@ class PessoaCrudTest extends TestCase
             'updated_at' => $now,
         ]);
 
-        DB::table('pessoa.pessoa')->insert([
+        DB::table('crm.pessoa')->insert([
             'uuid' => Str::uuid(),
             'cpf_cnpj' => '98765432101',
             'pf_pj' => 'PF',
@@ -62,7 +62,7 @@ class PessoaCrudTest extends TestCase
         ];
 
         foreach ($empresas as $index => $empresa) {
-            $pessoaId = DB::table('pessoa.pessoa')->insertGetId([
+            DB::table('crm.pessoa')->insert([
                 'uuid' => $empresa['pessoa_uuid'],
             'cpf_cnpj' => sprintf('12.345.678/%04d-%02d', $index + 1, $index + 1),
                 'pf_pj' => 'PJ',
@@ -74,9 +74,9 @@ class PessoaCrudTest extends TestCase
                 'updated_at' => $now,
             ]);
 
-            DB::table('pessoa.empresa')->insert([
+            DB::table('crm.empresa')->insert([
                 'uuid' => $empresa['empresa_uuid'],
-                'pessoa_id' => $pessoaId,
+                'pessoa_uuid' => $empresa['pessoa_uuid'],
                 'ativo' => true,
                 'created_at' => $now,
                 'updated_at' => $now,
@@ -95,7 +95,7 @@ class PessoaCrudTest extends TestCase
         $uuid = (string) Str::uuid();
         $now = now();
 
-        DB::table('pessoa.pessoa')->insert([
+        DB::table('crm.pessoa')->insert([
             'uuid' => $uuid,
             'cpf_cnpj' => '12345678901',
             'pf_pj' => 'PF',
@@ -124,7 +124,7 @@ class PessoaCrudTest extends TestCase
 
         $response->assertStatus(201);
 
-        $this->assertDatabaseHas('pessoa.pessoa', ['nome' => 'Pedro Alves', 'cpf_cnpj' => '11122233344']);
+        $this->assertDatabaseHas('crm.pessoa', ['nome' => 'Pedro Alves', 'cpf_cnpj' => '11122233344']);
     }
 
     public function test_store_creates_pessoa_juridica(): void
@@ -141,7 +141,7 @@ class PessoaCrudTest extends TestCase
 
         $response->assertStatus(201);
 
-        $this->assertDatabaseHas('pessoa.pessoa', ['nome' => 'Nova Empresa LTDA', 'pf_pj' => 'PJ']);
+        $this->assertDatabaseHas('crm.pessoa', ['nome' => 'Nova Empresa LTDA', 'pf_pj' => 'PJ']);
     }
 
     public function test_update_updates_pessoa(): void
@@ -149,7 +149,7 @@ class PessoaCrudTest extends TestCase
         $uuid = (string) Str::uuid();
         $now = now();
 
-        DB::table('pessoa.pessoa')->insert([
+        DB::table('crm.pessoa')->insert([
             'uuid' => $uuid,
             'cpf_cnpj' => '12345678901',
             'pf_pj' => 'PF',
@@ -173,7 +173,7 @@ class PessoaCrudTest extends TestCase
 
         $response->assertStatus(200);
 
-        $this->assertDatabaseHas('pessoa.pessoa', ['nome' => 'Nome Atualizado', 'fornecedor' => true]);
+        $this->assertDatabaseHas('crm.pessoa', ['nome' => 'Nome Atualizado', 'fornecedor' => true]);
     }
 
     public function test_destroy_soft_deletes_pessoa(): void
@@ -181,7 +181,7 @@ class PessoaCrudTest extends TestCase
         $uuid = (string) Str::uuid();
         $now = now();
 
-        DB::table('pessoa.pessoa')->insert([
+        DB::table('crm.pessoa')->insert([
             'uuid' => $uuid,
             'cpf_cnpj' => '99988877766',
             'pf_pj' => 'PF',
@@ -196,14 +196,14 @@ class PessoaCrudTest extends TestCase
 
         $response->assertStatus(204);
 
-        $this->assertSoftDeleted('pessoa.pessoa', ['uuid' => $uuid]);
+        $this->assertSoftDeleted('crm.pessoa', ['uuid' => $uuid]);
     }
 
     public function test_index_filter_by_tipo_cliente(): void
     {
         $now = now();
 
-        DB::table('pessoa.pessoa')->insert([
+        DB::table('crm.pessoa')->insert([
             [
                 'uuid' => Str::uuid(),
                 'cpf_cnpj' => '12345678901',
@@ -237,7 +237,7 @@ class PessoaCrudTest extends TestCase
     {
         $now = now();
 
-        DB::table('pessoa.pessoa')->insert([
+        DB::table('crm.pessoa')->insert([
             [
                 'uuid' => Str::uuid(),
                 'cpf_cnpj' => '12345678901',
@@ -271,7 +271,7 @@ class PessoaCrudTest extends TestCase
     {
         $now = now();
 
-        DB::table('pessoa.pessoa')->insert([
+        DB::table('crm.pessoa')->insert([
             [
                 'uuid' => Str::uuid(),
                 'cpf_cnpj' => '12345678901',
@@ -292,7 +292,7 @@ class PessoaCrudTest extends TestCase
             ],
         ]);
 
-        $response = $this->getJson('/api/crm/pessoas?q=João');
+        $response = $this->getJson('/api/crm/pessoas?nome=João');
 
         $response->assertStatus(200)
             ->assertJsonCount(1, 'data')
@@ -304,7 +304,7 @@ class PessoaCrudTest extends TestCase
         $now = now();
         $grupoUuid = (string) Str::uuid();
 
-        $grupoId = DB::table('pessoa.grupo_empresarial')->insertGetId([
+        $grupoId = DB::table('crm.grupo_empresarial')->insertGetId([
             'uuid' => $grupoUuid,
             'nome' => 'Grupo XYZ',
             'created_at' => $now,
@@ -324,9 +324,9 @@ class PessoaCrudTest extends TestCase
 
         $response->assertStatus(201);
 
-        $this->assertDatabaseHas('pessoa.pessoa', [
+        $this->assertDatabaseHas('crm.pessoa', [
             'nome' => 'Empresa do Grupo',
-            'grupo_empresarial_id' => $grupoId,
+            'grupo_empresarial_uuid' => $grupoUuid,
         ]);
     }
 
@@ -335,7 +335,7 @@ class PessoaCrudTest extends TestCase
         $now = now();
         $classificacaoUuid = (string) Str::uuid();
 
-        $classificacaoId = DB::table('pessoa.classificacao')->insertGetId([
+        $classificacaoId = DB::table('crm.classificacao')->insertGetId([
             'uuid' => $classificacaoUuid,
             'nome' => 'Classificação A',
             'created_at' => $now,
@@ -355,9 +355,9 @@ class PessoaCrudTest extends TestCase
 
         $response->assertStatus(201);
 
-        $this->assertDatabaseHas('pessoa.pessoa', [
+        $this->assertDatabaseHas('crm.pessoa', [
             'nome' => 'Empresa Classificada',
-            'classificacao_id' => $classificacaoId,
+            'classificacao_uuid' => $classificacaoUuid,
         ]);
     }
 
@@ -366,7 +366,7 @@ class PessoaCrudTest extends TestCase
         $now = now();
         $regiaoUuid = (string) Str::uuid();
 
-        $regiaoId = DB::table('pessoa.regiao')->insertGetId([
+        $regiaoId = DB::table('crm.regiao')->insertGetId([
             'uuid' => $regiaoUuid,
             'nome' => 'Sudeste',
             'created_at' => $now,
@@ -386,9 +386,9 @@ class PessoaCrudTest extends TestCase
 
         $response->assertStatus(201);
 
-        $this->assertDatabaseHas('pessoa.pessoa', [
+        $this->assertDatabaseHas('crm.pessoa', [
             'nome' => 'Empresa Regional',
-            'regiao_id' => $regiaoId,
+            'regiao_uuid' => $regiaoUuid,
         ]);
     }
 
@@ -407,7 +407,7 @@ class PessoaCrudTest extends TestCase
 
         $response->assertStatus(201);
 
-        $this->assertDatabaseHas('pessoa.pessoa', [
+        $this->assertDatabaseHas('crm.pessoa', [
             'nome' => 'Empresa Internacional',
             'internacional' => true,
             'ruc' => '12345678901234',
@@ -428,7 +428,7 @@ class PessoaCrudTest extends TestCase
 
         $response->assertStatus(201);
 
-        $this->assertDatabaseHas('pessoa.pessoa', [
+        $this->assertDatabaseHas('crm.pessoa', [
             'nome' => 'Transportadora Rápida',
             'transportadora' => true,
         ]);
@@ -448,7 +448,7 @@ class PessoaCrudTest extends TestCase
 
         $response->assertStatus(201);
 
-        $this->assertDatabaseHas('pessoa.pessoa', [
+        $this->assertDatabaseHas('crm.pessoa', [
             'nome' => 'Carlos Motorista',
             'motorista' => true,
         ]);
@@ -468,13 +468,13 @@ class PessoaCrudTest extends TestCase
 
         $response->assertStatus(201);
 
-        $this->assertDatabaseHas('pessoa.pessoa', [
+        $this->assertDatabaseHas('crm.pessoa', [
             'nome' => 'Carlos Motorista',
             'socio' => true,
         ]);
 
-        $this->assertDatabaseHas('pessoa.socio', [
-            'pessoa_id' => json_decode($response->getContent())->id,
+        $this->assertDatabaseHas('crm.socio', [
+            'pessoa_uuid' => json_decode($response->getContent())->uuid,
         ]);
     }
 
@@ -519,11 +519,11 @@ class PessoaCrudTest extends TestCase
 
         $response->assertStatus(201);
 
-        $pjId = $response->json('id');
+        $pjUuid = $response->json('uuid');
 
-        $this->assertDatabaseHas('pessoa.socio_vinculo', [
-            'pessoa_juridica_id' => $pjId,
-            'qualificacao_socio_id' => $qualificacaoResponse->json('id'),
+        $this->assertDatabaseHas('crm.socio_vinculo', [
+            'pessoa_juridica_uuid' => $pjUuid,
+            'qualificacao_socio_uuid' => $qualificacaoResponse->json('uuid'),
             'cota' => 100.00,
         ]);
     }
@@ -560,9 +560,9 @@ class PessoaCrudTest extends TestCase
 
         $vinculoResponse->assertStatus(201);
 
-        $this->assertDatabaseHas('pessoa.socio_vinculo', [
-            'pessoa_juridica_id' => $pjResponse->json('id'),
-            'pessoa_socio_id' => $socioResponse->json('id'),
+        $this->assertDatabaseHas('crm.socio_vinculo', [
+            'pessoa_juridica_uuid' => $pjResponse->json('uuid'),
+            'pessoa_socio_uuid' => $socioResponse->json('uuid'),
             'cota' => 50.00,
         ]);
     }
@@ -645,7 +645,7 @@ class PessoaCrudTest extends TestCase
 
         $updateResponse->assertStatus(200);
 
-        $this->assertDatabaseHas('pessoa.socio_vinculo', [
+        $this->assertDatabaseHas('crm.socio_vinculo', [
             'uuid' => $vinculoUuid,
             'cota' => 80.00,
         ]);
@@ -688,7 +688,7 @@ class PessoaCrudTest extends TestCase
 
         $deleteResponse->assertStatus(204);
 
-        $this->assertDatabaseMissing('pessoa.socio_vinculo', [
+        $this->assertDatabaseMissing('crm.socio_vinculo', [
             'uuid' => $vinculoUuid,
         ]);
     }
@@ -743,17 +743,17 @@ class PessoaCrudTest extends TestCase
 
         $updateResponse->assertStatus(200);
 
-        $pjId = $pjResponse->json('id');
+        $pjUuid = $pjResponse->json('uuid');
 
-        $this->assertDatabaseHas('pessoa.socio_vinculo', [
-            'pessoa_juridica_id' => $pjId,
-            'pessoa_socio_id' => $socio1Response->json('id'),
+        $this->assertDatabaseHas('crm.socio_vinculo', [
+            'pessoa_juridica_uuid' => $pjUuid,
+            'pessoa_socio_uuid' => $socio1Response->json('uuid'),
             'cota' => 60.00,
         ]);
 
-        $this->assertDatabaseHas('pessoa.socio_vinculo', [
-            'pessoa_juridica_id' => $pjId,
-            'pessoa_socio_id' => $socio2Response->json('id'),
+        $this->assertDatabaseHas('crm.socio_vinculo', [
+            'pessoa_juridica_uuid' => $pjUuid,
+            'pessoa_socio_uuid' => $socio2Response->json('uuid'),
             'cota' => 40.00,
         ]);
     }

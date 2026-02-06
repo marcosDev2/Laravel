@@ -4,7 +4,7 @@ namespace App\Actions\Crm\Empresa;
 
 use App\Models\Crm\Empresa;
 use App\Models\Crm\Pessoa;
-use App\Repositories\Crm\Empresa\EmpresaRepository;
+use App\Repositories\Crm\EmpresaRepository;
 use DomainException;
 use Illuminate\Support\Str;
 
@@ -16,7 +16,7 @@ class CreateEmpresaAction
 
     public function execute(array $data): Empresa
     {
-        $pessoa = Pessoa::find($data['pessoa_id']);
+        $pessoa = Pessoa::where('uuid', $data['pessoa_uuid'])->first();
 
         if (!$pessoa) {
             throw new DomainException('Pessoa não encontrada.');
@@ -26,13 +26,13 @@ class CreateEmpresaAction
             throw new DomainException('Apenas pessoas jurídicas podem ser empresas.');
         }
 
-        if ($this->repo->existsByPessoaId($data['pessoa_id'])) {
+        if ($this->repo->existsByPessoaUuid($data['pessoa_uuid'])) {
             throw new DomainException('Esta pessoa já está vinculada a uma empresa.');
         }
 
         $empresa = Empresa::create([
             'uuid' => (string) Str::uuid(),
-            'pessoa_id' => $data['pessoa_id'],
+            'pessoa_uuid' => $data['pessoa_uuid'],
             'ativo' => $data['ativo'] ?? true,
         ]);
 

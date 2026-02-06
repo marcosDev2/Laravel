@@ -30,27 +30,27 @@ class EmpresaCrudTest extends TestCase
             'updated_at' => $now,
         ], $override);
 
-        $id = DB::table('pessoa.pessoa')->insertGetId($data);
+        $id = DB::table('crm.pessoa')->insertGetId($data);
 
         return ['id' => $id, 'uuid' => $data['uuid'], 'nome' => $data['nome']];
     }
 
-    private function criarEmpresa(int $pessoaId, array $override = []): array
+    private function criarEmpresa(string $pessoaUuid, array $override = []): array
     {
         $uuid = (string) Str::uuid();
         $now = now();
 
         $data = array_merge([
             'uuid' => $uuid,
-            'pessoa_id' => $pessoaId,
+            'pessoa_uuid' => $pessoaUuid,
             'ativo' => true,
             'created_at' => $now,
             'updated_at' => $now,
         ], $override);
 
-        $id = DB::table('pessoa.empresa')->insertGetId($data);
+        $id = DB::table('crm.empresa')->insertGetId($data);
 
-        return ['id' => $id, 'uuid' => $data['uuid'], 'pessoa_id' => $pessoaId];
+        return ['id' => $id, 'uuid' => $data['uuid'], 'pessoa_uuid' => $pessoaUuid];
     }
 
     public function test_index_returns_list_of_empresas(): void
@@ -58,8 +58,8 @@ class EmpresaCrudTest extends TestCase
         $pessoa1 = $this->criarPessoaJuridica(['nome' => 'Empresa A', 'cpf_cnpj' => '11111111000111']);
         $pessoa2 = $this->criarPessoaJuridica(['nome' => 'Empresa B', 'cpf_cnpj' => '22222222000122']);
 
-        $this->criarEmpresa($pessoa1['id']);
-        $this->criarEmpresa($pessoa2['id']);
+        $this->criarEmpresa($pessoa1['uuid']);
+        $this->criarEmpresa($pessoa2['uuid']);
 
         $response = $this->getJson('/api/crm/empresas');
 
@@ -70,7 +70,7 @@ class EmpresaCrudTest extends TestCase
     public function test_show_returns_empresa_with_pessoa(): void
     {
         $pessoa = $this->criarPessoaJuridica(['nome' => 'Empresa Detalhes', 'cpf_cnpj' => '33333333000133']);
-        $empresa = $this->criarEmpresa($pessoa['id']);
+        $empresa = $this->criarEmpresa($pessoa['uuid']);
 
         $response = $this->getJson("/api/crm/empresas/{$empresa['uuid']}");
 
@@ -83,7 +83,7 @@ class EmpresaCrudTest extends TestCase
         $pessoa = $this->criarPessoaJuridica(['nome' => 'Nova Empresa', 'cpf_cnpj' => '44444444000144']);
 
         $payload = [
-            'pessoa_id' => $pessoa['id'],
+            'pessoa_uuid' => $pessoa['uuid'],
             'ativo' => true,
         ];
 
@@ -91,16 +91,16 @@ class EmpresaCrudTest extends TestCase
 
         $response->assertStatus(201);
 
-        $this->assertDatabaseHas('pessoa.empresa', [
-            'pessoa_id' => $pessoa['id'],
+        $this->assertDatabaseHas('crm.empresa', [
+            'pessoa_uuid' => $pessoa['uuid'],
             'ativo' => true,
         ]);
     }
 
-    public function test_store_fails_with_invalid_pessoa_id(): void
+    public function test_store_fails_with_invalid_pessoa_uuid(): void
     {
         $payload = [
-            'pessoa_id' => 99999,
+            'pessoa_uuid' => '00000000-0000-0000-0000-000000099999',
             'ativo' => true,
         ];
 
@@ -115,7 +115,7 @@ class EmpresaCrudTest extends TestCase
         $now = now();
 
         // Criando uma Pessoa Física
-        $pessoaId = DB::table('pessoa.pessoa')->insertGetId([
+        DB::table('crm.pessoa')->insert([
             'uuid' => $uuid,
             'cpf_cnpj' => '12345678901',
             'pf_pj' => 'PF',
@@ -126,7 +126,7 @@ class EmpresaCrudTest extends TestCase
         ]);
 
         $payload = [
-            'pessoa_id' => $pessoaId,
+            'pessoa_uuid' => $uuid,
             'ativo' => true,
         ];
 
@@ -139,10 +139,10 @@ class EmpresaCrudTest extends TestCase
     public function test_store_fails_with_duplicate_pessoa(): void
     {
         $pessoa = $this->criarPessoaJuridica(['nome' => 'Empresa Duplicada', 'cpf_cnpj' => '55555555000155']);
-        $this->criarEmpresa($pessoa['id']);
+        $this->criarEmpresa($pessoa['uuid']);
 
         $payload = [
-            'pessoa_id' => $pessoa['id'],
+            'pessoa_uuid' => $pessoa['uuid'],
             'ativo' => true,
         ];
 
@@ -155,7 +155,7 @@ class EmpresaCrudTest extends TestCase
     public function test_update_updates_empresa(): void
     {
         $pessoa = $this->criarPessoaJuridica(['nome' => 'Empresa Update', 'cpf_cnpj' => '66666666000166']);
-        $empresa = $this->criarEmpresa($pessoa['id'], ['ativo' => true]);
+        $empresa = $this->criarEmpresa($pessoa['uuid'], ['ativo' => true]);
 
         $payload = [
             'ativo' => false,
@@ -165,7 +165,7 @@ class EmpresaCrudTest extends TestCase
 
         $response->assertStatus(200);
 
-        $this->assertDatabaseHas('pessoa.empresa', [
+        $this->assertDatabaseHas('crm.empresa', [
             'uuid' => $empresa['uuid'],
             'ativo' => false,
         ]);
@@ -174,19 +174,19 @@ class EmpresaCrudTest extends TestCase
     public function test_destroy_soft_deletes_empresa(): void
     {
         $pessoa = $this->criarPessoaJuridica(['nome' => 'Empresa Delete', 'cpf_cnpj' => '77777777000177']);
-        $empresa = $this->criarEmpresa($pessoa['id']);
+        $empresa = $this->criarEmpresa($pessoa['uuid']);
 
         $response = $this->deleteJson("/api/crm/empresas/{$empresa['uuid']}");
 
         $response->assertStatus(200);
 
-        $this->assertSoftDeleted('pessoa.empresa', ['uuid' => $empresa['uuid']]);
+        $this->assertSoftDeleted('crm.empresa', ['uuid' => $empresa['uuid']]);
     }
 
     public function test_empresa_belongs_to_pessoa(): void
     {
         $pessoa = $this->criarPessoaJuridica(['nome' => 'Empresa Relação', 'cpf_cnpj' => '88888888000188']);
-        $empresa = $this->criarEmpresa($pessoa['id']);
+        $empresa = $this->criarEmpresa($pessoa['uuid']);
 
         $empresaModel = Empresa::find($empresa['id']);
 
@@ -197,11 +197,11 @@ class EmpresaCrudTest extends TestCase
     public function test_pessoa_has_one_empresa(): void
     {
         $pessoa = $this->criarPessoaJuridica(['nome' => 'Empresa HasOne', 'cpf_cnpj' => '99999999000199']);
-        $empresa = $this->criarEmpresa($pessoa['id']);
+        $empresa = $this->criarEmpresa($pessoa['uuid']);
 
         $pessoaModel = Pessoa::find($pessoa['id']);
 
-        $this->assertNotNull($pessoaModel->empresa);
-        $this->assertEquals($empresa['uuid'], $pessoaModel->empresa->uuid);
+        $this->assertNotNull($pessoaModel->pessoaEmpresa);
+        $this->assertEquals($empresa['uuid'], $pessoaModel->pessoaEmpresa->uuid);
     }
 }

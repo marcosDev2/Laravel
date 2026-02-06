@@ -11,7 +11,7 @@ class Endereco extends BaseModel
 {
     use SoftDeletes, HasFactory;
 
-    protected $table = 'pessoa.endereco';
+    protected $table = 'crm.endereco';
     protected $guarded = [];
 
     protected $casts = [
@@ -28,16 +28,26 @@ class Endereco extends BaseModel
 
     public function pessoa(): BelongsTo
     {
-        return $this->belongsTo(Pessoa::class, 'pessoa_id');
-    }
-
-    public function estado(): BelongsTo
-    {
-        return $this->belongsTo(Estado::class, 'estado_id');
+        return $this->belongsTo(Pessoa::class, 'pessoa_uuid', 'uuid');
     }
 
     public function cidade(): BelongsTo
     {
-        return $this->belongsTo(Cidade::class, 'cidade_id');
+        return $this->belongsTo(Cidade::class, 'cidade_uuid', 'uuid');
+    }
+
+    /**
+     * Estado acessado através da cidade
+     */
+    public function estado()
+    {
+        return $this->hasOneThrough(
+            Estado::class,
+            Cidade::class,
+            'uuid',        // FK em cidade (para Endereco)
+            'id',          // FK em estado (para Cidade)
+            'cidade_uuid', // Local key em Endereco
+            'estado_id'    // Local key em Cidade
+        );
     }
 }

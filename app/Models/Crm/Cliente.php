@@ -11,7 +11,7 @@ class Cliente extends BaseModel
 {
     use HasFactory;
 
-    protected $table = 'pessoa.cliente';
+    protected $table = 'crm.cliente';
     protected $guarded = [];
 
     protected $casts = [
@@ -20,7 +20,7 @@ class Cliente extends BaseModel
 
     public function pessoa(): BelongsTo
     {
-        return $this->belongsTo(Pessoa::class, 'pessoa_id');
+        return $this->belongsTo(Pessoa::class, 'pessoa_uuid', 'uuid');
     }
 
     public function financeiroCategoria(): BelongsTo

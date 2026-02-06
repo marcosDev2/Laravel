@@ -8,8 +8,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Juridica extends BaseModel
 {
-    protected $table = 'pessoa.juridica';
-    protected $primaryKey = 'pessoa_id';
+    protected $table = 'crm.juridica';
+    protected $primaryKey = 'pessoa_uuid';
+    protected $keyType = 'string';
     public $incrementing = false;
     protected $guarded = [];
 
@@ -25,11 +26,11 @@ class Juridica extends BaseModel
 
     public function pessoa(): BelongsTo
     {
-        return $this->belongsTo(Pessoa::class, 'pessoa_id');
+        return $this->belongsTo(Pessoa::class, 'pessoa_uuid', 'uuid');
     }
 
     public function socios(): HasMany
     {
-        return $this->hasMany(Socio::class, 'pessoa_juridica_id', 'pessoa_id');
+        return $this->hasMany(SocioVinculo::class, 'pessoa_juridica_uuid', 'pessoa_uuid');
     }
 }

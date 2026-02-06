@@ -15,10 +15,10 @@ class StoreEmpresaRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'pessoa_id' => [
+            'pessoa_uuid' => [
                 'required',
-                'integer',
-                Rule::exists('pessoa', 'id'),
+                'uuid',
+                'exists:pgsql.crm.pessoa,uuid',
             ],
             'ativo' => [
                 'boolean',
@@ -29,9 +29,9 @@ class StoreEmpresaRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'pessoa_id.required' => 'O ID da pessoa é obrigatório.',
-            'pessoa_id.integer' => 'O ID da pessoa deve ser um número inteiro.',
-            'pessoa_id.exists' => 'Pessoa não encontrada.',
+            'pessoa_uuid.required' => 'O UUID da pessoa é obrigatório.',
+            'pessoa_uuid.uuid' => 'O UUID da pessoa deve ser um UUID válido.',
+            'pessoa_uuid.exists' => 'Pessoa não encontrada.',
         ];
     }
 }

@@ -12,18 +12,17 @@ return new class extends Migration {
      */
     public function up(): void
     {
-        Schema::create('pessoa.socio_vinculo', function (Blueprint $table) {
+        Schema::create('crm.socio_vinculo', function (Blueprint $table) {
             $table->id();
             $table->uuid('uuid')->unique();
-            $table->foreignId('pessoa_juridica_id')->constrained('pessoa.pessoa')->cascadeOnDelete();
-            $table->foreignId('pessoa_socio_id')->constrained('pessoa.pessoa')->cascadeOnDelete();
-            $table->foreignId('qualificacao_socio_id')->nullable()->constrained('pessoa.qualificacao_socio')->nullOnDelete();
+            $table->uuid('pessoa_juridica_uuid')->index();
+            $table->uuid('pessoa_socio_uuid')->index();
+            $table->uuid('qualificacao_socio_uuid')->nullable()->index();
             $table->decimal('cota', 10, 4)->nullable();
             $table->timestamps();
             
             // Um sócio só pode estar vinculado uma vez à mesma PJ
-            $table->unique(['pessoa_juridica_id', 'pessoa_socio_id']);
-            $table->index('pessoa_socio_id');
+            $table->unique(['pessoa_juridica_uuid', 'pessoa_socio_uuid']);
         });
     }
 
@@ -32,6 +31,6 @@ return new class extends Migration {
      */
     public function down(): void
     {
-        Schema::dropIfExists('pessoa.socio_vinculo');
+        Schema::dropIfExists('crm.socio_vinculo');
     }
 };

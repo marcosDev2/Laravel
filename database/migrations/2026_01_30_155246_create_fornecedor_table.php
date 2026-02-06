@@ -11,9 +11,9 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('pessoa.fornecedor', function (Blueprint $table) {
+        Schema::create('crm.fornecedor', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('pessoa_id')->constrained('pessoa.pessoa')->onDelete('cascade');
+            $table->uuid('pessoa_uuid')->index();
             $table->uuid('financeiro_categoria_uuid')->nullable();
             $table->foreign('financeiro_categoria_uuid')->references('uuid')->on('controladoria.financeiro_categoria')->onDelete('set null');
             $table->boolean('ativo')->default(true);
@@ -26,6 +26,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('pessoa.fornecedor');
+        Schema::dropIfExists('crm.fornecedor');
     }
 };

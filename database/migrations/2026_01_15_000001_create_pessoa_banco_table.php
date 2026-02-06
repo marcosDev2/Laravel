@@ -10,7 +10,7 @@ return new class extends Migration {
      */
     public function up(): void
     {
-        Schema::create('pessoa.banco', function (Blueprint $table) {
+        Schema::create('crm.banco', function (Blueprint $table) {
             $table->id();
             $table->uuid('uuid')->unique();
             $table->string('codigo', 10)->unique();
@@ -26,6 +26,6 @@ return new class extends Migration {
      */
     public function down(): void
     {
-        Schema::dropIfExists('pessoa.banco');
+        Schema::dropIfExists('crm.banco');
     }
 };

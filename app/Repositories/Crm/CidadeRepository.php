@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Repositories\Crm\Cidade;
+namespace App\Repositories\Crm;
 
 use App\Models\Crm\Cidade;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;

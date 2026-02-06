@@ -8,7 +8,7 @@ use App\Http\Requests\Crm\QualificacaoSocio\StoreQualificacaoSocioRequest;
 use App\Http\Requests\Crm\QualificacaoSocio\UpdateQualificacaoSocioRequest;
 use App\Http\Responses\DataResponse;
 use App\Http\Responses\PaginatedResponse;
-use App\Repositories\Crm\QualificacaoSocio\QualificacaoSocioRepository;
+use App\Repositories\Crm\QualificacaoSocioRepository;
 use DomainException;
 use Illuminate\Http\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;

@@ -7,8 +7,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Fisica extends BaseModel
 {
-    protected $table = 'pessoa.fisica';
-    protected $primaryKey = 'pessoa_id';
+    protected $table = 'crm.fisica';
+    protected $primaryKey = 'pessoa_uuid';
+    protected $keyType = 'string';
     public $incrementing = false;
     protected $guarded = [];
 
@@ -24,6 +25,6 @@ class Fisica extends BaseModel
 
     public function pessoa(): BelongsTo
     {
-        return $this->belongsTo(Pessoa::class, 'pessoa_id');
+        return $this->belongsTo(Pessoa::class, 'pessoa_uuid', 'uuid');
     }
 }

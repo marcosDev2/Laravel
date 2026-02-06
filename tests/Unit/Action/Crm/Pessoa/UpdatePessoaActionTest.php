@@ -15,7 +15,7 @@ use App\Models\Crm\Estado;
 use App\Models\Crm\Socio;
 use App\Models\Crm\SocioVinculo;
 use App\Models\Crm\Tms;
-use App\Repositories\Crm\Pessoa\PessoaRepository;
+use App\Repositories\Crm\PessoaRepository;
 use DomainException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -32,9 +32,9 @@ class UpdatePessoaActionTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->repo = new PessoaRepository();
-        $this->action = new UpdatePessoaAction($this->repo);
-        $this->createAction = new CreatePessoaAction($this->repo);
+        $this->repo = app(PessoaRepository::class);
+        $this->action = app(UpdatePessoaAction::class);
+        $this->createAction = app(CreatePessoaAction::class);
     }
 
     public function test_execute_updates_pessoa_basica(): void
@@ -123,8 +123,8 @@ class UpdatePessoaActionTest extends TestCase
 
         $updatedPessoa = $this->action->execute($pessoa->uuid, $payload);
 
-        $this->assertEquals($grupo->id, $updatedPessoa->grupo_empresarial_id);
-        $this->assertEquals($regiao->id, $updatedPessoa->regiao_id);
+        $this->assertEquals($grupo->uuid, $updatedPessoa->grupo_empresarial_uuid);
+        $this->assertEquals($regiao->uuid, $updatedPessoa->regiao_uuid);
     }
 
     public function test_execute_updates_enderecos(): void
@@ -176,12 +176,12 @@ class UpdatePessoaActionTest extends TestCase
 
         $updatedPessoa = $this->action->execute($pessoa->uuid, $payload);
 
-        $this->assertDatabaseHas('pessoa.endereco', [
+        $this->assertDatabaseHas('crm.endereco', [
             'tipo' => 'comercial',
             'logradouro' => 'Rua Nova',
             'numero' => '456',
         ]);
-        $this->assertDatabaseMissing('pessoa.endereco', [
+        $this->assertDatabaseMissing('crm.endereco', [
             'logradouro' => 'Rua Velha',
         ]);
     }
@@ -222,15 +222,15 @@ class UpdatePessoaActionTest extends TestCase
 
         $updatedPessoa = $this->action->execute($pessoa->uuid, $payload);
 
-        $this->assertDatabaseHas('pessoa.telefone', [
+        $this->assertDatabaseHas('crm.telefone', [
             'tipo' => 'comercial',
             'telefone' => '(11) 3333-4444',
         ]);
-        $this->assertDatabaseHas('pessoa.telefone', [
+        $this->assertDatabaseHas('crm.telefone', [
             'tipo' => 'celular',
             'telefone' => '(11) 99999-9999',
         ]);
-        $this->assertDatabaseMissing('pessoa.telefone', [
+        $this->assertDatabaseMissing('crm.telefone', [
             'telefone' => '(11) 99999-8888',
         ]);
     }
@@ -271,15 +271,15 @@ class UpdatePessoaActionTest extends TestCase
 
         $updatedPessoa = $this->action->execute($pessoa->uuid, $payload);
 
-        $this->assertDatabaseHas('pessoa.email', [
+        $this->assertDatabaseHas('crm.email', [
             'tipo' => 'principal',
             'email' => 'novo@email.com',
         ]);
-        $this->assertDatabaseHas('pessoa.email', [
+        $this->assertDatabaseHas('crm.email', [
             'tipo' => 'secundario',
             'email' => 'secundario@email.com',
         ]);
-        $this->assertDatabaseMissing('pessoa.email', [
+        $this->assertDatabaseMissing('crm.email', [
             'email' => 'antigo@email.com',
         ]);
     }
@@ -329,12 +329,12 @@ class UpdatePessoaActionTest extends TestCase
 
         $updatedPessoa = $this->action->execute($pessoa->uuid, $payload);
 
-        $this->assertDatabaseHas('pessoa.dado_bancario', [
+        $this->assertDatabaseHas('crm.dado_bancario', [
             'agencia' => '5678',
             'conta' => '12345-6',
             'tipo_conta' => 'poupanca',
         ]);
-        $this->assertDatabaseMissing('pessoa.dado_bancario', [
+        $this->assertDatabaseMissing('crm.dado_bancario', [
             'agencia' => '1234',
         ]);
     }
@@ -361,6 +361,7 @@ class UpdatePessoaActionTest extends TestCase
         ]);
 
         $payload = [
+            'transportadora' => true,
             'pessoa_transportadora' => [
                 'tms_uuid' => $tms->uuid,
                 'rntrc' => '87654321',
@@ -371,8 +372,8 @@ class UpdatePessoaActionTest extends TestCase
 
         $updatedPessoa = $this->action->execute($pessoa->uuid, $payload);
 
-        $this->assertDatabaseHas('pessoa.transportadora', [
-            'pessoa_id' => $pessoa->id,
+        $this->assertDatabaseHas('crm.transportadora', [
+            'pessoa_uuid' => $pessoa->uuid,
             'rntrc' => '87654321',
             'separar_fatura' => false,
             'enviar_protocolo' => true,
@@ -406,6 +407,7 @@ class UpdatePessoaActionTest extends TestCase
         ]);
 
         $payload = [
+            'posto' => true,
             'pessoa_posto' => [
                 'bandeira_uuid' => $bandeira->uuid,
                 'rede_uuid' => $rede->uuid,
@@ -414,10 +416,10 @@ class UpdatePessoaActionTest extends TestCase
 
         $updatedPessoa = $this->action->execute($pessoa->uuid, $payload);
 
-        $this->assertDatabaseHas('pessoa.posto', [
-            'pessoa_id' => $pessoa->id,
-            'bandeira_id' => $bandeira->id,
-            'rede_id' => $rede->id,
+        $this->assertDatabaseHas('crm.posto', [
+            'pessoa_uuid' => $pessoa->uuid,
+            'bandeira_uuid' => $bandeira->uuid,
+            'rede_uuid' => $rede->uuid,
         ]);
     }
 
@@ -437,6 +439,7 @@ class UpdatePessoaActionTest extends TestCase
         ]);
 
         $payload = [
+            'motorista' => true,
             'pessoa_motorista' => [
                 'cnh' => '987654321',
                 'cnh_validade' => '2026-12-31',
@@ -446,8 +449,8 @@ class UpdatePessoaActionTest extends TestCase
 
         $updatedPessoa = $this->action->execute($pessoa->uuid, $payload);
 
-        $this->assertDatabaseHas('pessoa.motorista', [
-            'pessoa_id' => $pessoa->id,
+        $this->assertDatabaseHas('crm.motorista', [
+            'pessoa_uuid' => $pessoa->uuid,
             'cnh' => '987654321',
             'cnh_validade' => '2026-12-31',
             'toxicologico_validade' => '2026-06-30',
@@ -466,6 +469,7 @@ class UpdatePessoaActionTest extends TestCase
         ]);
 
         $payload = [
+            'socio' => true,
             'pessoa_socio' => [
                 // pessoa_socio agora é apenas para especialização
             ],
@@ -473,8 +477,8 @@ class UpdatePessoaActionTest extends TestCase
 
         $updatedPessoa = $this->action->execute($pessoa->uuid, $payload);
 
-        $this->assertDatabaseHas('pessoa.socio', [
-            'pessoa_id' => $pessoa->id,
+        $this->assertDatabaseHas('crm.socio', [
+            'pessoa_uuid' => $pessoa->uuid,
         ]);
     }
 
@@ -537,17 +541,17 @@ class UpdatePessoaActionTest extends TestCase
 
         $updatedPessoa = $this->action->execute($pj->uuid, $payload);
 
-        $this->assertDatabaseHas('pessoa.socio_vinculo', [
-            'pessoa_juridica_id' => $pj->id,
-            'pessoa_socio_id' => $socio1->id,
-            'qualificacao_socio_id' => $qualificacao1->id,
+        $this->assertDatabaseHas('crm.socio_vinculo', [
+            'pessoa_juridica_uuid' => $pj->uuid,
+            'pessoa_socio_uuid' => $socio1->uuid,
+            'qualificacao_socio_uuid' => $qualificacao1->uuid,
             'cota' => 60.00,
         ]);
 
-        $this->assertDatabaseHas('pessoa.socio_vinculo', [
-            'pessoa_juridica_id' => $pj->id,
-            'pessoa_socio_id' => $socio2->id,
-            'qualificacao_socio_id' => $qualificacao2->id,
+        $this->assertDatabaseHas('crm.socio_vinculo', [
+            'pessoa_juridica_uuid' => $pj->uuid,
+            'pessoa_socio_uuid' => $socio2->uuid,
+            'qualificacao_socio_uuid' => $qualificacao2->uuid,
             'cota' => 40.00,
         ]);
     }

@@ -2,7 +2,7 @@
 namespace App\Actions\Crm\Rede;
 
 use App\Models\Crm\Rede;
-use App\Repositories\Crm\Rede\RedeRepository;
+use App\Repositories\Crm\RedeRepository;
 use Illuminate\Support\Facades\DB;
 
 class DeleteRedeAction

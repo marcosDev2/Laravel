@@ -37,10 +37,10 @@ class CreateSocioActionTest extends TestCase
         $socio = $this->action->execute($payload);
 
         $this->assertInstanceOf(Socio::class, $socio);
-        $this->assertEquals($pessoa->id, $socio->pessoa_id);
-        $this->assertEquals($pessoa->uuid, $socio->uuid);
-        $this->assertDatabaseHas('pessoa.socio', ['pessoa_id' => $pessoa->id]);
-        $this->assertDatabaseHas('pessoa.pessoa', ['id' => $pessoa->id, 'socio' => true]);
+        $this->assertEquals($pessoa->uuid, $socio->pessoa_uuid);
+        $this->assertNotEmpty($socio->uuid);
+        $this->assertDatabaseHas('crm.socio', ['pessoa_uuid' => $pessoa->uuid]);
+        $this->assertDatabaseHas('crm.pessoa', ['id' => $pessoa->id, 'socio' => true]);
     }
 
     public function test_execute_throws_exception_when_person_already_is_socio(): void
@@ -52,7 +52,7 @@ class CreateSocioActionTest extends TestCase
         ]);
 
         Socio::create([
-            'pessoa_id' => $pessoa->id,
+            'pessoa_uuid' => $pessoa->uuid,
             'uuid' => $pessoa->uuid,
         ]);
 

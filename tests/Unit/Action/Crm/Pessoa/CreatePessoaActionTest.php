@@ -14,7 +14,7 @@ use App\Models\Crm\Regiao;
 use App\Models\Crm\Socio;
 use App\Models\Crm\SocioVinculo;
 use App\Models\Crm\Tms;
-use App\Repositories\Crm\Pessoa\PessoaRepository;
+use App\Repositories\Crm\PessoaRepository;
 use DomainException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -30,8 +30,8 @@ class CreatePessoaActionTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->repo = new PessoaRepository();
-        $this->action = new CreatePessoaAction($this->repo);
+        $this->repo = app(PessoaRepository::class);
+        $this->action = app(CreatePessoaAction::class);
     }
 
     public function test_execute_creates_pessoa_fisica(): void
@@ -49,7 +49,7 @@ class CreatePessoaActionTest extends TestCase
         $this->assertEquals('João da Silva', $pessoa->nome);
         $this->assertEquals('PF', $pessoa->pf_pj);
         $this->assertTrue($pessoa->cliente);
-        $this->assertDatabaseHas('pessoa.pessoa', [
+        $this->assertDatabaseHas('crm.pessoa', [
             'cpf_cnpj' => '12345678901',
             'pf_pj' => 'PF',
             'nome' => 'João da Silva',
@@ -76,11 +76,11 @@ class CreatePessoaActionTest extends TestCase
         $this->assertEquals('Empresa ABC Ltda', $pessoa->nome);
         $this->assertEquals('PJ', $pessoa->pf_pj);
         $this->assertTrue($pessoa->fornecedor);
-        $this->assertDatabaseHas('pessoa.pessoa', [
+        $this->assertDatabaseHas('crm.pessoa', [
             'cpf_cnpj' => '12345678000199',
             'pf_pj' => 'PJ',
         ]);
-        $this->assertDatabaseHas('pessoa.juridica', [
+        $this->assertDatabaseHas('crm.juridica', [
             'nome_fantasia' => 'ABC Transportes',
             'ie' => '123456789',
         ]);
@@ -111,8 +111,8 @@ class CreatePessoaActionTest extends TestCase
 
         $pessoa = $this->action->execute($payload);
 
-        $this->assertEquals($grupo->id, $pessoa->grupo_empresarial_id);
-        $this->assertEquals($regiao->id, $pessoa->regiao_id);
+        $this->assertEquals($grupo->uuid, $pessoa->grupo_empresarial_uuid);
+        $this->assertEquals($regiao->uuid, $pessoa->regiao_uuid);
     }
 
     public function test_execute_creates_pessoa_with_enderecos(): void
@@ -149,7 +149,7 @@ class CreatePessoaActionTest extends TestCase
 
         $pessoa = $this->action->execute($payload);
 
-        $this->assertDatabaseHas('pessoa.endereco', [
+        $this->assertDatabaseHas('crm.endereco', [
             'tipo' => 'residencial',
             'logradouro' => 'Rua das Flores',
             'numero' => '123',
@@ -174,7 +174,7 @@ class CreatePessoaActionTest extends TestCase
 
         $pessoa = $this->action->execute($payload);
 
-        $this->assertDatabaseHas('pessoa.telefone', [
+        $this->assertDatabaseHas('crm.telefone', [
             'tipo' => 'celular',
             'telefone' => '(11) 99999-8888',
         ]);
@@ -198,7 +198,7 @@ class CreatePessoaActionTest extends TestCase
 
         $pessoa = $this->action->execute($payload);
 
-        $this->assertDatabaseHas('pessoa.email', [
+        $this->assertDatabaseHas('crm.email', [
             'tipo' => 'principal',
             'email' => 'teste@email.com',
         ]);
@@ -232,7 +232,7 @@ class CreatePessoaActionTest extends TestCase
 
         $pessoa = $this->action->execute($payload);
 
-        $this->assertDatabaseHas('pessoa.dado_bancario', [
+        $this->assertDatabaseHas('crm.dado_bancario', [
             'agencia' => '1234',
             'conta' => '56789-0',
             'tipo_conta' => 'corrente',
@@ -262,7 +262,7 @@ class CreatePessoaActionTest extends TestCase
 
         $pessoa = $this->action->execute($payload);
 
-        $this->assertDatabaseHas('pessoa.transportadora', [
+        $this->assertDatabaseHas('crm.transportadora', [
             'rntrc' => '12345678',
             'separar_fatura' => true,
         ]);
@@ -295,9 +295,9 @@ class CreatePessoaActionTest extends TestCase
 
         $pessoa = $this->action->execute($payload);
 
-        $this->assertDatabaseHas('pessoa.posto', [
-            'bandeira_id' => $bandeira->id,
-            'rede_id' => $rede->id,
+        $this->assertDatabaseHas('crm.posto', [
+            'bandeira_uuid' => $bandeira->uuid,
+            'rede_uuid' => $rede->uuid,
         ]);
     }
 
@@ -317,7 +317,7 @@ class CreatePessoaActionTest extends TestCase
 
         $pessoa = $this->action->execute($payload);
 
-        $this->assertDatabaseHas('pessoa.motorista', [
+        $this->assertDatabaseHas('crm.motorista', [
             'cnh' => '123456789',
         ]);
     }
@@ -338,8 +338,8 @@ class CreatePessoaActionTest extends TestCase
         $pessoa = $this->action->execute($payload);
 
         $this->assertTrue($pessoa->socio);
-        $this->assertDatabaseHas('pessoa.socio', [
-            'pessoa_id' => $pessoa->id,
+        $this->assertDatabaseHas('crm.socio', [
+            'pessoa_uuid' => $pessoa->uuid,
         ]);
     }
 
@@ -378,16 +378,16 @@ class CreatePessoaActionTest extends TestCase
 
         $pessoa = $this->action->execute($payload);
 
-        $this->assertDatabaseHas('pessoa.socio_vinculo', [
-            'pessoa_juridica_id' => $pessoa->id,
-            'pessoa_socio_id' => $socioPessoa->id,
-            'qualificacao_socio_id' => $qualificacao->id,
+        $this->assertDatabaseHas('crm.socio_vinculo', [
+            'pessoa_juridica_uuid' => $pessoa->uuid,
+            'pessoa_socio_uuid' => $socioPessoa->uuid,
+            'qualificacao_socio_uuid' => $qualificacao->uuid,
             'cota' => 100.00,
         ]);
 
         // Verificar que a pessoa sócia tem a especialização
-        $this->assertDatabaseHas('pessoa.socio', [
-            'pessoa_id' => $socioPessoa->id,
+        $this->assertDatabaseHas('crm.socio', [
+            'pessoa_uuid' => $socioPessoa->uuid,
         ]);
     }
 

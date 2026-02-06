@@ -18,7 +18,7 @@ return new class extends Migration
         DB::statement('
             UPDATE controladoria.empresa_plano_de_contas AS ep
             SET empresa_uuid = e.uuid
-            FROM pessoa.empresa AS e
+            FROM crm.empresa AS e
             WHERE e.id = ep.empresa_id
         ');
 
@@ -36,7 +36,7 @@ return new class extends Migration
             $table->unique(['empresa_uuid', 'plano_de_contas_uuid'], 'empresa_plano_uuid_unique');
             $table->foreign('empresa_uuid')
                 ->references('uuid')
-                ->on('pessoa.empresa')
+                ->on('crm.empresa')
                 ->cascadeOnDelete();
             $table->foreign('plano_de_contas_uuid')
                 ->references('uuid')
@@ -66,7 +66,7 @@ return new class extends Migration
         DB::statement('
             UPDATE controladoria.empresa_plano_de_contas AS ep
             SET empresa_id = e.id
-            FROM pessoa.empresa AS e
+            FROM crm.empresa AS e
             WHERE e.uuid = ep.empresa_uuid
         ');
 
@@ -84,7 +84,7 @@ return new class extends Migration
             $table->unique(['empresa_id', 'plano_de_contas_id'], 'empresa_plano_unique');
             $table->foreign('empresa_id')
                 ->references('id')
-                ->on('pessoa.empresa')
+                ->on('crm.empresa')
                 ->cascadeOnDelete();
             $table->foreign('plano_de_contas_id')
                 ->references('id')

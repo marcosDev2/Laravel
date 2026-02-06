@@ -15,7 +15,7 @@ class QualificacaoSocioCrudTest extends TestCase
     {
         $now = now();
 
-        DB::table('pessoa.qualificacao_socio')->insert([
+        DB::table('crm.qualificacao_socio')->insert([
             ['uuid' => Str::uuid(), 'codigo' => 'Q1', 'nome' => 'Q1', 'created_at' => $now, 'updated_at' => $now],
             ['uuid' => Str::uuid(), 'codigo' => 'Q2', 'nome' => 'Q2', 'created_at' => $now, 'updated_at' => $now],
             ['uuid' => Str::uuid(), 'codigo' => 'Q3', 'nome' => 'Q3', 'created_at' => $now, 'updated_at' => $now],
@@ -31,7 +31,7 @@ class QualificacaoSocioCrudTest extends TestCase
         $uuid = (string) Str::uuid();
         $now = now();
 
-        DB::table('pessoa.qualificacao_socio')->insert([
+        DB::table('crm.qualificacao_socio')->insert([
             'uuid' => $uuid,
             'codigo' => 'QX',
             'nome' => 'Qualificacao X',
@@ -52,7 +52,7 @@ class QualificacaoSocioCrudTest extends TestCase
 
         $response->assertStatus(201);
 
-        $this->assertDatabaseHas('pessoa.qualificacao_socio', ['nome' => 'Nova Qualificacao']);
+        $this->assertDatabaseHas('crm.qualificacao_socio', ['nome' => 'Nova Qualificacao']);
     }
 
     public function test_update_updates_qualificacao_socio(): void
@@ -60,7 +60,7 @@ class QualificacaoSocioCrudTest extends TestCase
         $uuid = (string) Str::uuid();
         $now = now();
 
-        DB::table('pessoa.qualificacao_socio')->insert([
+        DB::table('crm.qualificacao_socio')->insert([
             'uuid' => $uuid,
             'codigo' => 'ANT',
             'nome' => 'Antiga',
@@ -75,7 +75,7 @@ class QualificacaoSocioCrudTest extends TestCase
 
         $response->assertStatus(200);
 
-        $this->assertDatabaseHas('pessoa.qualificacao_socio', ['nome' => 'Atualizada']);
+        $this->assertDatabaseHas('crm.qualificacao_socio', ['nome' => 'Atualizada']);
     }
 
     public function test_destroy_soft_deletes_qualificacao_socio(): void
@@ -83,7 +83,7 @@ class QualificacaoSocioCrudTest extends TestCase
         $uuid = (string) Str::uuid();
         $now = now();
 
-        DB::table('pessoa.qualificacao_socio')->insert([
+        DB::table('crm.qualificacao_socio')->insert([
             'uuid' => $uuid,
             'codigo' => 'REM',
             'nome' => 'Para Remover',
@@ -96,6 +96,6 @@ class QualificacaoSocioCrudTest extends TestCase
 
         $response->assertStatus(204);
 
-        $this->assertSoftDeleted('pessoa.qualificacao_socio', ['uuid' => $uuid]);
+        $this->assertSoftDeleted('crm.qualificacao_socio', ['uuid' => $uuid]);
     }
 }

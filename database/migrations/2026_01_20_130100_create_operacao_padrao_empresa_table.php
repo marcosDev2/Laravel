@@ -29,7 +29,7 @@ return new class extends Migration
 
             $table->foreign('empresa_id')
                 ->references('id')
-                ->on('pessoa.empresa')
+                ->on('crm.empresa')
                 ->cascadeOnDelete();
 
             $table->foreign('historico_id')

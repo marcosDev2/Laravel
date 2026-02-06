@@ -29,14 +29,14 @@ class SocioRepository
         return Socio::with('pessoa')->where('uuid', $uuid)->firstOrFail();
     }
 
-    public function findByPessoaId(int $pessoaId): ?Socio
+    public function findByPessoaUuid(string $pessoaUuid): ?Socio
     {
-        return Socio::where('pessoa_id', $pessoaId)->first();
+        return Socio::where('pessoa_uuid', $pessoaUuid)->first();
     }
 
-    public function existsByPessoaId(int $pessoaId): bool
+    public function existsByPessoaUuid(string $pessoaUuid): bool
     {
-        return Socio::where('pessoa_id', $pessoaId)->exists();
+        return Socio::where('pessoa_uuid', $pessoaUuid)->exists();
     }
 
     public function deleteByUuid(string $uuid): void
@@ -72,5 +72,20 @@ class SocioRepository
                 'uuid' => $socio->uuid,
                 'nome' => $socio->pessoa->nome,
             ]);
+    }
+
+    public function create(array $data): Socio
+    {
+        return Socio::query()->create($data);
+    }
+
+    public function updateOrCreate(array $attributes, array $values): Socio
+    {
+        return Socio::query()->updateOrCreate($attributes, $values);
+    }
+
+    public function deleteByPessoaUuid(string $pessoaUuid): bool
+    {
+        return Socio::where('pessoa_uuid', $pessoaUuid)->delete() > 0;
     }
 }

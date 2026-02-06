@@ -13,8 +13,9 @@ class Socio extends BaseModel
 {
     use HasFactory;
     
-    protected $table = 'pessoa.socio';
-    protected $primaryKey = 'pessoa_id';
+    protected $table = 'crm.socio';
+    protected $primaryKey = 'pessoa_uuid';
+    protected $keyType = 'string';
     public $incrementing = false;
     protected $guarded = [];
 
@@ -25,6 +26,6 @@ class Socio extends BaseModel
 
     public function pessoa(): BelongsTo
     {
-        return $this->belongsTo(Pessoa::class, 'pessoa_id');
+        return $this->belongsTo(Pessoa::class, 'pessoa_uuid', 'uuid');
     }
 }

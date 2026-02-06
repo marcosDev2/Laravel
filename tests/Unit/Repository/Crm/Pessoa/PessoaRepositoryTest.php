@@ -3,7 +3,7 @@
 namespace Tests\Unit\Repository\Crm\Pessoa;
 
 use App\Models\Crm\Pessoa;
-use App\Repositories\Crm\Pessoa\PessoaRepository;
+use App\Repositories\Crm\PessoaRepository;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 use Illuminate\Support\Str;
@@ -18,7 +18,7 @@ class PessoaRepositoryTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->repo = new PessoaRepository();
+        $this->repo = app(PessoaRepository::class);
     }
 
     public function test_paginate_returns_paginated_results(): void
@@ -300,7 +300,7 @@ class PessoaRepositoryTest extends TestCase
 
         $pessoa = $this->repo->create($data);
 
-        $this->assertDatabaseHas('pessoa.pessoa', [
+        $this->assertDatabaseHas('crm.pessoa', [
             'cpf_cnpj' => '12345678901',
             'nome' => 'João da Silva',
         ]);
@@ -337,7 +337,7 @@ class PessoaRepositoryTest extends TestCase
 
         $this->repo->delete($pessoa);
 
-        $this->assertSoftDeleted('pessoa.pessoa', [
+        $this->assertSoftDeleted('crm.pessoa', [
             'id' => $pessoa->id,
         ]);
     }

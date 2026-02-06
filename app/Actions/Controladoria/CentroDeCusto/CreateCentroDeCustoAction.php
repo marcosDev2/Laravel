@@ -5,7 +5,7 @@ namespace App\Actions\Controladoria\CentroDeCusto;
 use App\Models\Controladoria\CentroDeCusto;
 use App\Models\Controladoria\EmpresaCentroDeCusto;
 use App\Repositories\Controladoria\CentroDeCustoRepository;
-use App\Repositories\Crm\Empresa\EmpresaRepository;
+use App\Repositories\Crm\EmpresaRepository;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 

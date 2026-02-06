@@ -20,12 +20,12 @@ return new class extends Migration
 
             $table->foreign('empresa_uuid')
                 ->references('uuid')
-                ->on('pessoa.empresa')
+                ->on('crm.empresa')
                 ->restrictOnDelete();
 
             $table->foreign('pessoa_uuid')
                 ->references('uuid')
-                ->on('pessoa.pessoa')
+                ->on('crm.pessoa')
                 ->nullOnDelete();
         });
 
