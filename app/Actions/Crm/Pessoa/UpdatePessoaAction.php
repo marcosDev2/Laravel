@@ -176,7 +176,7 @@ class UpdatePessoaAction
                 if (isset($data['cliente']) && is_array($data['cliente'])) {
                     $this->clienteRepo->updateOrCreate(
                         ['pessoa_uuid' => $pessoa->uuid],
-                        ['uuid' => $pessoa->cliente?->uuid ?? (string) Str::uuid(), 'financeiro_categoria_uuid' => $data['cliente']['financeiro_categoria_uuid'], 'ativo' => true]
+                        ['pessoa_uuid' => $pessoa->cliente?->uuid ?? (string) Str::uuid(), 'financeiro_categoria_uuid' => $data['cliente']['financeiro_categoria_uuid'], 'ativo' => true]
                     );
                     $pessoa->update(['cliente' => true]);
                 } elseif ($data['cliente']) {
@@ -192,7 +192,7 @@ class UpdatePessoaAction
                 if (isset($data['fornecedor']) && is_array($data['fornecedor'])) {
                     $this->fornecedorRepo->updateOrCreate(
                         ['pessoa_uuid' => $pessoa->uuid],
-                        ['uuid' => $pessoa->fornecedor?->uuid ?? (string) Str::uuid(), 'financeiro_categoria_uuid' => $data['fornecedor']['financeiro_categoria_uuid'], 'ativo' => true]
+                        ['pessoa_uuid' => $pessoa->fornecedor?->uuid ?? (string) Str::uuid(), 'financeiro_categoria_uuid' => $data['fornecedor']['financeiro_categoria_uuid'], 'ativo' => true]
                     );
                     $pessoa->update(['fornecedor' => true]);
                 } elseif ($data['fornecedor']) {
