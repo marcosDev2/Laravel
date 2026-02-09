@@ -45,6 +45,12 @@ class TransportadoraRepository
 
     public function deleteByPessoaUuid(string $pessoaUuid): bool
     {
-        return Transportadora::where('pessoa_uuid', $pessoaUuid)->delete() > 0;
+        $transportadoras = Transportadora::query()
+            ->where('pessoa_uuid', $pessoaUuid)
+            ->get();
+
+        $transportadoras->each->delete();
+
+        return $transportadoras->isNotEmpty();
     }
 }

@@ -50,11 +50,25 @@ class EnderecoRepository
 
     public function deleteByUuid(string $uuid): bool
     {
-        return Endereco::where('uuid', $uuid)->delete() > 0;
+        $endereco = $this->findByUuid($uuid);
+
+        if (!$endereco) {
+            return false;
+        }
+
+        $endereco->delete();
+
+        return true;
     }
 
     public function deleteByPessoaUuid(string $pessoaUuid): int
     {
-        return Endereco::where('pessoa_uuid', $pessoaUuid)->delete();
+        $enderecos = Endereco::query()
+            ->where('pessoa_uuid', $pessoaUuid)
+            ->get();
+
+        $enderecos->each->delete();
+
+        return $enderecos->count();
     }
 }

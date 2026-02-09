@@ -45,6 +45,12 @@ class MotoristaRepository
 
     public function deleteByPessoaUuid(string $pessoaUuid): bool
     {
-        return Motorista::where('pessoa_uuid', $pessoaUuid)->delete() > 0;
+        $motoristas = Motorista::query()
+            ->where('pessoa_uuid', $pessoaUuid)
+            ->get();
+
+        $motoristas->each->delete();
+
+        return $motoristas->isNotEmpty();
     }
 }

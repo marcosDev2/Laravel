@@ -3,7 +3,6 @@
 namespace App\Repositories\Controladoria;
 
 use App\Models\Controladoria\SaldoInicialConta;
-use DB;
 
 class SaldoInicialContaRepository
 {
@@ -28,8 +27,7 @@ class SaldoInicialContaRepository
     // new: upsert por empresa_plano_de_contas_uuid + data
     public function upsertByEmpresaPlanoUuid(string $empresaPlanoUuid, float $saldo, string $dataReferencia, ?string $empresaUuid = null): void
     {
-
-        DB::table('controladoria.saldo_inicial_conta')->updateOrInsert(
+        SaldoInicialConta::updateOrCreate(
             [
                 'empresa_plano_de_contas_uuid' => $empresaPlanoUuid,
                 'data_referencia' => $dataReferencia,
@@ -37,8 +35,6 @@ class SaldoInicialContaRepository
             [
                 'empresa_uuid' => $empresaUuid,
                 'saldo' => $saldo,
-                'updated_at' => now(),
-                'created_at' => now(),
             ]
         );
     }

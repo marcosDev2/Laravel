@@ -45,6 +45,12 @@ class FornecedorRepository
 
     public function deleteByPessoaUuid(string $pessoaUuid): bool
     {
-        return Fornecedor::where('pessoa_uuid', $pessoaUuid)->delete() > 0;
+        $fornecedores = Fornecedor::query()
+            ->where('pessoa_uuid', $pessoaUuid)
+            ->get();
+
+        $fornecedores->each->delete();
+
+        return $fornecedores->isNotEmpty();
     }
 }

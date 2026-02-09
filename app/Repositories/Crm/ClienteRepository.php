@@ -45,6 +45,12 @@ class ClienteRepository
 
     public function deleteByPessoaUuid(string $pessoaUuid): bool
     {
-        return Cliente::where('pessoa_uuid', $pessoaUuid)->delete() > 0;
+        $clientes = Cliente::query()
+            ->where('pessoa_uuid', $pessoaUuid)
+            ->get();
+
+        $clientes->each->delete();
+
+        return $clientes->isNotEmpty();
     }
 }

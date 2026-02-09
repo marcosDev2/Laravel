@@ -45,6 +45,12 @@ class PostoRepository
 
     public function deleteByPessoaUuid(string $pessoaUuid): bool
     {
-        return Posto::where('pessoa_uuid', $pessoaUuid)->delete() > 0;
+        $postos = Posto::query()
+            ->where('pessoa_uuid', $pessoaUuid)
+            ->get();
+
+        $postos->each->delete();
+
+        return $postos->isNotEmpty();
     }
 }

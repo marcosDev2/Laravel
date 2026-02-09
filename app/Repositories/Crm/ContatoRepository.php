@@ -49,11 +49,25 @@ class ContatoRepository
 
     public function deleteByUuid(string $uuid): bool
     {
-        return Contato::where('uuid', $uuid)->delete() > 0;
+        $contato = $this->findByUuid($uuid);
+
+        if (!$contato) {
+            return false;
+        }
+
+        $contato->delete();
+
+        return true;
     }
 
     public function deleteByPessoaUuid(string $pessoaUuid): int
     {
-        return Contato::where('pessoa_uuid', $pessoaUuid)->delete();
+        $contatos = Contato::query()
+            ->where('pessoa_uuid', $pessoaUuid)
+            ->get();
+
+        $contatos->each->delete();
+
+        return $contatos->count();
     }
 }

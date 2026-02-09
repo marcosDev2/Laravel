@@ -45,6 +45,12 @@ class JuridicaRepository
 
     public function deleteByPessoaUuid(string $pessoaUuid): bool
     {
-        return Juridica::where('pessoa_uuid', $pessoaUuid)->delete() > 0;
+        $juridicas = Juridica::query()
+            ->where('pessoa_uuid', $pessoaUuid)
+            ->get();
+
+        $juridicas->each->delete();
+
+        return $juridicas->isNotEmpty();
     }
 }

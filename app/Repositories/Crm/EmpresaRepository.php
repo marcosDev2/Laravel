@@ -103,7 +103,13 @@ class EmpresaRepository
 
     public function deleteByPessoaUuid(string $pessoaUuid): bool
     {
-        return Empresa::where('pessoa_uuid', $pessoaUuid)->delete() > 0;
+        $empresas = Empresa::query()
+            ->where('pessoa_uuid', $pessoaUuid)
+            ->get();
+
+        $empresas->each->delete();
+
+        return $empresas->isNotEmpty();
     }
 
     /**
