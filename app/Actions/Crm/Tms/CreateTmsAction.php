@@ -12,7 +12,6 @@ class CreateTmsAction
         return Tms::create([
             'uuid' => (string) Str::uuid(),
             'nome' => $data['nome'],
-            'link_validacao' => $data['link_validacao'] ?? null,
             'ativo' => $data['ativo'] ?? true,
         ]);
     }

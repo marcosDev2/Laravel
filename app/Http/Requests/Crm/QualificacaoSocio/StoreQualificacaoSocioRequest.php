@@ -14,12 +14,12 @@ class StoreQualificacaoSocioRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'codigo' => [
-                'required',
-                'string',
-                'max:10',
-                'unique:qualificacao_socio,codigo'
-            ],
+            // 'codigo' => [
+            //     'required',
+            //     'string',
+            //     'max:10',
+            //     'unique:qualificacao_socio,codigo'
+            // ],
             'nome' => [
                 'required',
                 'string',

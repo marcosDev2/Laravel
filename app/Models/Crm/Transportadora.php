@@ -16,6 +16,9 @@ class Transportadora extends BaseModel
     protected $casts = [
         'separar_fatura' => 'boolean',
         'enviar_protocolo' => 'boolean',
+        'tipo_validacao_link' => 'boolean',
+        'tipo_validacao_telefone' => 'boolean',
+        'tipo_validacao_email' => 'boolean',
     ];
 
     public function getRouteKeyName(): string

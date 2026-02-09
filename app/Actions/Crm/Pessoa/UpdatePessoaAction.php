@@ -2,6 +2,7 @@
 
 namespace App\Actions\Crm\Pessoa;
 
+use App\Actions\Crm\Pessoa\Concerns\HandlesTransportadoraValidation;
 use App\Models\Crm\Pessoa;
 use App\Repositories\Crm\ClienteRepository;
 use App\Repositories\Crm\ContatoRepository;
@@ -26,6 +27,8 @@ use Illuminate\Support\Str;
 
 class UpdatePessoaAction
 {
+    use HandlesTransportadoraValidation;
+
     public function __construct(
         private PessoaRepository $pessoaRepo,
         private FisicaRepository $fisicaRepo,
@@ -123,7 +126,20 @@ class UpdatePessoaAction
             if (array_key_exists('transportadora', $data)) {
                 if ($data['transportadora']) {
                     $transportadoraData = $data['pessoa_transportadora'] ?? [];
-                    $transportadoraData['uuid'] = $pessoa->transportadora?->uuid ?? (string) Str::uuid();
+                    $existingTransportadora = $pessoa->transportadora()->first();
+                    $transportadoraData['uuid'] = $existingTransportadora?->uuid ?? (string) Str::uuid();
+                    $currentValues = $existingTransportadora?->only([
+                        'tipo_validacao_link',
+                        'tipo_validacao_telefone',
+                        'tipo_validacao_email',
+                        'validacao_link',
+                        'validacao_telefone',
+                        'validacao_email',
+                    ]) ?? [];
+                    $transportadoraData = $this->normalizeTransportadoraValidationData(
+                        $transportadoraData,
+                        $currentValues
+                    );
                     $this->transportadoraRepo->updateOrCreate(
                         ['pessoa_uuid' => $pessoa->uuid],
                         $transportadoraData
@@ -176,7 +192,12 @@ class UpdatePessoaAction
                 if (isset($data['cliente']) && is_array($data['cliente'])) {
                     $this->clienteRepo->updateOrCreate(
                         ['pessoa_uuid' => $pessoa->uuid],
-                        ['pessoa_uuid' => $pessoa->cliente?->uuid ?? (string) Str::uuid(), 'financeiro_categoria_uuid' => $data['cliente']['financeiro_categoria_uuid'], 'ativo' => true]
+                        [
+                            'uuid' => $pessoa->cliente?->uuid ?? (string) Str::uuid(),
+                            'pessoa_uuid' => $pessoa->uuid,
+                            'financeiro_categoria_uuid' => $data['cliente']['financeiro_categoria_uuid'],
+                            'ativo' => true,
+                        ]
                     );
                     $pessoa->update(['cliente' => true]);
                 } elseif ($data['cliente']) {
@@ -192,7 +213,12 @@ class UpdatePessoaAction
                 if (isset($data['fornecedor']) && is_array($data['fornecedor'])) {
                     $this->fornecedorRepo->updateOrCreate(
                         ['pessoa_uuid' => $pessoa->uuid],
-                        ['pessoa_uuid' => $pessoa->fornecedor?->uuid ?? (string) Str::uuid(), 'financeiro_categoria_uuid' => $data['fornecedor']['financeiro_categoria_uuid'], 'ativo' => true]
+                        [
+                            'uuid' => $pessoa->fornecedor?->uuid ?? (string) Str::uuid(),
+                            'pessoa_uuid' => $pessoa->uuid,
+                            'financeiro_categoria_uuid' => $data['fornecedor']['financeiro_categoria_uuid'],
+                            'ativo' => true,
+                        ]
                     );
                     $pessoa->update(['fornecedor' => true]);
                 } elseif ($data['fornecedor']) {
