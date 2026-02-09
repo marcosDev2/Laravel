@@ -24,7 +24,14 @@ class EmpresaController extends Controller
 
     public function index(): JsonResponse
     {
-        $empresas = $this->repository->all();
+        $empresas = $this->repository->all()
+            ->map(fn ($empresa) => [
+                'uuid' => $empresa->uuid,
+                'name' => $empresa->pessoa->nome ?? $empresa->nome ?? null,
+            ])
+            ->filter(fn ($empresa) => !empty($empresa['uuid']) && !empty($empresa['name']))
+            ->values();
+
         return response()->json(['data' => $empresas]);
     }
 

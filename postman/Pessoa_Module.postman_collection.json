@@ -993,7 +993,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n    \"nome\": \"TMS Exemplo\",\n    \"link_validacao\": \"https://api.tms.com/validate\",\n    \"ativo\": true\n}"
+							"raw": "{\n    \"nome\": \"TMS Exemplo\",\n    \"ativo\": true\n}"
 						},
 						"url": {
 							"raw": "{{base_url}}/pessoas/tms",
@@ -1029,7 +1029,7 @@
 						],
 						"body": {
 							"mode": "raw",
-							"raw": "{\n    \"nome\": \"TMS Atualizado\",\n    \"link_validacao\": \"https://api.tms.com/v2/validate\"\n}"
+							"raw": "{\n    \"nome\": \"TMS Atualizado\"\n}"
 						},
 						"url": {
 							"raw": "{{base_url}}/pessoas/tms/:uuid",

@@ -2,11 +2,15 @@
 
 namespace App\Http\Requests\Crm\Pessoa;
 
+use App\Http\Requests\Crm\Pessoa\Concerns\ValidatesTransportadoraTipo;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class UpdatePessoaRequest extends FormRequest
 {
+    use ValidatesTransportadoraTipo;
+
     public function authorize(): bool
     {
         return true;
@@ -78,6 +82,12 @@ class UpdatePessoaRequest extends FormRequest
             'pessoa_transportadora.rntrc' => ['nullable', 'string', 'max:20'],
             'pessoa_transportadora.separar_fatura' => ['boolean'],
             'pessoa_transportadora.enviar_protocolo' => ['boolean'],
+            'pessoa_transportadora.tipo_validacao_link' => ['boolean'],
+            'pessoa_transportadora.tipo_validacao_telefone' => ['boolean'],
+            'pessoa_transportadora.tipo_validacao_email' => ['boolean'],
+            'pessoa_transportadora.validacao_link' => ['nullable', 'string', 'max:255'],
+            'pessoa_transportadora.validacao_telefone' => ['nullable', 'string', 'max:50'],
+            'pessoa_transportadora.validacao_email' => ['nullable', 'string', 'max:255'],
             
             // Pessoa Motorista
             'pessoa_motorista' => ['nullable', 'array'],
@@ -168,5 +178,10 @@ class UpdatePessoaRequest extends FormRequest
             'cpf_cnpj.unique' => 'Já existe uma pessoa com este CPF/CNPJ.',
             'pf_pj.in' => 'O tipo deve ser PF ou PJ.',
         ];
+    }
+
+    public function withValidator(Validator $validator): void
+    {
+        $this->validateTransportadoraTipo($validator);
     }
 }

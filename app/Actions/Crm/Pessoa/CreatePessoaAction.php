@@ -2,6 +2,7 @@
 
 namespace App\Actions\Crm\Pessoa;
 
+use App\Actions\Crm\Pessoa\Concerns\HandlesTransportadoraValidation;
 use App\Models\Crm\Pessoa;
 use App\Repositories\Crm\ClienteRepository;
 use App\Repositories\Crm\ContatoRepository;
@@ -25,6 +26,8 @@ use Illuminate\Support\Str;
 
 class CreatePessoaAction
 {
+    use HandlesTransportadoraValidation;
+
     public function __construct(
         private PessoaRepository $pessoaRepo,
         private FisicaRepository $fisicaRepo,
@@ -116,6 +119,7 @@ class CreatePessoaAction
                 $transportadoraData = $data['pessoa_transportadora'] ?? [];
                 $transportadoraData['uuid'] = (string) Str::uuid();
                 $transportadoraData['pessoa_uuid'] = $pessoa->uuid;
+                $transportadoraData = $this->normalizeTransportadoraValidationData($transportadoraData);
                 $this->transportadoraRepo->create($transportadoraData);
             }
 
