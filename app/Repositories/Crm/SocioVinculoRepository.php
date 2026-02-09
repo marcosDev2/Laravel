@@ -51,11 +51,23 @@ class SocioVinculoRepository
 
     public function deleteBySocioUuid(string $socioUuid): bool
     {
-        return SocioVinculo::where('socio_uuid', $socioUuid)->delete() > 0;
+        $vinculos = SocioVinculo::query()
+            ->where('socio_uuid', $socioUuid)
+            ->get();
+
+        $vinculos->each->delete();
+
+        return $vinculos->isNotEmpty();
     }
 
     public function deleteByEmpresaUuid(string $empresaUuid): bool
     {
-        return SocioVinculo::where('empresa_uuid', $empresaUuid)->delete() > 0;
+        $vinculos = SocioVinculo::query()
+            ->where('empresa_uuid', $empresaUuid)
+            ->get();
+
+        $vinculos->each->delete();
+
+        return $vinculos->isNotEmpty();
     }
 }

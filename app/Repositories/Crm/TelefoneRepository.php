@@ -49,11 +49,25 @@ class TelefoneRepository
 
     public function deleteByUuid(string $uuid): bool
     {
-        return Telefone::where('uuid', $uuid)->delete() > 0;
+        $telefone = $this->findByUuid($uuid);
+
+        if (!$telefone) {
+            return false;
+        }
+
+        $telefone->delete();
+
+        return true;
     }
 
     public function deleteByPessoaUuid(string $pessoaUuid): int
     {
-        return Telefone::where('pessoa_uuid', $pessoaUuid)->delete();
+        $telefones = Telefone::query()
+            ->where('pessoa_uuid', $pessoaUuid)
+            ->get();
+
+        $telefones->each->delete();
+
+        return $telefones->count();
     }
 }

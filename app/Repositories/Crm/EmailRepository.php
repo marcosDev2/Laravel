@@ -49,11 +49,25 @@ class EmailRepository
 
     public function deleteByUuid(string $uuid): bool
     {
-        return Email::where('uuid', $uuid)->delete() > 0;
+        $email = $this->findByUuid($uuid);
+
+        if (!$email) {
+            return false;
+        }
+
+        $email->delete();
+
+        return true;
     }
 
     public function deleteByPessoaUuid(string $pessoaUuid): int
     {
-        return Email::where('pessoa_uuid', $pessoaUuid)->delete();
+        $emails = Email::query()
+            ->where('pessoa_uuid', $pessoaUuid)
+            ->get();
+
+        $emails->each->delete();
+
+        return $emails->count();
     }
 }

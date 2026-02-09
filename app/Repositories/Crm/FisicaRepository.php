@@ -45,6 +45,12 @@ class FisicaRepository
 
     public function deleteByPessoaUuid(string $pessoaUuid): bool
     {
-        return Fisica::where('pessoa_uuid', $pessoaUuid)->delete() > 0;
+        $registros = Fisica::query()
+            ->where('pessoa_uuid', $pessoaUuid)
+            ->get();
+
+        $registros->each->delete();
+
+        return $registros->isNotEmpty();
     }
 }

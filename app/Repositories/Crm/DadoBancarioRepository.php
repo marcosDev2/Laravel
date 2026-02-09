@@ -50,11 +50,25 @@ class DadoBancarioRepository
 
     public function deleteByUuid(string $uuid): bool
     {
-        return DadoBancario::where('uuid', $uuid)->delete() > 0;
+        $dadoBancario = $this->findByUuid($uuid);
+
+        if (!$dadoBancario) {
+            return false;
+        }
+
+        $dadoBancario->delete();
+
+        return true;
     }
 
     public function deleteByPessoaUuid(string $pessoaUuid): int
     {
-        return DadoBancario::where('pessoa_uuid', $pessoaUuid)->delete();
+        $dadosBancarios = DadoBancario::query()
+            ->where('pessoa_uuid', $pessoaUuid)
+            ->get();
+
+        $dadosBancarios->each->delete();
+
+        return $dadosBancarios->count();
     }
 }

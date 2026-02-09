@@ -86,6 +86,12 @@ class SocioRepository
 
     public function deleteByPessoaUuid(string $pessoaUuid): bool
     {
-        return Socio::where('pessoa_uuid', $pessoaUuid)->delete() > 0;
+        $socios = Socio::query()
+            ->where('pessoa_uuid', $pessoaUuid)
+            ->get();
+
+        $socios->each->delete();
+
+        return $socios->isNotEmpty();
     }
 }
