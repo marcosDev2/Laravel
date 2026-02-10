@@ -195,7 +195,7 @@ class VincularSocioActionTest extends TestCase
         $this->action->execute($pj->uuid, $payload);
     }
 
-    public function test_execute_throws_exception_when_pessoa_not_socio(): void
+    public function test_execute_flags_pessoa_as_socio_when_needed(): void
     {
         // Criar PJ
         $pj = $this->createAction->execute([
@@ -215,14 +215,20 @@ class VincularSocioActionTest extends TestCase
             'ativo' => true,
         ]);
 
-        $this->expectException(DomainException::class);
-        $this->expectExceptionMessage('A pessoa informada não é um sócio. Primeiro cadastre-a como sócio.');
-
         $payload = [
             'pessoa_uuid' => $naoSocio->uuid,
+            'cota' => 30.0,
         ];
 
-        $this->action->execute($pj->uuid, $payload);
+        $vinculo = $this->action->execute($pj->uuid, $payload);
+
+        $naoSocio->refresh();
+
+        $this->assertTrue($naoSocio->socio);
+        $this->assertDatabaseHas('crm.socio', [
+            'pessoa_uuid' => $naoSocio->uuid,
+        ]);
+        $this->assertEquals($naoSocio->uuid, $vinculo->pessoa_socio_uuid);
     }
 
     public function test_execute_throws_exception_when_vinculo_already_exists(): void
