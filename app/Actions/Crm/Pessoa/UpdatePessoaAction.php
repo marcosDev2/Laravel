@@ -46,7 +46,8 @@ class UpdatePessoaAction
         private ContatoRepository $contatoRepo,
         private DadoBancarioRepository $dadoBancarioRepo,
         private SocioVinculoRepository $socioVinculoRepo,
-    ) {}
+    ) {
+    }
 
     public function execute(string $uuid, array $data): Pessoa
     {
@@ -175,15 +176,29 @@ class UpdatePessoaAction
                 }
             }
 
+            //mexi aqui
             // Atualizar/Criar pessoa empresa (especialização - apenas indica que a pessoa é uma empresa)
             if (array_key_exists('empresa', $data)) {
                 if ($data['empresa']) {
+                    if (!$pessoa->relationLoaded('pessoaEmpresa')) {
+                        $pessoa->load('pessoaEmpresa');
+                    }
+
                     $this->empresaRepo->updateOrCreate(
                         ['pessoa_uuid' => $pessoa->uuid],
-                        ['uuid' => $pessoa->empresa?->uuid ?? (string) Str::uuid(), 'ativo' => true]
+                        [
+                            'uuid' => $pessoa->pessoaEmpresa?->uuid ?? (string) Str::uuid(),
+                            'ativo' => true,
+                        ]
                     );
                 } else {
-                    $this->empresaRepo->deleteByPessoaUuid($pessoa->uuid);
+                    $empresa = $pessoa->relationLoaded('pessoaEmpresa')
+                        ? $pessoa->pessoaEmpresa
+                        : $this->empresaRepo->findByPessoaUuid($pessoa->uuid);
+
+                    if ($empresa) {
+                        $this->empresaRepo->update($empresa, ['ativo' => false]);
+                    }
                 }
             }
 
@@ -368,13 +383,14 @@ class UpdatePessoaAction
             if ($pessoa->pf_pj === 'PJ' && isset($data['vinculos_socios'])) {
                 foreach ($data['vinculos_socios'] as $vinculoData) {
                     $pessoaSocio = $this->pessoaRepo->findByUuid($vinculoData['pessoa_uuid']);
-                    if (!$pessoaSocio) continue;
-                    
+                    if (!$pessoaSocio)
+                        continue;
+
                     // Verificar se a pessoa tem flag socio=true
                     if (!$pessoaSocio->socio) {
                         $pessoaSocio->update(['socio' => true]);
                     }
-                    
+
                     // Criar especialização de sócio se não existir
                     $existingSocio = $this->socioRepo->findByPessoaUuid($pessoaSocio->uuid);
                     if (!$existingSocio) {
@@ -383,7 +399,7 @@ class UpdatePessoaAction
                             'pessoa_uuid' => $pessoaSocio->uuid,
                         ]);
                     }
-                    
+
                     if (!empty($vinculoData['uuid'])) {
                         // Atualizar existente
                         $existingVinculo = $this->socioVinculoRepo->findByUuid($vinculoData['uuid']);
