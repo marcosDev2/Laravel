@@ -567,6 +567,50 @@ class PessoaCrudTest extends TestCase
         ]);
     }
 
+    public function test_vincular_socio_flags_pessoa_sem_socio(): void
+    {
+        // Criar PJ
+        $pjResponse = $this->postJson('/api/crm/pessoas', [
+            'cpf_cnpj' => '12345678000999',
+            'pf_pj' => 'PJ',
+            'nome' => 'Empresa Sem Sócio Prévio Ltda',
+            'ativo' => true,
+        ]);
+
+        $pjUuid = $pjResponse->json('uuid');
+
+        // Criar pessoa sem flag de sócio
+        $pessoaResponse = $this->postJson('/api/crm/pessoas', [
+            'cpf_cnpj' => '98765432100',
+            'pf_pj' => 'PF',
+            'nome' => 'Pessoa Para Virar Sócia',
+            'ativo' => true,
+        ]);
+
+        $pessoaUuid = $pessoaResponse->json('uuid');
+
+        $vinculoResponse = $this->postJson("/api/crm/pessoas/{$pjUuid}/socios", [
+            'pessoa_uuid' => $pessoaUuid,
+            'cota' => 25,
+        ]);
+
+        $vinculoResponse->assertStatus(201);
+
+        $this->assertDatabaseHas('crm.socio_vinculo', [
+            'pessoa_juridica_uuid' => $pjUuid,
+            'pessoa_socio_uuid' => $pessoaUuid,
+        ]);
+
+        $this->assertDatabaseHas('crm.pessoa', [
+            'uuid' => $pessoaUuid,
+            'socio' => true,
+        ]);
+
+        $this->assertDatabaseHas('crm.socio', [
+            'pessoa_uuid' => $pessoaUuid,
+        ]);
+    }
+
     public function test_list_socios_of_pessoa_juridica(): void
     {
         // Criar PJ

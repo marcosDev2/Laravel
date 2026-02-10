@@ -5,10 +5,13 @@ namespace App\Services\Controladoria;
 use App\Models\Controladoria\CentroDeCusto;
 use App\Repositories\Controladoria\CentroDeCustoRepository;
 use App\Repositories\Crm\EmpresaRepository;
+use App\Support\Concerns\HandlesEmpresaUuidInput;
 use Illuminate\Support\Facades\DB;
 
 class CentroDeCustoService
 {
+    use HandlesEmpresaUuidInput;
+
     public function __construct(
         protected CentroDeCustoRepository $centroDeCustoRepository,
         protected EmpresaRepository $empresaRepository
@@ -20,8 +23,10 @@ class CentroDeCustoService
         return DB::transaction(function () use ($data) {
             $centroDeCusto = $this->centroDeCustoRepository->create($data);
 
-            if (!empty($data['empresas_uuid'])) {
-                $empresas = $this->empresaRepository->getByUuids($data['empresas_uuid']);
+            $empresaUuids = $this->resolveEmpresaUuidsFromPayload($data) ?? [];
+
+            if (!empty($empresaUuids)) {
+                $empresas = $this->empresaRepository->getByUuids($empresaUuids);
                 $centroDeCusto->empresas()->attach($empresas->pluck('id'));
             }
 
@@ -34,8 +39,10 @@ class CentroDeCustoService
         return DB::transaction(function () use ($centroDeCusto, $data) {
             $this->centroDeCustoRepository->update($centroDeCusto, $data);
 
-            if (isset($data['empresas_uuid'])) {
-                $empresas = $this->empresaRepository->getByUuids($data['empresas_uuid']);
+            $empresaUuids = $this->resolveEmpresaUuidsFromPayload($data);
+
+            if ($empresaUuids !== null) {
+                $empresas = $this->empresaRepository->getByUuids($empresaUuids);
                 $empresaIds = $empresas->pluck('id');
 
                 $pivots = $centroDeCusto->empresas()->get();

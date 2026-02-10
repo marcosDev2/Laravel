@@ -5,12 +5,15 @@ namespace App\Actions\Controladoria\CentroDeCusto;
 use App\Models\Controladoria\EmpresaCentroDeCusto;
 use App\Repositories\Controladoria\CentroDeCustoRepository;
 use App\Repositories\Crm\EmpresaRepository;
+use App\Support\Concerns\HandlesEmpresaUuidInput;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class UpdateCentroDeCustoAction
 {
+    use HandlesEmpresaUuidInput;
+
     public function __construct(
         private CentroDeCustoRepository $repo,
         private EmpresaRepository $empresaRepo
@@ -41,19 +44,11 @@ class UpdateCentroDeCustoAction
                 $model->refresh();
             }
 
-            if (!array_key_exists('empresas_uuid', $data)) {
+            $incoming = $this->resolveEmpresaUuidsFromPayload($data);
+
+            if ($incoming === null) {
                 return $model;
             }
-
-            $incoming = $data['empresas_uuid'];
-            if (!is_array($incoming)) {
-                throw new DomainException('empresas_uuid inválido.');
-            }
-
-            $incoming = array_values(array_unique(array_filter(
-                $incoming,
-                fn($value) => is_string($value) && trim($value) !== ''
-            )));
 
             if (empty($incoming)) {
                 EmpresaCentroDeCusto::where('centro_de_custo_uuid', $model->uuid)

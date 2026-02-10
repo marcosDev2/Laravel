@@ -38,9 +38,17 @@ class VincularSocioAction
                 throw new DomainException('Pessoa sócio não encontrada.');
             }
             
-            // Verificar se a pessoa é um sócio (tem flag socio=true)
+            // Garantir que a pessoa esteja configurada como sócio
             if (!$pessoaSocio->socio) {
-                throw new DomainException('A pessoa informada não é um sócio. Primeiro cadastre-a como sócio.');
+                $pessoaSocio->update(['socio' => true]);
+            }
+
+            $socioEspecializacao = Socio::where('pessoa_uuid', $pessoaSocio->uuid)->first();
+            if (!$socioEspecializacao) {
+                $socioEspecializacao = Socio::create([
+                    'uuid' => (string) Str::uuid(),
+                    'pessoa_uuid' => $pessoaSocio->uuid,
+                ]);
             }
             
             // Verificar se já existe vínculo
