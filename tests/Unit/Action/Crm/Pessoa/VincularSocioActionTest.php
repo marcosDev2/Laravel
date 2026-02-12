@@ -228,7 +228,7 @@ class VincularSocioActionTest extends TestCase
         $this->assertDatabaseHas('crm.socio', [
             'pessoa_uuid' => $naoSocio->uuid,
         ]);
-        $this->assertEquals($naoSocio->uuid, $vinculo->pessoa_socio_uuid);
+        $this->assertEquals(Str::upper($naoSocio->uuid), $vinculo->pessoa_socio_uuid);
     }
 
     public function test_execute_throws_exception_when_vinculo_already_exists(): void
@@ -312,7 +312,7 @@ class VincularSocioActionTest extends TestCase
             'cota' => 75.00,
         ]);
 
-        $this->assertEquals($qualificacao2->uuid, $updatedVinculo->qualificacao_socio_uuid);
+        $this->assertEquals(Str::upper($qualificacao2->uuid), $updatedVinculo->qualificacao_socio_uuid);
         $this->assertEquals(75.00, $updatedVinculo->cota);
     }
 

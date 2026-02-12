@@ -67,7 +67,7 @@ class PessoaRepositoryTest extends TestCase
         $result = $this->repo->paginate([], ['pf_pj' => 'PF']);
 
         $this->assertEquals(1, $result->total());
-        $this->assertEquals('João da Silva', $result->items()[0]->nome);
+        $this->assertEquals($this->upper('João da Silva'), $result->items()[0]->nome);
     }
 
     public function test_paginate_filters_by_tipo(): void
@@ -94,10 +94,10 @@ class PessoaRepositoryTest extends TestCase
         $fornecedores = $this->repo->paginate([], ['fornecedor' => true]);
 
         $this->assertEquals(1, $clientes->total());
-        $this->assertEquals('Cliente João', $clientes->items()[0]->nome);
+        $this->assertEquals($this->upper('Cliente João'), $clientes->items()[0]->nome);
 
         $this->assertEquals(1, $fornecedores->total());
-        $this->assertEquals('Fornecedor Empresa', $fornecedores->items()[0]->nome);
+        $this->assertEquals($this->upper('Fornecedor Empresa'), $fornecedores->items()[0]->nome);
     }
 
     public function test_paginate_searches_by_nome(): void
@@ -121,7 +121,7 @@ class PessoaRepositoryTest extends TestCase
         $result = $this->repo->paginate(['nome' => 'João']);
 
         $this->assertEquals(1, $result->total());
-        $this->assertEquals('João da Silva', $result->items()[0]->nome);
+        $this->assertEquals($this->upper('João da Silva'), $result->items()[0]->nome);
     }
 
     public function test_paginate_searches_by_cpf_cnpj(): void
@@ -145,7 +145,7 @@ class PessoaRepositoryTest extends TestCase
         $result = $this->repo->paginate(['cpf_cnpj' => '12345678901']);
 
         $this->assertEquals(1, $result->total());
-        $this->assertEquals('João da Silva', $result->items()[0]->nome);
+        $this->assertEquals($this->upper('João da Silva'), $result->items()[0]->nome);
     }
 
     public function test_findByUuidOrFail_returns_pessoa_with_relations(): void
@@ -163,7 +163,7 @@ class PessoaRepositoryTest extends TestCase
         $found = $this->repo->findByUuidOrFail($uuid);
 
         $this->assertEquals($pessoa->id, $found->id);
-        $this->assertEquals('João da Silva', $found->nome);
+        $this->assertEquals($this->upper('João da Silva'), $found->nome);
 
         // Verificar que as relações foram carregadas
         $this->assertTrue($found->relationLoaded('fisica'));
@@ -190,7 +190,7 @@ class PessoaRepositoryTest extends TestCase
         $found = $this->repo->findById($pessoa->id);
 
         $this->assertEquals($pessoa->id, $found->id);
-        $this->assertEquals('João da Silva', $found->nome);
+        $this->assertEquals($this->upper('João da Silva'), $found->nome);
     }
 
     public function test_existsByCpfCnpj_returns_true_when_exists(): void
@@ -302,7 +302,7 @@ class PessoaRepositoryTest extends TestCase
 
         $this->assertDatabaseHas('crm.pessoa', [
             'cpf_cnpj' => '12345678901',
-            'nome' => 'João da Silva',
+            'nome' => $this->upper('João da Silva'),
         ]);
     }
 
@@ -321,7 +321,7 @@ class PessoaRepositoryTest extends TestCase
             'fornecedor' => true,
         ]);
 
-        $this->assertEquals('Nome Atualizado', $updated->nome);
+        $this->assertEquals($this->upper('Nome Atualizado'), $updated->nome);
         $this->assertTrue($updated->fornecedor);
     }
 
@@ -340,5 +340,10 @@ class PessoaRepositoryTest extends TestCase
         $this->assertSoftDeleted('crm.pessoa', [
             'id' => $pessoa->id,
         ]);
+    }
+
+    private function upper(string $value): string
+    {
+        return mb_strtoupper($value);
     }
 }

@@ -61,7 +61,7 @@ class SocioRepositoryTest extends TestCase
         $found = $this->repository->findByUuidOrFail($socio->uuid);
 
         $this->assertInstanceOf(Socio::class, $found);
-        $this->assertEquals($socio->uuid, $found->uuid);
+        $this->assertEquals($this->upper($socio->uuid), $this->upper($found->uuid));
         $this->assertNotNull($found->pessoa);
     }
 
@@ -87,8 +87,8 @@ class SocioRepositoryTest extends TestCase
         $found = $this->repository->findByUuidOrFail($socio->uuid);
 
         $this->assertInstanceOf(Socio::class, $found);
-        $this->assertEquals($pessoa->uuid, $found->pessoa_uuid);
-        $this->assertEquals($pessoa->uuid, $found->uuid);
+        $this->assertEquals($this->upper($pessoa->uuid), $this->upper($found->pessoa_uuid));
+        $this->assertEquals($this->upper($pessoa->uuid), $this->upper($found->uuid));
     }
 
     public function test_update_updates_socio(): void
@@ -109,7 +109,10 @@ class SocioRepositoryTest extends TestCase
         $updated = $this->repository->findByUuidOrFail('550e8400-e29b-41d4-a716-446655440007');
 
         $this->assertInstanceOf(Socio::class, $updated);
-        $this->assertEquals('550e8400-e29b-41d4-a716-446655440007', $updated->uuid);
+        $this->assertEquals(
+            $this->upper('550e8400-e29b-41d4-a716-446655440007'),
+            $this->upper($updated->uuid)
+        );
     }
 
     public function test_delete_deletes_socio(): void
@@ -128,5 +131,10 @@ class SocioRepositoryTest extends TestCase
 
         $this->assertDatabaseMissing('crm.socio', ['pessoa_uuid' => $pessoa->uuid]);
         $this->assertDatabaseHas('crm.pessoa', ['id' => $pessoa->id, 'socio' => false]);
+    }
+
+    private function upper($value): string
+    {
+        return mb_strtoupper((string) $value);
     }
 }

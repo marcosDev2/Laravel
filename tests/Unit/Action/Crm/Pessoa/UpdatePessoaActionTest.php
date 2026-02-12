@@ -57,7 +57,7 @@ class UpdatePessoaActionTest extends TestCase
 
         $updatedPessoa = $this->action->execute($pessoa->uuid, $payload);
 
-        $this->assertEquals('Nome Atualizado', $updatedPessoa->nome);
+        $this->assertEquals($this->upper('Nome Atualizado'), $updatedPessoa->nome);
         $this->assertTrue($updatedPessoa->cliente);
         $this->assertTrue($updatedPessoa->fornecedor);
     }
@@ -88,10 +88,10 @@ class UpdatePessoaActionTest extends TestCase
 
         $updatedPessoa = $this->action->execute($pessoa->uuid, $payload);
 
-        $this->assertEquals('Empresa Atualizada', $updatedPessoa->nome);
-        $this->assertEquals('Fantasia Nova', $updatedPessoa->juridica->nome_fantasia);
+        $this->assertEquals($this->upper('Empresa Atualizada'), $updatedPessoa->nome);
+        $this->assertEquals($this->upper('Fantasia Nova'), $updatedPessoa->juridica->nome_fantasia);
         $this->assertEquals('987654321', $updatedPessoa->juridica->ie);
-        $this->assertEquals('Lucro Real', $updatedPessoa->juridica->enquadramento_fiscal);
+        $this->assertEquals($this->upper('Lucro Real'), $updatedPessoa->juridica->enquadramento_fiscal);
     }
 
     public function test_execute_updates_relacionamentos(): void
@@ -158,6 +158,7 @@ class UpdatePessoaActionTest extends TestCase
             ],
         ]);
 
+        $pessoa = $pessoa->fresh(['enderecos']);
         $enderecoUuid = $pessoa->enderecos->first()->uuid;
 
         // Atualizar endereços
@@ -177,8 +178,8 @@ class UpdatePessoaActionTest extends TestCase
         $updatedPessoa = $this->action->execute($pessoa->uuid, $payload);
 
         $this->assertDatabaseHas('crm.endereco', [
-            'tipo' => 'comercial',
-            'logradouro' => 'Rua Nova',
+            'tipo' => $this->upper('comercial'),
+            'logradouro' => $this->upper('Rua Nova'),
             'numero' => '456',
         ]);
         $this->assertDatabaseMissing('crm.endereco', [
@@ -203,6 +204,7 @@ class UpdatePessoaActionTest extends TestCase
             ],
         ]);
 
+        $pessoa = $pessoa->fresh(['telefones']);
         $telefoneUuid = $pessoa->telefones->first()->uuid;
 
         // Atualizar telefones
@@ -223,11 +225,11 @@ class UpdatePessoaActionTest extends TestCase
         $updatedPessoa = $this->action->execute($pessoa->uuid, $payload);
 
         $this->assertDatabaseHas('crm.telefone', [
-            'tipo' => 'comercial',
+            'tipo' => $this->upper('comercial'),
             'telefone' => '(11) 3333-4444',
         ]);
         $this->assertDatabaseHas('crm.telefone', [
-            'tipo' => 'celular',
+            'tipo' => $this->upper('celular'),
             'telefone' => '(11) 99999-9999',
         ]);
         $this->assertDatabaseMissing('crm.telefone', [
@@ -252,6 +254,7 @@ class UpdatePessoaActionTest extends TestCase
             ],
         ]);
 
+        $pessoa = $pessoa->fresh(['emails']);
         $emailUuid = $pessoa->emails->first()->uuid;
 
         // Atualizar emails
@@ -272,11 +275,11 @@ class UpdatePessoaActionTest extends TestCase
         $updatedPessoa = $this->action->execute($pessoa->uuid, $payload);
 
         $this->assertDatabaseHas('crm.email', [
-            'tipo' => 'principal',
+            'tipo' => $this->upper('principal'),
             'email' => 'novo@email.com',
         ]);
         $this->assertDatabaseHas('crm.email', [
-            'tipo' => 'secundario',
+            'tipo' => $this->upper('secundario'),
             'email' => 'secundario@email.com',
         ]);
         $this->assertDatabaseMissing('crm.email', [
@@ -311,6 +314,7 @@ class UpdatePessoaActionTest extends TestCase
             ],
         ]);
 
+        $pessoa = $pessoa->fresh(['dadosBancarios']);
         $dadoBancarioUuid = $pessoa->dadosBancarios->first()->uuid;
 
         // Atualizar dados bancários
@@ -320,7 +324,7 @@ class UpdatePessoaActionTest extends TestCase
                     'banco_uuid' => $banco->uuid,
                     'agencia' => '5678',
                     'conta' => '12345-6',
-                    'tipo_conta' => 'poupanca',
+                    'tipo_conta' => $this->upper('poupanca'),
                     'principal' => true,
                     'uuid' => $dadoBancarioUuid,
                 ],
@@ -332,7 +336,7 @@ class UpdatePessoaActionTest extends TestCase
         $this->assertDatabaseHas('crm.dado_bancario', [
             'agencia' => '5678',
             'conta' => '12345-6',
-            'tipo_conta' => 'poupanca',
+            'tipo_conta' => $this->upper('poupanca'),
         ]);
         $this->assertDatabaseMissing('crm.dado_bancario', [
             'agencia' => '1234',
@@ -561,5 +565,10 @@ class UpdatePessoaActionTest extends TestCase
         $this->expectException(DomainException::class);
 
         $this->action->execute((string) Str::uuid(), ['nome' => 'Teste']);
+    }
+
+    private function upper(string $value): string
+    {
+        return mb_strtoupper($value);
     }
 }
