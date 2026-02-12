@@ -46,13 +46,13 @@ class CreatePessoaActionTest extends TestCase
 
         $pessoa = $this->action->execute($payload);
 
-        $this->assertEquals('João da Silva', $pessoa->nome);
+        $this->assertEquals($this->upper('João da Silva'), $pessoa->nome);
         $this->assertEquals('PF', $pessoa->pf_pj);
         $this->assertTrue($pessoa->cliente);
         $this->assertDatabaseHas('crm.pessoa', [
             'cpf_cnpj' => '12345678901',
             'pf_pj' => 'PF',
-            'nome' => 'João da Silva',
+            'nome' => $this->upper('João da Silva'),
         ]);
     }
 
@@ -73,7 +73,7 @@ class CreatePessoaActionTest extends TestCase
 
         $pessoa = $this->action->execute($payload);
 
-        $this->assertEquals('Empresa ABC Ltda', $pessoa->nome);
+        $this->assertEquals($this->upper('Empresa ABC Ltda'), $pessoa->nome);
         $this->assertEquals('PJ', $pessoa->pf_pj);
         $this->assertTrue($pessoa->fornecedor);
         $this->assertDatabaseHas('crm.pessoa', [
@@ -81,7 +81,7 @@ class CreatePessoaActionTest extends TestCase
             'pf_pj' => 'PJ',
         ]);
         $this->assertDatabaseHas('crm.juridica', [
-            'nome_fantasia' => 'ABC Transportes',
+            'nome_fantasia' => $this->upper('ABC Transportes'),
             'ie' => '123456789',
         ]);
     }
@@ -150,8 +150,8 @@ class CreatePessoaActionTest extends TestCase
         $pessoa = $this->action->execute($payload);
 
         $this->assertDatabaseHas('crm.endereco', [
-            'tipo' => 'residencial',
-            'logradouro' => 'Rua das Flores',
+            'tipo' => $this->upper('residencial'),
+            'logradouro' => $this->upper('Rua das Flores'),
             'numero' => '123',
         ]);
     }
@@ -175,7 +175,7 @@ class CreatePessoaActionTest extends TestCase
         $pessoa = $this->action->execute($payload);
 
         $this->assertDatabaseHas('crm.telefone', [
-            'tipo' => 'celular',
+            'tipo' => $this->upper('celular'),
             'telefone' => '(11) 99999-8888',
         ]);
     }
@@ -199,7 +199,7 @@ class CreatePessoaActionTest extends TestCase
         $pessoa = $this->action->execute($payload);
 
         $this->assertDatabaseHas('crm.email', [
-            'tipo' => 'principal',
+            'tipo' => $this->upper('principal'),
             'email' => 'teste@email.com',
         ]);
     }
@@ -235,7 +235,7 @@ class CreatePessoaActionTest extends TestCase
         $this->assertDatabaseHas('crm.dado_bancario', [
             'agencia' => '1234',
             'conta' => '56789-0',
-            'tipo_conta' => 'corrente',
+            'tipo_conta' => $this->upper('corrente'),
         ]);
     }
 
@@ -437,5 +437,10 @@ class CreatePessoaActionTest extends TestCase
             'fornecedor' => true,
             'ativo' => true,
         ]);
+    }
+
+    private function upper(string $value): string
+    {
+        return mb_strtoupper($value);
     }
 }

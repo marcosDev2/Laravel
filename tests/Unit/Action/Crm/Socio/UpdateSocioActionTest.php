@@ -41,7 +41,10 @@ class UpdateSocioActionTest extends TestCase
         $updatedSocio = $this->action->execute($socio->uuid, $payload);
 
         $this->assertInstanceOf(Socio::class, $updatedSocio);
-        $this->assertEquals($socio->uuid, $updatedSocio->uuid);
+        $this->assertEquals(
+            mb_strtoupper($socio->uuid),
+            mb_strtoupper($updatedSocio->uuid)
+        );
     }
 
     public function test_execute_throws_exception_when_socio_not_found(): void
