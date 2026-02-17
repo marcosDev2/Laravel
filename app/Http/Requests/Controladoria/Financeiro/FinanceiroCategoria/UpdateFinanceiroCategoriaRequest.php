@@ -18,8 +18,8 @@ class UpdateFinanceiroCategoriaRequest extends FormRequest
     {
         return [
             'descricao' => 'sometimes|string',
-            'tipo' => ['sometimes', new Enum(HistoricoTipo::class)],
-            'historico_uuid' => ['sometimes', 'uuid', Rule::exists('historico', 'uuid')],
+            'tipo' => ['sometimes', 'nullable', new Enum(HistoricoTipo::class)],
+            'historico_uuid' => ['sometimes', 'nullable', 'uuid', Rule::exists('historico', 'uuid')],
             'ativo' => 'sometimes|boolean',
         ];
     }

@@ -28,34 +28,43 @@ class CreateFinanceiroCategoriaAction
             : true;
 
         $historicoUuid = $data['historico_uuid'] ?? null;
-        if (!$historicoUuid) {
-            throw new DomainException('Histórico é obrigatório.');
+        $historicoTipo = null;
+
+        if ($historicoUuid) {
+            $historico = $this->historicoRepository->findByUuid($historicoUuid);
+            if (!$historico) {
+                throw new DomainException('Histórico não encontrado.');
+            }
+
+            $historicoTipo = $historico->tipo instanceof HistoricoTipo
+                ? $historico->tipo->value
+                : ($historico->tipo !== null ? (int) $historico->tipo : null);
+
+            if ($historicoTipo === null) {
+                throw new DomainException('Histórico selecionado não possui tipo configurado.');
+            }
+
+            if ($this->financeiroCategoriaRepository->existsByHistoricoUuid($historico->uuid)) {
+                throw new DomainException('Este histórico já está vinculado a outra categoria.');
+            }
         }
 
-        $historico = $this->historicoRepository->findByUuid($historicoUuid);
-        if (!$historico) {
-            throw new DomainException('Histórico não encontrado.');
-        }
+        $categoriaTipo = array_key_exists('tipo', $data) && $data['tipo'] !== null
+            ? (int) $data['tipo']
+            : null;
 
-        $historicoTipo = $historico->tipo instanceof HistoricoTipo
-            ? $historico->tipo->value
-            : ($historico->tipo !== null ? (int) $historico->tipo : null);
-
-        if ($historicoTipo === null) {
-            throw new DomainException('Histórico selecionado não possui tipo configurado.');
-        }
-
-        if (array_key_exists('tipo', $data) && $data['tipo'] !== null) {
-            $categoriaTipo = (int) $data['tipo'];
-            if ($categoriaTipo !== $historicoTipo) {
+        if ($historicoTipo !== null) {
+            if ($categoriaTipo !== null && $categoriaTipo !== $historicoTipo) {
                 throw new DomainException('Tipo da categoria precisa ser igual ao tipo do histórico.');
             }
-        } else {
-            $data['tipo'] = $historicoTipo;
-        }
 
-        if ($this->financeiroCategoriaRepository->existsByHistoricoUuid($historico->uuid)) {
-            throw new DomainException('Este histórico já está vinculado a outra categoria.');
+            $data['tipo'] = $historicoTipo;
+        } else {
+            if ($categoriaTipo === null) {
+                throw new DomainException('Tipo é obrigatório quando o histórico não é informado.');
+            }
+
+            $data['tipo'] = $categoriaTipo;
         }
 
         $categoria = $this->financeiroCategoriaRepository->create($data);

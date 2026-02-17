@@ -18,8 +18,8 @@ class StoreFinanceiroCategoriaRequest extends FormRequest
     {
         return [
             'descricao' => 'required|string',
-            'tipo' => ['required', new Enum(HistoricoTipo::class)],
-            'historico_uuid' => ['required', 'uuid', Rule::exists('historico', 'uuid')],
+            'tipo' => ['nullable', 'required_without:historico_uuid', new Enum(HistoricoTipo::class)],
+            'historico_uuid' => ['nullable', 'uuid', Rule::exists('historico', 'uuid')],
             'ativo' => 'sometimes|boolean',
         ];
     }
