@@ -2,7 +2,6 @@
 
 namespace App\Actions\Controladoria\Historico;
 
-use App\Models\Controladoria\Historico;
 use App\Repositories\Controladoria\HistoricoRepository;
 use App\Repositories\Crm\EmpresaRepository;
 use App\Repositories\Controladoria\PlanoDeContaRepository;
