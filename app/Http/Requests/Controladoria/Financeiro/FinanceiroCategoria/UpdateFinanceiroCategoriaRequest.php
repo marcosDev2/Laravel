@@ -2,9 +2,10 @@
 
 namespace App\Http\Requests\Controladoria\Financeiro\FinanceiroCategoria;
 
-use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rules\Enum;
 use App\Enums\HistoricoTipo;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Enum;
 
 class UpdateFinanceiroCategoriaRequest extends FormRequest
 {
@@ -18,6 +19,8 @@ class UpdateFinanceiroCategoriaRequest extends FormRequest
         return [
             'descricao' => 'sometimes|string',
             'tipo' => ['sometimes', new Enum(HistoricoTipo::class)],
+            'historico_uuid' => ['sometimes', 'uuid', Rule::exists('historico', 'uuid')],
+            'ativo' => 'sometimes|boolean',
         ];
     }
 }
