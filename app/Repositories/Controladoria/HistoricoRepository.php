@@ -68,7 +68,7 @@ class HistoricoRepository
             ->get();
     }
 
-    public function paginate(?array $empresaUuids = null, int $perPage = 15): LengthAwarePaginator
+    public function paginate(?array $empresaUuids = null, int $perPage = 15, ?int $tipo = null): LengthAwarePaginator
     {
         $query = Historico::query()
             ->with(['empresas', 'contaDebito', 'contaCredito'])
@@ -83,6 +83,10 @@ class HistoricoRepository
                   ->whereIn('controladoria.empresa_historico.empresa_uuid', $empresaUuids)
                   ->where('controladoria.empresa_historico.ativo', true);
             });
+        }
+
+        if (!is_null($tipo)) {
+            $query->where('tipo', $tipo);
         }
 
         return $query->paginate($perPage);

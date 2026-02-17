@@ -22,7 +22,7 @@ class HistoricoController
     {
         try {
             $perPage = (int) $request->query('per_page', 15);
-            $paginator = $action->execute($request->query('empresa_uuid'), $perPage);
+            $paginator = $action->execute($request->query('empresa_uuid'), $perPage, $request->query('tipo'));
             return PaginatedResponse::make($paginator);
         } catch (DomainException $e) {
             return response()->json(['message' => $e->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);

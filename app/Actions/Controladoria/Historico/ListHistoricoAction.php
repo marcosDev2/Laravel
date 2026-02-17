@@ -22,8 +22,10 @@ class ListHistoricoAction
     /**
      * @param string|array|null $empresaUuid single uuid, comma-separated string, or array of uuids
      */
-    public function execute($empresaUuid = null, int $perPage = 15): LengthAwarePaginator
+    public function execute($empresaUuid = null, int $perPage = 15, $tipo = null): LengthAwarePaginator
     {
+        $tipoFilter = $this->normalizeTipo($tipo);
+
         // Normalize uuids
         $uuids = null;
         if ($empresaUuid) {
@@ -49,7 +51,7 @@ class ListHistoricoAction
             }
         }
 
-        $paginator = $this->repo->paginate($empresaUuids, $perPage);
+        $paginator = $this->repo->paginate($empresaUuids, $perPage, $tipoFilter);
         // Try to eager-load empresas.pessoa for the whole collection so names are available.
         // Wrap in try/catch to avoid failures in mock-only test environments.
         try {
@@ -145,5 +147,39 @@ class ListHistoricoAction
             ?? $empresa->nome_fantasia
             ?? $empresa->razao_social
             ?? null;
+    }
+
+    private function normalizeTipo($tipo): ?int
+    {
+        if ($tipo === null || $tipo === '') {
+            return null;
+        }
+
+        if ($tipo instanceof HistoricoTipo) {
+            return $tipo->value;
+        }
+
+        if (is_numeric($tipo)) {
+            $value = (int) $tipo;
+            if (!HistoricoTipo::tryFrom($value)) {
+                throw new DomainException('Tipo inválido.');
+            }
+            return $value;
+        }
+
+        if (is_string($tipo)) {
+            $trimmed = trim($tipo);
+            if ($trimmed === '') {
+                return null;
+            }
+
+            foreach (HistoricoTipo::cases() as $case) {
+                if (strcasecmp($case->name, $trimmed) === 0) {
+                    return $case->value;
+                }
+            }
+        }
+
+        throw new DomainException('Tipo inválido.');
     }
 }
