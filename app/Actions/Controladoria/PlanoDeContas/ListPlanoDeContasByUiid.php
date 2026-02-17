@@ -40,6 +40,19 @@ class ListPlanoDeContasByUiid
             }
         }
 
+        $dadosBancarios = ($plano->dadosBancarios ?? collect())->map(function ($dado) {
+            return [
+                'uuid' => $dado->uuid,
+                'banco_uuid' => $dado->banco_uuid,
+                'agencia' => $dado->agencia,
+                'agencia_digito' => $dado->agencia_digito,
+                'conta' => $dado->conta,
+                'conta_digito' => $dado->conta_digito,
+                'data_saldo_inicial' => $dado->data_saldo_inicial,
+                'saldo_inicial' => $dado->saldo_inicial !== null ? (float) $dado->saldo_inicial : null,
+            ];
+        })->values()->all();
+
         $data = [
             'uuid' => $plano->uuid,
             'uuid_empresa' => $uuidsEmpresa,
@@ -50,6 +63,7 @@ class ListPlanoDeContasByUiid
             'conta_fluxo' => (bool) $plano->conta_fluxo,
             'conta_bancaria' => (bool) $plano->conta_bancaria,
             'saldos_iniciais' => $saldosIniciais,
+            'dados_bancarios' => $dadosBancarios,
             'ativo' => (bool) $plano->ativo,
         ];
 

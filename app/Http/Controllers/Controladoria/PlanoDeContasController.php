@@ -51,7 +51,7 @@ class PlanoDeContasController
 
     public function update(UpdatePlanoDeContasRequest $request, UpdatePlanoDeContasAction $action, string $uuid)
     {
-        $action->execute($uuid, $request->all());
+        $action->execute($uuid, $request->validated());
 
         return response()->json([
             'message' => 'Plano atualizado com sucesso'

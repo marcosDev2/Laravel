@@ -5,6 +5,7 @@ namespace App\Actions\Controladoria\PlanoDeContas;
 use App\Repositories\Controladoria\PlanoDeContaRepository;
 use App\Repositories\Controladoria\EmpresaPlanoDeContasRepository;
 use App\Repositories\Controladoria\SaldoInicialContaRepository;
+use App\Repositories\Controladoria\PlanoDeContasDadosBancariosRepository;
 use App\Repositories\Crm\EmpresaRepository;
 use Carbon\Carbon;
 use DomainException;
@@ -16,7 +17,8 @@ class UpdatePlanoDeContasAction
         private PlanoDeContaRepository $planoRepo,
         private EmpresaPlanoDeContasRepository $vinculoRepo,
         private SaldoInicialContaRepository $saldoRepo,
-        private EmpresaRepository $empresaRepo
+        private EmpresaRepository $empresaRepo,
+        private PlanoDeContasDadosBancariosRepository $dadosBancariosRepo
     ) {
     }
 
@@ -45,6 +47,8 @@ class UpdatePlanoDeContasAction
             if (!$plano) {
                 throw new DomainException('Plano de contas não encontrado.');
             }
+
+            $oldIndice = $plano->indice;
 
             $shouldBecomeSintetica = null;
             if (array_key_exists('conta_sintetica', $data)) {
@@ -85,6 +89,12 @@ class UpdatePlanoDeContasAction
                 'ativo' => $data['ativo'] ?? $plano->ativo,
             ]);
 
+            $this->syncDadosBancarios($plano->uuid, $data);
+
+            if (!empty($oldIndice) && $oldIndice !== $data['indice']) {
+                $this->planoRepo->rebaseIndice($oldIndice, $data['indice']);
+            }
+
             // tratar saldos iniciais por empresa (array de objetos) usando repositories
             if (!empty($data['saldos_iniciais']) && is_array($data['saldos_iniciais'])) {
                 foreach ($data['saldos_iniciais'] as $item) {
@@ -109,5 +119,21 @@ class UpdatePlanoDeContasAction
                 }
             }
         });
+    }
+
+    private function syncDadosBancarios(string $planoUuid, array $data): void
+    {
+        $isContaBancaria = (bool) ($data['conta_bancaria'] ?? false);
+
+        if (!$isContaBancaria) {
+            $this->dadosBancariosRepo->deleteByPlanoUuid($planoUuid);
+            return;
+        }
+
+        $this->dadosBancariosRepo->sync(
+            $planoUuid,
+            $data['dados_bancarios'] ?? [],
+            $data['dados_bancarios_deleted_uuids'] ?? []
+        );
     }
 }

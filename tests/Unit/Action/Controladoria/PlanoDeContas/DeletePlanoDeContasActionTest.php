@@ -7,6 +7,7 @@ use App\Actions\Controladoria\PlanoDeContas\DeletePlanoDeContasAction;
 use App\Repositories\Controladoria\PlanoDeContaRepository;
 use App\Repositories\Controladoria\EmpresaPlanoDeContasRepository;
 use App\Repositories\Controladoria\SaldoInicialContaRepository;
+use App\Repositories\Controladoria\PlanoDeContasDadosBancariosRepository;
 use Illuminate\Support\Facades\DB;
 use App\Repositories\Controladoria\HistoricoRepository;
 use App\Models\Controladoria\PlanoDeContas;
@@ -38,6 +39,7 @@ class DeletePlanoDeContasActionTest extends TestCase
         $repo = $this->createMock(PlanoDeContaRepository::class);
         $repoEmpresa = $this->createMock(EmpresaPlanoDeContasRepository::class);
         $repoSaldo = $this->createMock(SaldoInicialContaRepository::class);
+        $dadosRepo = $this->createMock(PlanoDeContasDadosBancariosRepository::class);
 
         $planoUuid = 'plano-uuid-42';
         $plano = $this->makePlano('2.1', 42, $planoUuid);
@@ -65,11 +67,15 @@ class DeletePlanoDeContasActionTest extends TestCase
             ->method('deleteByPlanoDeContasUuid')
             ->with($planoUuid);
 
+        $dadosRepo->expects($this->once())
+            ->method('deleteByPlanoUuid')
+            ->with($planoUuid);
+
         $repo->expects($this->once())
             ->method('deleteByUuid')
             ->with($planoUuid);
 
-        $action = new DeletePlanoDeContasAction($repo, $repoEmpresa, $repoSaldo);
+        $action = new DeletePlanoDeContasAction($repo, $repoEmpresa, $repoSaldo, $dadosRepo);
 
         $action->execute($planoUuid);
     }
@@ -88,6 +94,7 @@ class DeletePlanoDeContasActionTest extends TestCase
         $repo = $this->createMock(PlanoDeContaRepository::class);
         $repoEmpresa = $this->createMock(EmpresaPlanoDeContasRepository::class);
         $repoSaldo = $this->createMock(SaldoInicialContaRepository::class);
+        $dadosRepo = $this->createMock(PlanoDeContasDadosBancariosRepository::class);
 
         $planoUuid = 'plano-uuid-99';
         $plano = $this->makePlano('3.1', 99, $planoUuid);
@@ -114,11 +121,15 @@ class DeletePlanoDeContasActionTest extends TestCase
             ->method('deleteByPlanoDeContasUuid')
             ->with($planoUuid);
 
+        $dadosRepo->expects($this->once())
+            ->method('deleteByPlanoUuid')
+            ->with($planoUuid);
+
         $repo->expects($this->once())
             ->method('deleteByUuid')
             ->with($planoUuid);
 
-        $action = new DeletePlanoDeContasAction($repo, $repoEmpresa, $repoSaldo);
+        $action = new DeletePlanoDeContasAction($repo, $repoEmpresa, $repoSaldo, $dadosRepo);
 
         $action->execute($planoUuid);
     }
@@ -138,6 +149,7 @@ class DeletePlanoDeContasActionTest extends TestCase
         $repo = $this->createMock(PlanoDeContaRepository::class);
         $repoEmpresa = $this->createMock(EmpresaPlanoDeContasRepository::class);
         $repoSaldo = $this->createMock(SaldoInicialContaRepository::class);
+        $dadosRepo = $this->createMock(PlanoDeContasDadosBancariosRepository::class);
 
         $planoUuid = 'plano-uuid-55';
         $plano = $this->makePlano('4.1', 55, $planoUuid);
@@ -155,10 +167,11 @@ class DeletePlanoDeContasActionTest extends TestCase
         $repoEmpresa->method('getUuidsByPlanoDeContasUuid')->with($planoUuid)->willReturn(['empresa-plano-uuid-5']);
 
         $repoSaldo->expects($this->once())->method('deleteByEmpresaPlanoDeContasUuids')->with(['empresa-plano-uuid-5']);
+        $dadosRepo->expects($this->once())->method('deleteByPlanoUuid')->with($planoUuid);
         $repoEmpresa->expects($this->once())->method('deleteByPlanoDeContasUuid')->with($planoUuid);
         $repo->expects($this->once())->method('deleteByUuid')->with($planoUuid);
 
-        $action = new DeletePlanoDeContasAction($repo, $repoEmpresa, $repoSaldo);
+        $action = new DeletePlanoDeContasAction($repo, $repoEmpresa, $repoSaldo, $dadosRepo);
         $action->execute($planoUuid);
     }
 
@@ -176,6 +189,7 @@ class DeletePlanoDeContasActionTest extends TestCase
         $repo = $this->createMock(PlanoDeContaRepository::class);
         $repoEmpresa = $this->createMock(EmpresaPlanoDeContasRepository::class);
         $repoSaldo = $this->createMock(SaldoInicialContaRepository::class);
+        $dadosRepo = $this->createMock(PlanoDeContasDadosBancariosRepository::class);
 
         $planoUuid = 'plano-uuid-77';
         $plano = $this->makePlano('5.1', 77, $planoUuid);
@@ -201,11 +215,13 @@ class DeletePlanoDeContasActionTest extends TestCase
             ->with(['empresa-plano-uuid-101'])
             ->willThrowException(new \Exception('db error'));
 
+        $dadosRepo->expects($this->never())->method('deleteByPlanoUuid');
+
         // subsequent deletions must NOT be called due to exception
         $repoEmpresa->expects($this->never())->method('deleteByPlanoDeContasUuid');
         $repo->expects($this->never())->method('deleteByUuid');
 
-        $action = new DeletePlanoDeContasAction($repo, $repoEmpresa, $repoSaldo);
+        $action = new DeletePlanoDeContasAction($repo, $repoEmpresa, $repoSaldo, $dadosRepo);
 
         $this->expectException(\Exception::class);
         $this->expectExceptionMessage('db error');
@@ -227,6 +243,7 @@ class DeletePlanoDeContasActionTest extends TestCase
         $repo = $this->createMock(PlanoDeContaRepository::class);
         $repoEmpresa = $this->createMock(EmpresaPlanoDeContasRepository::class);
         $repoSaldo = $this->createMock(SaldoInicialContaRepository::class);
+        $dadosRepo = $this->createMock(PlanoDeContasDadosBancariosRepository::class);
 
         $planoUuid = 'plano-uuid-123456';
 
@@ -241,10 +258,11 @@ class DeletePlanoDeContasActionTest extends TestCase
         // no vinculos and deleteByUuid should simply run (repository uses query()->delete())
         $repoEmpresa->expects($this->once())->method('getUuidsByPlanoDeContasUuid')->with($planoUuid)->willReturn([]);
         $repoSaldo->expects($this->never())->method('deleteByEmpresaPlanoDeContasUuids');
+        $dadosRepo->expects($this->once())->method('deleteByPlanoUuid')->with($planoUuid);
         $repoEmpresa->expects($this->once())->method('deleteByPlanoDeContasUuid')->with($planoUuid);
         $repo->expects($this->once())->method('deleteByUuid')->with($planoUuid);
 
-        $action = new DeletePlanoDeContasAction($repo, $repoEmpresa, $repoSaldo);
+        $action = new DeletePlanoDeContasAction($repo, $repoEmpresa, $repoSaldo, $dadosRepo);
         $action->execute($planoUuid);
     }
 
@@ -255,6 +273,7 @@ class DeletePlanoDeContasActionTest extends TestCase
         $repo = $this->createMock(PlanoDeContaRepository::class);
         $repoEmpresa = $this->createMock(EmpresaPlanoDeContasRepository::class);
         $repoSaldo = $this->createMock(SaldoInicialContaRepository::class);
+        $dadosRepo = $this->createMock(PlanoDeContasDadosBancariosRepository::class);
 
         $planoUuid = 'plano-uuid-888';
         $plano = $this->makePlano('8.8', 888, $planoUuid);
@@ -271,8 +290,9 @@ class DeletePlanoDeContasActionTest extends TestCase
 
         $repoEmpresa->expects($this->never())->method('getUuidsByPlanoDeContasUuid');
         $repoSaldo->expects($this->never())->method('deleteByEmpresaPlanoDeContasUuids');
+        $dadosRepo->expects($this->never())->method('deleteByPlanoUuid');
 
-        $action = new DeletePlanoDeContasAction($repo, $repoEmpresa, $repoSaldo);
+        $action = new DeletePlanoDeContasAction($repo, $repoEmpresa, $repoSaldo, $dadosRepo);
 
         $this->expectException(DomainException::class);
         $this->expectExceptionMessage('Não é possível apagar plano que possui subcontas.');
@@ -287,6 +307,7 @@ class DeletePlanoDeContasActionTest extends TestCase
         $repo = $this->createMock(PlanoDeContaRepository::class);
         $repoEmpresa = $this->createMock(EmpresaPlanoDeContasRepository::class);
         $repoSaldo = $this->createMock(SaldoInicialContaRepository::class);
+        $dadosRepo = $this->createMock(PlanoDeContasDadosBancariosRepository::class);
 
         $planoUuid = 'plano-uuid-321';
         $plano = $this->makePlano('6.1', 321, $planoUuid);
@@ -310,7 +331,9 @@ class DeletePlanoDeContasActionTest extends TestCase
 
         $this->app->instance(HistoricoRepository::class, $histRepo);
 
-        $action = new DeletePlanoDeContasAction($repo, $repoEmpresa, $repoSaldo);
+        $dadosRepo->expects($this->never())->method('deleteByPlanoUuid');
+
+        $action = new DeletePlanoDeContasAction($repo, $repoEmpresa, $repoSaldo, $dadosRepo);
 
         $this->expectException(DomainException::class);
         $this->expectExceptionMessage('Não é possível apagar plano vinculado a um histórico.');

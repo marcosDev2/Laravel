@@ -21,9 +21,9 @@ return new class extends Migration
                 ->references('uuid')
                 ->on('controladoria.historico')
                 ->nullOnDelete();
-
-            DB::statement('CREATE UNIQUE INDEX controladoria_financeiro_categoria_historico_uuid_unique ON controladoria.financeiro_categoria (historico_uuid) WHERE deleted_at IS NULL AND historico_uuid IS NOT NULL');
         });
+
+        DB::statement('CREATE UNIQUE INDEX controladoria_financeiro_categoria_historico_uuid_unique ON controladoria.financeiro_categoria (historico_uuid) WHERE deleted_at IS NULL AND historico_uuid IS NOT NULL');
     }
 
     /**

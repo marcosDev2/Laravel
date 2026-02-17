@@ -5,6 +5,7 @@ namespace App\Actions\Controladoria\PlanoDeContas;
 use App\Repositories\Controladoria\PlanoDeContaRepository;
 use App\Repositories\Controladoria\SaldoInicialContaRepository;
 use App\Repositories\Controladoria\EmpresaPlanoDeContasRepository;
+use App\Repositories\Controladoria\PlanoDeContasDadosBancariosRepository;
 use App\Repositories\Crm\EmpresaRepository;
 use Carbon\Carbon;
 use DomainException;
@@ -17,7 +18,8 @@ class CreatePlanoDeContasAction
         private PlanoDeContaRepository $planoRepo,
         private EmpresaPlanoDeContasRepository $vinculoRepo,
         private SaldoInicialContaRepository $saldoRepo,
-        private EmpresaRepository $empresaRepo
+        private EmpresaRepository $empresaRepo,
+        private PlanoDeContasDadosBancariosRepository $dadosBancariosRepo
     ) {
     }
 
@@ -46,6 +48,8 @@ class CreatePlanoDeContasAction
                     'empresa_plano_de_contas_uuid' => $vinculo->uuid,
                 ];
             }
+
+            $this->syncDadosBancarios($plano->uuid, $data);
 
             return [
                 'plano' => $plano,
@@ -148,5 +152,20 @@ class CreatePlanoDeContasAction
                 $uuidEmpresa
             );
         }
+    }
+
+    private function syncDadosBancarios(string $planoUuid, array $data): void
+    {
+        $isContaBancaria = (bool) ($data['conta_bancaria'] ?? false);
+
+        if (!$isContaBancaria) {
+            $this->dadosBancariosRepo->deleteByPlanoUuid($planoUuid);
+            return;
+        }
+
+        $this->dadosBancariosRepo->sync(
+            $planoUuid,
+            $data['dados_bancarios'] ?? []
+        );
     }
 }

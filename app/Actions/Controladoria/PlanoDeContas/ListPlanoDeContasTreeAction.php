@@ -21,10 +21,24 @@ class ListPlanoDeContasTreeAction
             ->map(function ($raizesDaNatureza, $natureza) {
                 // evitar criar várias entradas para o mesmo indice (vém duplicado por empresa)
                 $raizesUnicas = collect($raizesDaNatureza)->unique('indice')->values();
+                $indices = $raizesUnicas->pluck('indice')->all();
 
-                $contas = $raizesUnicas->map(function ($raiz) {
-                    return $this->buildTreeFromRoot($raiz);
-                })->values()->all();
+                $raizesFiltradas = $raizesUnicas->filter(function ($raiz) use ($indices) {
+                    return $this->isTrueRoot($raiz->indice, $indices);
+                });
+
+                $contas = $raizesFiltradas
+                    ->flatMap(function ($raiz) use ($natureza) {
+                        $tree = $this->buildTreeFromRoot($raiz);
+
+                        if ($this->matchesNatureza($tree['indice'], (int) $natureza)) {
+                            return $tree['sub_contas'];
+                        }
+
+                        return [$tree];
+                    })
+                    ->values()
+                    ->all();
 
                 return [
                     'natureza_da_conta' => (int) $natureza,
@@ -55,80 +69,130 @@ class ListPlanoDeContasTreeAction
 
     private function buildTree($all, string $rootIndice): array
     {
-        // índice => nó
-        $map = [];
+        $nodes = [];
+
         foreach ($all as $row) {
-            // se já existe, apenas agrega uuid_empresa e saldos
-            if (isset($map[$row->indice])) {
-                $uuidEmp = $row->uuid_empresa ?? null;
-                if ($uuidEmp && !in_array($uuidEmp, $map[$row->indice]['uuid_empresa'], true)) {
-                    $map[$row->indice]['uuid_empresa'][] = $uuidEmp;
-                }
-
-                // agrega saldo inicial por empresa (se vier) evitando duplicados
-                if (!empty($row->uuid_empresa)) {
-                    $exists = false;
-                    foreach ($map[$row->indice]['saldos_iniciais'] as $s) {
-                        if ($s['uuid_empresa'] === $row->uuid_empresa) {
-                            $exists = true;
-                            break;
-                        }
-                    }
-                    if (!$exists) {
-                        $map[$row->indice]['saldos_iniciais'][] = [
-                            'uuid_empresa' => $row->uuid_empresa,
-                            'saldo_inicial' => isset($row->saldo_inicial) ? (float) $row->saldo_inicial : 0.0,
-                            'data_saldo_inicial' => $row->data_saldo_inicial ?? null,
-                        ];
-                    }
-                }
-
-                // opcional: mapear uuid por empresa_id se disponível
-                if (isset($row->empresa_id)) {
-                    // $map[$row->indice]['uuids_por_empresa'][$row->empresa_id] = $row->uuid;
-                }
-                continue;
+            if (!isset($nodes[$row->indice])) {
+                $nodes[$row->indice] = $this->makeNodeSkeleton($row);
             }
 
-            $uuidEmpArray = [];
-            $saldos = [];
-            if (!empty($row->uuid_empresa)) {
-                $uuidEmpArray[] = $row->uuid_empresa;
-                $saldos[] = [
-                    'uuid_empresa' => $row->uuid_empresa,
-                    'saldo_inicial' => isset($row->saldo_inicial) ? (float) $row->saldo_inicial : 0.0,
-                    'data_saldo_inicial' => $row->data_saldo_inicial ?? null,
-                ];
-            }
-
-            $map[$row->indice] = [
-                'uuid' => $row->uuid,
-                'uuid_empresa' => $uuidEmpArray,
-                'saldos_iniciais' => $saldos, // agora é array de objetos
-                // 'uuids_por_empresa' => isset($row->empresa_id) ? [$row->empresa_id => $row->uuid] : [],
-                'ativo' => (bool) $row->ativo,
-                'natureza_da_conta' => (int) $row->natureza_da_conta,
-                'indice' => $row->indice,
-                'descricao' => $row->descricao,
-                'conta_sintetica' => (bool) $row->conta_sintetica,
-                'conta_fluxo' => (bool) $row->conta_fluxo,
-                'conta_bancaria' => (bool) $row->conta_bancaria,
-                'sub_contas' => [],
-            ];
+            $this->appendAggregations($nodes[$row->indice], $row);
         }
 
-        // linka filho no pai
-        foreach (array_keys($map) as $indice) {
-            if ($indice === $rootIndice)
-                continue;
+        $childrenMap = $this->buildChildrenMap($nodes, $rootIndice);
 
-            $pai = preg_replace('/\.\d+$/', '', $indice); // tira o último ".x"
-            if (isset($map[$pai])) {
-                $map[$pai]['sub_contas'][] = &$map[$indice];
+        return $this->assembleNode($rootIndice, $nodes, $childrenMap);
+    }
+
+    private function makeNodeSkeleton($row): array
+    {
+        return [
+            'uuid' => $row->uuid,
+            'uuid_empresa' => [],
+            'saldos_iniciais' => [],
+            'ativo' => (bool) $row->ativo,
+            'indice' => $row->indice,
+            'descricao' => $row->descricao,
+            'conta_sintetica' => (bool) $row->conta_sintetica,
+            'conta_fluxo' => (bool) $row->conta_fluxo,
+            'conta_bancaria' => (bool) $row->conta_bancaria,
+            'sub_contas' => [],
+        ];
+    }
+
+    private function appendAggregations(array &$node, $row): void
+    {
+        $uuidEmp = $row->uuid_empresa ?? null;
+        if ($uuidEmp && !in_array($uuidEmp, $node['uuid_empresa'], true)) {
+            $node['uuid_empresa'][] = $uuidEmp;
+        }
+
+        if (!$uuidEmp) {
+            return;
+        }
+
+        foreach ($node['saldos_iniciais'] as $saldo) {
+            if ($saldo['uuid_empresa'] === $uuidEmp) {
+                return;
             }
         }
 
-        // retorna o nó root já montado (assume-se que $map[$rootIndice] existe)
-        return $map[$rootIndice];
+        $node['saldos_iniciais'][] = [
+            'uuid_empresa' => $uuidEmp,
+            'saldo_inicial' => isset($row->saldo_inicial) ? (float) $row->saldo_inicial : 0.0,
+            'data_saldo_inicial' => $row->data_saldo_inicial ?? null,
+        ];
+    }
+
+    private function buildChildrenMap(array $nodes, string $rootIndice): array
+    {
+        $map = [];
+
+        foreach (array_keys($nodes) as $indice) {
+            if ($indice === $rootIndice) {
+                continue;
+            }
+
+            $parent = $this->extractParentIndice($indice);
+            if (!$parent || !isset($nodes[$parent])) {
+                continue;
+            }
+
+            $map[$parent][] = $indice;
+        }
+
+        foreach ($map as &$children) {
+            usort($children, 'strnatcmp');
+        }
+
+        return $map;
+    }
+
+    private function assembleNode(string $indice, array $nodes, array $childrenMap): array
+    {
+        $node = $nodes[$indice];
+        $childIndices = $childrenMap[$indice] ?? [];
+
+        $node['sub_contas'] = array_map(function ($childIndice) use ($nodes, $childrenMap) {
+            return $this->assembleNode($childIndice, $nodes, $childrenMap);
+        }, $childIndices);
+
+        return $node;
+    }
+
+    private function extractParentIndice(string $indice): ?string
+    {
+        $lastDot = strrpos($indice, '.');
+
+        if ($lastDot === false) {
+            return null;
+        }
+
+        return substr($indice, 0, $lastDot);
+    }
+
+    private function isTrueRoot(string $indice, array $indices): bool
+    {
+        $parent = $this->extractParentIndice($indice);
+
+        if ($parent === null) {
+            return true;
+        }
+
+        return !in_array($parent, $indices, true);
+    }
+
+    private function isTopLevelIndice(string $indice): bool
+    {
+        return strpos($indice, '.') === false;
+    }
+
+    private function matchesNatureza(string $indice, int $natureza): bool
+    {
+        if (!$this->isTopLevelIndice($indice)) {
+            return false;
+        }
+
+        return (int) $indice === $natureza;
     }
 }

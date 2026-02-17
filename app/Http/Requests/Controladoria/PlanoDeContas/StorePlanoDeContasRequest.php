@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests\Controladoria\PlanoDeContas;
 
+use App\Rules\Controladoria\ValidPlanoIndice;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StorePlanoDeContasRequest extends FormRequest
 {
@@ -18,7 +20,13 @@ class StorePlanoDeContasRequest extends FormRequest
             'uuid_empresa.*' => ['uuid'],
 
             'natureza_da_conta' => ['required', 'integer', 'between:1,4'],
-            'indice' => ['required', 'string', 'max:20'],
+            'indice' => [
+                'required',
+                'string',
+                'max:20',
+                new ValidPlanoIndice(),
+                Rule::unique('plano_de_contas', 'indice'),
+            ],
             'descricao' => ['required', 'string'],
             'conta_sintetica' => ['required', 'boolean'],
             'conta_fluxo' => ['required', 'boolean'],
@@ -29,6 +37,16 @@ class StorePlanoDeContasRequest extends FormRequest
             'saldos_iniciais.*.uuid_empresa' => ['required', 'uuid'],
             'saldos_iniciais.*.saldo_inicial' => ['required', 'numeric'],
             'saldos_iniciais.*.data_saldo_inicial' => ['required', 'date'],
+
+            'dados_bancarios' => ['nullable', 'array'],
+            'dados_bancarios.*.uuid' => ['nullable', 'uuid'],
+            'dados_bancarios.*.banco_uuid' => ['required_with:dados_bancarios', 'uuid', 'exists:banco,uuid'],
+            'dados_bancarios.*.agencia' => ['nullable', 'string', 'max:20'],
+            'dados_bancarios.*.agencia_digito' => ['nullable', 'string', 'max:5'],
+            'dados_bancarios.*.conta' => ['nullable', 'string', 'max:30'],
+            'dados_bancarios.*.conta_digito' => ['nullable', 'string', 'max:5'],
+            'dados_bancarios.*.data_saldo_inicial' => ['nullable', 'date'],
+            'dados_bancarios.*.saldo_inicial' => ['nullable', 'numeric'],
 
             'ativo' => ['required', 'boolean'],
         ];
@@ -47,6 +65,13 @@ class StorePlanoDeContasRequest extends FormRequest
                 $validator->errors()->add(
                     'conta_fluxo',
                     'Conta sintética não pode ser conta fluxo.'
+                );
+            }
+
+            if (($data['conta_bancaria'] ?? false) && empty($data['dados_bancarios'])) {
+                $validator->errors()->add(
+                    'dados_bancarios',
+                    'Dados bancários são obrigatórios para contas do tipo Banco.'
                 );
             }
 

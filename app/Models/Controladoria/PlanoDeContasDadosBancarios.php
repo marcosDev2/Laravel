@@ -13,6 +13,12 @@ class PlanoDeContasDadosBancarios extends BaseModel
 
     protected $table = 'controladoria.plano_de_contas_dados_bancarios';
 
+    protected $primaryKey = 'uuid';
+
+    public $incrementing = false;
+
+    protected $keyType = 'string';
+
     protected $fillable = [
         'uuid',
         'plano_de_contas_uuid',
