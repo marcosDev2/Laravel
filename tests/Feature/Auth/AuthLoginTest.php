@@ -1,0 +1,135 @@
+<?php
+
+namespace Tests\Feature\Auth;
+
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
+use Tests\TestCase;
+
+class AuthLoginTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->withMiddleware();
+    }
+
+    public function test_login_with_valid_credentials_returns_success(): void
+    {
+        $user = User::create([
+            'id' => (string) Str::uuid(),
+            'cpf' => '11144477735',
+            'senha' => Hash::make('Senha@123'),
+            'email' => 'teste@example.com',
+            'nome' => 'Usuário Teste',
+            'status' => true,
+        ]);
+
+        $response = $this->postJson('/api/auth/login', [
+            'cpf' => '11144477735',
+            'password' => 'Senha@123',
+        ]);
+
+        $response->assertStatus(200)
+            ->assertJsonStructure([
+                'token_type',
+                'expires_in',
+                'refresh_expires_in',
+                'user' => ['id'],
+            ])
+            ->assertJson(['token_type' => 'Bearer'])
+            ->assertCookie('access_token')
+            ->assertCookie('refresh_token');
+    }
+
+    public function test_login_with_invalid_password_returns_unauthorized(): void
+    {
+        User::create([
+            'id' => (string) Str::uuid(),
+            'cpf' => '11144477735',
+            'senha' => Hash::make('Senha@123'),
+            'email' => 'teste@example.com',
+            'nome' => 'Usuário Teste',
+            'status' => true,
+        ]);
+
+        $response = $this->postJson('/api/auth/login', [
+            'cpf' => '11144477735',
+            'password' => 'SenhaErrada',
+        ]);
+
+        $response->assertStatus(401)
+            ->assertJson(['message' => 'Credenciais inválidas.']);
+    }
+
+    public function test_login_with_nonexistent_cpf_returns_unauthorized(): void
+    {
+        $response = $this->postJson('/api/auth/login', [
+            'cpf' => '22178565026',
+            'password' => 'Senha@123',
+        ]);
+
+        $response->assertStatus(401)
+            ->assertJson(['message' => 'Credenciais inválidas.']);
+    }
+
+    public function test_login_with_inactive_user_returns_unauthorized(): void
+    {
+        User::create([
+            'id' => (string) Str::uuid(),
+            'cpf' => '11144477735',
+            'senha' => Hash::make('Senha@123'),
+            'email' => 'teste@example.com',
+            'nome' => 'Usuário Inativo',
+            'status' => false,
+        ]);
+
+        $response = $this->postJson('/api/auth/login', [
+            'cpf' => '11144477735',
+            'password' => 'Senha@123',
+        ]);
+
+        $response->assertStatus(401)
+            ->assertJson(['message' => 'Credenciais inválidas.']);
+    }
+
+    public function test_login_without_required_fields_returns_validation_error(): void
+    {
+        $response = $this->postJson('/api/auth/login', []);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['cpf', 'password']);
+    }
+
+    public function test_login_respects_rate_limiting(): void
+    {
+        User::create([
+            'id' => (string) Str::uuid(),
+            'cpf' => '11144477735',
+            'senha' => Hash::make('Senha@123'),
+            'email' => 'teste@example.com',
+            'nome' => 'Usuário Teste',
+            'status' => true,
+        ]);
+
+        for ($i = 0; $i < 5; $i++) {
+            $this->postJson('/api/auth/login', [
+                'cpf' => '11144477735',
+                'password' => 'SenhaErrada',
+            ]);
+        }
+
+        $response = $this->postJson('/api/auth/login', [
+            'cpf' => '11144477735',
+            'password' => 'SenhaErrada',
+        ]);
+
+        $response->assertStatus(429)
+            ->assertJson(['message' => 'Muitas tentativas de login. Tente novamente em instantes.']);
+    }
+}

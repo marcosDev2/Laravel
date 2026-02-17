@@ -116,4 +116,30 @@ return [
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Token TTL (minutos)
+    |--------------------------------------------------------------------------
+    */
+
+    'token' => [
+        'access_ttl' => (int) env('AUTH_ACCESS_TOKEN_TTL_MINUTES', 15),
+        'refresh_ttl' => (int) env('AUTH_REFRESH_TOKEN_TTL_MINUTES', 1440),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Cookie Settings
+    |--------------------------------------------------------------------------
+    */
+
+    'cookie' => [
+        'access_name' => env('AUTH_ACCESS_COOKIE_NAME', 'access_token'),
+        'refresh_name' => env('AUTH_REFRESH_COOKIE_NAME', 'refresh_token'),
+        'secure' => (bool) env('AUTH_COOKIE_SECURE', true),
+        'same_site' => env('AUTH_COOKIE_SAME_SITE', 'Lax'),
+        'domain' => env('AUTH_COOKIE_DOMAIN'),
+        'path' => '/',
+    ],
+
 ];

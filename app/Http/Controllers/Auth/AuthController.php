@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Actions\Auth\LoginAction;
+use App\Actions\Auth\LogoutAction;
+use App\Actions\Auth\RefreshTokenAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
-use App\Http\Requests\Auth\RefreshTokenRequest;
-use App\Http\Requests\Auth\RegisterRequest;
+use App\Repositories\Auth\AuthRepository;
 use App\Services\Auth\AuthTokenService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -13,43 +15,62 @@ use Illuminate\Http\Request;
 class AuthController extends Controller
 {
     public function __construct(
-        private readonly AuthTokenService $authTokenService
+        private readonly AuthRepository $repository,
+        private readonly LoginAction $loginAction,
+        private readonly RefreshTokenAction $refreshAction,
+        private readonly LogoutAction $logoutAction,
+        private readonly AuthTokenService $tokenService,
     ) {
     }
 
-    public function register(RegisterRequest $request): JsonResponse
-    {
-        $data = $this->authTokenService->register($request->validated());
-
-        return response()->json($data, 201);
-    }
     public function login(LoginRequest $request): JsonResponse
     {
-        $data = $this->authTokenService->login($request->validated());
+        $result = $this->loginAction->execute($request->validated());
 
-        return response()->json($data);
+        return $this->respondWithCookies($result);
     }
 
-    public function refresh(RefreshTokenRequest $request): JsonResponse
+    public function refresh(Request $request): JsonResponse
     {
-        $data = $this->authTokenService->refresh($request->validated('refresh_token'));
+        $refreshToken = $request->cookie(config('auth.cookie.refresh_name', 'refresh_token'));
 
-        return response()->json($data);
+        if (!$refreshToken) {
+            return response()->json(['message' => 'Refresh token não encontrado.'], 401);
+        }
+
+        $result = $this->refreshAction->execute($refreshToken);
+
+        return $this->respondWithCookies($result);
     }
 
     public function logout(Request $request): JsonResponse
     {
-        $this->authTokenService->logout($request->user());
+        $this->logoutAction->execute($request->user());
 
-        return response()->json([
-            'message' => 'Logout realizado com sucesso.',
-        ]);
+        $response = response()->json(['message' => 'Logout realizado com sucesso.']);
+
+        foreach ($this->tokenService->forgetCookies() as $cookie) {
+            $response->withCookie($cookie);
+        }
+
+        return $response;
     }
 
     public function me(Request $request): JsonResponse
     {
         return response()->json(
-            $this->authTokenService->me($request->user())
+            $this->repository->getUserData($request->user())
         );
+    }
+
+    private function respondWithCookies(array $result): JsonResponse
+    {
+        $response = response()->json($result['json']);
+
+        foreach ($result['cookies'] as $cookie) {
+            $response->withCookie($cookie);
+        }
+
+        return $response;
     }
 }
