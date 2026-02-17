@@ -2,135 +2,78 @@
 
 namespace App\Services\Auth;
 
-use App\Models\Auth\PersonalAccessToken;
 use App\Models\User;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\Cookie;
 
 class AuthTokenService
 {
-    public function register(array $data): array
+    /**
+     * Emite um par access_token + refresh_token para o usuário.
+     * Retorna os dados do JSON + os cookies prontos para attach.
+     */
+    public function issueTokenPair(User $user): array
     {
-        $user = User::create([
-            'cpf' => preg_replace('/\D/', '', $data['cpf'] ?? ''),
-            'senha' => $data['password'] ?? '',
-            'email' => strtolower($data['email'] ?? ''),
-            'nome' => $data['nome'] ?? null,
-            'status' => $data['status'] ?? true,
-            'pessoa_id' => $data['pessoa_id'] ?? null,
-        ]);
-
-        return $this->issueTokenPair($user);
-    }
-    public function login(array $credentials): array
-    {
-        $credentials = [
-            'cpf' => preg_replace('/\D/', '', $credentials['cpf'] ?? ''),
-            'password' => $credentials['password'] ?? '',
-            'status' => true,
-        ];
-
-        if (!Auth::attempt($credentials)) {
-            throw ValidationException::withMessages([
-                'cpf' => ['Credenciais invalidas.']
-            ]);
-        }
-
-        /** @var User $user */
-        $user = Auth::user();
-
-        return $this->issueTokenPair($user);
-    }
-
-    public function refresh(string $refreshToken): array
-    {
-        $token = PersonalAccessToken::findToken($refreshToken);
-
-        if (!$token) {
-            throw ValidationException::withMessages([
-                'refresh_token' => ['Refresh token invalido.'],
-            ]);
-        }
-
-        if (!$token->can('refresh')) {
-            throw ValidationException::withMessages([
-                'refresh_token' => ['Token não possui permissão de refresh.'],
-            ]);
-        }
-
-        if ($token->expires_at && $token->expires_at->isPast()) {
-            $token->delete();
-
-            throw ValidationException::withMessages([
-                'refresh_token' => ['Refresh token expirado.'],
-            ]);
-        }
-
-        /** @var User $user */
-        $user = $token->tokenable;
-
-        $token->delete();
-
-        return $this->issueTokenPair($user);
-    }
-
-    public function logout(User $user, bool $allSessions = false): void
-    {
-        if ($allSessions) {
-            $user->tokens()->delete();
-            return;
-        }
-
-        $user->currentAccessToken()?->delete();
-    }
-
-    public function me(User $user): array
-    {
-        return [
-            'id' => $user->id,
-            'cpf' => $user->cpf,
-            'email' => $user->email,
-            'nome' => $user->nome,
-            'status' => $user->status,
-            'pessoa_id' => $user->pessoa_id,
-        ];
-    }
-
-    protected function tokenPayload(User $user, string $accessToken, string $refreshToken, int $accessTokenMinute, int $refreshTokenMinute): array
-    {
-        return [
-            'token_type' => 'Bearer',
-            'access_token' => $accessToken,
-            'expires_in' => $accessTokenMinute * 60,
-            'refresh_token' => $refreshToken,
-            'refresh_expires_in' => $refreshTokenMinute * 60,
-            'user' => $this->me($user),
-        ];
-    }
-
-    private function issueTokenPair(User $user): array
-    {
-        $accessTokenMinute = (int) env('AUTH_ACCESS_TOKEN_TTL_MINUTES', 15);
-        $refreshTokenMinute = (int) env('AUTH_REFRESH_TOKEN_TTL_MINUTES', 1440);
+        $accessTtl = (int) config('auth.token.access_ttl', 15);
+        $refreshTtl = (int) config('auth.token.refresh_ttl', 1440);
 
         $accessToken = $user->createToken(
             'access_token',
             ['access'],
-            now()->addMinutes($accessTokenMinute)
+            now()->addMinutes($accessTtl)
         )->plainTextToken;
 
         $refreshToken = $user->createToken(
             'refresh_token',
             ['refresh'],
-            now()->addMinutes($refreshTokenMinute)
+            now()->addMinutes($refreshTtl)
         )->plainTextToken;
 
-        return $this->tokenPayload(
-            $user,
-            $accessToken,
-            $refreshToken,
-            $accessTokenMinute,
-            $refreshTokenMinute
+        return [
+            'json' => [
+                'token_type' => 'Bearer',
+                'expires_in' => $accessTtl * 60,
+                'refresh_expires_in' => $refreshTtl * 60,
+                'user' => [
+                    'id' => $user->id,
+                ],
+            ],
+            'cookies' => [
+                $this->makeCookie(
+                    config('auth.cookie.access_name', 'access_token'),
+                    $accessToken,
+                    $accessTtl
+                ),
+                $this->makeCookie(
+                    config('auth.cookie.refresh_name', 'refresh_token'),
+                    $refreshToken,
+                    $refreshTtl
+                ),
+            ],
+        ];
+    }
+
+    /**
+     * Cria cookies expirados para limpar no logout.
+     */
+    public function forgetCookies(): array
+    {
+        return [
+            $this->makeCookie(config('auth.cookie.access_name', 'access_token'), '', -1),
+            $this->makeCookie(config('auth.cookie.refresh_name', 'refresh_token'), '', -1),
+        ];
+    }
+
+    protected function makeCookie(string $name, string $value, int $minutes): Cookie
+    {
+        return new Cookie(
+            name: $name,
+            value: $value,
+            expire: $minutes > 0 ? now()->addMinutes($minutes)->getTimestamp() : 0,
+            path: config('auth.cookie.path', '/'),
+            domain: config('auth.cookie.domain'),
+            secure: config('auth.cookie.secure', true),
+            httpOnly: true,
+            sameSite: config('auth.cookie.same_site', 'Lax'),
         );
     }
 }

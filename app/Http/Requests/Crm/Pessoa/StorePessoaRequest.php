@@ -20,11 +20,11 @@ class StorePessoaRequest extends FormRequest
         return [
             // Dados principais
             'nome' => ['required', 'string', 'max:255'],
-            'cpf_cnpj' => ['nullable', 'string', 'max:18', 'unique:pessoa,cpf_cnpj'],
+            'cpf_cnpj' => ['nullable', 'string', 'cpf_cnpj', 'max:18', 'unique:pessoa,cpf_cnpj'],
             'ruc' => ['nullable', 'string', 'max:20'],
             'pf_pj' => ['required', 'in:PF,PJ'],
             'internacional' => ['boolean'],
-            
+
             // Tipos (flags)
             'frota' => ['boolean'],
             'motorista' => ['boolean'],
@@ -33,27 +33,27 @@ class StorePessoaRequest extends FormRequest
             'prospect' => ['boolean'],
             'socio' => ['boolean'],
             'empresa' => ['boolean'],
-            
+
             // Cliente (boolean ou objeto com categoria financeira)
             'cliente' => ['nullable'],
             'cliente.financeiro_categoria_uuid' => ['nullable', 'exists:financeiro_categoria,uuid'],
-            
+
             // Fornecedor (boolean ou objeto com categoria financeira)
             'fornecedor' => ['nullable'],
             'fornecedor.financeiro_categoria_uuid' => ['nullable', 'exists:financeiro_categoria,uuid'],
-            
+
             // Relacionamentos (aceita UUIDs no payload)
             'grupo_empresarial_uuid' => ['nullable', 'exists:grupo_empresarial,uuid'],
             'classificacao_uuid' => ['nullable', 'exists:classificacao,uuid'],
             'regiao_uuid' => ['nullable', 'exists:regiao,uuid'],
-            
+
             // Pessoa Física
             'pessoa_fisica' => ['nullable', 'array'],
             'pessoa_fisica.rg' => ['nullable', 'string', 'max:20'],
             'pessoa_fisica.orgao_emissor' => ['nullable', 'string', 'max:20'],
             'pessoa_fisica.data_emissao' => ['nullable', 'date'],
             'pessoa_fisica.data_nascimento' => ['nullable', 'date'],
-            
+
             // Pessoa Jurídica
             'pessoa_juridica' => ['nullable', 'array'],
             'pessoa_juridica.nome_fantasia' => ['nullable', 'string', 'max:255'],
@@ -63,12 +63,12 @@ class StorePessoaRequest extends FormRequest
             'pessoa_juridica.data_fundacao' => ['nullable', 'date'],
             'pessoa_juridica.cnae' => ['nullable', 'string', 'max:20'],
             'pessoa_juridica.capital_social' => ['nullable', 'numeric', 'min:0'],
-            
+
             // Pessoa Posto
             'pessoa_posto' => ['nullable', 'array'],
             'pessoa_posto.bandeira_uuid' => ['nullable', 'exists:bandeira,uuid'],
             'pessoa_posto.rede_uuid' => ['nullable', 'exists:rede,uuid'],
-            
+
             // Pessoa Transportadora
             'pessoa_transportadora' => ['nullable', 'array'],
             'pessoa_transportadora.tms_uuid' => ['nullable', 'exists:tms,uuid'],
@@ -81,16 +81,16 @@ class StorePessoaRequest extends FormRequest
             'pessoa_transportadora.validacao_link' => ['nullable', 'string', 'max:255'],
             'pessoa_transportadora.validacao_telefone' => ['nullable', 'string', 'max:50'],
             'pessoa_transportadora.validacao_email' => ['nullable', 'string', 'max:255'],
-            
+
             // Pessoa Motorista
             'pessoa_motorista' => ['nullable', 'array'],
             'pessoa_motorista.cnh' => ['nullable', 'string', 'max:20'],
             'pessoa_motorista.cnh_validade' => ['nullable', 'date'],
             'pessoa_motorista.toxicologico_validade' => ['nullable', 'date'],
-            
+
             // Pessoa Sócio (especialização - apenas indica que a pessoa é um sócio)
             'pessoa_socio' => ['nullable', 'array'],
-            
+
             // Endereços
             'enderecos' => ['nullable', 'array'],
             'enderecos.*.tipo' => ['required', 'string', 'max:50'],
@@ -102,17 +102,17 @@ class StorePessoaRequest extends FormRequest
             'enderecos.*.bairro' => ['nullable', 'string', 'max:100'],
             'enderecos.*.latitude' => ['nullable', 'numeric'],
             'enderecos.*.longitude' => ['nullable', 'numeric'],
-            
+
             // Telefones
             'telefones' => ['nullable', 'array'],
             'telefones.*.tipo' => ['required', 'string', 'max:50'],
             'telefones.*.telefone' => ['required', 'string', 'max:20'],
-            
+
             // Emails
             'emails' => ['nullable', 'array'],
             'emails.*.tipo' => ['required', 'string', 'max:50'],
             'emails.*.email' => ['required', 'email', 'max:255'],
-            
+
             // Contatos
             'contatos' => ['nullable', 'array'],
             'contatos.*.nome' => ['required', 'string', 'max:255'],
@@ -120,7 +120,7 @@ class StorePessoaRequest extends FormRequest
             'contatos.*.telefone_celular' => ['nullable', 'string', 'max:20'],
             'contatos.*.email' => ['nullable', 'email', 'max:255'],
             'contatos.*.departamento_funcao' => ['nullable', 'string', 'max:100'],
-            
+
             // Dados Bancários
             'dados_bancarios' => ['nullable', 'array'],
             'dados_bancarios.*.banco_uuid' => ['required', 'exists:banco,uuid'],
@@ -129,7 +129,7 @@ class StorePessoaRequest extends FormRequest
             'dados_bancarios.*.tipo_conta' => ['required', 'string', 'max:20'],
             'dados_bancarios.*.principal' => ['boolean'],
             'dados_bancarios.*.ativo' => ['boolean'],
-            
+
             // Vínculos de Sócios (quando PJ - vincular pessoas como sócios na criação)
             'vinculos_socios' => ['nullable', 'array'],
             'vinculos_socios.*.pessoa_uuid' => ['required', 'exists:pessoa,uuid'],

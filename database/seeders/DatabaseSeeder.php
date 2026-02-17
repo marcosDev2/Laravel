@@ -2,7 +2,7 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
+use Database\Seeders\Auth\AdminUserSeeder;
 use Database\Seeders\Controladoria\Financeiro\FinanceiroCategoriaSeeder;
 use Database\Seeders\Controladoria\Financeiro\StatusFaturaPersonalizadoSeeder;
 use Database\Seeders\Controladoria\OperacaoPadraoSeeder;
@@ -24,7 +24,6 @@ use Database\Seeders\Crm\RedeSeeder;
 use Database\Seeders\Crm\RegiaoSeeder;
 use Database\Seeders\Crm\SocioSeeder;
 use Database\Seeders\Crm\TmsSeeder;
-use Hash;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
@@ -34,15 +33,8 @@ class DatabaseSeeder extends Seeder
 
     public function run(): void
     {
-        User::query()->updateOrCreate(
-            ['email' => 'test@example.com'],
-            [
-                'name' => 'Test User',
-                'password' => Hash::make('12345678'),
-            ]
-        );
-
         $this->call([
+            AdminUserSeeder::class,
             BancoSeeder::class,
             EstadoSeeder::class,
             CidadeSeeder::class,
