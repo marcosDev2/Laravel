@@ -76,16 +76,23 @@ class ListPlanoDeContasTreeAction
         // junta raiz + vínculos da raiz + subs numa coleção só
         $all = collect([$raiz])->merge($vinculosRaiz)->merge($subs)->sortBy('indice')->values();
 
-        return $this->buildTree($all, $raiz->indice);
+        $uuids = $all->pluck('uuid')->filter()->unique()->values()->all();
+        $dadosBancariosMap = $this->repo->getDadosBancariosByPlanoUuids($uuids)
+            ->keyBy('plano_de_contas_uuid');
+
+        return $this->buildTree($all, $raiz->indice, $dadosBancariosMap);
     }
 
-    private function buildTree($all, string $rootIndice): array
+    private function buildTree($all, string $rootIndice, $dadosBancariosMap): array
     {
         $nodes = [];
 
         foreach ($all as $row) {
             if (!isset($nodes[$row->indice])) {
-                $nodes[$row->indice] = $this->makeNodeSkeleton($row);
+                $nodes[$row->indice] = $this->makeNodeSkeleton(
+                    $row,
+                    $dadosBancariosMap->get($row->uuid)
+                );
             }
 
             $this->appendAggregations($nodes[$row->indice], $row);
@@ -96,7 +103,7 @@ class ListPlanoDeContasTreeAction
         return $this->assembleNode($rootIndice, $nodes, $childrenMap);
     }
 
-    private function makeNodeSkeleton($row): array
+    private function makeNodeSkeleton($row, $dadosBancarios): array
     {
         return [
             'uuid' => $row->uuid,
@@ -110,6 +117,7 @@ class ListPlanoDeContasTreeAction
             'conta_sintetica' => (bool) $row->conta_sintetica,
             'conta_fluxo' => (bool) $row->conta_fluxo,
             'conta_bancaria' => (bool) $row->conta_bancaria,
+            'dados_bancarios' => $this->formatDadosBancarios($dadosBancarios),
             'sub_contas' => [],
         ];
     }
@@ -208,6 +216,23 @@ class ListPlanoDeContasTreeAction
         }
 
         return (int) $indice === $natureza;
+    }
+
+    private function formatDadosBancarios($dado): ?array
+    {
+        if (!$dado) {
+            return null;
+        }
+
+        return [
+            'banco_uuid' => $dado->banco_uuid,
+            'agencia' => $dado->agencia,
+            'agencia_digito' => $dado->agencia_digito,
+            'conta' => $dado->conta,
+            'conta_digito' => $dado->conta_digito,
+            'data_saldo_inicial' => $dado->data_saldo_inicial,
+            'saldo_inicial' => $dado->saldo_inicial !== null ? (float) $dado->saldo_inicial : null,
+        ];
     }
 
     private function extractNaturezaFromIndice(?string $indice): ?int

@@ -72,6 +72,10 @@ class ListPlanoDeContasByUiidTest extends TestCase
         $this->assertIsBool($data['ativo']);
         $this->assertIsArray($data['uuid_empresa']);
         $this->assertIsArray($data['saldos_iniciais']);
+        $this->assertIsArray($data['dados_bancarios']);
+        $this->assertSame('banco-uuid', $data['dados_bancarios']['banco_uuid']);
+        $this->assertSame('1234', $data['dados_bancarios']['agencia']);
+        $this->assertSame(123.45, $data['dados_bancarios']['saldo_inicial']);
         $this->assertSame('dados-uuid-1', $data['dados_bancarios_uuid']);
         $this->assertSame('banco-uuid', $data['banco_uuid']);
         $this->assertSame('1234', $data['agencia']);

@@ -23,6 +23,7 @@ class ListPlanoDeContasTreeActionTest extends TestCase
         $repo->method('paginateRaizes')->willReturn($this->makePaginator([$r1, $r2]));
         $repo->method('getSubContas')->willReturn(new \Illuminate\Database\Eloquent\Collection([]));
         $repo->method('getVinculosByIndice')->willReturn(new \Illuminate\Support\Collection([]));
+        $repo->method('getDadosBancariosByPlanoUuids')->willReturn(new \Illuminate\Support\Collection([]));
 
         $action = new ListPlanoDeContasTreeAction($repo);
         $res = $action->execute(null, 15);
@@ -45,6 +46,7 @@ class ListPlanoDeContasTreeActionTest extends TestCase
         $repo->method('paginateRaizes')->willReturn($this->makePaginator([$r1, $r2]));
         $repo->method('getSubContas')->willReturn(new \Illuminate\Database\Eloquent\Collection([]));
         $repo->method('getVinculosByIndice')->willReturn(new \Illuminate\Support\Collection([]));
+        $repo->method('getDadosBancariosByPlanoUuids')->willReturn(new \Illuminate\Support\Collection([]));
 
         $action = new ListPlanoDeContasTreeAction($repo);
         $res = $action->execute(null);
@@ -82,6 +84,7 @@ class ListPlanoDeContasTreeActionTest extends TestCase
         $repo->method('paginateRaizes')->willReturn($this->makePaginator([$root]));
         $repo->expects($this->once())->method('getSubContas')->with('1.1')->willReturn(new \Illuminate\Database\Eloquent\Collection([$sub]));
         $repo->method('getVinculosByIndice')->willReturn(new \Illuminate\Support\Collection([]));
+        $repo->method('getDadosBancariosByPlanoUuids')->willReturn(new \Illuminate\Support\Collection([]));
 
         $action = new ListPlanoDeContasTreeAction($repo);
         $res = $action->execute(null);
@@ -103,6 +106,7 @@ class ListPlanoDeContasTreeActionTest extends TestCase
         $repo->method('paginateRaizes')->willReturn($this->makePaginator([$root]));
         $repo->method('getVinculosByIndice')->willReturn(new \Illuminate\Support\Collection([]));
         $repo->method('getSubContas')->willReturn(new \Illuminate\Database\Eloquent\Collection([$child]));
+        $repo->method('getDadosBancariosByPlanoUuids')->willReturn(new \Illuminate\Support\Collection([]));
 
         $action = new ListPlanoDeContasTreeAction($repo);
         $res = $action->execute(null);
@@ -123,6 +127,7 @@ class ListPlanoDeContasTreeActionTest extends TestCase
         $repo->method('paginateRaizes')->willReturn($this->makePaginator([$root]));
         $repo->method('getVinculosByIndice')->willReturn(new \Illuminate\Support\Collection([$v1, $v2]));
         $repo->method('getSubContas')->willReturn(new \Illuminate\Database\Eloquent\Collection([]));
+        $repo->method('getDadosBancariosByPlanoUuids')->willReturn(new \Illuminate\Support\Collection([]));
 
         $action = new ListPlanoDeContasTreeAction($repo);
         $res = $action->execute(null);
@@ -142,6 +147,7 @@ class ListPlanoDeContasTreeActionTest extends TestCase
         $repo->method('paginateRaizes')->willReturn($this->makePaginator([$root]));
         $repo->method('getVinculosByIndice')->willReturn(new \Illuminate\Support\Collection([$v1, $v2]));
         $repo->method('getSubContas')->willReturn(new \Illuminate\Database\Eloquent\Collection([]));
+        $repo->method('getDadosBancariosByPlanoUuids')->willReturn(new \Illuminate\Support\Collection([]));
 
         $action = new ListPlanoDeContasTreeAction($repo);
         $res = $action->execute(null);
@@ -162,6 +168,7 @@ class ListPlanoDeContasTreeActionTest extends TestCase
         $repo->method('paginateRaizes')->willReturn($this->makePaginator([$root]));
         $repo->method('getVinculosByIndice')->willReturn(new \Illuminate\Support\Collection([$v]));
         $repo->method('getSubContas')->willReturn(new \Illuminate\Database\Eloquent\Collection([]));
+        $repo->method('getDadosBancariosByPlanoUuids')->willReturn(new \Illuminate\Support\Collection([]));
 
         $action = new ListPlanoDeContasTreeAction($repo);
         $res = $action->execute(null);
@@ -182,10 +189,51 @@ class ListPlanoDeContasTreeActionTest extends TestCase
 
         $repo->expects($this->once())->method('getSubContas')->with('7.1')->willReturn(new \Illuminate\Database\Eloquent\Collection([]));
         $repo->expects($this->once())->method('getVinculosByIndice')->with('7.1')->willReturn(new \Illuminate\Support\Collection([]));
+        $repo->expects($this->once())->method('getDadosBancariosByPlanoUuids')->willReturn(new \Illuminate\Support\Collection([]));
 
         $repo->method('paginateRaizes')->willReturn($this->makePaginator([$r1, $r2]));
 
         $action = new ListPlanoDeContasTreeAction($repo);
         $action->execute(null);
+    }
+
+    public function test_it_populates_dados_bancarios_payload_on_nodes()
+    {
+        $repo = $this->createMock(PlanoDeContaRepository::class);
+
+        $root = (object) [
+            'indice' => '1.1',
+            'natureza_da_conta' => 1,
+            'uuid' => 'root-uuid',
+            'descricao' => 'root',
+            'conta_sintetica' => false,
+            'conta_fluxo' => false,
+            'conta_bancaria' => true,
+            'ativo' => true,
+        ];
+
+        $repo->method('paginateRaizes')->willReturn($this->makePaginator([$root]));
+        $repo->method('getSubContas')->willReturn(new \Illuminate\Database\Eloquent\Collection([]));
+        $repo->method('getVinculosByIndice')->willReturn(new \Illuminate\Support\Collection([]));
+        $repo->method('getDadosBancariosByPlanoUuids')->willReturn(new \Illuminate\Support\Collection([
+            (object) [
+                'plano_de_contas_uuid' => 'root-uuid',
+                'banco_uuid' => '96154f9e-9c6f-4af8-b800-660d3791ca8c',
+                'agencia' => '0001',
+                'agencia_digito' => '1',
+                'conta' => '123654',
+                'conta_digito' => '1',
+                'data_saldo_inicial' => '2026-02-19',
+                'saldo_inicial' => '5000',
+            ],
+        ]));
+
+        $action = new ListPlanoDeContasTreeAction($repo);
+        $res = $action->execute(null);
+
+        $dados = $res['data'][0]['contas'][0]['dados_bancarios'];
+        $this->assertSame('96154f9e-9c6f-4af8-b800-660d3791ca8c', $dados['banco_uuid']);
+        $this->assertSame('0001', $dados['agencia']);
+        $this->assertSame(5000.0, $dados['saldo_inicial']);
     }
 }

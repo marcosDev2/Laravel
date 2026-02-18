@@ -3,6 +3,7 @@
 namespace App\Repositories\Controladoria;
 
 use App\Models\Controladoria\PlanoDeContas;
+use App\Models\Controladoria\PlanoDeContasDadosBancarios;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
@@ -131,5 +132,17 @@ class PlanoDeContaRepository
         if ($model) {
             $model->delete(); // SoftDeletes => seta deleted_at and triggers events
         }
+    }
+
+    public function getDadosBancariosByPlanoUuids(array $uuids)
+    {
+        if (empty($uuids)) {
+            return collect();
+        }
+
+        return PlanoDeContasDadosBancarios::query()
+            ->whereIn('plano_de_contas_uuid', $uuids)
+            ->orderBy('created_at')
+            ->get();
     }
 }
