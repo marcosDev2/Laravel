@@ -27,6 +27,8 @@ class StorePlanoDeContasRequest extends FormRequest
                 new ValidPlanoIndice(),
                 Rule::unique('plano_de_contas', 'indice'),
             ],
+            'indice_cosif' => ['nullable', 'string', 'max:30'],
+            'indice_contabilidade' => ['nullable', 'string', 'max:30'],
             'descricao' => ['required', 'string'],
             'conta_sintetica' => ['required', 'boolean'],
             'conta_fluxo' => ['required', 'boolean'],

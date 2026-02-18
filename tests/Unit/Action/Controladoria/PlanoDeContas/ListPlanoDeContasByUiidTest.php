@@ -31,6 +31,8 @@ class ListPlanoDeContasByUiidTest extends TestCase
         $plano = new PlanoDeContas();
         $plano->uuid = 'plano-uuid-1';
         $plano->indice = '1.1';
+        $plano->indice_cosif = '1.01';
+        $plano->indice_contabilidade = 'A-100';
         $plano->descricao = 'Descricao teste';
         $plano->natureza_da_conta = 2;
         $plano->conta_sintetica = 1;
@@ -60,6 +62,8 @@ class ListPlanoDeContasByUiidTest extends TestCase
 
         $this->assertSame('plano-uuid-1', $data['uuid']);
         $this->assertSame('1.1', $data['indice']);
+        $this->assertSame('1.01', $data['indice_cosif']);
+        $this->assertSame('A-100', $data['indice_contabilidade']);
         $this->assertSame('Descricao teste', $data['descricao']);
         $this->assertIsInt($data['natureza_da_conta']);
         $this->assertIsBool($data['conta_sintetica']);

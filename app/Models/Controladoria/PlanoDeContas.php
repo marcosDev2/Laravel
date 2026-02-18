@@ -26,6 +26,8 @@ class PlanoDeContas extends BaseModel
         'empresa_id',
         'natureza_da_conta',
         'indice',
+        'indice_cosif',
+        'indice_contabilidade',
         'descricao',
         'conta_sintetica',
         'conta_fluxo',

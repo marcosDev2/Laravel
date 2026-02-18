@@ -93,6 +93,8 @@ class CreatePlanoDeContasAction
         return $this->planoRepo->create([
             'uuid' => $data['uuid'] ?? Str::uuid()->toString(),
             'indice' => $indice,
+            'indice_cosif' => $data['indice_cosif'] ?? null,
+            'indice_contabilidade' => $data['indice_contabilidade'] ?? null,
             'descricao' => $data['descricao'] ?? null,
             'natureza_da_conta' => $data['natureza_da_conta'] ?? 0,
             'conta_sintetica' => (bool) ($data['conta_sintetica'] ?? false),

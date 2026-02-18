@@ -56,8 +56,28 @@ class ListPlanoDeContasTreeActionTest extends TestCase
     {
         $repo = $this->createMock(PlanoDeContaRepository::class);
 
-        $root = (object) ['indice' => '1.1', 'natureza_da_conta' => 1, 'uuid' => 'r', 'descricao' => 'root', 'conta_sintetica' => false, 'conta_fluxo' => false, 'conta_bancaria' => false, 'ativo' => true];
-        $sub = (object) ['indice' => '1.1.1', 'uuid' => 's1', 'descricao' => 'sub', 'natureza_da_conta' => 1, 'conta_sintetica' => false, 'conta_fluxo' => false, 'conta_bancaria' => false, 'ativo' => true];
+        $root = (object) [
+            'indice' => '1.1',
+            'indice_cosif' => '1.01',
+            'indice_contabilidade' => '100-1',
+            'natureza_da_conta' => 1,
+            'uuid' => 'r',
+            'descricao' => 'root',
+            'conta_sintetica' => false,
+            'conta_fluxo' => false,
+            'conta_bancaria' => false,
+            'ativo' => true,
+        ];
+        $sub = (object) [
+            'indice' => '1.1.1',
+            'uuid' => 's1',
+            'descricao' => 'sub',
+            'natureza_da_conta' => 1,
+            'conta_sintetica' => false,
+            'conta_fluxo' => false,
+            'conta_bancaria' => false,
+            'ativo' => true,
+        ];
 
         $repo->method('paginateRaizes')->willReturn($this->makePaginator([$root]));
         $repo->expects($this->once())->method('getSubContas')->with('1.1')->willReturn(new \Illuminate\Database\Eloquent\Collection([$sub]));
@@ -68,6 +88,8 @@ class ListPlanoDeContasTreeActionTest extends TestCase
 
         $conta = $res['data'][0]['contas'][0];
         $this->assertNotEmpty($conta['sub_contas']);
+        $this->assertSame('1.01', $conta['indice_cosif']);
+        $this->assertSame('100-1', $conta['indice_contabilidade']);
         $this->assertSame('1.1.1', $conta['sub_contas'][0]['indice']);
     }
 

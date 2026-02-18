@@ -58,6 +58,8 @@ class ListPlanoDeContasByUiid
             'uuid_empresa' => $uuidsEmpresa,
             'natureza_da_conta' => (int) $plano->natureza_da_conta,
             'indice' => $plano->indice,
+            'indice_cosif' => $plano->indice_cosif,
+            'indice_contabilidade' => $plano->indice_contabilidade,
             'descricao' => $plano->descricao,
             'conta_sintetica' => (bool) $plano->conta_sintetica,
             'conta_fluxo' => (bool) $plano->conta_fluxo,

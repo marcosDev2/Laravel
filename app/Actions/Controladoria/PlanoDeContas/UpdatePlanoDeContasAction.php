@@ -81,6 +81,8 @@ class UpdatePlanoDeContasAction
             // atualiza dados do plano
             $plano->update([
                 'indice' => $data['indice'],
+                'indice_cosif' => array_key_exists('indice_cosif', $data) ? $data['indice_cosif'] : $plano->indice_cosif,
+                'indice_contabilidade' => array_key_exists('indice_contabilidade', $data) ? $data['indice_contabilidade'] : $plano->indice_contabilidade,
                 'descricao' => $data['descricao'] ?? $plano->descricao,
                 'natureza_da_conta' => $data['natureza_da_conta'] ?? $plano->natureza_da_conta,
                 'conta_sintetica' => $data['conta_sintetica'] ?? $plano->conta_sintetica,

@@ -27,6 +27,8 @@ class UpdatePlanoDeContasRequest extends FormRequest
                 new ValidPlanoIndice($this->route('uuid')),
                 Rule::unique('plano_de_contas', 'indice')->ignore($this->route('uuid'), 'uuid'),
             ],
+            'indice_cosif' => ['nullable', 'string', 'max:30'],
+            'indice_contabilidade' => ['nullable', 'string', 'max:30'],
             'descricao' => ['required', 'string'],
             'conta_sintetica' => ['required', 'boolean'],
             'conta_fluxo' => ['required', 'boolean'],

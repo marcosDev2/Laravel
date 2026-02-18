@@ -92,6 +92,8 @@ class ListPlanoDeContasTreeAction
             'saldos_iniciais' => [],
             'ativo' => (bool) $row->ativo,
             'indice' => $row->indice,
+            'indice_cosif' => $row->indice_cosif ?? null,
+            'indice_contabilidade' => $row->indice_contabilidade ?? null,
             'descricao' => $row->descricao,
             'conta_sintetica' => (bool) $row->conta_sintetica,
             'conta_fluxo' => (bool) $row->conta_fluxo,
