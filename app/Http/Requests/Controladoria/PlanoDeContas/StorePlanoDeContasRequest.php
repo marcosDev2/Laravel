@@ -25,7 +25,7 @@ class StorePlanoDeContasRequest extends FormRequest
                 'string',
                 'max:20',
                 new ValidPlanoIndice(),
-                Rule::unique('plano_de_contas', 'indice'),
+                Rule::unique('plano_de_contas', 'indice')->whereNull('deleted_at'),
             ],
             'indice_cosif' => ['nullable', 'string', 'max:30'],
             'indice_contabilidade' => ['nullable', 'string', 'max:30'],

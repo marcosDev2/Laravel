@@ -24,8 +24,10 @@ class UpdatePlanoDeContasRequest extends FormRequest
                 'required',
                 'string',
                 'max:20',
-                new ValidPlanoIndice($this->route('uuid')),
-                Rule::unique('plano_de_contas', 'indice')->ignore($this->route('uuid'), 'uuid'),
+                new ValidPlanoIndice($this->resolveRouteUuid()),
+                Rule::unique('plano_de_contas', 'indice')
+                    ->ignore($this->resolveRouteUuid(), 'uuid')
+                    ->whereNull('deleted_at'),
             ],
             'indice_cosif' => ['nullable', 'string', 'max:30'],
             'indice_contabilidade' => ['nullable', 'string', 'max:30'],
@@ -172,5 +174,12 @@ class UpdatePlanoDeContasRequest extends FormRequest
         }
 
         return array_keys($value) !== range(0, count($value) - 1);
+    }
+
+    private function resolveRouteUuid(): ?string
+    {
+        return $this->route('uuid')
+            ?? $this->route('plano_de_conta')
+            ?? $this->route('planoDeConta');
     }
 }

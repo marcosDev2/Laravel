@@ -51,11 +51,10 @@ class PlanoDeContasController
 
     public function update(UpdatePlanoDeContasRequest $request, UpdatePlanoDeContasAction $action, string $uuid)
     {
-        $action->execute($uuid, $request->validated());
+       $action->execute($uuid, $request->validated());
 
-        return response()->json([
-            'message' => 'Plano atualizado com sucesso'
-        ], 204);
+        return response()->json(null);
+
     }
 
     public function destroy(string $uuid, DeletePlanoDeContasAction $deleteAction): JsonResponse
