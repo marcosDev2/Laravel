@@ -17,8 +17,8 @@ class ListPlanoDeContasTreeActionTest extends TestCase
     {
         $repo = $this->createMock(PlanoDeContaRepository::class);
 
-        $r1 = (object) ['indice' => '1.1', 'natureza_da_conta' => 2, 'uuid' => 'u1', 'descricao' => 'a', 'conta_sintetica' => false, 'conta_fluxo' => false, 'conta_bancaria' => false, 'ativo' => true];
-        $r2 = (object) ['indice' => '1.2', 'natureza_da_conta' => 1, 'uuid' => 'u2', 'descricao' => 'b', 'conta_sintetica' => false, 'conta_fluxo' => false, 'conta_bancaria' => false, 'ativo' => true];
+        $r1 = (object) ['indice' => '1', 'natureza_da_conta' => 2, 'uuid' => 'u1', 'descricao' => 'a', 'conta_sintetica' => false, 'conta_fluxo' => false, 'conta_bancaria' => false, 'ativo' => true];
+        $r2 = (object) ['indice' => '2', 'natureza_da_conta' => 1, 'uuid' => 'u2', 'descricao' => 'b', 'conta_sintetica' => false, 'conta_fluxo' => false, 'conta_bancaria' => false, 'ativo' => true];
 
         $repo->method('paginateRaizes')->willReturn($this->makePaginator([$r1, $r2]));
         $repo->method('getSubContas')->willReturn(new \Illuminate\Database\Eloquent\Collection([]));
@@ -30,7 +30,7 @@ class ListPlanoDeContasTreeActionTest extends TestCase
         $this->assertArrayHasKey('data', $res);
         $data = $res['data'];
         $this->assertCount(2, $data);
-        // natureza keys sorted: 1 then 2
+        // natureza keys sorted numericamente (derivadas do índice): 1 então 2
         $this->assertSame(1, $data[0]['natureza_da_conta']);
         $this->assertSame(2, $data[1]['natureza_da_conta']);
     }

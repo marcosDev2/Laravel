@@ -16,9 +16,16 @@ class ListPlanoDeContasTreeAction
 
         // para cada raiz, carrega suas subcontas e monta árvore
         $items = collect($raizes->items())
-            ->groupBy('natureza_da_conta')
-            ->sortKeys()
+            ->map(function ($raiz) {
+                $raiz->natureza_do_indice = $this->extractNaturezaFromIndice($raiz->indice);
+                return $raiz;
+            })
+            ->groupBy(function ($raiz) {
+                return $raiz->natureza_do_indice ?? $raiz->natureza_da_conta;
+            })
+            ->sortKeys(SORT_NUMERIC)
             ->map(function ($raizesDaNatureza, $natureza) {
+                $naturezaInt = (int) $natureza;
                 // evitar criar várias entradas para o mesmo indice (vém duplicado por empresa)
                 $raizesUnicas = collect($raizesDaNatureza)->unique('indice')->values();
                 $indices = $raizesUnicas->pluck('indice')->all();
@@ -28,10 +35,15 @@ class ListPlanoDeContasTreeAction
                 });
 
                 $contas = $raizesFiltradas
-                    ->flatMap(function ($raiz) use ($natureza) {
+                    ->flatMap(function ($raiz) use ($naturezaInt) {
                         $tree = $this->buildTreeFromRoot($raiz);
 
-                        if ($this->matchesNatureza($tree['indice'], (int) $natureza)) {
+                        $indiceNatureza = $this->extractNaturezaFromIndice($tree['indice']);
+                        if ($indiceNatureza !== null && $indiceNatureza !== $naturezaInt) {
+                            return [];
+                        }
+
+                        if ($this->matchesNatureza($tree['indice'], $naturezaInt)) {
                             return $tree['sub_contas'];
                         }
 
@@ -41,7 +53,7 @@ class ListPlanoDeContasTreeAction
                     ->all();
 
                 return [
-                    'natureza_da_conta' => (int) $natureza,
+                    'natureza_da_conta' => $naturezaInt,
                     'contas' => $contas,
                 ];
             })
@@ -196,5 +208,21 @@ class ListPlanoDeContasTreeAction
         }
 
         return (int) $indice === $natureza;
+    }
+
+    private function extractNaturezaFromIndice(?string $indice): ?int
+    {
+        if (empty($indice)) {
+            return null;
+        }
+
+        $parts = explode('.', $indice);
+        $prefix = $parts[0];
+
+        if (!is_numeric($prefix)) {
+            return null;
+        }
+
+        return (int) $prefix;
     }
 }
