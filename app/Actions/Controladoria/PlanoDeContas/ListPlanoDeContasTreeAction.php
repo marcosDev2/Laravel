@@ -224,13 +224,18 @@ class ListPlanoDeContasTreeAction
             return null;
         }
 
+        $dataSaldo = $dado->data_saldo_inicial ?? null;
+        $dataSaldoFormatada = $dataSaldo instanceof \DateTimeInterface
+            ? $dataSaldo->format('Y-m-d')
+            : $dataSaldo;
+
         return [
             'banco_uuid' => $dado->banco_uuid,
             'agencia' => $dado->agencia,
             'agencia_digito' => $dado->agencia_digito,
             'conta' => $dado->conta,
             'conta_digito' => $dado->conta_digito,
-            'data_saldo_inicial' => $dado->data_saldo_inicial,
+            'data_saldo_inicial' => $dataSaldoFormatada,
             'saldo_inicial' => $dado->saldo_inicial !== null ? (float) $dado->saldo_inicial : null,
         ];
     }
