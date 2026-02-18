@@ -365,14 +365,30 @@ class UpdatePlanoDeContasActionTest extends TestCase
 
         $dadosRepo->expects($this->once())
             ->method('sync')
-            ->with($plano->uuid, $this->isType('array'), ['del-1']);
+            ->with($plano->uuid, [[
+                'uuid' => 'db-uuid-1',
+                'banco_uuid' => 'b1',
+                'agencia' => '1234',
+                'agencia_digito' => '0',
+                'conta' => '56789',
+                'conta_digito' => '1',
+                'data_saldo_inicial' => '2024-02-01',
+                'saldo_inicial' => 55.5,
+            ]], ['del-1']);
 
         $action = new UpdatePlanoDeContasAction($planoRepo, $vinculoRepo, $saldoRepo, $empresaRepo, $dadosRepo);
 
         $action->execute('uuid', [
             'indice' => 'same',
             'conta_bancaria' => true,
-            'dados_bancarios' => [['banco_uuid' => 'b1']],
+            'dados_bancarios_uuid' => 'db-uuid-1',
+            'banco_uuid' => 'b1',
+            'agencia' => '1234',
+            'agencia_digito' => '0',
+            'conta' => '56789',
+            'conta_digito' => '1',
+            'data_saldo_inicial' => '2024-02-01',
+            'saldo_inicial' => 55.5,
             'dados_bancarios_deleted_uuids' => ['del-1'],
         ]);
     }

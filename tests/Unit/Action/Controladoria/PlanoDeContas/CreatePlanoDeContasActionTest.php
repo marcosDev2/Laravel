@@ -97,18 +97,27 @@ class CreatePlanoDeContasActionTest extends TestCase
                 ['uuid_empresa' => '11111111-1111-1111-1111-111111111111', 'saldo_inicial' => 1000, 'data_saldo_inicial' => '2023-01-01'],
                 ['uuid_empresa' => '22222222-2222-2222-2222-222222222222', 'saldo_inicial' => 500.5, 'data_saldo_inicial' => '2023-01-01']
             ],
-            'dados_bancarios' => [
-                [
-                    'banco_uuid' => 'banco-uuid-1',
-                    'agencia' => '1234',
-                    'conta' => '56789',
-                ],
-            ],
+            'banco_uuid' => 'banco-uuid-1',
+            'agencia' => '1234',
+            'agencia_digito' => '0',
+            'conta' => '56789',
+            'conta_digito' => '1',
+            'data_saldo_inicial' => '2024-01-10',
+            'saldo_inicial' => 200.75,
         ];
 
         $dadosRepo->expects($this->once())
             ->method('sync')
-            ->with('plano-uuid', $this->equalTo($data['dados_bancarios']));
+            ->with('plano-uuid', [[
+                'uuid' => null,
+                'banco_uuid' => 'banco-uuid-1',
+                'agencia' => '1234',
+                'agencia_digito' => '0',
+                'conta' => '56789',
+                'conta_digito' => '1',
+                'data_saldo_inicial' => '2024-01-10',
+                'saldo_inicial' => 200.75,
+            ]]);
 
         $action = new CreatePlanoDeContasAction($planoRepo, $vincRepo, $saldoRepo, $empresaRepo, $dadosRepo);
 

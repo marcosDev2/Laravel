@@ -42,7 +42,7 @@ class StorePlanoDeContasRequest extends FormRequest
 
             'dados_bancarios' => ['nullable', 'array'],
             'dados_bancarios.*.uuid' => ['nullable', 'uuid'],
-            'dados_bancarios.*.banco_uuid' => ['required_with:dados_bancarios', 'uuid', 'exists:banco,uuid'],
+            'dados_bancarios.*.banco_uuid' => ['nullable', 'uuid', 'exists:banco,uuid'],
             'dados_bancarios.*.agencia' => ['nullable', 'string', 'max:20'],
             'dados_bancarios.*.agencia_digito' => ['nullable', 'string', 'max:5'],
             'dados_bancarios.*.conta' => ['nullable', 'string', 'max:30'],
@@ -50,14 +50,34 @@ class StorePlanoDeContasRequest extends FormRequest
             'dados_bancarios.*.data_saldo_inicial' => ['nullable', 'date'],
             'dados_bancarios.*.saldo_inicial' => ['nullable', 'numeric'],
 
+            'dados_bancarios_uuid' => ['nullable', 'uuid'],
+            'banco_uuid' => ['nullable', 'uuid', 'exists:banco,uuid'],
+            'agencia' => ['nullable', 'string', 'max:20'],
+            'agencia_digito' => ['nullable', 'string', 'max:5'],
+            'conta' => ['nullable', 'string', 'max:30'],
+            'conta_digito' => ['nullable', 'string', 'max:5'],
+            'data_saldo_inicial' => ['nullable', 'date'],
+            'saldo_inicial' => ['nullable', 'numeric'],
+
             'ativo' => ['required', 'boolean'],
         ];
+    }
+
+    protected function prepareForValidation(): void
+    {
+        $dados = $this->input('dados_bancarios');
+
+        if (is_array($dados) && $this->isAssociative($dados)) {
+            $this->merge([
+                'dados_bancarios' => [$dados],
+            ]);
+        }
     }
 
     public function withValidator($validator)
     {
         $validator->after(function ($validator) {
-            $data = $this->validated();
+            $data = $this->all();
 
             // regra contábil: conta sintética não pode receber lançamento
             if (
@@ -70,11 +90,36 @@ class StorePlanoDeContasRequest extends FormRequest
                 );
             }
 
-            if (($data['conta_bancaria'] ?? false) && empty($data['dados_bancarios'])) {
+            $hasArrayDados = !empty($data['dados_bancarios']) && is_array($data['dados_bancarios']);
+            $hasFlatDados = $this->hasFlatBankData($data);
+
+            if (($data['conta_bancaria'] ?? false) && !$hasArrayDados && !$hasFlatDados) {
                 $validator->errors()->add(
                     'dados_bancarios',
                     'Dados bancários são obrigatórios para contas do tipo Banco.'
                 );
+            }
+
+            if ($hasFlatDados && empty($data['banco_uuid'])) {
+                $validator->errors()->add(
+                    'banco_uuid',
+                    'Banco é obrigatório quando dados bancários são informados.'
+                );
+            }
+
+            if ($hasArrayDados && ($data['conta_bancaria'] ?? false)) {
+                foreach ($data['dados_bancarios'] as $index => $item) {
+                    if (!is_array($item)) {
+                        continue;
+                    }
+
+                    if (empty($item['banco_uuid'])) {
+                        $validator->errors()->add(
+                            "dados_bancarios.{$index}.banco_uuid",
+                            'Banco é obrigatório para cada registro de dados bancários.'
+                        );
+                    }
+                }
             }
 
             // saldo inicial exige data -> valida cada item em saldos_iniciais
@@ -91,5 +136,42 @@ class StorePlanoDeContasRequest extends FormRequest
                 }
             }
         });
+    }
+
+    private function hasFlatBankData(array $data): bool
+    {
+        $fields = [
+            'dados_bancarios_uuid',
+            'banco_uuid',
+            'agencia',
+            'agencia_digito',
+            'conta',
+            'conta_digito',
+            'data_saldo_inicial',
+            'saldo_inicial',
+        ];
+
+        foreach ($fields as $field) {
+            if (!array_key_exists($field, $data)) {
+                continue;
+            }
+
+            $value = $data[$field];
+
+            if ($value !== null && $value !== '') {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function isAssociative(array $value): bool
+    {
+        if ($value === []) {
+            return false;
+        }
+
+        return array_keys($value) !== range(0, count($value) - 1);
     }
 }

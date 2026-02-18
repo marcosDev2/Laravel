@@ -132,10 +132,44 @@ class UpdatePlanoDeContasAction
             return;
         }
 
+        $records = $this->resolveDadosBancariosRecords($data);
+
+        if (empty($records)) {
+            return;
+        }
+
         $this->dadosBancariosRepo->sync(
             $planoUuid,
-            $data['dados_bancarios'] ?? [],
+            $records,
             $data['dados_bancarios_deleted_uuids'] ?? []
         );
+    }
+
+    private function resolveDadosBancariosRecords(array $data): array
+    {
+        $records = $data['dados_bancarios'] ?? [];
+
+        if (!empty($records)) {
+            return $records;
+        }
+
+        $payload = [
+            'uuid' => $data['dados_bancarios_uuid'] ?? null,
+            'banco_uuid' => $data['banco_uuid'] ?? null,
+            'agencia' => $data['agencia'] ?? null,
+            'agencia_digito' => $data['agencia_digito'] ?? null,
+            'conta' => $data['conta'] ?? null,
+            'conta_digito' => $data['conta_digito'] ?? null,
+            'data_saldo_inicial' => $data['data_saldo_inicial'] ?? null,
+            'saldo_inicial' => $data['saldo_inicial'] ?? null,
+        ];
+
+        foreach ($payload as $value) {
+            if ($value !== null && $value !== '') {
+                return [$payload];
+            }
+        }
+
+        return [];
     }
 }
