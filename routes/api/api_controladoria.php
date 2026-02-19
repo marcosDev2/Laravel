@@ -42,6 +42,9 @@ Route::prefix('controladoria')->group(function () {
         Route::get('lancamentos/{uuid}', [LancamentoController::class, 'show']);
         Route::post('lancamentos/historico', [LancamentoController::class, 'storeByHistorico']);
         Route::post('lancamentos/conta', [LancamentoController::class, 'storeByConta']);
+        if (app()->environment(['local', 'testing'])) {
+            Route::post('contabilizacao-teste', [LancamentoController::class, 'contabilizacaoTeste']);
+        }
         Route::match(['put', 'patch'], 'lancamentos/{uuid}', [LancamentoController::class, 'update']);
         Route::delete('lancamentos/{uuid}', [LancamentoController::class, 'destroy']);
     });

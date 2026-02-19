@@ -60,7 +60,7 @@ class ParametroPorEmpresaController
     {
         try {
             $action->execute($parametro_por_empresa);
-            return response()->json(null, Response::HTTP_NO_CONTENT);
+            return response()->json(null, 200);
         } catch (DomainException $e) {
             return response()->json(['message' => $e->getMessage()], Response::HTTP_NOT_FOUND);
         }
