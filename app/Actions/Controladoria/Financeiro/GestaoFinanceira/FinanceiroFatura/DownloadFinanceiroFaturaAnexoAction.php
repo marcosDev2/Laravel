@@ -22,7 +22,7 @@ class DownloadFinanceiroFaturaAnexoAction
 
         $payload = json_decode($anexo->anexo ?? '', true);
 
-        if (json_last_error() !== JSON_ERROR_NONE || ! isset($payload['disk'], $payload['path'])) {
+        if (json_last_error() !== JSON_ERROR_NONE || !isset($payload['disk'], $payload['path'])) {
             throw new NotFoundHttpException('Metadados do arquivo inválidos.');
         }
 

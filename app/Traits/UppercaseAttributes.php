@@ -4,18 +4,20 @@ namespace App\Traits;
 
 trait UppercaseAttributes
 {
-    protected array $uppercaseIgnore = ['email', 'password'];
+    protected array $uppercaseIgnore = ['email', 'password', 'anexo'];
 
     public static function bootUppercaseAttributes()
     {
         static::saving(function ($model) {
             foreach ($model->getAttributes() as $key => $value) {
-                $isUuidAttribute = stripos($key, 'uuid') !== false;
+                $normalizedKey = strtolower((string) $key);
+                $isUuidAttribute = str_contains($normalizedKey, 'uuid');
+                $ignore = array_map('strtolower', $model->uppercaseIgnore ?? []);
 
                 if (
                     is_string($value) &&
                     !$isUuidAttribute &&
-                    !in_array($key, $model->uppercaseIgnore ?? [], true)
+                    !in_array($normalizedKey, $ignore, true)
                 ) {
                     $model->$key = mb_strtoupper($value);
                 }

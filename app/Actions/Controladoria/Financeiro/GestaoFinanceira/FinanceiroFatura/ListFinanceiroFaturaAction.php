@@ -34,6 +34,8 @@ class ListFinanceiroFaturaAction
             'status_fatura_personalizado' => $fatura->statusPersonalizado?->descricao,
             'tipo' => $fatura->tipo,
             'adiantamento' => (bool) $fatura->adiantamento,
+            'anexo' => ((int) ($fatura->anexos_count ?? 0)) > 0,
+            'anotacao' => ((int) ($fatura->anotacoes_count ?? 0)) > 0,
         ]);
 
         return [
