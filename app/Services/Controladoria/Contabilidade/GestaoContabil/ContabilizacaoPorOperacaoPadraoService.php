@@ -32,15 +32,42 @@ class ContabilizacaoPorOperacaoPadraoService
     {
         $empresaUuid = $this->resolveEmpresa($payload['empresa_uuid'] ?? null);
         $pessoaUuid = $this->resolvePessoa($payload['pessoa_uuid'] ?? null);
+        $operacaoPadraoEmpresaUuid = (string) ($payload['operacao_padrao_empresa_uuid'] ?? '');
         $operacaoPadraoUuid = (string) ($payload['operacao_padrao_uuid'] ?? '');
 
-        if ($operacaoPadraoUuid === '') {
-            throw new DomainException('Operação padrão obrigatória.');
+        if ($operacaoPadraoEmpresaUuid === '' && $operacaoPadraoUuid === '') {
+            throw new DomainException('Informe operacao_padrao_empresa_uuid ou operacao_padrao_uuid.');
         }
 
-        $vinculo = $this->operacaoPadraoEmpresaRepo->findAtivoByOperacaoAndEmpresa($operacaoPadraoUuid, $empresaUuid);
-        if (!$vinculo) {
-            throw new DomainException('Operação padrão não está vinculada à empresa (ou vínculo inativo).');
+        $vinculo = null;
+        if ($operacaoPadraoEmpresaUuid !== '') {
+            $vinculo = $this->operacaoPadraoEmpresaRepo->findAtivoByUuidAndEmpresa($operacaoPadraoEmpresaUuid, $empresaUuid);
+            if (!$vinculo) {
+                $vinculoSemFiltroAtivo = $this->operacaoPadraoEmpresaRepo->findByUuid($operacaoPadraoEmpresaUuid);
+                if ($vinculoSemFiltroAtivo && !$vinculoSemFiltroAtivo->ativo) {
+                    throw new DomainException(
+                        "Vínculo encontrado, mas está inativo para vínculo {$operacaoPadraoEmpresaUuid} e empresa {$empresaUuid}."
+                    );
+                }
+
+                throw new DomainException(
+                    "Não existe vínculo ativo em operacao_padrao_empresa para vínculo {$operacaoPadraoEmpresaUuid} e empresa {$empresaUuid}."
+                );
+            }
+        } else {
+            $vinculo = $this->operacaoPadraoEmpresaRepo->findAtivoByOperacaoAndEmpresa($operacaoPadraoUuid, $empresaUuid);
+            if (!$vinculo) {
+                $vinculoSemFiltroAtivo = $this->operacaoPadraoEmpresaRepo->findByOperacaoAndEmpresa($operacaoPadraoUuid, $empresaUuid);
+                if ($vinculoSemFiltroAtivo && !$vinculoSemFiltroAtivo->ativo) {
+                    throw new DomainException(
+                        "Vínculo encontrado, mas está inativo para operação {$operacaoPadraoUuid} e empresa {$empresaUuid}."
+                    );
+                }
+
+                throw new DomainException(
+                    "Não existe vínculo ativo em operacao_padrao_empresa para operação {$operacaoPadraoUuid} e empresa {$empresaUuid}."
+                );
+            }
         }
 
         $historicoOverrideUuid = (string) ($payload['historico_uuid'] ?? '');

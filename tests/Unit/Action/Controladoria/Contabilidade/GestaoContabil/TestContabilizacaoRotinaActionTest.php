@@ -20,7 +20,7 @@ class TestContabilizacaoRotinaActionTest extends TestCase
             ->with($this->callback(function (array $payload) {
                 $this->assertSame('empresa-1', $payload['empresa_uuid']);
                 $this->assertSame('pessoa-1', $payload['pessoa_uuid']);
-                $this->assertSame('op-teste', $payload['operacao_padrao_uuid']);
+                $this->assertSame('op-teste', $payload['operacao_padrao_empresa_uuid']);
                 $this->assertSame(200.0, $payload['valor']);
                 $this->assertSame('DOC-1', $payload['documento']);
                 $this->assertSame('2026-02-19', $payload['data_lancamento']);

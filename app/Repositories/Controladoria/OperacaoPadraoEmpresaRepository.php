@@ -34,6 +34,15 @@ class OperacaoPadraoEmpresaRepository
             ->first();
     }
 
+    public function findAtivoByUuidAndEmpresa(string $uuid, string $empresaUuid): ?OperacaoPadraoEmpresa
+    {
+        return OperacaoPadraoEmpresa::query()
+            ->where('uuid', $uuid)
+            ->where('empresa_uuid', $empresaUuid)
+            ->where('ativo', true)
+            ->first();
+    }
+
     public function update(OperacaoPadraoEmpresa $model, array $data): OperacaoPadraoEmpresa
     {
         $model->fill($data);

@@ -8,9 +8,9 @@ use DomainException;
 
 class TestContabilizacaoRotinaAction
 {
-    // Operação padrão fixa para a rotina de teste da contabilização.
+    // UUID do vínculo em controladoria.operacao_padrao_empresa para a rotina de teste.
     // O histórico/contas usados no lançamento vêm do vínculo operacao_padrao_empresa.
-    private const OPERACAO_PADRAO_ROTINA_TESTE_UUID = 'fa4cc995-9aca-4d93-8f28-349ed6302e39';
+    private const OPERACAO_PADRAO_EMPRESA_ROTINA_TESTE_UUID = 'fa4cc995-9aca-4d93-8f28-349ed6302e39';
 
     public function __construct(private readonly ContabilizacaoPorOperacaoPadraoService $contabilizacaoService)
     {
@@ -23,7 +23,7 @@ class TestContabilizacaoRotinaAction
         $lancamento = $this->contabilizacaoService->contabilizar([
             'empresa_uuid' => $payload['empresa_uuid'],
             'pessoa_uuid' => $payload['pessoa_uuid'] ?? null,
-            'operacao_padrao_uuid' => $operacaoPadraoUuid,
+            'operacao_padrao_empresa_uuid' => $operacaoPadraoUuid,
             'valor' => (float) $payload['valor_a_contabilizar'],
             'data_lancamento' => $payload['data_lancamento'] ?? now()->toDateString(),
             'documento' => $payload['documento'] ?? null,
@@ -59,10 +59,10 @@ class TestContabilizacaoRotinaAction
 
     protected function resolveOperacaoPadraoUuid(): string
     {
-        if (self::OPERACAO_PADRAO_ROTINA_TESTE_UUID === '00000000-0000-0000-0000-000000000000') {
-            throw new DomainException('Defina a OPERACAO_PADRAO_ROTINA_TESTE_UUID no código da rotina.');
+        if (self::OPERACAO_PADRAO_EMPRESA_ROTINA_TESTE_UUID === '00000000-0000-0000-0000-000000000000') {
+            throw new DomainException('Defina a OPERACAO_PADRAO_EMPRESA_ROTINA_TESTE_UUID no código da rotina.');
         }
 
-        return self::OPERACAO_PADRAO_ROTINA_TESTE_UUID;
+        return self::OPERACAO_PADRAO_EMPRESA_ROTINA_TESTE_UUID;
     }
 }
