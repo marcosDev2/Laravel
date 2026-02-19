@@ -1,0 +1,224 @@
+{
+  "info": {
+    "name": "Controladoria - Parametros (Globais e por Empresas)",
+    "_postman_id": "bb0f7f5a-2b41-4cbf-a5c8-7a4b0e8a0b31",
+    "description": "CRUD de parametros_globais e parametros_por_empresas",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Parametros Globais",
+      "item": [
+        {
+          "name": "Listar",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{url_api}}/controladoria/parametros-globais?per_page=15",
+              "host": ["{{url_api}}"],
+              "path": ["controladoria", "parametros-globais"],
+              "query": [
+                { "key": "per_page", "value": "15" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Criar",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"taxa_juros\": 2.5000,\n  \"taxa_multa\": 1.0000,\n  \"tipo_juros\": \"S\"\n}"
+            },
+            "url": {
+              "raw": "{{url_api}}/controladoria/parametros-globais",
+              "host": ["{{url_api}}"],
+              "path": ["controladoria", "parametros-globais"]
+            }
+          }
+        },
+        {
+          "name": "Detalhar",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{url_api}}/controladoria/parametros-globais/:parametro_global",
+              "host": ["{{url_api}}"],
+              "path": ["controladoria", "parametros-globais", ":parametro_global"],
+              "variable": [
+                { "key": "parametro_global", "value": "00000000-0000-0000-0000-000000000000" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Atualizar",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"taxa_juros\": 3.1000,\n  \"taxa_multa\": 1.2500,\n  \"tipo_juros\": \"C\"\n}"
+            },
+            "url": {
+              "raw": "{{url_api}}/controladoria/parametros-globais/:parametro_global",
+              "host": ["{{url_api}}"],
+              "path": ["controladoria", "parametros-globais", ":parametro_global"],
+              "variable": [
+                { "key": "parametro_global", "value": "00000000-0000-0000-0000-000000000000" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Excluir",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{url_api}}/controladoria/parametros-globais/:parametro_global",
+              "host": ["{{url_api}}"],
+              "path": ["controladoria", "parametros-globais", ":parametro_global"],
+              "variable": [
+                { "key": "parametro_global", "value": "00000000-0000-0000-0000-000000000000" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Parametros por Empresas",
+      "item": [
+        {
+          "name": "Listar",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{url_api}}/controladoria/parametros-por-empresas?per_page=15",
+              "host": ["{{url_api}}"],
+              "path": ["controladoria", "parametros-por-empresas"],
+              "query": [
+                { "key": "per_page", "value": "15" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Criar",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"empresa_uuid\": \"11111111-1111-1111-1111-111111111111\",\n  \"conta_fluxo_uuid\": \"22222222-2222-2222-2222-222222222222\"\n}"
+            },
+            "url": {
+              "raw": "{{url_api}}/controladoria/parametros-por-empresas",
+              "host": ["{{url_api}}"],
+              "path": ["controladoria", "parametros-por-empresas"]
+            }
+          }
+        },
+        {
+          "name": "Detalhar",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{url_api}}/controladoria/parametros-por-empresas/:parametro_por_empresa",
+              "host": ["{{url_api}}"],
+              "path": ["controladoria", "parametros-por-empresas", ":parametro_por_empresa"],
+              "variable": [
+                { "key": "parametro_por_empresa", "value": "00000000-0000-0000-0000-000000000000" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Atualizar",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"empresa_uuid\": \"11111111-1111-1111-1111-111111111111\",\n  \"conta_fluxo_uuid\": null\n}"
+            },
+            "url": {
+              "raw": "{{url_api}}/controladoria/parametros-por-empresas/:parametro_por_empresa",
+              "host": ["{{url_api}}"],
+              "path": ["controladoria", "parametros-por-empresas", ":parametro_por_empresa"],
+              "variable": [
+                { "key": "parametro_por_empresa", "value": "00000000-0000-0000-0000-000000000000" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Excluir",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{url_api}}/controladoria/parametros-por-empresas/:parametro_por_empresa",
+              "host": ["{{url_api}}"],
+              "path": ["controladoria", "parametros-por-empresas", ":parametro_por_empresa"],
+              "variable": [
+                { "key": "parametro_por_empresa", "value": "00000000-0000-0000-0000-000000000000" }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "url_api",
+      "value": "http://localhost:8000/api"
+    },
+    {
+      "key": "token",
+      "value": ""
+    }
+  ]
+}

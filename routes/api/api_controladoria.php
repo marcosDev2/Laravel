@@ -9,6 +9,8 @@ use App\Http\Controllers\Controladoria\PlanoDeContasController;
 use App\Http\Controllers\Controladoria\HistoricoController;
 use App\Http\Controllers\Controladoria\OperacaoPadraoController;
 use App\Http\Controllers\Controladoria\OperacaoPadraoEmpresaController;
+use App\Http\Controllers\Controladoria\ParametroGlobalController;
+use App\Http\Controllers\Controladoria\ParametroPorEmpresaController;
 use App\Http\Controllers\Controladoria\TabelaDeApoio\FinanceiroCategoriaController;
 use Illuminate\Support\Facades\Route;
 
@@ -18,6 +20,10 @@ Route::prefix('controladoria')->group(function () {
     Route::get('tipos', [HistoricoController::class, 'tipos']);
     Route::apiResource('historicos', HistoricoController::class);
     Route::apiResource('centro-de-custos', CentroDeCustoController::class);
+    Route::apiResource('parametros-globais', ParametroGlobalController::class)
+        ->parameters(['parametros-globais' => 'parametro_global']);
+    Route::apiResource('parametros-por-empresas', ParametroPorEmpresaController::class)
+        ->parameters(['parametros-por-empresas' => 'parametro_por_empresa']);
 
     Route::get('operacoes-padrao', [OperacaoPadraoController::class, 'index']);
     // Route::get('operacoes-padrao-empresas', [OperacaoPadraoEmpresaController::class, 'indexAll']);
