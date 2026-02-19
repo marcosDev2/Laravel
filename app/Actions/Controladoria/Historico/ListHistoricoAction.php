@@ -22,9 +22,17 @@ class ListHistoricoAction
     /**
      * @param string|array|null $empresaUuid single uuid, comma-separated string, or array of uuids
      */
-    public function execute($empresaUuid = null, int $perPage = 15, $tipo = null): LengthAwarePaginator
+    public function execute(
+        $empresaUuid = null,
+        int $perPage = 15,
+        $tipo = null,
+        ?string $descricao = null,
+        $ativo = null
+    ): LengthAwarePaginator
     {
         $tipoFilter = $this->normalizeTipo($tipo);
+        $descricaoFilter = $this->normalizeDescricao($descricao);
+        $ativoFilter = $this->normalizeAtivo($ativo);
 
         // Normalize uuids
         $uuids = null;
@@ -51,7 +59,7 @@ class ListHistoricoAction
             }
         }
 
-        $paginator = $this->repo->paginate($empresaUuids, $perPage, $tipoFilter);
+        $paginator = $this->repo->paginate($empresaUuids, $perPage, $tipoFilter, $descricaoFilter, $ativoFilter);
         // Try to eager-load empresas.pessoa for the whole collection so names are available.
         // Wrap in try/catch to avoid failures in mock-only test environments.
         try {
@@ -92,6 +100,8 @@ class ListHistoricoAction
                 'conta_debito' => $historico->contaDebito?->descricao,
                 'conta_credito_uuid' => $historico->conta_credito_uuid,
                 'conta_credito' => $historico->contaCredito?->descricao,
+                'tipo' => $tipo,
+                'tipo_label' => $tipoLabel,
                 'ativo' => (bool) $historico->ativo,
             ];
         }
@@ -124,6 +134,8 @@ class ListHistoricoAction
             'conta_debito' => $historico->contaDebito?->descricao,
             'conta_credito_uuid' => $historico->conta_credito_uuid,
             'conta_credito' => $historico->contaCredito?->descricao,
+            'tipo' => $tipo,
+            'tipo_label' => $tipoLabel,
             'ativo' => (bool) $historico->ativo,
         ];
     }
@@ -181,5 +193,51 @@ class ListHistoricoAction
         }
 
         throw new DomainException('Tipo inválido.');
+    }
+
+    private function normalizeDescricao(?string $descricao): ?string
+    {
+        if ($descricao === null) {
+            return null;
+        }
+
+        $trimmed = trim($descricao);
+
+        return $trimmed === '' ? null : $trimmed;
+    }
+
+    private function normalizeAtivo($value): ?bool
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        if (is_bool($value)) {
+            return $value;
+        }
+
+        if (is_numeric($value)) {
+            return (int) $value === 1;
+        }
+
+        if (is_string($value)) {
+            $normalized = strtolower(trim($value));
+            if ($normalized === '') {
+                return null;
+            }
+
+            $truthy = ['1', 'true', 't', 'yes', 'sim'];
+            $falsy = ['0', 'false', 'f', 'no', 'nao', 'não'];
+
+            if (in_array($normalized, $truthy, true)) {
+                return true;
+            }
+
+            if (in_array($normalized, $falsy, true)) {
+                return false;
+            }
+        }
+
+        throw new DomainException('Valor de ativo inválido.');
     }
 }
