@@ -1,0 +1,119 @@
+{
+  "info": {
+    "name": "Shared - Campos Padroes",
+    "_postman_id": "d4c3f619-b789-44dc-af35-4b7bfb54b410",
+    "description": "CRUD de public.campos_padroes (modulo compartilhado)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Campos Padroes",
+      "item": [
+        {
+          "name": "Listar",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{url_api}}/shared/campos-padroes?per_page=15",
+              "host": ["{{url_api}}"],
+              "path": ["shared", "campos-padroes"],
+              "query": [
+                { "key": "per_page", "value": "15" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Criar",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dados_json_controladoria\": {\n    \"juros_padrao\": 2.5,\n    \"multa_padrao\": 1.0\n  },\n  \"dados_json_crm\": {\n    \"origem\": \"modulo_comercial\",\n    \"regra\": \"padrao\"\n  }\n}"
+            },
+            "url": {
+              "raw": "{{url_api}}/shared/campos-padroes",
+              "host": ["{{url_api}}"],
+              "path": ["shared", "campos-padroes"]
+            }
+          }
+        },
+        {
+          "name": "Detalhar",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{url_api}}/shared/campos-padroes/:campo_padrao",
+              "host": ["{{url_api}}"],
+              "path": ["shared", "campos-padroes", ":campo_padrao"],
+              "variable": [
+                { "key": "campo_padrao", "value": "00000000-0000-0000-0000-000000000000" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Atualizar",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dados_json_controladoria\": {\n    \"juros_padrao\": 3.0,\n    \"multa_padrao\": 1.5\n  },\n  \"dados_json_crm\": {\n    \"origem\": \"modulo_financeiro\",\n    \"regra\": \"ajustada\"\n  }\n}"
+            },
+            "url": {
+              "raw": "{{url_api}}/shared/campos-padroes",
+              "host": ["{{url_api}}"],
+              "path": ["shared", "campos-padroes"]
+            }
+          }
+        },
+        {
+          "name": "Excluir",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{url_api}}/shared/campos-padroes/:campo_padrao",
+              "host": ["{{url_api}}"],
+              "path": ["shared", "campos-padroes", ":campo_padrao"],
+              "variable": [
+                { "key": "campo_padrao", "value": "00000000-0000-0000-0000-000000000000" }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "url_api",
+      "value": "http://localhost:8000/api"
+    },
+    {
+      "key": "token",
+      "value": ""
+    }
+  ]
+}
