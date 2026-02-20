@@ -44,9 +44,6 @@ class CreateFinanceiroCategoriaAction
                 throw new DomainException('Histórico selecionado não possui tipo configurado.');
             }
 
-            if ($this->financeiroCategoriaRepository->existsByHistoricoUuid($historico->uuid)) {
-                throw new DomainException('Este histórico já está vinculado a outra categoria.');
-            }
         }
 
         $categoriaTipo = array_key_exists('tipo', $data) && $data['tipo'] !== null

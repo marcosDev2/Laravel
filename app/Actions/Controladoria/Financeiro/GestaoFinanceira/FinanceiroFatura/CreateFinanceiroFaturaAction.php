@@ -13,6 +13,7 @@ use App\Models\Crm\Empresa;
 use App\Models\Crm\Pessoa;
 use App\Repositories\Controladoria\Financeiro\FinanceiroFaturaRepository;
 use App\Services\Arquivos\ArquivoStorageService;
+use App\Services\Controladoria\Contabilidade\GestaoContabil\ContabilizacaoPorHistoricoService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
@@ -25,6 +26,7 @@ class CreateFinanceiroFaturaAction
     public function __construct(
         private readonly ArquivoStorageService $arquivoStorageService,
         private readonly FinanceiroFaturaRepository $financeiroFaturaRepository,
+        private readonly ContabilizacaoPorHistoricoService $contabilizacaoPorHistoricoService,
     ) {
     }
 
@@ -82,6 +84,15 @@ class CreateFinanceiroFaturaAction
                     ]);
 
                     $createdFaturas->push($fatura);
+
+                    $this->contabilizacaoPorHistoricoService->contabilizar([
+                        'empresa_uuid' => $empresa->uuid,
+                        'pessoa_uuid' => $pessoa->uuid,
+                        'historico_uuid' => $historico->uuid,
+                        'valor' => $parcela['valor'],
+                        'data_lancamento' => $data['data_lancamento'],
+                        'documento' => $data['documento'] ?? null,
+                    ]);
                 }
 
                 if ($files !== [] && $createdFaturas->isNotEmpty()) {

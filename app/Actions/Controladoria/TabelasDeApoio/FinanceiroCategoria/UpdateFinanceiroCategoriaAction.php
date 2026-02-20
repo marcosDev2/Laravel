@@ -40,11 +40,6 @@ class UpdateFinanceiroCategoriaAction
                 throw new DomainException('Histórico selecionado não possui tipo configurado.');
             }
 
-            if ($historicoUuid !== $currentHistoricoUuid) {
-                if ($this->financeiroCategoriaRepository->existsByHistoricoUuid($historicoUuid, $categoria->uuid)) {
-                    throw new DomainException('Este histórico já está vinculado a outra categoria.');
-                }
-            }
         }
 
         $payload = [];
