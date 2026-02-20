@@ -13,6 +13,7 @@ use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\Delet
 use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\DownloadFinanceiroFaturaAnexoAction;
 use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\ListFinanceiroFaturaAnexosAction;
 use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\ListFinanceiroFaturaAnotacoesAction;
+use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\ListCategoriasFinanceirasPorPessoaAction;
 use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\ListFinanceiroFaturaAction;
 use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\ShowFinanceiroFaturaAction;
 use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\ShowFinanceiroFaturaAnotacaoAction;
@@ -20,6 +21,7 @@ use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\Store
 use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\UpdateFinanceiroFaturaAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\BaixaFinanceiroFaturaRequest;
+use App\Http\Requests\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\ListCategoriasFinanceirasPorPessoaRequest;
 use App\Http\Requests\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\StoreFinanceiroFaturaAnotacaoRequest;
 use App\Http\Requests\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\StoreFinanceiroFaturaRequest;
 use App\Http\Requests\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\UpdateFinanceiroFaturaRequest;
@@ -168,5 +170,12 @@ class FinanceiroFaturaController extends Controller
         $this->deleteAnotacaoAction->execute($uuid, $anotacaoUuid);
 
         return response()->json(null, 204);
+    }
+
+    public function categoriasPorPessoa(
+        ListCategoriasFinanceirasPorPessoaRequest $request,
+        ListCategoriasFinanceirasPorPessoaAction $action
+    ) {
+        return response()->json($action->execute($request->validated()));
     }
 }

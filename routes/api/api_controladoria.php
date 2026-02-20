@@ -36,6 +36,8 @@ Route::prefix('controladoria')->group(function () {
     Route::prefix('tabela-de-apoio')->group(function () {
         Route::apiResource('financeiro-categorias', FinanceiroCategoriaController::class);
     });
+    Route::get('financeiro-categorias/pessoas/{uuid_pessoa}', [FinanceiroFaturaController::class, 'categoriasPorPessoa'])
+        ->name('financeiro-categorias.pessoas.index');
 
     Route::prefix('contabilidade/gestao-contabil')->group(function () {
         Route::get('lancamentos', [LancamentoController::class, 'index']);
@@ -65,7 +67,7 @@ Route::prefix('controladoria')->group(function () {
             ->name('financeiro-relatorios.fluxo-diario');
 
         Route::apiResource('status-fatura-personalizados', StatusFaturaPersonalizadoController::class);
-        
+
         Route::get('financeiro-faturas/{uuid}/anexos', [FinanceiroFaturaController::class, 'anexos'])
             ->name('financeiro-faturas.anexos.index');
         Route::post('financeiro-faturas/{uuid}/anexos', [FinanceiroFaturaController::class, 'storeAnexos'])
