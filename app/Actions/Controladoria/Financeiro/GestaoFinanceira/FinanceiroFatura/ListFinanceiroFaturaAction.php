@@ -2,11 +2,11 @@
 
 namespace App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura;
 
+use App\Enums\FaturaStatus;
 use App\Models\Controladoria\Financeiro\GestaoFinaceira\FinanceiroFatura;
 use App\Repositories\Controladoria\Financeiro\FinanceiroFaturaRepository;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
-
 
 class ListFinanceiroFaturaAction
 {
@@ -14,7 +14,7 @@ class ListFinanceiroFaturaAction
     {
     }
 
-    public function execute(array $params = []): array
+    public function execute(array $params = []): LengthAwarePaginator
     {
         $paginator = $this->repository->paginate($params);
 
@@ -29,7 +29,7 @@ class ListFinanceiroFaturaAction
             'nome' => $this->resolveNome($fatura),
             'valor' => $fatura->valor !== null ? (float) $fatura->valor : null,
             'valor_pago' => $fatura->valor_baixa !== null ? (float) $fatura->valor_baixa : null,
-            'status' => $fatura->status,
+            'status' => $this->resolveStatus($fatura),
             'status_fatura_personalizado_uuid' => $fatura->status_fatura_personalizado_uuid,
             'status_fatura_personalizado' => $fatura->statusPersonalizado?->descricao,
             'tipo' => $fatura->tipo,
@@ -38,10 +38,9 @@ class ListFinanceiroFaturaAction
             'anotacao' => ((int) ($fatura->anotacoes_count ?? 0)) > 0,
         ]);
 
-        return [
-            'data' => $collection,
-            'meta' => $this->meta($paginator),
-        ];
+        $paginator->setCollection($collection);
+
+        return $paginator;
     }
 
     private function formatDate($date): ?string
@@ -79,16 +78,20 @@ class ListFinanceiroFaturaAction
         return $fatura->historico?->descricao ?? $fatura->uuid;
     }
 
-    private function meta(LengthAwarePaginator $paginator): array
+    private function resolveStatus(FinanceiroFatura $fatura): ?string
     {
-        return [
-            'current_page' => $paginator->currentPage(),
-            'from' => $paginator->firstItem(),
-            'last_page' => $paginator->lastPage(),
-            'path' => $paginator->path(),
-            'per_page' => $paginator->perPage(),
-            'to' => $paginator->lastItem(),
-            'total' => $paginator->total(),
-        ];
+        $status = $fatura->status instanceof FaturaStatus
+            ? $fatura->status->value
+            : (is_string($fatura->status) ? $fatura->status : null);
+
+        if (
+            $status === FaturaStatus::ABERTA->value
+            && !empty($fatura->vencimento)
+            && Carbon::parse($fatura->vencimento)->lt(Carbon::today())
+        ) {
+            return 'V';
+        }
+
+        return $status;
     }
 }

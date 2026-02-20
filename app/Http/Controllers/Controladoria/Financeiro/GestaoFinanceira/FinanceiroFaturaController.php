@@ -25,6 +25,7 @@ use App\Http\Requests\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura
 use App\Http\Requests\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\StoreFinanceiroFaturaAnotacaoRequest;
 use App\Http\Requests\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\StoreFinanceiroFaturaRequest;
 use App\Http\Requests\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\UpdateFinanceiroFaturaRequest;
+use App\Http\Responses\PaginatedResponse;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Http\Request;
 
@@ -52,7 +53,9 @@ class FinanceiroFaturaController extends Controller
 
     public function index(Request $request)
     {
-        return $this->listAction->execute($request->all());
+        $paginator = $this->listAction->execute($request->all());
+
+        return PaginatedResponse::make($paginator);
     }
 
     public function show(string $uuid)
