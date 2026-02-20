@@ -49,4 +49,11 @@ class ParametroPorEmpresaRepository
             $model->delete();
         }
     }
+
+    public function existsByContaFluxoUuid(string $contaFluxoUuid): bool
+    {
+        return ParametroPorEmpresa::query()
+            ->where('conta_fluxo_uuid', $contaFluxoUuid)
+            ->exists();
+    }
 }

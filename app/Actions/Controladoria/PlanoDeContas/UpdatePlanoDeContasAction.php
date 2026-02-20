@@ -4,6 +4,9 @@ namespace App\Actions\Controladoria\PlanoDeContas;
 
 use App\Repositories\Controladoria\PlanoDeContaRepository;
 use App\Repositories\Controladoria\EmpresaPlanoDeContasRepository;
+use App\Repositories\Controladoria\HistoricoRepository;
+use App\Repositories\Controladoria\OperacaoPadraoEmpresaRepository;
+use App\Repositories\Controladoria\ParametroPorEmpresaRepository;
 use App\Repositories\Controladoria\SaldoInicialContaRepository;
 use App\Repositories\Controladoria\PlanoDeContasDadosBancariosRepository;
 use App\Repositories\Crm\EmpresaRepository;
@@ -16,6 +19,9 @@ class UpdatePlanoDeContasAction
     public function __construct(
         private PlanoDeContaRepository $planoRepo,
         private EmpresaPlanoDeContasRepository $vinculoRepo,
+        private HistoricoRepository $historicoRepo,
+        private OperacaoPadraoEmpresaRepository $operacaoPadraoEmpresaRepo,
+        private ParametroPorEmpresaRepository $parametroPorEmpresaRepo,
         private SaldoInicialContaRepository $saldoRepo,
         private EmpresaRepository $empresaRepo,
         private PlanoDeContasDadosBancariosRepository $dadosBancariosRepo
@@ -46,6 +52,24 @@ class UpdatePlanoDeContasAction
             $plano = $this->planoRepo->findByUuid($uuidPlano);
             if (!$plano) {
                 throw new DomainException('Plano de contas não encontrado.');
+            }
+
+            if (array_key_exists('ativo', $data) && (bool) $data['ativo'] === false) {
+                $this->ensureContaSemVinculosParaInativarOuExcluir($plano->uuid, 'inativar');
+            }
+
+            if (
+                array_key_exists('conta_fluxo', $data)
+                && (bool) $plano->conta_fluxo === true
+                && (bool) $data['conta_fluxo'] === false
+            ) {
+                if ($this->operacaoPadraoEmpresaRepo->existsByContaFluxoUuid($plano->uuid)) {
+                    throw new DomainException('Não é possível remover conta fluxo: existe vínculo com operação padrão.');
+                }
+
+                if ($this->parametroPorEmpresaRepo->existsByContaFluxoUuid($plano->uuid)) {
+                    throw new DomainException('Não é possível remover conta fluxo: existe vínculo com parâmetro por empresa.');
+                }
             }
 
             $oldIndice = $plano->indice;
@@ -121,6 +145,21 @@ class UpdatePlanoDeContasAction
                 }
             }
         });
+    }
+
+    private function ensureContaSemVinculosParaInativarOuExcluir(string $planoUuid, string $acao): void
+    {
+        if ($this->historicoRepo->existsByContaUuid($planoUuid)) {
+            throw new DomainException("Não é possível {$acao} conta contábil vinculada a histórico.");
+        }
+
+        if ($this->parametroPorEmpresaRepo->existsByContaFluxoUuid($planoUuid)) {
+            throw new DomainException("Não é possível {$acao} conta contábil vinculada como conta fluxo no parâmetro por empresa.");
+        }
+
+        if ($this->operacaoPadraoEmpresaRepo->existsByContaFluxoUuid($planoUuid)) {
+            throw new DomainException("Não é possível {$acao} conta contábil vinculada como conta fluxo na operação padrão.");
+        }
     }
 
     private function syncDadosBancarios(string $planoUuid, array $data): void

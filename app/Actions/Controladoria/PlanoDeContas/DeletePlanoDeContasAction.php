@@ -4,6 +4,8 @@ namespace App\Actions\Controladoria\PlanoDeContas;
 
 use App\Repositories\Controladoria\EmpresaPlanoDeContasRepository;
 use App\Repositories\Controladoria\HistoricoRepository;
+use App\Repositories\Controladoria\OperacaoPadraoEmpresaRepository;
+use App\Repositories\Controladoria\ParametroPorEmpresaRepository;
 use App\Repositories\Controladoria\PlanoDeContaRepository;
 use App\Repositories\Controladoria\PlanoDeContasDadosBancariosRepository;
 use App\Repositories\Controladoria\SaldoInicialContaRepository;
@@ -16,7 +18,9 @@ class DeletePlanoDeContasAction
         private PlanoDeContaRepository $repo,
         private EmpresaPlanoDeContasRepository $repoEmpresaPlanoDeContas,
         private SaldoInicialContaRepository $repoSaldoInicialConta,
-        private PlanoDeContasDadosBancariosRepository $dadosBancariosRepo
+        private PlanoDeContasDadosBancariosRepository $dadosBancariosRepo,
+        private ParametroPorEmpresaRepository $parametroPorEmpresaRepo,
+        private OperacaoPadraoEmpresaRepository $operacaoPadraoEmpresaRepo
     ) {
     }
 
@@ -32,6 +36,14 @@ class DeletePlanoDeContasAction
         $historicoRepo = app(HistoricoRepository::class);
         if ($plano && $historicoRepo->existsByContaUuid($plano->uuid)) {
             throw new DomainException('Não é possível apagar plano vinculado a um histórico.');
+        }
+
+        if ($plano && $this->parametroPorEmpresaRepo->existsByContaFluxoUuid($plano->uuid)) {
+            throw new DomainException('Não é possível apagar plano vinculado como conta fluxo em parâmetro por empresa.');
+        }
+
+        if ($plano && $this->operacaoPadraoEmpresaRepo->existsByContaFluxoUuid($plano->uuid)) {
+            throw new DomainException('Não é possível apagar plano vinculado como conta fluxo em operação padrão.');
         }
 
         DB::transaction(function () use ($planoDeContasUuid) {

@@ -57,4 +57,18 @@ class OperacaoPadraoEmpresaRepository
             $model->delete();
         }
     }
+
+    public function existsByHistoricoUuid(string $historicoUuid): bool
+    {
+        return OperacaoPadraoEmpresa::query()
+            ->where('historico_uuid', $historicoUuid)
+            ->exists();
+    }
+
+    public function existsByContaFluxoUuid(string $contaFluxoUuid): bool
+    {
+        return OperacaoPadraoEmpresa::query()
+            ->where('conta_fluxo_uuid', $contaFluxoUuid)
+            ->exists();
+    }
 }
