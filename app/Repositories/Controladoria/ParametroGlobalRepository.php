@@ -20,6 +20,13 @@ class ParametroGlobalRepository
             ->paginate($perPage);
     }
 
+    public function first(): ?ParametroGlobal
+    {
+        return ParametroGlobal::query()
+            ->orderByDesc('created_at')
+            ->first();
+    }
+
     public function findByUuid(string $uuid): ?ParametroGlobal
     {
         return ParametroGlobal::query()->where('uuid', $uuid)->first();

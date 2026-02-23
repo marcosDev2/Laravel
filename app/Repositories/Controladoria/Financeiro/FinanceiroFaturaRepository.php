@@ -135,6 +135,42 @@ class FinanceiroFaturaRepository
         $anexo->delete();
     }
 
+    /**
+     * @param  array<int, string>  $pessoaUuids
+     * @return array<string, int>
+     */
+    public function getAdiantamentoCountByPessoa(array $pessoaUuids): array
+    {
+        $pessoaUuids = array_values(array_unique(array_filter(
+            $pessoaUuids,
+            static fn ($uuid) => is_string($uuid) && trim($uuid) !== ''
+        )));
+
+        if ($pessoaUuids === []) {
+            return [];
+        }
+
+        $rows = FinanceiroFatura::query()
+            ->select('pessoa_uuid')
+            ->selectRaw('COUNT(*) AS total')
+            ->whereIn('pessoa_uuid', $pessoaUuids)
+            ->where('adiantamento', true)
+            ->groupBy('pessoa_uuid')
+            ->get();
+
+        $result = [];
+
+        foreach ($rows as $row) {
+            if (!is_string($row->pessoa_uuid) || trim($row->pessoa_uuid) === '') {
+                continue;
+            }
+
+            $result[$row->pessoa_uuid] = (int) ($row->total ?? 0);
+        }
+
+        return $result;
+    }
+
     private function withRelations(array $relations): Builder
     {
         if ($relations === []) {

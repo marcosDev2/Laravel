@@ -5,39 +5,63 @@ namespace App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura
 use App\Enums\FaturaStatus;
 use App\Models\Controladoria\Financeiro\GestaoFinaceira\FinanceiroFatura;
 use App\Repositories\Controladoria\Financeiro\FinanceiroFaturaRepository;
+use App\Repositories\Controladoria\ParametroGlobalRepository;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 
 class ListFinanceiroFaturaAction
 {
-    public function __construct(private readonly FinanceiroFaturaRepository $repository)
+    public function __construct(
+        private readonly FinanceiroFaturaRepository $repository,
+        private readonly ParametroGlobalRepository $parametroGlobalRepository
+    )
     {
     }
 
     public function execute(array $params = []): LengthAwarePaginator
     {
         $paginator = $this->repository->paginate($params);
+        $parametroGlobal = $this->parametroGlobalRepository->first();
+        $valorJuros = $parametroGlobal !== null ? (float) $parametroGlobal->taxa_juros : null;
+        $valorMulta = $parametroGlobal !== null ? (float) $parametroGlobal->taxa_multa : null;
+        $pessoaUuids = $paginator->getCollection()
+            ->pluck('pessoa_uuid')
+            ->filter(static fn ($uuid) => is_string($uuid) && trim($uuid) !== '')
+            ->values()
+            ->all();
+        $adiantamentosPorPessoa = $this->repository->getAdiantamentoCountByPessoa($pessoaUuids);
 
-        $collection = $paginator->getCollection()->map(fn (FinanceiroFatura $fatura) => [
-            'id' => $fatura->parcelamento_serial,
-            'uuid' => $fatura->uuid,
-            'serial' => $fatura->serial !== null ? (int) $fatura->serial : null,
-            'parcelamento_serial' => $fatura->parcelamento_serial,
-            'emissao' => $this->formatDate($fatura->emissao),
-            'vencimento' => $this->formatDate($fatura->vencimento),
-            'documento' => $fatura->documento,
-            'parcela' => $this->formatParcela($fatura->numero_parcela, $fatura->total_parcelas),
-            'nome' => $this->resolveNome($fatura),
-            'valor' => $fatura->valor !== null ? (float) $fatura->valor : null,
-            'valor_pago' => $fatura->valor_baixa !== null ? (float) $fatura->valor_baixa : null,
-            'status' => $this->resolveStatus($fatura),
-            'status_fatura_personalizado_uuid' => $fatura->status_fatura_personalizado_uuid,
-            'status_fatura_personalizado' => $fatura->statusPersonalizado?->descricao,
-            'tipo' => $fatura->tipo,
-            'adiantamento' => (bool) $fatura->adiantamento,
-            'anexo' => ((int) ($fatura->anexos_count ?? 0)) > 0,
-            'anotacao' => ((int) ($fatura->anotacoes_count ?? 0)) > 0,
-        ]);
+        $collection = $paginator->getCollection()->map(function (FinanceiroFatura $fatura) use ($adiantamentosPorPessoa, $valorJuros, $valorMulta) {
+            $totalPessoa = is_string($fatura->pessoa_uuid)
+                ? (int) ($adiantamentosPorPessoa[$fatura->pessoa_uuid] ?? 0)
+                : 0;
+            $adiantamentoDaFaturaAtual = (bool) $fatura->adiantamento;
+            $temOutraFaturaComAdiantamento = $totalPessoa > ($adiantamentoDaFaturaAtual ? 1 : 0);
+
+            return [
+                'id' => $fatura->parcelamento_serial,
+                'uuid' => $fatura->uuid,
+                'pessoa_uuid' => $fatura->pessoa_uuid,
+                'numero_fatura' => $fatura->serial !== null ? (int) $fatura->serial : null,
+                'parcelamento_serial' => $fatura->parcelamento_serial,
+                'emissao' => $this->formatDate($fatura->emissao),
+                'vencimento' => $this->formatDate($fatura->vencimento),
+                'documento' => $fatura->documento,
+                'parcela' => $this->formatParcela($fatura->numero_parcela, $fatura->total_parcelas),
+                'nome' => $this->resolveNome($fatura),
+                'valor' => $fatura->valor !== null ? (float) $fatura->valor : null,
+                'valor_pago' => $fatura->valor_baixa !== null ? (float) $fatura->valor_baixa : null,
+                'status' => $this->resolveStatus($fatura),
+                'status_fatura_personalizado_uuid' => $fatura->status_fatura_personalizado_uuid,
+                'status_fatura_personalizado' => $fatura->statusPersonalizado?->descricao,
+                'tipo' => $fatura->tipo,
+                'adiantamento' => $temOutraFaturaComAdiantamento,
+                'valor_juros' => $valorJuros,
+                'valor_multa' => $valorMulta,
+                'anexo' => ((int) ($fatura->anexos_count ?? 0)) > 0,
+                'anotacao' => ((int) ($fatura->anotacoes_count ?? 0)) > 0,
+            ];
+        });
 
         $paginator->setCollection($collection);
 
