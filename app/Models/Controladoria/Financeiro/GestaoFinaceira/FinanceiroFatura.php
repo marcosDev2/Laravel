@@ -43,6 +43,9 @@ class FinanceiroFatura extends BaseModel
         'vencimento',
         'data_baixa',
         'valor_baixa',
+        'juros',
+        'multa',
+        'desconto',
         'numero_parcela',
         'total_parcelas',
         'valor',
@@ -62,6 +65,9 @@ class FinanceiroFatura extends BaseModel
         'status' => FaturaStatus::class,
         'data_baixa' => 'date',
         'valor_baixa' => 'float',
+        'juros' => 'float',
+        'multa' => 'float',
+        'desconto' => 'float',
     ];
 
     public function getRouteKeyName(): string

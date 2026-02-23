@@ -108,7 +108,10 @@ class FinanceiroFaturaController extends Controller
                 $resultado = $this->baixaAction->execute(
                     $item['uuid'],
                     (float) $item['valor_pago'],
-                    $item['data_baixa'] ?? null
+                    $item['data_baixa'] ?? null,
+                    isset($item['juros']) ? (float) $item['juros'] : null,
+                    isset($item['multa']) ? (float) $item['multa'] : null,
+                    isset($item['desconto']) ? (float) $item['desconto'] : null
                 );
 
                 return [
@@ -126,7 +129,14 @@ class FinanceiroFaturaController extends Controller
             abort(400, 'Fatura não informada para baixa.');
         }
 
-        $payload = $this->baixaAction->execute($uuid, (float) $data['valor_pago'], $data['data_baixa'] ?? null);
+        $payload = $this->baixaAction->execute(
+            $uuid,
+            (float) $data['valor_pago'],
+            $data['data_baixa'] ?? null,
+            isset($data['juros']) ? (float) $data['juros'] : null,
+            isset($data['multa']) ? (float) $data['multa'] : null,
+            isset($data['desconto']) ? (float) $data['desconto'] : null,
+        );
 
         return response()->json($payload);
     }

@@ -16,10 +16,18 @@ class BaixaFinanceiroFaturaAction
     {
     }
 
-    public function execute(string $uuid, float $valorPago, ?string $dataBaixa = null): array
+    public function execute(
+        string $uuid,
+        float $valorPago,
+        ?string $dataBaixa = null,
+        ?float $juros = null,
+        ?float $multa = null,
+        ?float $desconto = null
+    ): array
     {
         $fatura = $this->repository->findByUuidOrFail($uuid);
         $dataBaixaValue = $this->resolveDataBaixa($dataBaixa);
+        $valoresBaixa = $this->normalizeValoresBaixa($juros, $multa, $desconto);
 
         if ($fatura->status === FaturaStatus::PAGA) {
             throw new DomainException('Fatura já está paga.');
@@ -27,6 +35,12 @@ class BaixaFinanceiroFaturaAction
 
         $valorOriginal = round((float) ($fatura->valor ?? 0), 2);
         $valorPago = round($valorPago, 2);
+        $valorAjustado = $this->resolveValorAjustado(
+            $valorOriginal,
+            $valoresBaixa['juros'],
+            $valoresBaixa['multa'],
+            $valoresBaixa['desconto']
+        );
 
         if ($valorOriginal <= 0) {
             throw new DomainException('Fatura sem valor não pode receber baixa.');
@@ -36,11 +50,18 @@ class BaixaFinanceiroFaturaAction
             throw new DomainException('Valor pago precisa ser maior que zero.');
         }
 
-        if ($valorPago >= $valorOriginal) {
+        if ($valorAjustado <= 0) {
+            throw new DomainException('Valor ajustado da baixa precisa ser maior que zero.');
+        }
+
+        if ($valorPago >= $valorAjustado) {
             $quitada = $this->repository->update($fatura, [
                 'status' => FaturaStatus::PAGA,
                 'data_baixa' => $dataBaixaValue,
-                'valor_baixa' => $valorOriginal,
+                'valor_baixa' => $valorAjustado,
+                'juros' => $valoresBaixa['juros'],
+                'multa' => $valoresBaixa['multa'],
+                'desconto' => $valoresBaixa['desconto'],
             ]);
 
             return [
@@ -49,13 +70,16 @@ class BaixaFinanceiroFaturaAction
             ];
         }
 
-        $valorRestante = round($valorOriginal - $valorPago, 2);
+        $valorRestante = round($valorAjustado - $valorPago, 2);
 
         if ($valorRestante <= 0) {
             $quitada = $this->repository->update($fatura, [
                 'status' => FaturaStatus::PAGA,
                 'data_baixa' => $dataBaixaValue,
-                'valor_baixa' => $valorOriginal,
+                'valor_baixa' => $valorAjustado,
+                'juros' => $valoresBaixa['juros'],
+                'multa' => $valoresBaixa['multa'],
+                'desconto' => $valoresBaixa['desconto'],
             ]);
 
             return [
@@ -64,11 +88,14 @@ class BaixaFinanceiroFaturaAction
             ];
         }
 
-        return DB::transaction(function () use ($fatura, $valorRestante, $dataBaixaValue, $valorPago) {
+        return DB::transaction(function () use ($fatura, $valorRestante, $dataBaixaValue, $valorPago, $valoresBaixa) {
             $quitada = $this->repository->update($fatura, [
                 'status' => FaturaStatus::PAGA,
                 'data_baixa' => $dataBaixaValue,
                 'valor_baixa' => $valorPago,
+                'juros' => $valoresBaixa['juros'],
+                'multa' => $valoresBaixa['multa'],
+                'desconto' => $valoresBaixa['desconto'],
             ]);
 
             $novaFatura = $this->repository->create($this->replicatePayload($fatura, $valorRestante));
@@ -99,6 +126,10 @@ class BaixaFinanceiroFaturaAction
             'lancamento' => $fatura->lancamento,
             'vencimento' => $fatura->vencimento,
             'data_baixa' => null,
+            'valor_baixa' => null,
+            'juros' => null,
+            'multa' => null,
+            'desconto' => null,
             'numero_parcela' => $fatura->numero_parcela,
             'total_parcelas' => $fatura->total_parcelas,
             'valor' => $novoValor,
@@ -116,5 +147,25 @@ class BaixaFinanceiroFaturaAction
         }
 
         return CarbonImmutable::parse($dataBaixa)->toDateString();
+    }
+
+    private function normalizeValoresBaixa(?float $juros, ?float $multa, ?float $desconto): array
+    {
+        return [
+            'juros' => $juros === null ? null : round($juros, 2),
+            'multa' => $multa === null ? null : round($multa, 2),
+            'desconto' => $desconto === null ? null : round($desconto, 2),
+        ];
+    }
+
+    private function resolveValorAjustado(float $valorOriginal, ?float $juros, ?float $multa, ?float $desconto): float
+    {
+        return round(
+            $valorOriginal
+            + ($juros ?? 0)
+            + ($multa ?? 0)
+            - ($desconto ?? 0),
+            2
+        );
     }
 }
