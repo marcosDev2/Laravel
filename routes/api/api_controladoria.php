@@ -54,6 +54,9 @@ Route::prefix('controladoria')->group(function () {
     Route::prefix('financeiro')->group(function () {
         Route::apiResource('financeiro-faturas', FinanceiroFaturaController::class);
 
+        Route::get('financeiro-faturas/pessoas/{uuid_pessoa}/adiantamentos', [FinanceiroFaturaController::class, 'adiantamentosPorPessoa'])
+            ->name('financeiro-faturas.pessoas.adiantamentos');
+
         Route::get('financeiro-faturas/{uuid}/resumo', [FinanceiroFaturaController::class, 'resumo'])
             ->name('financeiro-faturas.resumo');
 

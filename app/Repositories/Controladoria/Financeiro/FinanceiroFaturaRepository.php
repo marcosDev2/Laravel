@@ -9,6 +9,7 @@ use DomainException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Collection;
 
 class FinanceiroFaturaRepository
 {
@@ -133,6 +134,16 @@ class FinanceiroFaturaRepository
     public function deleteAnexo(FinanceiroFaturaAnexo $anexo): void
     {
         $anexo->delete();
+    }
+
+    public function listAdiantamentosByPessoaUuid(string $pessoaUuid): Collection
+    {
+        return FinanceiroFatura::query()
+            ->with(['statusPersonalizado'])
+            ->where('pessoa_uuid', $pessoaUuid)
+            ->where('adiantamento', true)
+            ->latest('created_at')
+            ->get();
     }
 
     /**

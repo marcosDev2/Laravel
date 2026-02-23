@@ -55,7 +55,7 @@ class ListFinanceiroFaturaAction
                 'status_fatura_personalizado_uuid' => $fatura->status_fatura_personalizado_uuid,
                 'status_fatura_personalizado' => $fatura->statusPersonalizado?->descricao,
                 'tipo' => $fatura->tipo,
-                'adiantamento' => $temOutraFaturaComAdiantamento,
+                'tem_adiantamento' => $temOutraFaturaComAdiantamento,
                 'valor_juros' => $valorJuros,
                 'valor_multa' => $valorMulta,
                 'anexo' => ((int) ($fatura->anexos_count ?? 0)) > 0,

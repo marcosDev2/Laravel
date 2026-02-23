@@ -11,6 +11,7 @@ use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\Delet
 use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\DeleteFinanceiroFaturaAnexoAction;
 use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\DeleteFinanceiroFaturaAnotacaoAction;
 use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\DownloadFinanceiroFaturaAnexoAction;
+use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\ListAdiantamentosPorPessoaAction;
 use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\ListFinanceiroFaturaAnexosAction;
 use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\ListFinanceiroFaturaAnotacoesAction;
 use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\ListCategoriasFinanceirasPorPessoaAction;
@@ -21,6 +22,7 @@ use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\Store
 use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\UpdateFinanceiroFaturaAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\BaixaFinanceiroFaturaRequest;
+use App\Http\Requests\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\ListAdiantamentosPorPessoaRequest;
 use App\Http\Requests\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\ListCategoriasFinanceirasPorPessoaRequest;
 use App\Http\Requests\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\StoreFinanceiroFaturaAnotacaoRequest;
 use App\Http\Requests\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\StoreFinanceiroFaturaRequest;
@@ -188,6 +190,13 @@ class FinanceiroFaturaController extends Controller
     public function categoriasPorPessoa(
         ListCategoriasFinanceirasPorPessoaRequest $request,
         ListCategoriasFinanceirasPorPessoaAction $action
+    ) {
+        return response()->json($action->execute($request->validated()));
+    }
+
+    public function adiantamentosPorPessoa(
+        ListAdiantamentosPorPessoaRequest $request,
+        ListAdiantamentosPorPessoaAction $action
     ) {
         return response()->json($action->execute($request->validated()));
     }
