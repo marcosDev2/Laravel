@@ -47,8 +47,8 @@ class BaixaFinanceiroFaturaAction
             throw new DomainException('Fatura sem valor não pode receber baixa.');
         }
 
-        if ($valorPago <= 0) {
-            throw new DomainException('Valor pago precisa ser maior que zero.');
+        if ($valorPago < 0) {
+            throw new DomainException('Valor pago complementar não pode ser negativo.');
         }
 
         if ($valorAjustado <= 0) {
@@ -61,20 +61,21 @@ class BaixaFinanceiroFaturaAction
             static fn (float $carry, array $item) => $carry + $item['valor'],
             0.0
         ), 2);
+        $valorPagoEfetivo = round($valorPago + $totalConsumidoAdiantamento, 2);
 
-        if ($totalConsumidoAdiantamento > $valorPago) {
-            throw new DomainException('O total consumido de adiantamentos não pode ser maior que o valor pago.');
+        if ($valorPagoEfetivo <= 0) {
+            throw new DomainException('Informe valor complementar ou consumo de adiantamento para realizar a baixa.');
         }
 
         return DB::transaction(function () use (
             $fatura,
-            $valorPago,
+            $valorPagoEfetivo,
             $valorAjustado,
             $dataBaixaValue,
             $valoresBaixa,
             $consumosAdiantamento
         ) {
-            if ($valorPago >= $valorAjustado) {
+            if ($valorPagoEfetivo >= $valorAjustado) {
                 $quitada = $this->repository->update($fatura, [
                     'status' => FaturaStatus::PAGA,
                     'data_baixa' => $dataBaixaValue,
@@ -92,7 +93,7 @@ class BaixaFinanceiroFaturaAction
                 ];
             }
 
-            $valorRestante = round($valorAjustado - $valorPago, 2);
+            $valorRestante = round($valorAjustado - $valorPagoEfetivo, 2);
 
             if ($valorRestante <= 0) {
                 $quitada = $this->repository->update($fatura, [
@@ -115,7 +116,7 @@ class BaixaFinanceiroFaturaAction
             $quitada = $this->repository->update($fatura, [
                 'status' => FaturaStatus::PAGA,
                 'data_baixa' => $dataBaixaValue,
-                'valor_baixa' => $valorPago,
+                'valor_baixa' => $valorPagoEfetivo,
                 'juros' => $valoresBaixa['juros'],
                 'multa' => $valoresBaixa['multa'],
                 'desconto' => $valoresBaixa['desconto'],
@@ -157,11 +158,32 @@ class BaixaFinanceiroFaturaAction
             'numero_parcela' => $fatura->numero_parcela,
             'total_parcelas' => $fatura->total_parcelas,
             'valor' => $novoValor,
-            'observacao' => $fatura->observacao,
+            'observacao' => $this->resolveObservacaoFaturaRemanescente($fatura),
             'status' => FaturaStatus::ABERTA,
             'adiantamento' => $fatura->adiantamento,
             'parcelamento_serial' => $fatura->parcelamento_serial,
         ];
+    }
+
+    private function resolveObservacaoFaturaRemanescente(FinanceiroFatura $fatura): string
+    {
+        $marcador = $this->resolveMarcadorRemanescente($fatura);
+        $observacaoOriginal = trim((string) ($fatura->observacao ?? ''));
+
+        if ($observacaoOriginal === '') {
+            return $marcador;
+        }
+
+        if (str_contains($observacaoOriginal, $marcador)) {
+            return $observacaoOriginal;
+        }
+
+        return $observacaoOriginal . PHP_EOL . $marcador;
+    }
+
+    private function resolveMarcadorRemanescente(FinanceiroFatura $fatura): string
+    {
+        return sprintf('[REMANESCENTE_BAIXA_ORIGEM:%s]', (string) $fatura->uuid);
     }
 
     private function resolveDataBaixa(?string $dataBaixa): string

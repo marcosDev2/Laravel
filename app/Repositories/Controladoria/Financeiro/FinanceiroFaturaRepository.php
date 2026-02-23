@@ -141,10 +141,8 @@ class FinanceiroFaturaRepository
     {
         return FinanceiroFatura::query()
             ->with(['statusPersonalizado'])
-            ->withSum('movimentacoesAdiantamentoOrigem as total_movimentado', 'valor')
             ->where('pessoa_uuid', $pessoaUuid)
             ->where('adiantamento', true)
-            ->whereNotNull('data_baixa')
             ->where('valor_baixa', '>', 0)
             ->latest('created_at')
             ->get();
@@ -157,18 +155,85 @@ class FinanceiroFaturaRepository
 
     public function getSaldoDisponivelAdiantamento(FinanceiroFatura $adiantamento): float
     {
-        $totalBaixado = round((float) ($adiantamento->valor_baixa ?? 0), 2);
+        $valorAdiantamento = round((float) ($adiantamento->valor ?? 0), 2);
 
-        if ($totalBaixado <= 0) {
+        if ($valorAdiantamento <= 0) {
             return 0.0;
         }
 
-        $totalMovimentado = round(
+        $totalMovimentadoLiquido = round(
             (float) $adiantamento->movimentacoesAdiantamentoOrigem()->sum('valor'),
             2
         );
 
-        return round(max(0, $totalBaixado - $totalMovimentado), 2);
+        $valorUtilizado = round(max(0, $totalMovimentadoLiquido), 2);
+
+        return round(max(0, $valorAdiantamento - $valorUtilizado), 2);
+    }
+
+    public function getConsumoLiquidoAdiantamentoEntreFaturas(
+        string $adiantamentoUuid,
+        string $faturaBaixaUuid
+    ): float {
+        return round((float) MovimentacaoAdiantamento::query()
+            ->where('financeiro_fatura_uuid', $adiantamentoUuid)
+            ->where('financeiro_fatura_baixa_uuid', $faturaBaixaUuid)
+            ->sum('valor'), 2);
+    }
+
+    public function getConsumosLiquidosPorFaturaBaixa(string $faturaBaixaUuid): Collection
+    {
+        return MovimentacaoAdiantamento::query()
+            ->select('financeiro_fatura_uuid')
+            ->selectRaw('SUM(valor) AS consumo_liquido')
+            ->where('financeiro_fatura_baixa_uuid', $faturaBaixaUuid)
+            ->groupBy('financeiro_fatura_uuid')
+            ->havingRaw('SUM(valor) > 0')
+            ->get();
+    }
+
+    public function findFaturaRemanescenteParcial(
+        FinanceiroFatura $faturaBaixa,
+        ?float $valorEsperado = null
+    ): ?FinanceiroFatura {
+        $query = FinanceiroFatura::query()
+            ->where('uuid', '!=', $faturaBaixa->uuid)
+            ->where('parcelamento_serial', $faturaBaixa->parcelamento_serial)
+            ->where('empresa_uuid', $faturaBaixa->empresa_uuid)
+            ->where('pessoa_uuid', $faturaBaixa->pessoa_uuid)
+            ->where('documento', $faturaBaixa->documento)
+            ->where('numero_parcela', $faturaBaixa->numero_parcela)
+            ->where('total_parcelas', $faturaBaixa->total_parcelas)
+            ->where('status', \App\Enums\FaturaStatus::ABERTA->value)
+            ->whereNull('data_baixa');
+
+        if ($valorEsperado !== null) {
+            $query->where('valor', round($valorEsperado, 2));
+        }
+
+        $marcador = sprintf('[REMANESCENTE_BAIXA_ORIGEM:%s]', (string) $faturaBaixa->uuid);
+
+        $matchComMarcador = (clone $query)
+            ->where('observacao', 'like', '%' . $marcador . '%')
+            ->latest('created_at')
+            ->first();
+
+        if ($matchComMarcador !== null) {
+            return $matchComMarcador;
+        }
+
+        return $query->latest('created_at')->first();
+    }
+
+    public function findFaturaFilhaPorOrigem(FinanceiroFatura $faturaPai): ?FinanceiroFatura
+    {
+        $marcador = sprintf('[REMANESCENTE_BAIXA_ORIGEM:%s]', (string) $faturaPai->uuid);
+
+        return FinanceiroFatura::query()
+            ->where('uuid', '!=', $faturaPai->uuid)
+            ->whereRaw('LOWER(COALESCE(observacao, \'\')) LIKE ?', ['%' . strtolower($marcador) . '%'])
+            ->latest('created_at')
+            ->first();
     }
 
     /**

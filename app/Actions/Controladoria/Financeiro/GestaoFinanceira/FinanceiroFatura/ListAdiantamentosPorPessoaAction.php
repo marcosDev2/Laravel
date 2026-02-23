@@ -18,30 +18,39 @@ class ListAdiantamentosPorPessoaAction
         $pessoaUuid = (string) $filters['uuid_pessoa'];
         $faturas = $this->repository
             ->listAdiantamentosByPessoaUuid($pessoaUuid)
-            ->filter(function (FinanceiroFatura $fatura) {
-                return $this->resolveSaldoDisponivel($fatura) > 0;
+            ->map(function (FinanceiroFatura $fatura): array {
+                $valorAdiantamento = round((float) ($fatura->valor ?? 0), 2);
+                $saldoDisponivel = $this->repository->getSaldoDisponivelAdiantamento($fatura);
+                $valorUtilizado = round(max(0, $valorAdiantamento - $saldoDisponivel), 2);
+                $foiBaixado = $this->resolveFoiBaixado($fatura);
+                $podeUtilizar = $foiBaixado && $saldoDisponivel > 0;
+
+                return [
+                    'uuid' => $fatura->uuid,
+                    'pessoa_uuid' => $fatura->pessoa_uuid,
+                    'numero_fatura' => $fatura->serial !== null ? (int) $fatura->serial : null,
+                    'parcelamento_serial' => $fatura->parcelamento_serial,
+                    'documento' => $fatura->documento,
+                    'emissao' => $this->formatDate($fatura->emissao),
+                    'vencimento' => $this->formatDate($fatura->vencimento),
+                    'valor' => $fatura->valor !== null ? (float) $fatura->valor : null,
+                    'valor_pago' => $fatura->valor_baixa !== null ? (float) $fatura->valor_baixa : null,
+                    'valor_utilizado' => $valorUtilizado,
+                    'saldo_disponivel' => $saldoDisponivel,
+                    'foi_baixado' => $foiBaixado,
+                    'pode_utilizar' => $podeUtilizar,
+                    'status' => $this->resolveStatus($fatura),
+                    'status_fatura_personalizado_uuid' => $fatura->status_fatura_personalizado_uuid,
+                    'status_fatura_personalizado' => $fatura->statusPersonalizado?->descricao,
+                    'tipo' => $fatura->tipo,
+                    'adiantamento' => (bool) $fatura->adiantamento,
+                ];
             })
+            ->filter(fn (array $fatura) => (bool) ($fatura['foi_baixado'] ?? false))
             ->values();
 
         return [
-            'data' => $faturas->map(fn (FinanceiroFatura $fatura) => [
-                'uuid' => $fatura->uuid,
-                'pessoa_uuid' => $fatura->pessoa_uuid,
-                'numero_fatura' => $fatura->serial !== null ? (int) $fatura->serial : null,
-                'parcelamento_serial' => $fatura->parcelamento_serial,
-                'documento' => $fatura->documento,
-                'emissao' => $this->formatDate($fatura->emissao),
-                'vencimento' => $this->formatDate($fatura->vencimento),
-                'valor' => $fatura->valor !== null ? (float) $fatura->valor : null,
-                'valor_pago' => $fatura->valor_baixa !== null ? (float) $fatura->valor_baixa : null,
-                'valor_utilizado' => $this->resolveTotalMovimentado($fatura),
-                'saldo_disponivel' => $this->resolveSaldoDisponivel($fatura),
-                'status' => $this->resolveStatus($fatura),
-                'status_fatura_personalizado_uuid' => $fatura->status_fatura_personalizado_uuid,
-                'status_fatura_personalizado' => $fatura->statusPersonalizado?->descricao,
-                'tipo' => $fatura->tipo,
-                'adiantamento' => (bool) $fatura->adiantamento,
-            ])->values()->all(),
+            'data' => $faturas->all(),
         ];
     }
 
@@ -63,16 +72,21 @@ class ListAdiantamentosPorPessoaAction
         return is_string($fatura->status) ? $fatura->status : null;
     }
 
-    private function resolveTotalMovimentado(FinanceiroFatura $fatura): float
+    private function resolveFoiBaixado(FinanceiroFatura $fatura): bool
     {
-        return round((float) ($fatura->total_movimentado ?? 0), 2);
+        if ($fatura->data_baixa !== null) {
+            return true;
+        }
+
+        if (round((float) ($fatura->valor_baixa ?? 0), 2) > 0) {
+            return true;
+        }
+
+        if ($fatura->status instanceof FaturaStatus) {
+            return $fatura->status === FaturaStatus::PAGA;
+        }
+
+        return (string) $fatura->status === FaturaStatus::PAGA->value;
     }
 
-    private function resolveSaldoDisponivel(FinanceiroFatura $fatura): float
-    {
-        $valorBaixado = round((float) ($fatura->valor_baixa ?? 0), 2);
-        $valorMovimentado = $this->resolveTotalMovimentado($fatura);
-
-        return round(max(0, $valorBaixado - $valorMovimentado), 2);
-    }
 }

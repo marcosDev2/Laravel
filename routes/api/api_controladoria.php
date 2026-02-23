@@ -66,6 +66,9 @@ Route::prefix('controladoria')->group(function () {
         Route::post('financeiro-faturas/{uuid}/baixas', [FinanceiroFaturaController::class, 'baixar'])
             ->name('financeiro-faturas.baixas.store');
 
+        Route::post('financeiro-faturas/estornos', [FinanceiroFaturaController::class, 'estornar'])
+            ->name('financeiro-faturas.estornos.store');
+
         Route::get('relatorios/fluxo-diario', [FinanceiroRelatorioController::class, 'fluxoDiario'])
             ->name('financeiro-relatorios.fluxo-diario');
 
