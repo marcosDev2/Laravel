@@ -22,7 +22,8 @@ class BaixaFinanceiroFaturaAction
         ?string $dataBaixa = null,
         ?float $juros = null,
         ?float $multa = null,
-        ?float $desconto = null
+        ?float $desconto = null,
+        array $adiantamentos = []
     ): array
     {
         $fatura = $this->repository->findByUuidOrFail($uuid);
@@ -54,41 +55,63 @@ class BaixaFinanceiroFaturaAction
             throw new DomainException('Valor ajustado da baixa precisa ser maior que zero.');
         }
 
-        if ($valorPago >= $valorAjustado) {
-            $quitada = $this->repository->update($fatura, [
-                'status' => FaturaStatus::PAGA,
-                'data_baixa' => $dataBaixaValue,
-                'valor_baixa' => $valorAjustado,
-                'juros' => $valoresBaixa['juros'],
-                'multa' => $valoresBaixa['multa'],
-                'desconto' => $valoresBaixa['desconto'],
-            ]);
+        $consumosAdiantamento = $this->resolveConsumosAdiantamento($fatura, $adiantamentos);
+        $totalConsumidoAdiantamento = round(array_reduce(
+            $consumosAdiantamento,
+            static fn (float $carry, array $item) => $carry + $item['valor'],
+            0.0
+        ), 2);
 
-            return [
-                'tipo_baixa' => 'completa',
-                'fatura' => $quitada->fresh(),
-            ];
+        if ($totalConsumidoAdiantamento > $valorPago) {
+            throw new DomainException('O total consumido de adiantamentos não pode ser maior que o valor pago.');
         }
 
-        $valorRestante = round($valorAjustado - $valorPago, 2);
+        return DB::transaction(function () use (
+            $fatura,
+            $valorPago,
+            $valorAjustado,
+            $dataBaixaValue,
+            $valoresBaixa,
+            $consumosAdiantamento
+        ) {
+            if ($valorPago >= $valorAjustado) {
+                $quitada = $this->repository->update($fatura, [
+                    'status' => FaturaStatus::PAGA,
+                    'data_baixa' => $dataBaixaValue,
+                    'valor_baixa' => $valorAjustado,
+                    'juros' => $valoresBaixa['juros'],
+                    'multa' => $valoresBaixa['multa'],
+                    'desconto' => $valoresBaixa['desconto'],
+                ]);
 
-        if ($valorRestante <= 0) {
-            $quitada = $this->repository->update($fatura, [
-                'status' => FaturaStatus::PAGA,
-                'data_baixa' => $dataBaixaValue,
-                'valor_baixa' => $valorAjustado,
-                'juros' => $valoresBaixa['juros'],
-                'multa' => $valoresBaixa['multa'],
-                'desconto' => $valoresBaixa['desconto'],
-            ]);
+                $this->registrarMovimentacoesAdiantamento($quitada, $consumosAdiantamento);
 
-            return [
-                'tipo_baixa' => 'completa',
-                'fatura' => $quitada->fresh(),
-            ];
-        }
+                return [
+                    'tipo_baixa' => 'completa',
+                    'fatura' => $quitada->fresh(),
+                ];
+            }
 
-        return DB::transaction(function () use ($fatura, $valorRestante, $dataBaixaValue, $valorPago, $valoresBaixa) {
+            $valorRestante = round($valorAjustado - $valorPago, 2);
+
+            if ($valorRestante <= 0) {
+                $quitada = $this->repository->update($fatura, [
+                    'status' => FaturaStatus::PAGA,
+                    'data_baixa' => $dataBaixaValue,
+                    'valor_baixa' => $valorAjustado,
+                    'juros' => $valoresBaixa['juros'],
+                    'multa' => $valoresBaixa['multa'],
+                    'desconto' => $valoresBaixa['desconto'],
+                ]);
+
+                $this->registrarMovimentacoesAdiantamento($quitada, $consumosAdiantamento);
+
+                return [
+                    'tipo_baixa' => 'completa',
+                    'fatura' => $quitada->fresh(),
+                ];
+            }
+
             $quitada = $this->repository->update($fatura, [
                 'status' => FaturaStatus::PAGA,
                 'data_baixa' => $dataBaixaValue,
@@ -99,6 +122,7 @@ class BaixaFinanceiroFaturaAction
             ]);
 
             $novaFatura = $this->repository->create($this->replicatePayload($fatura, $valorRestante));
+            $this->registrarMovimentacoesAdiantamento($quitada, $consumosAdiantamento);
 
             return [
                 'tipo_baixa' => 'parcial',
@@ -167,5 +191,113 @@ class BaixaFinanceiroFaturaAction
             - ($desconto ?? 0),
             2
         );
+    }
+
+    /**
+     * @return array<int, array{fatura: FinanceiroFatura, valor: float, descricao: ?string}>
+     */
+    private function resolveConsumosAdiantamento(FinanceiroFatura $faturaBaixa, array $adiantamentos): array
+    {
+        $normalized = $this->normalizeAdiantamentosPayload($adiantamentos);
+
+        if ($normalized === []) {
+            return [];
+        }
+
+        if ((bool) $faturaBaixa->adiantamento) {
+            throw new DomainException('Não é permitido consumir adiantamento para baixar outra fatura de adiantamento.');
+        }
+
+        $result = [];
+
+        foreach ($normalized as $item) {
+            $adiantamento = $this->repository->findByUuidOrFail($item['uuid']);
+
+            if ((string) $adiantamento->uuid === (string) $faturaBaixa->uuid) {
+                throw new DomainException('A fatura de adiantamento não pode ser a mesma da baixa de destino.');
+            }
+
+            if (!(bool) $adiantamento->adiantamento) {
+                throw new DomainException("A fatura {$adiantamento->uuid} não é um adiantamento.");
+            }
+
+            if ((string) $adiantamento->pessoa_uuid !== (string) $faturaBaixa->pessoa_uuid) {
+                throw new DomainException('Somente adiantamentos da mesma pessoa podem ser consumidos na baixa.');
+            }
+
+            if (empty($adiantamento->data_baixa) || (float) ($adiantamento->valor_baixa ?? 0) <= 0) {
+                throw new DomainException("O adiantamento {$adiantamento->uuid} ainda não sofreu baixa.");
+            }
+
+            $saldoDisponivel = $this->repository->getSaldoDisponivelAdiantamento($adiantamento);
+
+            if ($item['valor'] > $saldoDisponivel) {
+                throw new DomainException("Saldo insuficiente no adiantamento {$adiantamento->uuid}.");
+            }
+
+            $result[] = [
+                'fatura' => $adiantamento,
+                'valor' => $item['valor'],
+                'descricao' => $item['descricao'],
+            ];
+        }
+
+        return $result;
+    }
+
+    /**
+     * @param  array<int, array{fatura: FinanceiroFatura, valor: float, descricao: ?string}>  $consumos
+     */
+    private function registrarMovimentacoesAdiantamento(FinanceiroFatura $faturaBaixa, array $consumos): void
+    {
+        foreach ($consumos as $consumo) {
+            $descricao = $consumo['descricao'] ?? "Consumo de adiantamento para baixa da fatura {$faturaBaixa->uuid}";
+
+            $this->repository->createMovimentacaoAdiantamento([
+                'financeiro_fatura_uuid' => $consumo['fatura']->uuid,
+                'financeiro_fatura_baixa_uuid' => $faturaBaixa->uuid,
+                'valor' => $consumo['valor'],
+                'descricao' => $descricao,
+            ]);
+        }
+    }
+
+    /**
+     * @return array<int, array{uuid: string, valor: float, descricao: ?string}>
+     */
+    private function normalizeAdiantamentosPayload(array $adiantamentos): array
+    {
+        $grouped = [];
+
+        foreach ($adiantamentos as $item) {
+            if (!is_array($item)) {
+                continue;
+            }
+
+            $uuid = isset($item['uuid']) ? trim((string) $item['uuid']) : '';
+            $valor = round((float) ($item['valor'] ?? 0), 2);
+            $descricao = isset($item['descricao']) ? trim((string) $item['descricao']) : null;
+            $descricao = $descricao === '' ? null : $descricao;
+
+            if ($uuid === '' || $valor <= 0) {
+                continue;
+            }
+
+            if (!isset($grouped[$uuid])) {
+                $grouped[$uuid] = [
+                    'uuid' => $uuid,
+                    'valor' => 0.0,
+                    'descricao' => $descricao,
+                ];
+            }
+
+            $grouped[$uuid]['valor'] = round($grouped[$uuid]['valor'] + $valor, 2);
+
+            if ($descricao !== null) {
+                $grouped[$uuid]['descricao'] = $descricao;
+            }
+        }
+
+        return array_values($grouped);
     }
 }

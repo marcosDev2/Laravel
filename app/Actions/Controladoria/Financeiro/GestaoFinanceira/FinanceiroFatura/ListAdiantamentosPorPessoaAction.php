@@ -16,7 +16,12 @@ class ListAdiantamentosPorPessoaAction
     public function execute(array $filters): array
     {
         $pessoaUuid = (string) $filters['uuid_pessoa'];
-        $faturas = $this->repository->listAdiantamentosByPessoaUuid($pessoaUuid);
+        $faturas = $this->repository
+            ->listAdiantamentosByPessoaUuid($pessoaUuid)
+            ->filter(function (FinanceiroFatura $fatura) {
+                return $this->resolveSaldoDisponivel($fatura) > 0;
+            })
+            ->values();
 
         return [
             'data' => $faturas->map(fn (FinanceiroFatura $fatura) => [
@@ -29,6 +34,8 @@ class ListAdiantamentosPorPessoaAction
                 'vencimento' => $this->formatDate($fatura->vencimento),
                 'valor' => $fatura->valor !== null ? (float) $fatura->valor : null,
                 'valor_pago' => $fatura->valor_baixa !== null ? (float) $fatura->valor_baixa : null,
+                'valor_utilizado' => $this->resolveTotalMovimentado($fatura),
+                'saldo_disponivel' => $this->resolveSaldoDisponivel($fatura),
                 'status' => $this->resolveStatus($fatura),
                 'status_fatura_personalizado_uuid' => $fatura->status_fatura_personalizado_uuid,
                 'status_fatura_personalizado' => $fatura->statusPersonalizado?->descricao,
@@ -54,5 +61,18 @@ class ListAdiantamentosPorPessoaAction
         }
 
         return is_string($fatura->status) ? $fatura->status : null;
+    }
+
+    private function resolveTotalMovimentado(FinanceiroFatura $fatura): float
+    {
+        return round((float) ($fatura->total_movimentado ?? 0), 2);
+    }
+
+    private function resolveSaldoDisponivel(FinanceiroFatura $fatura): float
+    {
+        $valorBaixado = round((float) ($fatura->valor_baixa ?? 0), 2);
+        $valorMovimentado = $this->resolveTotalMovimentado($fatura);
+
+        return round(max(0, $valorBaixado - $valorMovimentado), 2);
     }
 }

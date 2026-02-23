@@ -12,6 +12,7 @@ use App\Models\Controladoria\CentroDeCusto;
 use App\Models\Controladoria\PlanoDeContas;
 use App\Models\Controladoria\Financeiro\GestaoFinaceira\FinanceiroFaturaAnexo;
 use App\Models\Controladoria\Financeiro\GestaoFinaceira\FinanceiroFaturaAnotacao;
+use App\Models\Controladoria\Financeiro\GestaoFinaceira\MovimentacaoAdiantamento;
 use App\Models\Controladoria\Financeiro\StatusFaturaPersonalizado;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -98,6 +99,16 @@ class FinanceiroFatura extends BaseModel
     public function anexos(): HasMany
     {
         return $this->hasMany(FinanceiroFaturaAnexo::class, 'parcelamento_serial', 'parcelamento_serial');
+    }
+
+    public function movimentacoesAdiantamentoOrigem(): HasMany
+    {
+        return $this->hasMany(MovimentacaoAdiantamento::class, 'financeiro_fatura_uuid', 'uuid');
+    }
+
+    public function movimentacoesAdiantamentoDestino(): HasMany
+    {
+        return $this->hasMany(MovimentacaoAdiantamento::class, 'financeiro_fatura_baixa_uuid', 'uuid');
     }
 
     public function empresa(): BelongsTo

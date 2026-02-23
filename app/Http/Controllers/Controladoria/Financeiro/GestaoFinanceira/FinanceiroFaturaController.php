@@ -113,7 +113,8 @@ class FinanceiroFaturaController extends Controller
                     $item['data_baixa'] ?? null,
                     isset($item['juros']) ? (float) $item['juros'] : null,
                     isset($item['multa']) ? (float) $item['multa'] : null,
-                    isset($item['desconto']) ? (float) $item['desconto'] : null
+                    isset($item['desconto']) ? (float) $item['desconto'] : null,
+                    $item['adiantamentos'] ?? []
                 );
 
                 return [
@@ -138,6 +139,7 @@ class FinanceiroFaturaController extends Controller
             isset($data['juros']) ? (float) $data['juros'] : null,
             isset($data['multa']) ? (float) $data['multa'] : null,
             isset($data['desconto']) ? (float) $data['desconto'] : null,
+            $data['adiantamentos'] ?? [],
         );
 
         return response()->json($payload);

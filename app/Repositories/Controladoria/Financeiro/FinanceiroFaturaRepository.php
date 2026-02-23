@@ -5,6 +5,7 @@ namespace App\Repositories\Controladoria\Financeiro;
 use App\Models\Controladoria\Financeiro\GestaoFinaceira\FinanceiroFatura;
 use App\Models\Controladoria\Financeiro\GestaoFinaceira\FinanceiroFaturaAnexo;
 use App\Models\Controladoria\Financeiro\GestaoFinaceira\FinanceiroFaturaAnotacao;
+use App\Models\Controladoria\Financeiro\GestaoFinaceira\MovimentacaoAdiantamento;
 use DomainException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -140,10 +141,34 @@ class FinanceiroFaturaRepository
     {
         return FinanceiroFatura::query()
             ->with(['statusPersonalizado'])
+            ->withSum('movimentacoesAdiantamentoOrigem as total_movimentado', 'valor')
             ->where('pessoa_uuid', $pessoaUuid)
             ->where('adiantamento', true)
+            ->whereNotNull('data_baixa')
+            ->where('valor_baixa', '>', 0)
             ->latest('created_at')
             ->get();
+    }
+
+    public function createMovimentacaoAdiantamento(array $attributes): MovimentacaoAdiantamento
+    {
+        return MovimentacaoAdiantamento::create($attributes);
+    }
+
+    public function getSaldoDisponivelAdiantamento(FinanceiroFatura $adiantamento): float
+    {
+        $totalBaixado = round((float) ($adiantamento->valor_baixa ?? 0), 2);
+
+        if ($totalBaixado <= 0) {
+            return 0.0;
+        }
+
+        $totalMovimentado = round(
+            (float) $adiantamento->movimentacoesAdiantamentoOrigem()->sum('valor'),
+            2
+        );
+
+        return round(max(0, $totalBaixado - $totalMovimentado), 2);
     }
 
     /**
