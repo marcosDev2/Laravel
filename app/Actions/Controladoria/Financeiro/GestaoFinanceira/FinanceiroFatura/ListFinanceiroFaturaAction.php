@@ -21,6 +21,7 @@ class ListFinanceiroFaturaAction
         $collection = $paginator->getCollection()->map(fn (FinanceiroFatura $fatura) => [
             'id' => $fatura->parcelamento_serial,
             'uuid' => $fatura->uuid,
+            'serial' => $fatura->serial !== null ? (int) $fatura->serial : null,
             'parcelamento_serial' => $fatura->parcelamento_serial,
             'emissao' => $this->formatDate($fatura->emissao),
             'vencimento' => $this->formatDate($fatura->vencimento),

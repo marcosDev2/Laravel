@@ -62,6 +62,7 @@ class FinanceiroFatura extends BaseModel
         'valor' => 'float',
         'adiantamento' => 'boolean',
         'parcelamento_serial' => 'integer',
+        'serial' => 'integer',
         'status' => FaturaStatus::class,
         'data_baixa' => 'date',
         'valor_baixa' => 'float',

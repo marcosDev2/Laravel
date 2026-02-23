@@ -34,6 +34,7 @@ class ShowFinanceiroFaturaAction
     {
         return [
             'uuid' => $fatura->uuid,
+            'serial' => $fatura->serial !== null ? (int) $fatura->serial : null,
             'parcelamento_serial' => $fatura->parcelamento_serial,
             'documento' => $fatura->documento,
             'serie' => $fatura->serie ?? '',
