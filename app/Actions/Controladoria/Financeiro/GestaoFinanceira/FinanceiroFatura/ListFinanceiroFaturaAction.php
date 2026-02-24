@@ -50,6 +50,7 @@ class ListFinanceiroFaturaAction
                 'documento' => $fatura->documento,
                 'parcela' => $this->formatParcela($fatura->numero_parcela, $fatura->total_parcelas),
                 'nome' => $this->resolveNome($fatura),
+                'conta_fluxo_uuid' => $fatura->conta_fluxo_uuid,
                 'valor' => $fatura->valor !== null ? (float) $fatura->valor : null,
                 'valor_pago' => $fatura->valor_baixa !== null ? (float) $fatura->valor_baixa : null,
                 'status' => $status,

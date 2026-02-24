@@ -23,7 +23,9 @@ class BaixaFinanceiroFaturaAction
         ?float $juros = null,
         ?float $multa = null,
         ?float $desconto = null,
-        array $adiantamentos = []
+        array $adiantamentos = [],
+        ?string $contaFluxoUuid = null,
+        bool $atualizarContaFluxo = false
     ): array
     {
         $fatura = $this->repository->findByUuidOrFail($uuid);
@@ -73,17 +75,25 @@ class BaixaFinanceiroFaturaAction
             $valorAjustado,
             $dataBaixaValue,
             $valoresBaixa,
-            $consumosAdiantamento
+            $consumosAdiantamento,
+            $contaFluxoUuid,
+            $atualizarContaFluxo
         ) {
             if ($valorPagoEfetivo >= $valorAjustado) {
-                $quitada = $this->repository->update($fatura, [
+                $payloadAtualizacao = [
                     'status' => FaturaStatus::PAGA,
                     'data_baixa' => $dataBaixaValue,
                     'valor_baixa' => $valorAjustado,
                     'juros' => $valoresBaixa['juros'],
                     'multa' => $valoresBaixa['multa'],
                     'desconto' => $valoresBaixa['desconto'],
-                ]);
+                ];
+
+                if ($atualizarContaFluxo && $contaFluxoUuid !== null) {
+                    $payloadAtualizacao['conta_fluxo_uuid'] = $contaFluxoUuid;
+                }
+
+                $quitada = $this->repository->update($fatura, $payloadAtualizacao);
 
                 $this->registrarMovimentacoesAdiantamento($quitada, $consumosAdiantamento);
 
@@ -96,14 +106,20 @@ class BaixaFinanceiroFaturaAction
             $valorRestante = round($valorAjustado - $valorPagoEfetivo, 2);
 
             if ($valorRestante <= 0) {
-                $quitada = $this->repository->update($fatura, [
+                $payloadAtualizacao = [
                     'status' => FaturaStatus::PAGA,
                     'data_baixa' => $dataBaixaValue,
                     'valor_baixa' => $valorAjustado,
                     'juros' => $valoresBaixa['juros'],
                     'multa' => $valoresBaixa['multa'],
                     'desconto' => $valoresBaixa['desconto'],
-                ]);
+                ];
+
+                if ($atualizarContaFluxo && $contaFluxoUuid !== null) {
+                    $payloadAtualizacao['conta_fluxo_uuid'] = $contaFluxoUuid;
+                }
+
+                $quitada = $this->repository->update($fatura, $payloadAtualizacao);
 
                 $this->registrarMovimentacoesAdiantamento($quitada, $consumosAdiantamento);
 
@@ -113,16 +129,22 @@ class BaixaFinanceiroFaturaAction
                 ];
             }
 
-            $quitada = $this->repository->update($fatura, [
+            $payloadAtualizacao = [
                 'status' => FaturaStatus::PAGA,
                 'data_baixa' => $dataBaixaValue,
                 'valor_baixa' => $valorPagoEfetivo,
                 'juros' => $valoresBaixa['juros'],
                 'multa' => $valoresBaixa['multa'],
                 'desconto' => $valoresBaixa['desconto'],
-            ]);
+            ];
 
-            $novaFatura = $this->repository->create($this->replicatePayload($fatura, $valorRestante));
+            if ($atualizarContaFluxo && $contaFluxoUuid !== null) {
+                $payloadAtualizacao['conta_fluxo_uuid'] = $contaFluxoUuid;
+            }
+
+            $quitada = $this->repository->update($fatura, $payloadAtualizacao);
+
+            $novaFatura = $this->repository->create($this->replicatePayload($quitada, $valorRestante));
             $this->registrarMovimentacoesAdiantamento($quitada, $consumosAdiantamento);
 
             return [

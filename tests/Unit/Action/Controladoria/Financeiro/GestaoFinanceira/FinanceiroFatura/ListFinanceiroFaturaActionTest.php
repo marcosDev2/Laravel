@@ -30,6 +30,7 @@ class ListFinanceiroFaturaActionTest extends TestCase
         $fatura = new FinanceiroFatura();
         $fatura->uuid = 'fatura-uuid-1';
         $fatura->pessoa_uuid = 'pessoa-uuid-1';
+        $fatura->conta_fluxo_uuid = 'fluxo-uuid-1';
         $fatura->status = FaturaStatus::PAGA;
         $fatura->adiantamento = true;
         $fatura->status_fatura_personalizado_uuid = 'status-uuid-1';
@@ -58,6 +59,7 @@ class ListFinanceiroFaturaActionTest extends TestCase
         $this->assertSame('P', $item['status']);
         $this->assertSame('pago', $item['status_fatura_personalizado']);
         $this->assertTrue($item['adiantamento']);
+        $this->assertSame('fluxo-uuid-1', $item['conta_fluxo_uuid']);
     }
 
     public function test_execute_keeps_custom_status_when_fatura_is_not_paid(): void
@@ -69,6 +71,7 @@ class ListFinanceiroFaturaActionTest extends TestCase
         $fatura = new FinanceiroFatura();
         $fatura->uuid = 'fatura-uuid-2';
         $fatura->pessoa_uuid = 'pessoa-uuid-2';
+        $fatura->conta_fluxo_uuid = 'fluxo-uuid-2';
         $fatura->status = FaturaStatus::ABERTA;
         $fatura->adiantamento = false;
         $fatura->status_fatura_personalizado_uuid = 'status-uuid-2';
@@ -97,5 +100,6 @@ class ListFinanceiroFaturaActionTest extends TestCase
         $this->assertSame('A', $item['status']);
         $this->assertSame('Em analise', $item['status_fatura_personalizado']);
         $this->assertFalse($item['adiantamento']);
+        $this->assertSame('fluxo-uuid-2', $item['conta_fluxo_uuid']);
     }
 }
