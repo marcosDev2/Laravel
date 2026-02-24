@@ -29,6 +29,7 @@ class FinanceiroFaturaRepository
         $query = FinanceiroFatura::query()
             ->with($relations)
             ->withCount(['anexos', 'anotacoes'])
+            ->orderByDesc('serial')
             ->latest('created_at');
 
         $tipoValores = $this->normalizeTipoFiltro($params['tipo'] ?? null);

@@ -37,6 +37,7 @@ class ListFinanceiroFaturaAction
                 : 0;
             $adiantamentoDaFaturaAtual = (bool) $fatura->adiantamento;
             $temOutraFaturaComAdiantamento = $totalPessoa > ($adiantamentoDaFaturaAtual ? 1 : 0);
+            $status = $this->resolveStatus($fatura);
 
             return [
                 'id' => $fatura->parcelamento_serial,
@@ -51,10 +52,11 @@ class ListFinanceiroFaturaAction
                 'nome' => $this->resolveNome($fatura),
                 'valor' => $fatura->valor !== null ? (float) $fatura->valor : null,
                 'valor_pago' => $fatura->valor_baixa !== null ? (float) $fatura->valor_baixa : null,
-                'status' => $this->resolveStatus($fatura),
+                'status' => $status,
                 'status_fatura_personalizado_uuid' => $fatura->status_fatura_personalizado_uuid,
-                'status_fatura_personalizado' => $fatura->statusPersonalizado?->descricao,
+                'status_fatura_personalizado' => $this->resolveStatusPersonalizado($fatura, $status),
                 'tipo' => $fatura->tipo,
+                'adiantamento' => (bool) $fatura->adiantamento,
                 'tem_adiantamento' => $temOutraFaturaComAdiantamento,
                 'valor_juros' => $valorJuros,
                 'valor_multa' => $valorMulta,
@@ -118,5 +120,14 @@ class ListFinanceiroFaturaAction
         }
 
         return $status;
+    }
+
+    private function resolveStatusPersonalizado(FinanceiroFatura $fatura, ?string $status): ?string
+    {
+        if ($status === FaturaStatus::PAGA->value) {
+            return 'pago';
+        }
+
+        return $fatura->statusPersonalizado?->descricao;
     }
 }
