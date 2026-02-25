@@ -23,7 +23,7 @@ class UserCrudTest extends TestCase
     public function test_index_returns_paginated_list(): void
     {
         $admin = User::create([
-            'id' => (string) Str::uuid(),
+            'uuid' => (string) Str::uuid(),
             'cpf' => '11144477735',
             'senha' => Hash::make('Admin@123'),
             'email' => 'admin@example.com',
@@ -32,7 +32,7 @@ class UserCrudTest extends TestCase
         ]);
 
         User::create([
-            'id' => (string) Str::uuid(),
+            'uuid' => (string) Str::uuid(),
             'cpf' => '22288777061',
             'senha' => Hash::make('Senha@123'),
             'email' => 'user1@example.com',
@@ -41,7 +41,7 @@ class UserCrudTest extends TestCase
         ]);
 
         User::create([
-            'id' => (string) Str::uuid(),
+            'uuid' => (string) Str::uuid(),
             'cpf' => '33344455567',
             'senha' => Hash::make('Senha@123'),
             'email' => 'user2@example.com',
@@ -50,7 +50,7 @@ class UserCrudTest extends TestCase
         ]);
 
         User::create([
-            'id' => (string) Str::uuid(),
+            'uuid' => (string) Str::uuid(),
             'cpf' => '44455566689',
             'senha' => Hash::make('Senha@123'),
             'email' => 'user3@example.com',
@@ -64,7 +64,7 @@ class UserCrudTest extends TestCase
         $response->assertStatus(200)
             ->assertJsonStructure([
                 'data' => [
-                    '*' => ['id', 'cpf', 'email', 'nome', 'status']
+                    '*' => ['uuid', 'cpf', 'email', 'nome', 'status']
                 ],
                 'links',
                 'meta'
@@ -75,7 +75,7 @@ class UserCrudTest extends TestCase
     public function test_index_filters_by_cpf(): void
     {
         $admin = User::create([
-            'id' => (string) Str::uuid(),
+            'uuid' => (string) Str::uuid(),
             'cpf' => '11144477735',
             'senha' => Hash::make('Admin@123'),
             'email' => 'admin@example.com',
@@ -84,7 +84,7 @@ class UserCrudTest extends TestCase
         ]);
 
         User::create([
-            'id' => (string) Str::uuid(),
+            'uuid' => (string) Str::uuid(),
             'cpf' => '55566677798',
             'senha' => Hash::make('Senha@123'),
             'email' => 'teste@example.com',
@@ -103,7 +103,7 @@ class UserCrudTest extends TestCase
     public function test_index_filters_by_status(): void
     {
         $admin = User::create([
-            'id' => (string) Str::uuid(),
+            'uuid' => (string) Str::uuid(),
             'cpf' => '11144477735',
             'senha' => Hash::make('Admin@123'),
             'email' => 'admin@example.com',
@@ -112,7 +112,7 @@ class UserCrudTest extends TestCase
         ]);
 
         User::create([
-            'id' => (string) Str::uuid(),
+            'uuid' => (string) Str::uuid(),
             'cpf' => '22288777061',
             'senha' => Hash::make('Senha@123'),
             'email' => 'ativo@example.com',
@@ -121,7 +121,7 @@ class UserCrudTest extends TestCase
         ]);
 
         User::create([
-            'id' => (string) Str::uuid(),
+            'uuid' => (string) Str::uuid(),
             'cpf' => '33344455567',
             'senha' => Hash::make('Senha@123'),
             'email' => 'inativo@example.com',
@@ -140,7 +140,7 @@ class UserCrudTest extends TestCase
     public function test_show_returns_user_details(): void
     {
         $admin = User::create([
-            'id' => (string) Str::uuid(),
+            'uuid' => (string) Str::uuid(),
             'cpf' => '11144477735',
             'senha' => Hash::make('Admin@123'),
             'email' => 'admin@example.com',
@@ -149,7 +149,7 @@ class UserCrudTest extends TestCase
         ]);
 
         $user = User::create([
-            'id' => (string) Str::uuid(),
+            'uuid' => (string) Str::uuid(),
             'cpf' => '66677788899',
             'senha' => Hash::make('Senha@123'),
             'email' => 'user@example.com',
@@ -158,12 +158,12 @@ class UserCrudTest extends TestCase
         ]);
 
         $response = $this->actingAs($admin, 'sanctum')
-            ->getJson("/api/usuarios/{$user->id}");
+            ->getJson("/api/usuarios/{$user->uuid}");
 
         $response->assertStatus(200)
             ->assertJson([
                 'data' => [
-                    'id' => $user->id,
+                    'uuid' => $user->uuid,
                     'cpf' => '66677788899',
                     'email' => 'user@example.com',
                     'nome' => 'Usuário Teste',
@@ -175,7 +175,7 @@ class UserCrudTest extends TestCase
     public function test_show_returns_404_for_nonexistent_user(): void
     {
         $admin = User::create([
-            'id' => (string) Str::uuid(),
+            'uuid' => (string) Str::uuid(),
             'cpf' => '11144477735',
             'senha' => Hash::make('Admin@123'),
             'email' => 'admin@example.com',
@@ -195,7 +195,7 @@ class UserCrudTest extends TestCase
     public function test_store_creates_user_successfully(): void
     {
         $admin = User::create([
-            'id' => (string) Str::uuid(),
+            'uuid' => (string) Str::uuid(),
             'cpf' => '11144477735',
             'senha' => Hash::make('Admin@123'),
             'email' => 'admin@example.com',
@@ -216,7 +216,7 @@ class UserCrudTest extends TestCase
             ->postJson('/api/usuarios', $payload);
 
         $response->assertStatus(201)
-            ->assertJsonStructure(['id', 'cpf', 'email', 'nome', 'status']);
+            ->assertJsonStructure(['uuid', 'cpf', 'email', 'nome', 'status']);
 
         $this->assertDatabaseHas('auth.usuario', [
             'cpf' => '77788899901',
@@ -228,7 +228,7 @@ class UserCrudTest extends TestCase
     public function test_store_fails_with_duplicate_cpf(): void
     {
         $admin = User::create([
-            'id' => (string) Str::uuid(),
+            'uuid' => (string) Str::uuid(),
             'cpf' => '11144477735',
             'senha' => Hash::make('Admin@123'),
             'email' => 'admin@example.com',
@@ -237,7 +237,7 @@ class UserCrudTest extends TestCase
         ]);
 
         User::create([
-            'id' => (string) Str::uuid(),
+            'uuid' => (string) Str::uuid(),
             'cpf' => '88899901122',
             'senha' => Hash::make('Senha@123'),
             'email' => 'existente@example.com',
@@ -264,7 +264,7 @@ class UserCrudTest extends TestCase
     public function test_store_fails_with_weak_password(): void
     {
         $admin = User::create([
-            'id' => (string) Str::uuid(),
+            'uuid' => (string) Str::uuid(),
             'cpf' => '11144477735',
             'senha' => Hash::make('Admin@123'),
             'email' => 'admin@example.com',
@@ -291,7 +291,7 @@ class UserCrudTest extends TestCase
     public function test_store_fails_without_password_confirmation(): void
     {
         $admin = User::create([
-            'id' => (string) Str::uuid(),
+            'uuid' => (string) Str::uuid(),
             'cpf' => '11144477735',
             'senha' => Hash::make('Admin@123'),
             'email' => 'admin@example.com',
@@ -317,7 +317,7 @@ class UserCrudTest extends TestCase
     public function test_store_fails_with_invalid_cpf_checksum(): void
     {
         $admin = User::create([
-            'id' => (string) Str::uuid(),
+            'uuid' => (string) Str::uuid(),
             'cpf' => '11144477735',
             'senha' => Hash::make('Admin@123'),
             'email' => 'admin@example.com',
@@ -344,7 +344,7 @@ class UserCrudTest extends TestCase
     public function test_store_fails_with_repeated_digits_cpf(): void
     {
         $admin = User::create([
-            'id' => (string) Str::uuid(),
+            'uuid' => (string) Str::uuid(),
             'cpf' => '11144477735',
             'senha' => Hash::make('Admin@123'),
             'email' => 'admin@example.com',
@@ -372,7 +372,7 @@ class UserCrudTest extends TestCase
     public function test_update_modifies_user_partially(): void
     {
         $admin = User::create([
-            'id' => (string) Str::uuid(),
+            'uuid' => (string) Str::uuid(),
             'cpf' => '11144477735',
             'senha' => Hash::make('Admin@123'),
             'email' => 'admin@example.com',
@@ -381,7 +381,7 @@ class UserCrudTest extends TestCase
         ]);
 
         $user = User::create([
-            'id' => (string) Str::uuid(),
+            'uuid' => (string) Str::uuid(),
             'cpf' => '10123456789',
             'senha' => Hash::make('Senha@123'),
             'email' => 'antigo@example.com',
@@ -394,7 +394,7 @@ class UserCrudTest extends TestCase
         ];
 
         $response = $this->actingAs($admin, 'sanctum')
-            ->patchJson("/api/usuarios/{$user->id}", $payload);
+            ->patchJson("/api/usuarios/{$user->uuid}", $payload);
 
         $response->assertStatus(200)
             ->assertJson([
@@ -404,7 +404,7 @@ class UserCrudTest extends TestCase
             ]);
 
         $this->assertDatabaseHas('auth.usuario', [
-            'id' => $user->id,
+            'uuid' => $user->uuid,
             'nome' => 'Nome Atualizado',
         ]);
     }
@@ -412,7 +412,7 @@ class UserCrudTest extends TestCase
     public function test_update_allows_same_cpf_for_same_user(): void
     {
         $admin = User::create([
-            'id' => (string) Str::uuid(),
+            'uuid' => (string) Str::uuid(),
             'cpf' => '11144477735',
             'senha' => Hash::make('Admin@123'),
             'email' => 'admin@example.com',
@@ -421,7 +421,7 @@ class UserCrudTest extends TestCase
         ]);
 
         $user = User::create([
-            'id' => (string) Str::uuid(),
+            'uuid' => (string) Str::uuid(),
             'cpf' => '10123456789',
             'senha' => Hash::make('Senha@123'),
             'email' => 'user@example.com',
@@ -435,7 +435,7 @@ class UserCrudTest extends TestCase
         ];
 
         $response = $this->actingAs($admin, 'sanctum')
-            ->patchJson("/api/usuarios/{$user->id}", $payload);
+            ->patchJson("/api/usuarios/{$user->uuid}", $payload);
 
         $response->assertStatus(200);
     }
@@ -443,7 +443,7 @@ class UserCrudTest extends TestCase
     public function test_update_fails_with_duplicate_cpf_from_other_user(): void
     {
         $admin = User::create([
-            'id' => (string) Str::uuid(),
+            'uuid' => (string) Str::uuid(),
             'cpf' => '11144477735',
             'senha' => Hash::make('Admin@123'),
             'email' => 'admin@example.com',
@@ -452,7 +452,7 @@ class UserCrudTest extends TestCase
         ]);
 
         $user1 = User::create([
-            'id' => (string) Str::uuid(),
+            'uuid' => (string) Str::uuid(),
             'cpf' => '22288777061',
             'senha' => Hash::make('Senha@123'),
             'email' => 'user1@example.com',
@@ -461,7 +461,7 @@ class UserCrudTest extends TestCase
         ]);
 
         $user2 = User::create([
-            'id' => (string) Str::uuid(),
+            'uuid' => (string) Str::uuid(),
             'cpf' => '33344455567',
             'senha' => Hash::make('Senha@123'),
             'email' => 'user2@example.com',
@@ -474,7 +474,7 @@ class UserCrudTest extends TestCase
         ];
 
         $response = $this->actingAs($admin, 'sanctum')
-            ->patchJson("/api/usuarios/{$user1->id}", $payload);
+            ->patchJson("/api/usuarios/{$user1->uuid}", $payload);
 
         $response->assertStatus(422)
             ->assertJsonValidationErrors(['cpf']);
@@ -484,7 +484,7 @@ class UserCrudTest extends TestCase
     public function test_destroy_soft_deletes_user(): void
     {
         $admin = User::create([
-            'id' => (string) Str::uuid(),
+            'uuid' => (string) Str::uuid(),
             'cpf' => '11144477735',
             'senha' => Hash::make('Admin@123'),
             'email' => 'admin@example.com',
@@ -493,7 +493,7 @@ class UserCrudTest extends TestCase
         ]);
 
         $user = User::create([
-            'id' => (string) Str::uuid(),
+            'uuid' => (string) Str::uuid(),
             'cpf' => '44455566689',
             'senha' => Hash::make('Senha@123'),
             'email' => 'delete@example.com',
@@ -502,16 +502,16 @@ class UserCrudTest extends TestCase
         ]);
 
         $response = $this->actingAs($admin, 'sanctum')
-            ->deleteJson("/api/usuarios/{$user->id}");
+            ->deleteJson("/api/usuarios/{$user->uuid}");
 
         $response->assertStatus(204);
 
         $this->assertSoftDeleted('auth.usuario', [
-            'id' => $user->id,
+            'uuid' => $user->uuid,
         ]);
 
         $this->assertDatabaseHas('auth.usuario', [
-            'id' => $user->id,
+            'uuid' => $user->uuid,
             'cpf' => '44455566689',
         ]);
     }
@@ -519,7 +519,7 @@ class UserCrudTest extends TestCase
     public function test_destroy_deletes_user_tokens(): void
     {
         $admin = User::create([
-            'id' => (string) Str::uuid(),
+            'uuid' => (string) Str::uuid(),
             'cpf' => '11144477735',
             'senha' => Hash::make('Admin@123'),
             'email' => 'admin@example.com',
@@ -528,7 +528,7 @@ class UserCrudTest extends TestCase
         ]);
 
         $user = User::create([
-            'id' => (string) Str::uuid(),
+            'uuid' => (string) Str::uuid(),
             'cpf' => '55566677798',
             'senha' => Hash::make('Senha@123'),
             'email' => 'delete@example.com',
@@ -542,19 +542,19 @@ class UserCrudTest extends TestCase
         $this->assertDatabaseCount('auth.personal_access_tokens', 2);
 
         $response = $this->actingAs($admin, 'sanctum')
-            ->deleteJson("/api/usuarios/{$user->id}");
+            ->deleteJson("/api/usuarios/{$user->uuid}");
 
         $response->assertStatus(204);
 
         $this->assertDatabaseMissing('auth.personal_access_tokens', [
-            'tokenable_id' => $user->id,
+            'tokenable_id' => $user->uuid,
         ]);
     }
 
     public function test_destroy_allows_cpf_reuse_after_soft_delete(): void
     {
         $admin = User::create([
-            'id' => (string) Str::uuid(),
+            'uuid' => (string) Str::uuid(),
             'cpf' => '11144477735',
             'senha' => Hash::make('Admin@123'),
             'email' => 'admin@example.com',
@@ -563,7 +563,7 @@ class UserCrudTest extends TestCase
         ]);
 
         $user = User::create([
-            'id' => (string) Str::uuid(),
+            'uuid' => (string) Str::uuid(),
             'cpf' => '66677788899',
             'senha' => Hash::make('Senha@123'),
             'email' => 'delete@example.com',
@@ -572,7 +572,7 @@ class UserCrudTest extends TestCase
         ]);
 
         $this->actingAs($admin, 'sanctum')
-            ->deleteJson("/api/usuarios/{$user->id}");
+            ->deleteJson("/api/usuarios/{$user->uuid}");
 
         $payload = [
             'cpf' => '66677788899',

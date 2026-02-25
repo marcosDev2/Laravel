@@ -19,6 +19,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->api(prepend: [
             \App\Http\Middleware\AuthCookieToBearer::class,
         ]);
+
+        $middleware->api(append: [
+            \App\Http\Middleware\CheckPermissao::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

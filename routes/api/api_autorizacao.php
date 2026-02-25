@@ -1,0 +1,47 @@
+<?php
+
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Autorizacao\PermissaoController;
+use App\Http\Controllers\Autorizacao\PermissaoGrupoController;
+use App\Http\Controllers\Autorizacao\GrupoEmpresarialGrupoController;
+use App\Http\Controllers\Autorizacao\PermissaoDesignController;
+
+Route::middleware('auth:sanctum')->prefix('autorizacao')->group(function () {
+
+    // Permissões (read-only)
+    Route::get('permissoes', [PermissaoController::class, 'index']);
+
+    // Permissões de Design
+    Route::prefix('permissoes-design')->group(function () {
+        Route::get('/', [PermissaoDesignController::class, 'index']);
+        Route::post('/', [PermissaoDesignController::class, 'store']);
+        Route::get('/{id}', [PermissaoDesignController::class, 'show']);
+        Route::patch('/{id}', [PermissaoDesignController::class, 'update']);
+        Route::delete('/{id}', [PermissaoDesignController::class, 'destroy']);
+        Route::put('/{id}/grupos', [PermissaoDesignController::class, 'syncGrupos']);
+    });
+
+    // Grupos de Permissão
+    Route::prefix('permissao-grupos')->group(function () {
+        Route::get('/', [PermissaoGrupoController::class, 'index']);
+        Route::post('/', [PermissaoGrupoController::class, 'store']);
+        Route::get('/{id}', [PermissaoGrupoController::class, 'show']);
+        Route::patch('/{id}', [PermissaoGrupoController::class, 'update']);
+        Route::delete('/{id}', [PermissaoGrupoController::class, 'destroy']);
+        Route::get('/{id}/permissoes', [PermissaoGrupoController::class, 'showPermissoes']);
+        Route::put('/{id}/permissoes', [PermissaoGrupoController::class, 'syncPermissoes']);
+    });
+
+    // Grupos Empresariais
+    Route::prefix('grupos-empresariais')->group(function () {
+        Route::get('/', [GrupoEmpresarialGrupoController::class, 'index']);
+        Route::post('/', [GrupoEmpresarialGrupoController::class, 'store']);
+        Route::get('/{id}', [GrupoEmpresarialGrupoController::class, 'show']);
+        Route::patch('/{id}', [GrupoEmpresarialGrupoController::class, 'update']);
+        Route::delete('/{id}', [GrupoEmpresarialGrupoController::class, 'destroy']);
+        Route::get('/{id}/empresas', [GrupoEmpresarialGrupoController::class, 'showEmpresas']);
+        Route::put('/{id}/empresas', [GrupoEmpresarialGrupoController::class, 'syncEmpresas']);
+    });
+
+});
+

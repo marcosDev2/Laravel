@@ -34,8 +34,8 @@ class UpdateUserAction
             $fields['status'] = $data['status'];
         }
 
-        if (array_key_exists('pessoa_id', $data)) {
-            $fields['pessoa_id'] = $data['pessoa_id'];
+        if (array_key_exists('pessoa_uuid', $data)) {
+            $fields['pessoa_uuid'] = $data['pessoa_uuid'];
         }
 
         if (array_key_exists('password', $data) && !empty($data['password'])) {

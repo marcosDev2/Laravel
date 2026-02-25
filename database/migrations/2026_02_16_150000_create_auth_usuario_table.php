@@ -19,8 +19,6 @@ return new class extends Migration {
                 $table->string('cpf', 11)->unique();
                 $table->string('senha');
                 $table->boolean('status')->default(true);
-                $table->unsignedBigInteger('usuario_permissao_grupo_id')->nullable();
-                $table->unsignedBigInteger('usuario_permissao_negada_id')->nullable();
             });
         }
 

@@ -23,7 +23,7 @@ class AuthSessionTest extends TestCase
     public function test_me_returns_authenticated_user_data(): void
     {
         $user = User::create([
-            'id' => (string) Str::uuid(),
+            'uuid' => (string) Str::uuid(),
             'cpf' => '11144477735',
             'senha' => Hash::make('Senha@123'),
             'email' => 'teste@example.com',
@@ -36,7 +36,7 @@ class AuthSessionTest extends TestCase
 
         $response->assertStatus(200)
             ->assertJsonStructure([
-                'id',
+                'uuid',
                 'cpf',
                 'email',
                 'nome',
@@ -62,7 +62,7 @@ class AuthSessionTest extends TestCase
     public function test_logout_deletes_all_user_tokens(): void
     {
         $user = User::create([
-            'id' => (string) Str::uuid(),
+            'uuid' => (string) Str::uuid(),
             'cpf' => '11144477735',
             'senha' => Hash::make('Senha@123'),
             'email' => 'teste@example.com',
@@ -82,7 +82,7 @@ class AuthSessionTest extends TestCase
             ->assertJson(['message' => 'Logout realizado com sucesso.']);
 
         $this->assertDatabaseMissing('auth.personal_access_tokens', [
-            'tokenable_id' => $user->id,
+            'tokenable_id' => $user->uuid,
         ]);
     }
 }
