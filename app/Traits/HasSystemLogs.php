@@ -8,6 +8,15 @@ use Illuminate\Support\Facades\DB;
 
 trait HasSystemLogs
 {
+    private const SENSITIVE_FIELDS = [
+        'password',
+        'senha',
+        'access_token',
+        'refresh_token',
+        'token',
+        'authorization',
+    ];
+
     public static function bootHasSystemLogs()
     {
 
@@ -81,15 +90,15 @@ trait HasSystemLogs
             'operation' => $operation,
 
             'user_id' => $user?->uuid,
-            'user_name' => $user?->name,
+            'user_name' => $user?->nome ?? $user?->name,
 
             'route' => $request?->path(),
             'route_name' => $routeName,
             'ip' => $request?->ip(),
             'user_agent' => $request?->userAgent(),
 
-            'old_values' => $oldValues,
-            'new_values' => $newValues,
+            'old_values' => $this->maskSensitiveData($oldValues),
+            'new_values' => $this->maskSensitiveData($newValues),
         ];
 
         // Salva o log apenas após o commit da transação principal
@@ -97,5 +106,25 @@ trait HasSystemLogs
         DB::afterCommit(function () use ($logData) {
             SystemLog::create($logData);
         });
+    }
+
+    protected function maskSensitiveData(?array $payload): ?array
+    {
+        if ($payload === null) {
+            return null;
+        }
+
+        foreach ($payload as $key => $value) {
+            if (is_array($value)) {
+                $payload[$key] = $this->maskSensitiveData($value);
+                continue;
+            }
+
+            if (in_array(strtolower((string) $key), self::SENSITIVE_FIELDS, true)) {
+                $payload[$key] = '[REDACTED]';
+            }
+        }
+
+        return $payload;
     }
 }
