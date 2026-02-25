@@ -11,18 +11,25 @@ use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\Delet
 use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\DeleteFinanceiroFaturaAnexoAction;
 use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\DeleteFinanceiroFaturaAnotacaoAction;
 use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\DownloadFinanceiroFaturaAnexoAction;
+use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\ListAdiantamentosPorPessoaAction;
 use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\ListFinanceiroFaturaAnexosAction;
 use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\ListFinanceiroFaturaAnotacoesAction;
+use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\ListCategoriasFinanceirasPorPessoaAction;
 use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\ListFinanceiroFaturaAction;
 use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\ShowFinanceiroFaturaAction;
 use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\ShowFinanceiroFaturaAnotacaoAction;
+use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\StoreEstornoAdiantamentoAction;
 use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\StoreFinanceiroFaturaAnexosAction;
 use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\UpdateFinanceiroFaturaAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\BaixaFinanceiroFaturaRequest;
+use App\Http\Requests\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\ListAdiantamentosPorPessoaRequest;
+use App\Http\Requests\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\ListCategoriasFinanceirasPorPessoaRequest;
 use App\Http\Requests\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\StoreFinanceiroFaturaAnotacaoRequest;
+use App\Http\Requests\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\StoreEstornoAdiantamentoRequest;
 use App\Http\Requests\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\StoreFinanceiroFaturaRequest;
 use App\Http\Requests\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\UpdateFinanceiroFaturaRequest;
+use App\Http\Responses\PaginatedResponse;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Http\Request;
 
@@ -50,7 +57,9 @@ class FinanceiroFaturaController extends Controller
 
     public function index(Request $request)
     {
-        return $this->listAction->execute($request->all());
+        $paginator = $this->listAction->execute($request->all());
+
+        return PaginatedResponse::make($paginator);
     }
 
     public function show(string $uuid)
@@ -102,8 +111,14 @@ class FinanceiroFaturaController extends Controller
             $results = collect($data['faturas'])->map(function (array $item) {
                 $resultado = $this->baixaAction->execute(
                     $item['uuid'],
-                    (float) $item['valor_pago'],
-                    $item['data_baixa'] ?? null
+                    (float) ($item['valor_pago'] ?? 0),
+                    $item['data_baixa'] ?? null,
+                    isset($item['juros']) ? (float) $item['juros'] : null,
+                    isset($item['multa']) ? (float) $item['multa'] : null,
+                    isset($item['desconto']) ? (float) $item['desconto'] : null,
+                    $item['adiantamentos'] ?? [],
+                    $item['conta_fluxo_uuid'] ?? null,
+                    array_key_exists('conta_fluxo_uuid', $item) && ($item['conta_fluxo_uuid'] ?? null) !== null,
                 );
 
                 return [
@@ -121,7 +136,17 @@ class FinanceiroFaturaController extends Controller
             abort(400, 'Fatura não informada para baixa.');
         }
 
-        $payload = $this->baixaAction->execute($uuid, (float) $data['valor_pago'], $data['data_baixa'] ?? null);
+        $payload = $this->baixaAction->execute(
+            $uuid,
+            (float) ($data['valor_pago'] ?? 0),
+            $data['data_baixa'] ?? null,
+            isset($data['juros']) ? (float) $data['juros'] : null,
+            isset($data['multa']) ? (float) $data['multa'] : null,
+            isset($data['desconto']) ? (float) $data['desconto'] : null,
+            $data['adiantamentos'] ?? [],
+            $data['conta_fluxo_uuid'] ?? null,
+            array_key_exists('conta_fluxo_uuid', $data) && ($data['conta_fluxo_uuid'] ?? null) !== null,
+        );
 
         return response()->json($payload);
     }
@@ -168,5 +193,26 @@ class FinanceiroFaturaController extends Controller
         $this->deleteAnotacaoAction->execute($uuid, $anotacaoUuid);
 
         return response()->json(null, 204);
+    }
+
+    public function categoriasPorPessoa(
+        ListCategoriasFinanceirasPorPessoaRequest $request,
+        ListCategoriasFinanceirasPorPessoaAction $action
+    ) {
+        return response()->json($action->execute($request->validated()));
+    }
+
+    public function adiantamentosPorPessoa(
+        ListAdiantamentosPorPessoaRequest $request,
+        ListAdiantamentosPorPessoaAction $action
+    ) {
+        return response()->json($action->execute($request->validated()));
+    }
+
+    public function estornar(
+        StoreEstornoAdiantamentoRequest $request,
+        StoreEstornoAdiantamentoAction $action
+    ) {
+        return response()->json($action->execute($request->validated()), 201);
     }
 }

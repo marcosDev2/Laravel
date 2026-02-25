@@ -7,7 +7,9 @@ use App\Actions\Controladoria\Contabilidade\GestaoContabil\CreateLancamentoPorHi
 use App\Actions\Controladoria\Contabilidade\GestaoContabil\DeleteLancamentoAction;
 use App\Actions\Controladoria\Contabilidade\GestaoContabil\ListLancamentoAction;
 use App\Actions\Controladoria\Contabilidade\GestaoContabil\ShowLancamentoAction;
+use App\Actions\Controladoria\Contabilidade\GestaoContabil\TestContabilizacaoRotinaAction;
 use App\Actions\Controladoria\Contabilidade\GestaoContabil\UpdateLancamentoAction;
+use App\Http\Requests\Controladoria\Contabilidade\GestaoContabil\ContabilizacaoTesteRequest;
 use App\Http\Requests\Controladoria\Contabilidade\GestaoContabil\StoreLancamentoPorContaRequest;
 use App\Http\Requests\Controladoria\Contabilidade\GestaoContabil\StoreLancamentoPorHistoricoRequest;
 use App\Http\Requests\Controladoria\Contabilidade\GestaoContabil\UpdateLancamentoRequest;
@@ -42,6 +44,16 @@ class LancamentoController
     }
 
     public function storeByConta(StoreLancamentoPorContaRequest $request, CreateLancamentoPorContaAction $action): JsonResponse
+    {
+        try {
+            $result = $action->execute($request->validated());
+            return response()->json($result, Response::HTTP_CREATED);
+        } catch (DomainException $e) {
+            return response()->json(['message' => $e->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+    }
+
+    public function contabilizacaoTeste(ContabilizacaoTesteRequest $request, TestContabilizacaoRotinaAction $action): JsonResponse
     {
         try {
             $result = $action->execute($request->validated());

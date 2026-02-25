@@ -12,6 +12,7 @@ use App\Actions\Controladoria\TabelasDeApoio\FinanceiroCategoria\UpdateFinanceir
 use App\Actions\Controladoria\TabelasDeApoio\FinanceiroCategoria\DeleteFinanceiroCategoriaAction;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 class FinanceiroCategoriaController extends Controller
 {
@@ -39,7 +40,7 @@ class FinanceiroCategoriaController extends Controller
     public function store(StoreFinanceiroCategoriaRequest $request): JsonResponse
     {
         $result = $this->createAction->execute($request->validated());
-        return response()->json($result, 201);
+        return response()->json($result, Response::HTTP_CREATED);
     }
 
     public function update(UpdateFinanceiroCategoriaRequest $request, string $uuid): JsonResponse
@@ -52,6 +53,6 @@ class FinanceiroCategoriaController extends Controller
     public function destroy(string $uuid): JsonResponse
     {
         $this->deleteAction->execute($uuid);
-        return response()->json(null, 204);
+        return response()->json(null, Response::HTTP_NO_CONTENT);
     }
 }

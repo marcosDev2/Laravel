@@ -25,6 +25,24 @@ class OperacaoPadraoEmpresaRepository
             ->first();
     }
 
+    public function findAtivoByOperacaoAndEmpresa(string $operacaoPadraoUuid, string $empresaUuid): ?OperacaoPadraoEmpresa
+    {
+        return OperacaoPadraoEmpresa::query()
+            ->where('operacao_padrao_uuid', $operacaoPadraoUuid)
+            ->where('empresa_uuid', $empresaUuid)
+            ->where('ativo', true)
+            ->first();
+    }
+
+    public function findAtivoByUuidAndEmpresa(string $uuid, string $empresaUuid): ?OperacaoPadraoEmpresa
+    {
+        return OperacaoPadraoEmpresa::query()
+            ->where('uuid', $uuid)
+            ->where('empresa_uuid', $empresaUuid)
+            ->where('ativo', true)
+            ->first();
+    }
+
     public function update(OperacaoPadraoEmpresa $model, array $data): OperacaoPadraoEmpresa
     {
         $model->fill($data);
@@ -38,5 +56,19 @@ class OperacaoPadraoEmpresaRepository
         if ($model) {
             $model->delete();
         }
+    }
+
+    public function existsByHistoricoUuid(string $historicoUuid): bool
+    {
+        return OperacaoPadraoEmpresa::query()
+            ->where('historico_uuid', $historicoUuid)
+            ->exists();
+    }
+
+    public function existsByContaFluxoUuid(string $contaFluxoUuid): bool
+    {
+        return OperacaoPadraoEmpresa::query()
+            ->where('conta_fluxo_uuid', $contaFluxoUuid)
+            ->exists();
     }
 }

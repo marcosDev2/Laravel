@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
@@ -12,8 +12,8 @@ return new class extends Migration {
     {
         if (!Schema::hasTable('auth.usuario')) {
             Schema::create('auth.usuario', function (Blueprint $table) {
-                $table->uuid('id')->primary();
-                $table->uuid('pessoa_id')->nullable();
+                $table->uuid('uuid')->primary();
+                $table->uuid('pessoa_uuid')->nullable();
                 $table->string('email')->unique();
                 $table->string('nome');
                 $table->string('cpf', 11)->unique();

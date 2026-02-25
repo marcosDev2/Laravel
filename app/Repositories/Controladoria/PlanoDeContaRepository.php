@@ -3,6 +3,7 @@
 namespace App\Repositories\Controladoria;
 
 use App\Models\Controladoria\PlanoDeContas;
+use App\Models\Controladoria\PlanoDeContasDadosBancarios;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
@@ -23,7 +24,7 @@ class PlanoDeContaRepository
     {
         // pega somente as raizes (sem join) — evita perder/duplicar empresas aqui.
         return PlanoDeContas::query()
-            ->whereRaw("controladoria.plano_de_contas.indice ~ '^[0-9]+\\.[0-9]+$'")
+            ->whereRaw("controladoria.plano_de_contas.indice ~ '^[0-9]+(\\.[0-9]+)?$'")
             ->when($q, fn($qb) => $qb->where('controladoria.plano_de_contas.descricao', 'ilike', "%{$q}%"))
             ->select('controladoria.plano_de_contas.*')
             ->orderBy('controladoria.plano_de_contas.indice')
@@ -37,7 +38,10 @@ class PlanoDeContaRepository
 
     public function findByUuid(string $uuid): ?PlanoDeContas
     {
-        return PlanoDeContas::query()->where('uuid', $uuid)->first();
+        return PlanoDeContas::query()
+            ->with('dadosBancarios')
+            ->where('uuid', $uuid)
+            ->first();
     }
 
     public function getSubContas(string $indiceRaiz): Collection
@@ -103,11 +107,42 @@ class PlanoDeContaRepository
             ->get();
     }
 
+    public function rebaseIndice(string $oldIndice, string $newIndice): void
+    {
+        if ($oldIndice === $newIndice) {
+            return;
+        }
+
+        $pattern = '/^' . preg_quote($oldIndice, '/') . '\./';
+
+        $descendants = PlanoDeContas::query()
+            ->where('indice', 'like', $oldIndice . '.%')
+            ->get();
+
+        foreach ($descendants as $descendant) {
+            $descendant->update([
+                'indice' => preg_replace($pattern, $newIndice . '.', $descendant->indice),
+            ]);
+        }
+    }
+
     public function deleteByUuid(string $uuid): void
     {
         $model = $this->findByUuid($uuid);
         if ($model) {
             $model->delete(); // SoftDeletes => seta deleted_at and triggers events
         }
+    }
+
+    public function getDadosBancariosByPlanoUuids(array $uuids)
+    {
+        if (empty($uuids)) {
+            return collect();
+        }
+
+        return PlanoDeContasDadosBancarios::query()
+            ->whereIn('plano_de_contas_uuid', $uuids)
+            ->orderBy('created_at')
+            ->get();
     }
 }

@@ -2,8 +2,9 @@
 
 namespace App\Actions\Controladoria\Historico;
 
-use App\Models\Controladoria\Historico;
 use App\Repositories\Controladoria\HistoricoRepository;
+use App\Repositories\Controladoria\FinanceiroCategoriaRepository;
+use App\Repositories\Controladoria\OperacaoPadraoEmpresaRepository;
 use App\Repositories\Crm\EmpresaRepository;
 use App\Repositories\Controladoria\PlanoDeContaRepository;
 use DomainException;
@@ -13,6 +14,8 @@ class UpdateHistoricoAction
 {
     public function __construct(
         private HistoricoRepository $repo,
+        private FinanceiroCategoriaRepository $financeiroCategoriaRepo,
+        private OperacaoPadraoEmpresaRepository $operacaoPadraoEmpresaRepo,
         private EmpresaRepository $empresaRepo,
         private PlanoDeContaRepository $planoRepo
     ) {
@@ -51,6 +54,16 @@ class UpdateHistoricoAction
             $historico = $this->repo->findByUuid($uuid);
             if (!$historico) {
                 throw new DomainException('Histórico não encontrado.');
+            }
+
+            if (array_key_exists('ativo', $data) && (bool) $data['ativo'] === false) {
+                if ($this->financeiroCategoriaRepo->existsByHistoricoUuid($historico->uuid)) {
+                    throw new DomainException('Não é possível inativar histórico vinculado a categoria financeira.');
+                }
+
+                if ($this->operacaoPadraoEmpresaRepo->existsByHistoricoUuid($historico->uuid)) {
+                    throw new DomainException('Não é possível inativar histórico vinculado a operação padrão.');
+                }
             }
 
             $contaDebitoUuid = $historico->conta_debito_uuid;

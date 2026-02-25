@@ -6,6 +6,7 @@ use Tests\TestCase;
 use App\Actions\Controladoria\PlanoDeContas\ListPlanoDeContasByUiid;
 use App\Repositories\Controladoria\PlanoDeContaRepository;
 use App\Models\Controladoria\PlanoDeContas;
+use App\Models\Controladoria\PlanoDeContasDadosBancarios;
 use DomainException;
 
 class ListPlanoDeContasByUiidTest extends TestCase
@@ -30,12 +31,25 @@ class ListPlanoDeContasByUiidTest extends TestCase
         $plano = new PlanoDeContas();
         $plano->uuid = 'plano-uuid-1';
         $plano->indice = '1.1';
+        $plano->indice_cosif = '1.01';
+        $plano->indice_contabilidade = 'A-100';
         $plano->descricao = 'Descricao teste';
         $plano->natureza_da_conta = 2;
         $plano->conta_sintetica = 1;
         $plano->conta_fluxo = 0;
         $plano->conta_bancaria = 1;
         $plano->ativo = 1;
+
+        $dado = new PlanoDeContasDadosBancarios();
+        $dado->uuid = 'dados-uuid-1';
+        $dado->banco_uuid = 'banco-uuid';
+        $dado->agencia = '1234';
+        $dado->agencia_digito = '5';
+        $dado->conta = '98765';
+        $dado->conta_digito = '0';
+        $dado->data_saldo_inicial = '2024-01-01';
+        $dado->saldo_inicial = 123.45;
+        $plano->setRelation('dadosBancarios', collect([$dado]));
 
         $repo->method('findByUuid')->with('plano-uuid-1')->willReturn($plano);
         $repo->method('getVinculosByIndice')->with('1.1')->willReturn([]);
@@ -48,6 +62,8 @@ class ListPlanoDeContasByUiidTest extends TestCase
 
         $this->assertSame('plano-uuid-1', $data['uuid']);
         $this->assertSame('1.1', $data['indice']);
+        $this->assertSame('1.01', $data['indice_cosif']);
+        $this->assertSame('A-100', $data['indice_contabilidade']);
         $this->assertSame('Descricao teste', $data['descricao']);
         $this->assertIsInt($data['natureza_da_conta']);
         $this->assertIsBool($data['conta_sintetica']);
@@ -56,6 +72,18 @@ class ListPlanoDeContasByUiidTest extends TestCase
         $this->assertIsBool($data['ativo']);
         $this->assertIsArray($data['uuid_empresa']);
         $this->assertIsArray($data['saldos_iniciais']);
+        $this->assertIsArray($data['dados_bancarios']);
+        $this->assertSame('banco-uuid', $data['dados_bancarios']['banco_uuid']);
+        $this->assertSame('1234', $data['dados_bancarios']['agencia']);
+        $this->assertSame(123.45, $data['dados_bancarios']['saldo_inicial']);
+        $this->assertSame('dados-uuid-1', $data['dados_bancarios_uuid']);
+        $this->assertSame('banco-uuid', $data['banco_uuid']);
+        $this->assertSame('1234', $data['agencia']);
+        $this->assertSame('5', $data['agencia_digito']);
+        $this->assertSame('98765', $data['conta']);
+        $this->assertSame('0', $data['conta_digito']);
+        $this->assertSame('2024-01-01', $data['data_saldo_inicial']);
+        $this->assertSame(123.45, $data['saldo_inicial']);
     }
 
     public function test_it_collects_unique_empresa_uuids_from_vinculos()
@@ -65,6 +93,7 @@ class ListPlanoDeContasByUiidTest extends TestCase
         $plano = new PlanoDeContas();
         $plano->uuid = 'p-2';
         $plano->indice = '2.1';
+        $plano->setRelation('dadosBancarios', collect());
 
         $v1 = (object) ['uuid_empresa' => 'u-1'];
         $v2 = (object) ['uuid_empresa' => 'u-1'];
@@ -86,6 +115,7 @@ class ListPlanoDeContasByUiidTest extends TestCase
         $plano = new PlanoDeContas();
         $plano->uuid = 'p-3';
         $plano->indice = '3.1';
+        $plano->setRelation('dadosBancarios', collect());
 
         $vHasSaldo = (object) ['uuid_empresa' => 'eu1', 'saldo_inicial' => '1000', 'data_saldo_inicial' => '2023-01-01'];
         $vNoSaldo = (object) ['uuid_empresa' => 'eu2'];
@@ -111,6 +141,7 @@ class ListPlanoDeContasByUiidTest extends TestCase
         $plano = new PlanoDeContas();
         $plano->uuid = 'p-4';
         $plano->indice = '4.1';
+        $plano->setRelation('dadosBancarios', collect());
 
         $v = (object) ['uuid_empresa' => 'eu1', 'saldo_inicial' => '123.45']; // no data_saldo_inicial
 

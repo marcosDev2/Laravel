@@ -4,7 +4,11 @@ namespace App\Actions\Controladoria\PlanoDeContas;
 
 use App\Repositories\Controladoria\PlanoDeContaRepository;
 use App\Repositories\Controladoria\EmpresaPlanoDeContasRepository;
+use App\Repositories\Controladoria\HistoricoRepository;
+use App\Repositories\Controladoria\OperacaoPadraoEmpresaRepository;
+use App\Repositories\Controladoria\ParametroPorEmpresaRepository;
 use App\Repositories\Controladoria\SaldoInicialContaRepository;
+use App\Repositories\Controladoria\PlanoDeContasDadosBancariosRepository;
 use App\Repositories\Crm\EmpresaRepository;
 use Carbon\Carbon;
 use DomainException;
@@ -15,8 +19,12 @@ class UpdatePlanoDeContasAction
     public function __construct(
         private PlanoDeContaRepository $planoRepo,
         private EmpresaPlanoDeContasRepository $vinculoRepo,
+        private HistoricoRepository $historicoRepo,
+        private OperacaoPadraoEmpresaRepository $operacaoPadraoEmpresaRepo,
+        private ParametroPorEmpresaRepository $parametroPorEmpresaRepo,
         private SaldoInicialContaRepository $saldoRepo,
-        private EmpresaRepository $empresaRepo
+        private EmpresaRepository $empresaRepo,
+        private PlanoDeContasDadosBancariosRepository $dadosBancariosRepo
     ) {
     }
 
@@ -45,6 +53,26 @@ class UpdatePlanoDeContasAction
             if (!$plano) {
                 throw new DomainException('Plano de contas não encontrado.');
             }
+
+            if (array_key_exists('ativo', $data) && (bool) $data['ativo'] === false) {
+                $this->ensureContaSemVinculosParaInativarOuExcluir($plano->uuid, 'inativar');
+            }
+
+            if (
+                array_key_exists('conta_fluxo', $data)
+                && (bool) $plano->conta_fluxo === true
+                && (bool) $data['conta_fluxo'] === false
+            ) {
+                if ($this->operacaoPadraoEmpresaRepo->existsByContaFluxoUuid($plano->uuid)) {
+                    throw new DomainException('Não é possível remover conta fluxo: existe vínculo com operação padrão.');
+                }
+
+                if ($this->parametroPorEmpresaRepo->existsByContaFluxoUuid($plano->uuid)) {
+                    throw new DomainException('Não é possível remover conta fluxo: existe vínculo com parâmetro por empresa.');
+                }
+            }
+
+            $oldIndice = $plano->indice;
 
             $shouldBecomeSintetica = null;
             if (array_key_exists('conta_sintetica', $data)) {
@@ -77,6 +105,8 @@ class UpdatePlanoDeContasAction
             // atualiza dados do plano
             $plano->update([
                 'indice' => $data['indice'],
+                'indice_cosif' => array_key_exists('indice_cosif', $data) ? $data['indice_cosif'] : $plano->indice_cosif,
+                'indice_contabilidade' => array_key_exists('indice_contabilidade', $data) ? $data['indice_contabilidade'] : $plano->indice_contabilidade,
                 'descricao' => $data['descricao'] ?? $plano->descricao,
                 'natureza_da_conta' => $data['natureza_da_conta'] ?? $plano->natureza_da_conta,
                 'conta_sintetica' => $data['conta_sintetica'] ?? $plano->conta_sintetica,
@@ -84,6 +114,12 @@ class UpdatePlanoDeContasAction
                 'conta_bancaria' => $data['conta_bancaria'] ?? $plano->conta_bancaria,
                 'ativo' => $data['ativo'] ?? $plano->ativo,
             ]);
+
+            $this->syncDadosBancarios($plano->uuid, $data);
+
+            if (!empty($oldIndice) && $oldIndice !== $data['indice']) {
+                $this->planoRepo->rebaseIndice($oldIndice, $data['indice']);
+            }
 
             // tratar saldos iniciais por empresa (array de objetos) usando repositories
             if (!empty($data['saldos_iniciais']) && is_array($data['saldos_iniciais'])) {
@@ -109,5 +145,70 @@ class UpdatePlanoDeContasAction
                 }
             }
         });
+    }
+
+    private function ensureContaSemVinculosParaInativarOuExcluir(string $planoUuid, string $acao): void
+    {
+        if ($this->historicoRepo->existsByContaUuid($planoUuid)) {
+            throw new DomainException("Não é possível {$acao} conta contábil vinculada a histórico.");
+        }
+
+        if ($this->parametroPorEmpresaRepo->existsByContaFluxoUuid($planoUuid)) {
+            throw new DomainException("Não é possível {$acao} conta contábil vinculada como conta fluxo no parâmetro por empresa.");
+        }
+
+        if ($this->operacaoPadraoEmpresaRepo->existsByContaFluxoUuid($planoUuid)) {
+            throw new DomainException("Não é possível {$acao} conta contábil vinculada como conta fluxo na operação padrão.");
+        }
+    }
+
+    private function syncDadosBancarios(string $planoUuid, array $data): void
+    {
+        $isContaBancaria = (bool) ($data['conta_bancaria'] ?? false);
+
+        if (!$isContaBancaria) {
+            $this->dadosBancariosRepo->deleteByPlanoUuid($planoUuid);
+            return;
+        }
+
+        $records = $this->resolveDadosBancariosRecords($data);
+
+        if (empty($records)) {
+            return;
+        }
+
+        $this->dadosBancariosRepo->sync(
+            $planoUuid,
+            $records,
+            $data['dados_bancarios_deleted_uuids'] ?? []
+        );
+    }
+
+    private function resolveDadosBancariosRecords(array $data): array
+    {
+        $records = $data['dados_bancarios'] ?? [];
+
+        if (!empty($records)) {
+            return $records;
+        }
+
+        $payload = [
+            'uuid' => $data['dados_bancarios_uuid'] ?? null,
+            'banco_uuid' => $data['banco_uuid'] ?? null,
+            'agencia' => $data['agencia'] ?? null,
+            'agencia_digito' => $data['agencia_digito'] ?? null,
+            'conta' => $data['conta'] ?? null,
+            'conta_digito' => $data['conta_digito'] ?? null,
+            'data_saldo_inicial' => $data['data_saldo_inicial'] ?? null,
+            'saldo_inicial' => $data['saldo_inicial'] ?? null,
+        ];
+
+        foreach ($payload as $value) {
+            if ($value !== null && $value !== '') {
+                return [$payload];
+            }
+        }
+
+        return [];
     }
 }

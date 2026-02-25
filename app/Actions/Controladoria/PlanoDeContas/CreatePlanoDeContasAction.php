@@ -5,6 +5,7 @@ namespace App\Actions\Controladoria\PlanoDeContas;
 use App\Repositories\Controladoria\PlanoDeContaRepository;
 use App\Repositories\Controladoria\SaldoInicialContaRepository;
 use App\Repositories\Controladoria\EmpresaPlanoDeContasRepository;
+use App\Repositories\Controladoria\PlanoDeContasDadosBancariosRepository;
 use App\Repositories\Crm\EmpresaRepository;
 use Carbon\Carbon;
 use DomainException;
@@ -17,7 +18,8 @@ class CreatePlanoDeContasAction
         private PlanoDeContaRepository $planoRepo,
         private EmpresaPlanoDeContasRepository $vinculoRepo,
         private SaldoInicialContaRepository $saldoRepo,
-        private EmpresaRepository $empresaRepo
+        private EmpresaRepository $empresaRepo,
+        private PlanoDeContasDadosBancariosRepository $dadosBancariosRepo
     ) {
     }
 
@@ -46,6 +48,8 @@ class CreatePlanoDeContasAction
                     'empresa_plano_de_contas_uuid' => $vinculo->uuid,
                 ];
             }
+
+            $this->syncDadosBancarios($plano->uuid, $data);
 
             return [
                 'plano' => $plano,
@@ -89,6 +93,8 @@ class CreatePlanoDeContasAction
         return $this->planoRepo->create([
             'uuid' => $data['uuid'] ?? Str::uuid()->toString(),
             'indice' => $indice,
+            'indice_cosif' => $data['indice_cosif'] ?? null,
+            'indice_contabilidade' => $data['indice_contabilidade'] ?? null,
             'descricao' => $data['descricao'] ?? null,
             'natureza_da_conta' => $data['natureza_da_conta'] ?? 0,
             'conta_sintetica' => (bool) ($data['conta_sintetica'] ?? false),
@@ -148,5 +154,51 @@ class CreatePlanoDeContasAction
                 $uuidEmpresa
             );
         }
+    }
+
+    private function syncDadosBancarios(string $planoUuid, array $data): void
+    {
+        $isContaBancaria = (bool) ($data['conta_bancaria'] ?? false);
+
+        if (!$isContaBancaria) {
+            $this->dadosBancariosRepo->deleteByPlanoUuid($planoUuid);
+            return;
+        }
+
+        $records = $this->resolveDadosBancariosRecords($data);
+
+        if (empty($records)) {
+            return;
+        }
+
+        $this->dadosBancariosRepo->sync($planoUuid, $records);
+    }
+
+    private function resolveDadosBancariosRecords(array $data): array
+    {
+        $records = $data['dados_bancarios'] ?? [];
+
+        if (!empty($records)) {
+            return $records;
+        }
+
+        $payload = [
+            'uuid' => $data['dados_bancarios_uuid'] ?? null,
+            'banco_uuid' => $data['banco_uuid'] ?? null,
+            'agencia' => $data['agencia'] ?? null,
+            'agencia_digito' => $data['agencia_digito'] ?? null,
+            'conta' => $data['conta'] ?? null,
+            'conta_digito' => $data['conta_digito'] ?? null,
+            'data_saldo_inicial' => $data['data_saldo_inicial'] ?? null,
+            'saldo_inicial' => $data['saldo_inicial'] ?? null,
+        ];
+
+        foreach ($payload as $value) {
+            if ($value !== null && $value !== '') {
+                return [$payload];
+            }
+        }
+
+        return [];
     }
 }

@@ -7,12 +7,16 @@ use App\Enums\HistoricoTipo;
 use App\Models\Controladoria\CentroDeCusto;
 use App\Models\Controladoria\Financeiro\GestaoFinaceira\FinanceiroFatura;
 use App\Models\Controladoria\Historico;
+use App\Models\Controladoria\OperacaoPadrao;
 use App\Models\Controladoria\PlanoDeContas;
 use App\Models\Controladoria\TabelaDeApoio\FinanceiroCategoria;
 use App\Models\Crm\Empresa;
 use App\Models\Crm\Pessoa;
 use App\Repositories\Controladoria\Financeiro\FinanceiroFaturaRepository;
 use App\Services\Arquivos\ArquivoStorageService;
+use App\Services\Controladoria\Contabilidade\GestaoContabil\ContabilizacaoPorHistoricoService;
+use App\Services\Controladoria\Contabilidade\GestaoContabil\ContabilizacaoPorOperacaoPadraoService;
+use DomainException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
@@ -22,9 +26,14 @@ use Throwable;
 
 class CreateFinanceiroFaturaAction
 {
+    private const OPERACAO_ADIANTAMENTO_CLIENTE = 'ADIANTAMENTO DE CLIENTE';
+    private const OPERACAO_ADIANTAMENTO_FORNECEDOR = 'ADIANTAMENTO DE FORNECEDOR';
+
     public function __construct(
         private readonly ArquivoStorageService $arquivoStorageService,
         private readonly FinanceiroFaturaRepository $financeiroFaturaRepository,
+        private readonly ContabilizacaoPorHistoricoService $contabilizacaoPorHistoricoService,
+        private readonly ContabilizacaoPorOperacaoPadraoService $contabilizacaoPorOperacaoPadraoService,
     ) {
     }
 
@@ -82,6 +91,30 @@ class CreateFinanceiroFaturaAction
                     ]);
 
                     $createdFaturas->push($fatura);
+
+                    $contabilizacaoPayload = [
+                        'empresa_uuid' => $empresa->uuid,
+                        'pessoa_uuid' => $pessoa->uuid,
+                        'valor' => $parcela['valor'],
+                        'data_lancamento' => $data['data_lancamento'],
+                        'documento' => $data['documento'] ?? null,
+                    ];
+
+                    if ($adiantamento) {
+                        $this->contabilizacaoPorOperacaoPadraoService->contabilizar(array_merge(
+                            $contabilizacaoPayload,
+                            [
+                                'operacao_padrao_uuid' => $this->resolveOperacaoPadraoAdiantamentoUuid($tipoValue),
+                            ]
+                        ));
+                    } else {
+                        $this->contabilizacaoPorHistoricoService->contabilizar(array_merge(
+                            $contabilizacaoPayload,
+                            [
+                                'historico_uuid' => $historico->uuid,
+                            ]
+                        ));
+                    }
                 }
 
                 if ($files !== [] && $createdFaturas->isNotEmpty()) {
@@ -194,5 +227,29 @@ class CreateFinanceiroFaturaAction
                 // falha de limpeza não deve impedir o erro original
             }
         }
+    }
+
+    private function resolveOperacaoPadraoAdiantamentoUuid(?int $tipo): string
+    {
+        if ($tipo === null) {
+            throw new DomainException('Tipo é obrigatório quando adiantamento for true (ENTRADA ou SAIDA).');
+        }
+
+        $descricaoOperacao = match ($tipo) {
+            HistoricoTipo::ENTRADA->value => self::OPERACAO_ADIANTAMENTO_CLIENTE,
+            HistoricoTipo::SAIDA->value => self::OPERACAO_ADIANTAMENTO_FORNECEDOR,
+            default => throw new DomainException('Tipo inválido para adiantamento.'),
+        };
+
+        $operacao = OperacaoPadrao::query()
+            ->where('descricao', 'ilike', $descricaoOperacao)
+            ->where('ativo', true)
+            ->first();
+
+        if (!$operacao) {
+            throw new DomainException("Operação padrão não encontrada para adiantamento: {$descricaoOperacao}.");
+        }
+
+        return $operacao->uuid;
     }
 }

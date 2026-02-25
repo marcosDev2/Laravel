@@ -1,0 +1,47 @@
+{
+  "module": "shared",
+  "resources": [
+    {
+      "name": "campos_padroes",
+      "base_path": "/api/shared/campos-padroes",
+      "routes": [
+        {
+          "method": "GET",
+          "path": "/api/shared/campos-padroes",
+          "description": "Listar",
+          "query": {
+            "per_page": "int"
+          }
+        },
+        {
+          "method": "POST",
+          "path": "/api/shared/campos-padroes",
+          "description": "Criar",
+          "body": {
+            "dados_json_controladoria": "json|null",
+            "dados_json_crm": "json|null"
+          }
+        },
+        {
+          "method": "GET",
+          "path": "/api/shared/campos-padroes/{campo_padrao}",
+          "description": "Detalhar"
+        },
+        {
+          "method": "PUT|PATCH",
+          "path": "/api/shared/campos-padroes",
+          "description": "Atualizar singleton (sem uuid)",
+          "body": {
+            "dados_json_controladoria": "json|null(opcional)",
+            "dados_json_crm": "json|null(opcional)"
+          }
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/shared/campos-padroes/{campo_padrao}",
+          "description": "Excluir"
+        }
+      ]
+    }
+  ]
+}

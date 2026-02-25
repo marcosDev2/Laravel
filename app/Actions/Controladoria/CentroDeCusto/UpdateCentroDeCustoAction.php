@@ -5,6 +5,7 @@ namespace App\Actions\Controladoria\CentroDeCusto;
 use App\Models\Controladoria\EmpresaCentroDeCusto;
 use App\Repositories\Controladoria\CentroDeCustoRepository;
 use App\Repositories\Crm\EmpresaRepository;
+use App\Repositories\Shared\CampoPadraoRepository;
 use App\Support\Concerns\HandlesEmpresaUuidInput;
 use DomainException;
 use Illuminate\Support\Facades\DB;
@@ -16,7 +17,8 @@ class UpdateCentroDeCustoAction
 
     public function __construct(
         private CentroDeCustoRepository $repo,
-        private EmpresaRepository $empresaRepo
+        private EmpresaRepository $empresaRepo,
+        private CampoPadraoRepository $campoPadraoRepo
     ) {
     }
 
@@ -35,6 +37,14 @@ class UpdateCentroDeCustoAction
             }
 
             if (array_key_exists('ativo', $data)) {
+                if (
+                    (bool) $model->ativo === true
+                    && (bool) $data['ativo'] === false
+                    && $this->isCentroDeCustoVinculadoNosDadosPadraoControladoria($model->uuid)
+                ) {
+                    throw new DomainException('Não é possível inativar centro de custo vinculado nos dados padrão da controladoria.');
+                }
+
                 $payload['ativo'] = (bool) $data['ativo'];
             }
 
@@ -97,5 +107,31 @@ class UpdateCentroDeCustoAction
 
             return $model->refresh();
         });
+    }
+
+    private function isCentroDeCustoVinculadoNosDadosPadraoControladoria(string $centroDeCustoUuid): bool
+    {
+        $campoPadrao = $this->campoPadraoRepo->first();
+
+        if (!$campoPadrao) {
+            return false;
+        }
+
+        return $this->containsUuidRecursively($campoPadrao->dados_json_controladoria, $centroDeCustoUuid);
+    }
+
+    private function containsUuidRecursively(mixed $value, string $uuid): bool
+    {
+        if (is_array($value)) {
+            foreach ($value as $item) {
+                if ($this->containsUuidRecursively($item, $uuid)) {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        return is_string($value) && $value === $uuid;
     }
 }

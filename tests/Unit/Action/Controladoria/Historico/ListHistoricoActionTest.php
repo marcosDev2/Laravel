@@ -3,6 +3,7 @@
 namespace Tests\Unit\Actions\Controladoria\Historico;
 
 use App\Actions\Controladoria\Historico\ListHistoricoAction;
+use App\Enums\HistoricoTipo;
 use App\Models\Controladoria\Historico as HistoricoModel;
 use App\Models\Crm\Empresa as EmpresaModel;
 use App\Models\Controladoria\PlanoDeContas as PlanoDeContasModel;
@@ -24,7 +25,7 @@ class ListHistoricoActionTest extends TestCase
     public function test_execute_without_empresa_uuid_passes_null_empresa_ids_to_repository()
     {
         $repo = $this->createMock(HistoricoRepository::class);
-        $repo->expects($this->once())->method('paginate')->with($this->isNull(), 15)->willReturn($this->makePaginator([]));
+        $repo->expects($this->once())->method('paginate')->with($this->isNull(), 15, $this->isNull())->willReturn($this->makePaginator([]));
 
         $action = new ListHistoricoAction($repo, $this->createMock(EmpresaRepository::class));
         $action->execute(null);
@@ -36,7 +37,7 @@ class ListHistoricoActionTest extends TestCase
             $empresaRepo->expects($this->once())->method('findByUuid')->with('u1')->willReturn((function(){ $m = new EmpresaModel(); $m->id = 101; $m->uuid = 'u1'; return $m; })());
 
         $repo = $this->createMock(HistoricoRepository::class);
-            $repo->expects($this->once())->method('paginate')->with(['u1'], 15)->willReturn($this->makePaginator([]));
+            $repo->expects($this->once())->method('paginate')->with(['u1'], 15, $this->isNull())->willReturn($this->makePaginator([]));
 
         $action = new ListHistoricoAction($repo, $empresaRepo);
         $action->execute('u1');
@@ -48,7 +49,7 @@ class ListHistoricoActionTest extends TestCase
             $empresaRepo->expects($this->exactly(2))->method('findByUuid')->willReturnOnConsecutiveCalls((function(){ $m=new EmpresaModel(); $m->id=201; $m->uuid='a'; return $m; })(), (function(){ $m=new EmpresaModel(); $m->id=202; $m->uuid='b'; return $m; })());
 
         $repo = $this->createMock(HistoricoRepository::class);
-            $repo->expects($this->once())->method('paginate')->with(['a','b'], 15)->willReturn($this->makePaginator([]));
+            $repo->expects($this->once())->method('paginate')->with(['a','b'], 15, $this->isNull())->willReturn($this->makePaginator([]));
 
         $action = new ListHistoricoAction($repo, $empresaRepo);
         $action->execute(['a','b']);
@@ -66,7 +67,7 @@ class ListHistoricoActionTest extends TestCase
         });
 
         $repo = $this->createMock(HistoricoRepository::class);
-        $repo->expects($this->once())->method('paginate')->with(['x','y'], 15)->willReturn($this->makePaginator([]));
+        $repo->expects($this->once())->method('paginate')->with(['x','y'], 15, $this->isNull())->willReturn($this->makePaginator([]));
 
         $action = new ListHistoricoAction($repo, $empresaRepo);
         $action->execute(' x , y ');
@@ -75,7 +76,7 @@ class ListHistoricoActionTest extends TestCase
     public function test_execute_with_empty_string_empresa_uuid_treated_as_null()
     {
         $repo = $this->createMock(HistoricoRepository::class);
-        $repo->expects($this->once())->method('paginate')->with($this->isNull(), 15)->willReturn($this->makePaginator([]));
+        $repo->expects($this->once())->method('paginate')->with($this->isNull(), 15, $this->isNull())->willReturn($this->makePaginator([]));
 
         $action = new ListHistoricoAction($repo, $this->createMock(EmpresaRepository::class));
         $action->execute('');
@@ -87,7 +88,7 @@ class ListHistoricoActionTest extends TestCase
             $empresaRepo->expects($this->exactly(2))->method('findByUuid')->willReturnOnConsecutiveCalls((function(){ $m=new EmpresaModel(); $m->id=11; $m->uuid='u1'; return $m; })(), (function(){ $m=new EmpresaModel(); $m->id=12; $m->uuid='u2'; return $m; })());
 
         $repo = $this->createMock(HistoricoRepository::class);
-            $repo->expects($this->once())->method('paginate')->with(['u1','u2'], 15)->willReturn($this->makePaginator([]));
+            $repo->expects($this->once())->method('paginate')->with(['u1','u2'], 15, $this->isNull())->willReturn($this->makePaginator([]));
 
         $action = new ListHistoricoAction($repo, $empresaRepo);
         $action->execute(['u1','u2']);
@@ -129,7 +130,7 @@ class ListHistoricoActionTest extends TestCase
             $empresaRepo->expects($this->once())->method('findByUuid')->willReturn((function(){ $m=new EmpresaModel(); $m->id=5; $m->uuid='u'; return $m; })());
 
         $repo = $this->createMock(HistoricoRepository::class);
-            $repo->expects($this->once())->method('paginate')->with(['u'], 30)->willReturn($this->makePaginator([] , 30));
+            $repo->expects($this->once())->method('paginate')->with(['u'], 30, $this->isNull())->willReturn($this->makePaginator([] , 30));
 
         $action = new ListHistoricoAction($repo, $empresaRepo);
         $action->execute('u', 30);
@@ -138,7 +139,7 @@ class ListHistoricoActionTest extends TestCase
     public function test_execute_uses_default_per_page_when_not_provided()
     {
         $repo = $this->createMock(HistoricoRepository::class);
-        $repo->expects($this->once())->method('paginate')->with($this->isNull(), 15)->willReturn($this->makePaginator([]));
+        $repo->expects($this->once())->method('paginate')->with($this->isNull(), 15, $this->isNull())->willReturn($this->makePaginator([]));
 
         $action = new ListHistoricoAction($repo, $this->createMock(EmpresaRepository::class));
         $action->execute();
@@ -147,10 +148,39 @@ class ListHistoricoActionTest extends TestCase
     public function test_execute_uses_custom_per_page_when_provided()
     {
         $repo = $this->createMock(HistoricoRepository::class);
-        $repo->expects($this->once())->method('paginate')->with($this->isNull(), 50)->willReturn($this->makePaginator([], 50));
+        $repo->expects($this->once())->method('paginate')->with($this->isNull(), 50, $this->isNull())->willReturn($this->makePaginator([], 50));
 
         $action = new ListHistoricoAction($repo, $this->createMock(EmpresaRepository::class));
         $action->execute(null, 50);
+    }
+
+    public function test_execute_passes_numeric_tipo_to_repository()
+    {
+        $repo = $this->createMock(HistoricoRepository::class);
+        $repo->expects($this->once())->method('paginate')->with($this->isNull(), 15, 1)->willReturn($this->makePaginator([]));
+
+        $action = new ListHistoricoAction($repo, $this->createMock(EmpresaRepository::class));
+        $action->execute(null, 15, 1);
+    }
+
+    public function test_execute_accepts_enum_instance_for_tipo()
+    {
+        $repo = $this->createMock(HistoricoRepository::class);
+        $repo->expects($this->once())->method('paginate')->with($this->isNull(), 15, HistoricoTipo::SAIDA->value)->willReturn($this->makePaginator([]));
+
+        $action = new ListHistoricoAction($repo, $this->createMock(EmpresaRepository::class));
+        $action->execute(null, 15, HistoricoTipo::SAIDA);
+    }
+
+    public function test_execute_throws_exception_for_invalid_tipo()
+    {
+        $this->expectException(DomainException::class);
+
+        $repo = $this->createMock(HistoricoRepository::class);
+        $repo->expects($this->never())->method('paginate');
+
+        $action = new ListHistoricoAction($repo, $this->createMock(EmpresaRepository::class));
+        $action->execute(null, 15, 'invalid');
     }
 
     public function test_execute_returns_length_aware_paginator()

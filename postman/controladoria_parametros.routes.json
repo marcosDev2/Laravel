@@ -1,0 +1,27 @@
+{
+  "module": "controladoria",
+  "resources": [
+    {
+      "name": "parametros_globais",
+      "base_path": "/api/controladoria/parametros-globais",
+      "routes": [
+        { "method": "GET", "path": "/api/controladoria/parametros-globais", "description": "Listar" },
+        { "method": "POST", "path": "/api/controladoria/parametros-globais", "description": "Criar (singleton: apenas 1 registro)", "body": { "taxa_juros": "numeric", "taxa_multa": "numeric", "tipo_juros": "S|C" } },
+        { "method": "GET", "path": "/api/controladoria/parametros-globais/{parametro_global}", "description": "Detalhar" },
+        { "method": "PUT|PATCH", "path": "/api/controladoria/parametros-globais/{parametro_global}", "description": "Atualizar", "body": { "taxa_juros": "numeric", "taxa_multa": "numeric", "tipo_juros": "S|C" } },
+        { "method": "DELETE", "path": "/api/controladoria/parametros-globais/{parametro_global}", "description": "Excluir" }
+      ]
+    },
+    {
+      "name": "parametros_por_empresas",
+      "base_path": "/api/controladoria/parametros-por-empresas",
+      "routes": [
+        { "method": "GET", "path": "/api/controladoria/parametros-por-empresas", "description": "Listar" },
+        { "method": "POST", "path": "/api/controladoria/parametros-por-empresas", "description": "Criar", "body": { "empresa_uuid": "uuid", "conta_fluxo_uuid": "uuid|null" } },
+        { "method": "GET", "path": "/api/controladoria/parametros-por-empresas/{parametro_por_empresa}", "description": "Detalhar" },
+        { "method": "PUT|PATCH", "path": "/api/controladoria/parametros-por-empresas/{parametro_por_empresa}", "description": "Atualizar", "body": { "empresa_uuid": "uuid", "conta_fluxo_uuid": "uuid|null" } },
+        { "method": "DELETE", "path": "/api/controladoria/parametros-por-empresas/{parametro_por_empresa}", "description": "Excluir" }
+      ]
+    }
+  ]
+}

@@ -64,7 +64,11 @@ class StoreFinanceiroFaturaRequest extends FormRequest
             'anotacoes.*.anotacao' => 'nullable|string',
             'anotacoes.*.usuario_anotacao' => 'nullable|string',
             'historico_uuid' => ['uuid'],
-            'tipo' => ['sometimes', new Enum(HistoricoTipo::class)],
+            'tipo' => [
+                Rule::requiredIf(fn () => filter_var($this->input('adiantamento'), FILTER_VALIDATE_BOOLEAN)),
+                'nullable',
+                new Enum(HistoricoTipo::class),
+            ],
             'adiantamento' => ['sometimes', 'boolean'],
             'centro_custo_uuid' => ['uuid'],
             'conta_fluxo_uuid' => ['uuid'],
