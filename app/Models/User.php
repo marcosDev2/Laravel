@@ -11,6 +11,7 @@ use App\Models\Autorizacao\UsuarioEmpresarialGrupo;
 use App\Models\Autorizacao\UsuarioPermissaoDesignNegada;
 use App\Models\Autorizacao\UsuarioPermissaoGrupo;
 use App\Models\Autorizacao\UsuarioPermissaoNegada;
+use App\Traits\HasSystemLogs;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -21,7 +22,7 @@ use Laravel\Sanctum\HasApiTokens;
 class User extends Authenticatable
 {
     /** @use HasFactory<\Database\Factories\UserFactory> */
-    use HasApiTokens, HasFactory, Notifiable, SoftDeletes;
+    use HasApiTokens, HasFactory, Notifiable, SoftDeletes, HasSystemLogs;
 
     protected $table = 'auth.usuario';
 

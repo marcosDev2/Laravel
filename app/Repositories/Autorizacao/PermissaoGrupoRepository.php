@@ -25,6 +25,8 @@ class PermissaoGrupoRepository
 
     public function findByIdWithPermissoes(string $id): PermissaoGrupo
     {
-        return PermissaoGrupo::with('permissoes')->where('uuid', $id)->firstOrFail();
+        return PermissaoGrupo::with(['permissoes', 'permissoesDesign'])
+            ->where('uuid', $id)
+            ->firstOrFail();
     }
 }
