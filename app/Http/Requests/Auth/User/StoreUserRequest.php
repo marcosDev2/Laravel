@@ -44,7 +44,7 @@ class StoreUserRequest extends FormRequest
             ],
             'nome' => ['required', 'string', 'max:255'],
             'status' => ['nullable', 'boolean'],
-            'pessoa_id' => ['nullable', 'uuid'],
+            'pessoa_uuid' => ['nullable', 'uuid'],
         ];
     }
 

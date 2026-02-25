@@ -1,0 +1,71 @@
+<?php
+
+namespace App\Http\Controllers\Autorizacao;
+
+use App\Actions\Autorizacao\GrupoEmpresarialGrupo\CreateGrupoEmpresarialGrupoAction;
+use App\Actions\Autorizacao\GrupoEmpresarialGrupo\DeleteGrupoEmpresarialGrupoAction;
+use App\Actions\Autorizacao\GrupoEmpresarialGrupo\SyncEmpresasAction;
+use App\Actions\Autorizacao\GrupoEmpresarialGrupo\UpdateGrupoEmpresarialGrupoAction;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Autorizacao\GrupoEmpresarialGrupo\StoreGrupoEmpresarialGrupoRequest;
+use App\Http\Requests\Autorizacao\GrupoEmpresarialGrupo\SyncEmpresasRequest;
+use App\Http\Requests\Autorizacao\GrupoEmpresarialGrupo\UpdateGrupoEmpresarialGrupoRequest;
+use App\Http\Responses\DataResponse;
+use App\Http\Responses\PaginatedResponse;
+use App\Repositories\Autorizacao\GrupoEmpresarialGrupoRepository;
+use Illuminate\Http\JsonResponse;
+use Symfony\Component\HttpFoundation\Response;
+
+class GrupoEmpresarialGrupoController extends Controller
+{
+    public function __construct(
+        private readonly GrupoEmpresarialGrupoRepository $repository,
+        private readonly CreateGrupoEmpresarialGrupoAction $createAction,
+        private readonly UpdateGrupoEmpresarialGrupoAction $updateAction,
+        private readonly DeleteGrupoEmpresarialGrupoAction $deleteAction,
+        private readonly SyncEmpresasAction $syncEmpresasAction,
+    ) {
+    }
+
+    public function index(): JsonResponse
+    {
+        $perPage = (int) request()->query('per_page', 15);
+        $filters = request()->only(['nome']);
+        return PaginatedResponse::make($this->repository->paginate($perPage, $filters));
+    }
+
+    public function show(string $id): JsonResponse
+    {
+        return DataResponse::make($this->repository->findByIdWithEmpresas($id));
+    }
+
+    public function store(StoreGrupoEmpresarialGrupoRequest $request): JsonResponse
+    {
+        $grupo = $this->createAction->execute($request->validated());
+        return response()->json($grupo, Response::HTTP_CREATED);
+    }
+
+    public function update(string $id, UpdateGrupoEmpresarialGrupoRequest $request): JsonResponse
+    {
+        $grupo = $this->updateAction->execute($id, $request->validated());
+        return response()->json($grupo);
+    }
+
+    public function destroy(string $id): JsonResponse
+    {
+        $this->deleteAction->execute($id);
+        return response()->json(['message' => 'Grupo empresarial removido com sucesso.']);
+    }
+
+
+    public function syncEmpresas(string $id, SyncEmpresasRequest $request): JsonResponse
+    {
+        $result = $this->syncEmpresasAction->execute($id, $request->validated()['pessoa_uuids']);
+        return DataResponse::make($result);
+    }
+
+    public function showEmpresas(string $id): JsonResponse
+    {
+        return DataResponse::make($this->repository->findByIdWithEmpresas($id));
+    }
+}

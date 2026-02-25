@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use Database\Seeders\Auth\AdminUserSeeder;
+use Database\Seeders\Autorizacao\AdminPermissaoSeeder;
 use Database\Seeders\Controladoria\Financeiro\FinanceiroCategoriaSeeder;
 use Database\Seeders\Controladoria\Financeiro\StatusFaturaPersonalizadoSeeder;
 use Database\Seeders\Controladoria\OperacaoPadraoSeeder;
@@ -62,6 +63,7 @@ class DatabaseSeeder extends Seeder
             OperacaoPadraoSeeder::class,
             FinanceiroCategoriaSeeder::class,
             StatusFaturaPersonalizadoSeeder::class,
+            AdminPermissaoSeeder::class,
         ]);
     }
 }

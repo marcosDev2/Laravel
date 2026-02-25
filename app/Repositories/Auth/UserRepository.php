@@ -25,6 +25,6 @@ class UserRepository
 
     public function findByIdOrFail(string $id): User
     {
-        return User::where('id', $id)->firstOrFail();
+        return User::where('uuid', $id)->firstOrFail();
     }
 }

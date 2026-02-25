@@ -1,0 +1,97 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use App\Models\Autorizacao\Permissao;
+use Closure;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
+
+class CheckPermissao
+{
+
+    protected array $rotasLivres = [
+        'auth/*',
+        'health',
+    ];
+
+    public function handle(Request $request, Closure $next): Response
+    {
+        $user = $request->user();
+
+        if (!$user) {
+            return $next($request);
+        }
+
+        $base = mb_strtoupper($this->extrairBase($request));
+        $metodo = mb_strtoupper($request->method());
+
+        if ($this->isRotaLivre($request)) {
+            return $next($request);
+        }
+
+        $permissao = Permissao::where('base', $base)
+            ->where('metodo', $metodo)
+            ->whereNull('campo')
+            ->first();
+
+        if (!$permissao) {
+            return $next($request);
+        }
+
+        $temPermissao = $user->gruposPermissao()
+            ->whereHas('permissoes', function ($query) use ($permissao) {
+                $query->where('autorizacao.permissao.uuid', $permissao->uuid);
+            })
+            ->exists();
+
+        if (!$temPermissao) {
+            return response()->json([
+                'message' => 'Você não tem permissão para acessar este recurso.',
+                'base' => $base,
+                'metodo' => $metodo,
+            ], Response::HTTP_FORBIDDEN);
+        }
+
+        $negada = $user->permissoesNegadas()
+            ->where('autorizacao.permissao.uuid', $permissao->uuid)
+            ->exists();
+
+        if ($negada) {
+            return response()->json([
+                'message' => 'Você não tem permissão para acessar este recurso.',
+                'base' => $base,
+                'metodo' => $metodo,
+            ], Response::HTTP_FORBIDDEN);
+        }
+
+        return $next($request);
+    }
+
+
+    protected function extrairBase(Request $request): string
+    {
+        $path = $request->route()?->uri() ?? $request->path();
+
+        $path = preg_replace('#^api/#', '', $path);
+
+        $segments = collect(explode('/', $path))
+            ->filter(fn($s) => !str_starts_with($s, '{'))
+            ->values();
+
+        return $segments->implode('/');
+    }
+
+    protected function isRotaLivre(Request $request): bool
+    {
+        $path = preg_replace('#^api/#', '', $request->path());
+
+        foreach ($this->rotasLivres as $pattern) {
+            if (fnmatch($pattern, $path)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}

@@ -80,7 +80,7 @@ trait HasSystemLogs
             'row_uuid' => $this->getAttribute('uuid') ?? $this->uuid,
             'operation' => $operation,
 
-            'user_id' => $user?->id,
+            'user_id' => $user?->uuid,
             'user_name' => $user?->name,
 
             'route' => $request?->path(),

@@ -136,10 +136,11 @@ return [
     'cookie' => [
         'access_name' => env('AUTH_ACCESS_COOKIE_NAME', 'access_token'),
         'refresh_name' => env('AUTH_REFRESH_COOKIE_NAME', 'refresh_token'),
-        'secure' => (bool) env('AUTH_COOKIE_SECURE', true),
+        'secure' => filter_var(env('AUTH_COOKIE_SECURE', true), FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE) ?? true,
         'same_site' => env('AUTH_COOKIE_SAME_SITE', 'Lax'),
         'domain' => env('AUTH_COOKIE_DOMAIN'),
         'path' => '/',
     ],
 
 ];
+

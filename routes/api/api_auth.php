@@ -9,6 +9,7 @@ Route::prefix('auth')->group(function () {
     Route::post('/refresh', [AuthController::class, 'refresh'])->middleware('throttle:auth-refresh');
     Route::middleware('auth:sanctum')->post('/logout', [AuthController::class, 'logout']);
     Route::middleware('auth:sanctum')->get('/me', [AuthController::class, 'me']);
+    Route::middleware('auth:sanctum')->get('/me/permissoes', [AuthController::class, 'mePermissoes']);
 });
 
 Route::middleware('auth:sanctum')->prefix('usuarios')->group(function () {
@@ -17,4 +18,12 @@ Route::middleware('auth:sanctum')->prefix('usuarios')->group(function () {
     Route::get('/{id}', [UserController::class, 'show']);
     Route::patch('/{id}', [UserController::class, 'update']);
     Route::delete('/{id}', [UserController::class, 'destroy']);
+    Route::put('/{id}/grupos-permissao', [UserController::class, 'syncGruposPermissao']);
+    Route::put('/{id}/permissoes-negadas', [UserController::class, 'syncPermissoesNegadas']);
+    Route::get('/{id}/permissoes', [UserController::class, 'permissoes']);
+    Route::put('/{id}/grupos-empresariais', [UserController::class, 'syncGruposEmpresariais']);
+    Route::put('/{id}/pessoas-juridicas-negadas', [UserController::class, 'syncPessoasJuridicasNegadas']);
+    Route::get('/{id}/empresarial', [UserController::class, 'empresarial']);
+    Route::put('/{id}/permissoes-design', [AuthController::class, 'syncPermissoesDesign']);
+    Route::put('/{id}/permissoes-design-negadas', [AuthController::class, 'syncPermissoesDesignNegadas']);
 });

@@ -14,7 +14,7 @@ class CreateUserAction
             'email' => strtolower($data['email']),
             'nome' => $data['nome'],
             'status' => $data['status'] ?? true,
-            'pessoa_id' => $data['pessoa_id'] ?? null,
+            'pessoa_uuid' => $data['pessoa_uuid'] ?? null,
         ]);
     }
 }

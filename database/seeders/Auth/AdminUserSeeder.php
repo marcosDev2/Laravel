@@ -19,7 +19,7 @@ class AdminUserSeeder extends Seeder
                 'nome' => 'Administrador',
                 'senha' => 'Admin@123',
                 'status' => true,
-                'pessoa_id' => null,
+                'pessoa_uuid' => null,
             ])->save();
 
             if (method_exists($user, 'restore')) {
@@ -30,13 +30,13 @@ class AdminUserSeeder extends Seeder
         }
 
         User::query()->create([
-            'id' => (string) Str::uuid(),
+            'uuid' => (string) Str::uuid(),
             'cpf' => '11144477735',
             'email' => 'admin@example.com',
             'nome' => 'Administrador',
             'senha' => 'Admin@123',
             'status' => true,
-            'pessoa_id' => null,
+            'pessoa_uuid' => null,
         ]);
     }
 }

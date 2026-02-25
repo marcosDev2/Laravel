@@ -15,7 +15,7 @@ class AuthRepository
             'email' => strtolower($data['email'] ?? ''),
             'nome' => $data['nome'] ?? null,
             'status' => $data['status'] ?? true,
-            'pessoa_id' => $data['pessoa_id'] ?? null,
+            'pessoa_uuid' => $data['pessoa_uuid'] ?? null,
         ]);
     }
 
@@ -27,12 +27,12 @@ class AuthRepository
     public function getUserData(User $user): array
     {
         return [
-            'id' => $user->id,
+            'uuid' => $user->uuid,
             'cpf' => $user->cpf,
             'email' => $user->email,
             'nome' => $user->nome,
             'status' => $user->status,
-            'pessoa_id' => $user->pessoa_id,
+            'pessoa_uuid' => $user->pessoa_uuid,
         ];
     }
 }

@@ -31,7 +31,7 @@ class UpdateUserRequest extends FormRequest
                 'sometimes',
                 'string',
                 'cpf',
-                Rule::unique(config('database.default') . '.auth.usuario', 'cpf')->ignore($id, 'id')->withoutTrashed(),
+                Rule::unique(config('database.default') . '.auth.usuario', 'cpf')->ignore($id, 'uuid')->withoutTrashed(),
             ],
             'password' => [
                 'sometimes',
@@ -44,11 +44,11 @@ class UpdateUserRequest extends FormRequest
                 'string',
                 'email',
                 'max:255',
-                Rule::unique(config('database.default') . '.auth.usuario', 'email')->ignore($id, 'id')->withoutTrashed(),
+                Rule::unique(config('database.default') . '.auth.usuario', 'email')->ignore($id, 'uuid')->withoutTrashed(),
             ],
             'nome' => ['sometimes', 'string', 'max:255'],
             'status' => ['sometimes', 'boolean'],
-            'pessoa_id' => ['sometimes', 'nullable', 'uuid'],
+            'pessoa_uuid' => ['sometimes', 'nullable', 'uuid'],
         ];
     }
 
