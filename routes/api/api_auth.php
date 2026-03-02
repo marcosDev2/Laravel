@@ -24,6 +24,5 @@ Route::middleware('auth:sanctum')->prefix('usuarios')->group(function () {
     Route::put('/{id}/grupos-empresariais', [UserController::class, 'syncGruposEmpresariais']);
     Route::put('/{id}/pessoas-juridicas-negadas', [UserController::class, 'syncPessoasJuridicasNegadas']);
     Route::get('/{id}/empresarial', [UserController::class, 'empresarial']);
-    Route::put('/{id}/permissoes-design', [AuthController::class, 'syncPermissoesDesign']);
     Route::put('/{id}/permissoes-design-negadas', [AuthController::class, 'syncPermissoesDesignNegadas']);
 });
