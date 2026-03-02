@@ -22,6 +22,6 @@ class SyncGruposPermissaoAction
         $user = $this->repository->findByIdOrFail($id);
         $user->gruposPermissao()->sync($grupoIds);
 
-        return $user->load('gruposPermissao.permissoes')->toArray();
+        return $user->load('gruposPermissao.permissoes', 'gruposPermissao.permissoesDesign')->toArray();
     }
 }

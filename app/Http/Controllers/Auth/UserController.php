@@ -119,7 +119,6 @@ class UserController extends Controller
     {
         $user = $this->repository->findByIdOrFail($id);
 
-        // Permissões de rota
         $permissoesGrupos = $user->gruposPermissao()
             ->with('permissoes')
             ->get()
@@ -140,7 +139,6 @@ class UserController extends Controller
                 'campo' => $p->campo,
             ]);
 
-        // Permissões de design
         $designsGrupos = $user->gruposPermissao()
             ->with('permissoesDesign')
             ->get()

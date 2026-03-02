@@ -98,7 +98,7 @@ class AuthRepository
         ];
     }
 
-    private function getEffectiveRoutePermissions(User $user): array
+    private function getEffectiveRoutePermissions(User $user): object
     {
         $permissoesGrupos = $user->gruposPermissao()
             ->with('permissoes')
@@ -112,7 +112,7 @@ class AuthRepository
             ->pluck($negadasRelation->getRelated()->qualifyColumn('uuid'))
             ->all();
 
-        return $permissoesGrupos
+        $routePermissions = $permissoesGrupos
             ->reject(fn($permissao) => in_array($permissao->uuid, $negadasIds, true))
             ->filter(fn($permissao) => !empty($permissao->base) && !empty($permissao->metodo))
             ->groupBy('base')
@@ -123,9 +123,11 @@ class AuthRepository
                 ->values()
                 ->all())
             ->toArray();
+
+        return (object) $routePermissions;
     }
 
-    private function getEffectiveDesignPermissions(User $user): array
+    private function getEffectiveDesignPermissions(User $user): object
     {
         $designsGrupos = $user->gruposPermissao()
             ->with('permissoesDesign')
@@ -139,7 +141,7 @@ class AuthRepository
             ->pluck($designsNegadasRelation->getRelated()->qualifyColumn('uuid'))
             ->all();
 
-        return $designsGrupos
+        $designPermissions = $designsGrupos
             ->reject(fn($design) => in_array($design->uuid, $designsNegadasIds, true))
             ->filter(fn($design) => !empty($design->slug))
             ->groupBy(fn($design) => $design->modulo ?: 'geral')
@@ -149,5 +151,7 @@ class AuthRepository
                 ->values()
                 ->all())
             ->toArray();
+
+        return (object) $designPermissions;
     }
 }
