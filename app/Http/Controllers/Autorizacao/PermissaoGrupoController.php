@@ -5,10 +5,12 @@ namespace App\Http\Controllers\Autorizacao;
 use App\Actions\Autorizacao\PermissaoGrupo\CreatePermissaoGrupoAction;
 use App\Actions\Autorizacao\PermissaoGrupo\DeletePermissaoGrupoAction;
 use App\Actions\Autorizacao\PermissaoGrupo\SyncPermissoesAction;
+use App\Actions\Autorizacao\PermissaoGrupo\SyncPermissoesDesignAction;
 use App\Actions\Autorizacao\PermissaoGrupo\UpdatePermissaoGrupoAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Autorizacao\PermissaoGrupo\StorePermissaoGrupoRequest;
 use App\Http\Requests\Autorizacao\PermissaoGrupo\SyncPermissoesRequest;
+use App\Http\Requests\Autorizacao\PermissaoGrupo\SyncPermissoesDesignRequest;
 use App\Http\Requests\Autorizacao\PermissaoGrupo\UpdatePermissaoGrupoRequest;
 use App\Http\Responses\DataResponse;
 use App\Http\Responses\PaginatedResponse;
@@ -24,6 +26,7 @@ class PermissaoGrupoController extends Controller
         private readonly UpdatePermissaoGrupoAction $updateAction,
         private readonly DeletePermissaoGrupoAction $deleteAction,
         private readonly SyncPermissoesAction $syncPermissoesAction,
+        private readonly SyncPermissoesDesignAction $syncPermissoesDesignAction,
     ) {
     }
 
@@ -67,5 +70,11 @@ class PermissaoGrupoController extends Controller
     public function showPermissoes(string $id): JsonResponse
     {
         return DataResponse::make($this->repository->findByIdWithPermissoes($id));
+    }
+
+    public function syncPermissoesDesign(string $id, SyncPermissoesDesignRequest $request): JsonResponse
+    {
+        $result = $this->syncPermissoesDesignAction->execute($id, $request->validated()['permissao_design_ids']);
+        return DataResponse::make($result);
     }
 }

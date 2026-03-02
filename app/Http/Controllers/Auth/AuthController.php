@@ -6,11 +6,9 @@ use App\Actions\Auth\LoginAction;
 use App\Actions\Auth\MePermissoesAction;
 use App\Actions\Auth\LogoutAction;
 use App\Actions\Auth\RefreshTokenAction;
-use App\Actions\Auth\SyncPermissoesDesignAction;
 use App\Actions\Auth\SyncPermissoesDesignNegadasAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
-use App\Http\Requests\Auth\SyncPermissoesDesignRequest;
 use App\Http\Requests\Auth\SyncPermissoesDesignNegadasRequest;
 use App\Repositories\Auth\AuthRepository;
 use App\Services\Auth\AuthTokenService;
@@ -27,7 +25,6 @@ class AuthController extends Controller
         private readonly RefreshTokenAction $refreshAction,
         private readonly LogoutAction $logoutAction,
         private readonly AuthTokenService $tokenService,
-        private readonly SyncPermissoesDesignAction $syncDesignAction,
         private readonly SyncPermissoesDesignNegadasAction $syncDesignNegadasAction,
     ) {
     }
@@ -79,12 +76,6 @@ class AuthController extends Controller
             $this->mePermissoesAction->execute($request->user()),
             Response::HTTP_OK
         );
-    }
-
-    public function syncPermissoesDesign(string $usuarioId, SyncPermissoesDesignRequest $request): JsonResponse
-    {
-        $result = $this->syncDesignAction->execute($usuarioId, $request->validated('permissao_design_uuids'));
-        return response()->json($result, Response::HTTP_OK);
     }
 
     public function syncPermissoesDesignNegadas(string $usuarioId, SyncPermissoesDesignNegadasRequest $request): JsonResponse

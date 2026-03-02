@@ -30,6 +30,7 @@ Route::middleware('auth:sanctum')->prefix('autorizacao')->group(function () {
         Route::delete('/{id}', [PermissaoGrupoController::class, 'destroy']);
         Route::get('/{id}/permissoes', [PermissaoGrupoController::class, 'showPermissoes']);
         Route::put('/{id}/permissoes', [PermissaoGrupoController::class, 'syncPermissoes']);
+        Route::put('/{id}/permissoes-design', [PermissaoGrupoController::class, 'syncPermissoesDesign']);
     });
 
     // Grupos Empresariais

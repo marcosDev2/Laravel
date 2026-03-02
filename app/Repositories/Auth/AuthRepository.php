@@ -35,7 +35,7 @@ class AuthRepository
             'email' => $user->email,
             'nome' => $user->nome,
             'permissoes' => $routePermissions,
-            'permissao_desing' => $designPermissions,
+            'permissao_design' => $designPermissions,
             'status' => $user->status,
             'pessoa_uuid' => $user->pessoa_uuid,
         ];

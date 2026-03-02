@@ -14,7 +14,7 @@ class SyncPermissoesNegadasRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'permissao_ids' => ['required', 'array'],
+            'permissao_ids' => ['present', 'array'],
             'permissao_ids.*' => ['required', 'uuid', 'exists:' . config('database.default') . '.autorizacao.permissao,uuid'],
         ];
     }
@@ -22,7 +22,7 @@ class SyncPermissoesNegadasRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'permissao_ids.required' => 'É necessário informar as permissões.',
+            'permissao_ids.present' => 'É necessário informar o campo de permissões.',
             'permissao_ids.array' => 'As permissões devem ser um array.',
             'permissao_ids.*.uuid' => 'Cada permissão deve ser um UUID válido.',
             'permissao_ids.*.exists' => 'A permissão informada não existe.',

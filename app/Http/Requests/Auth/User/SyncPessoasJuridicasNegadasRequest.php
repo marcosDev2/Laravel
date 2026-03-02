@@ -14,7 +14,7 @@ class SyncPessoasJuridicasNegadasRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'pessoa_uuids' => ['required', 'array'],
+            'pessoa_uuids' => ['present', 'array'],
             'pessoa_uuids.*' => ['required', 'uuid'],
         ];
     }
@@ -22,7 +22,7 @@ class SyncPessoasJuridicasNegadasRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'pessoa_uuids.required' => 'É necessário informar as pessoas jurídicas.',
+            'pessoa_uuids.present' => 'É necessário informar o campo de pessoas jurídicas.',
             'pessoa_uuids.array' => 'As pessoas jurídicas devem ser um array.',
             'pessoa_uuids.*.uuid' => 'Cada pessoa deve ser um UUID válido.',
         ];

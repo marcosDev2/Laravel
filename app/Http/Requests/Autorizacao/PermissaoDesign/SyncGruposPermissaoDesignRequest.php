@@ -14,7 +14,7 @@ class SyncGruposPermissaoDesignRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'grupo_uuids' => 'required|array|min:0',
+            'grupo_uuids' => 'present|array',
             'grupo_uuids.*' => 'string|exists:pgsql.autorizacao.permissao_grupo,uuid',
         ];
     }
@@ -22,7 +22,7 @@ class SyncGruposPermissaoDesignRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'grupo_uuids.required' => 'O campo grupos é obrigatório.',
+            'grupo_uuids.present' => 'O campo grupos deve estar presente.',
             'grupo_uuids.array' => 'Os grupos devem ser um array.',
             'grupo_uuids.*.exists' => 'Um ou mais grupos não foram encontrados.',
         ];

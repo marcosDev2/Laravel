@@ -119,6 +119,7 @@ class UserController extends Controller
     {
         $user = $this->repository->findByIdOrFail($id);
 
+        // Permissões de rota
         $permissoesGrupos = $user->gruposPermissao()
             ->with('permissoes')
             ->get()
@@ -139,6 +140,26 @@ class UserController extends Controller
                 'campo' => $p->campo,
             ]);
 
+        // Permissões de design
+        $designsGrupos = $user->gruposPermissao()
+            ->with('permissoesDesign')
+            ->get()
+            ->pluck('permissoesDesign')
+            ->flatten()
+            ->unique('uuid');
+
+        $designsNegadas = $user->permissoesDesignNegadas()->get();
+        $designsNegadasIds = $designsNegadas->pluck('uuid')->toArray();
+
+        $designsEfetivas = $designsGrupos
+            ->reject(fn($d) => in_array($d->uuid, $designsNegadasIds))
+            ->values()
+            ->map(fn($d) => [
+                'uuid' => $d->uuid,
+                'slug' => $d->slug,
+                'modulo' => $d->modulo,
+            ]);
+
         return response()->json([
             'grupos' => $user->gruposPermissao->map(fn($g) => [
                 'uuid' => $g->uuid,
@@ -150,6 +171,12 @@ class UserController extends Controller
                 'base' => $p->base,
                 'metodo' => $p->metodo,
                 'campo' => $p->campo,
+            ])->values(),
+            'designs' => $designsEfetivas,
+            'designs_negadas' => $designsNegadas->map(fn($d) => [
+                'uuid' => $d->uuid,
+                'slug' => $d->slug,
+                'modulo' => $d->modulo,
             ])->values(),
         ]);
     }
