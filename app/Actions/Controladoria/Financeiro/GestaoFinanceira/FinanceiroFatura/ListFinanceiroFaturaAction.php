@@ -22,8 +22,8 @@ class ListFinanceiroFaturaAction
     {
         $paginator = $this->repository->paginate($params);
         $parametroGlobal = $this->parametroGlobalRepository->first();
-        $valorJuros = $parametroGlobal !== null ? (float) $parametroGlobal->taxa_juros : null;
-        $valorMulta = $parametroGlobal !== null ? (float) $parametroGlobal->taxa_multa : null;
+        $taxaJuros = $parametroGlobal !== null ? (float) $parametroGlobal->taxa_juros : null;
+        $taxaMulta = $parametroGlobal !== null ? (float) $parametroGlobal->taxa_multa : null;
         $pessoaUuids = $paginator->getCollection()
             ->pluck('pessoa_uuid')
             ->filter(static fn ($uuid) => is_string($uuid) && trim($uuid) !== '')
@@ -31,13 +31,14 @@ class ListFinanceiroFaturaAction
             ->all();
         $adiantamentosPorPessoa = $this->repository->getAdiantamentoCountByPessoa($pessoaUuids);
 
-        $collection = $paginator->getCollection()->map(function (FinanceiroFatura $fatura) use ($adiantamentosPorPessoa, $valorJuros, $valorMulta) {
+        $collection = $paginator->getCollection()->map(function (FinanceiroFatura $fatura) use ($adiantamentosPorPessoa, $taxaJuros, $taxaMulta) {
             $totalPessoa = is_string($fatura->pessoa_uuid)
                 ? (int) ($adiantamentosPorPessoa[$fatura->pessoa_uuid] ?? 0)
                 : 0;
             $adiantamentoDaFaturaAtual = (bool) $fatura->adiantamento;
             $temOutraFaturaComAdiantamento = $totalPessoa > ($adiantamentoDaFaturaAtual ? 1 : 0);
-            $status = $this->resolveStatus($fatura);
+            $isAtrasada = $this->isAtrasada($fatura);
+            $status = $this->resolveStatus($fatura, $isAtrasada);
 
             return [
                 'id' => $fatura->parcelamento_serial,
@@ -59,8 +60,8 @@ class ListFinanceiroFaturaAction
                 'tipo' => $fatura->tipo,
                 'adiantamento' => (bool) $fatura->adiantamento,
                 'tem_adiantamento' => $temOutraFaturaComAdiantamento,
-                'valor_juros' => $valorJuros,
-                'valor_multa' => $valorMulta,
+                'valor_juros' => $this->resolveValorJuros($fatura, $isAtrasada, $taxaJuros),
+                'valor_multa' => $this->resolveValorMulta($isAtrasada, $taxaMulta),
                 'anexo' => ((int) ($fatura->anexos_count ?? 0)) > 0,
                 'anotacao' => ((int) ($fatura->anotacoes_count ?? 0)) > 0,
             ];
@@ -106,21 +107,60 @@ class ListFinanceiroFaturaAction
         return $fatura->historico?->descricao ?? $fatura->uuid;
     }
 
-    private function resolveStatus(FinanceiroFatura $fatura): ?string
+    private function resolveStatus(FinanceiroFatura $fatura, bool $isAtrasada): ?string
     {
         $status = $fatura->status instanceof FaturaStatus
             ? $fatura->status->value
             : (is_string($fatura->status) ? $fatura->status : null);
 
-        if (
-            $status === FaturaStatus::ABERTA->value
-            && !empty($fatura->vencimento)
-            && Carbon::parse($fatura->vencimento)->lt(Carbon::today())
-        ) {
+        if ($isAtrasada) {
             return 'V';
         }
 
         return $status;
+    }
+
+    private function isAtrasada(FinanceiroFatura $fatura): bool
+    {
+        $status = $fatura->status instanceof FaturaStatus
+            ? $fatura->status->value
+            : (is_string($fatura->status) ? $fatura->status : null);
+
+        if ($status !== FaturaStatus::ABERTA->value) {
+            return false;
+        }
+
+        if (empty($fatura->vencimento)) {
+            return false;
+        }
+
+        return Carbon::parse($fatura->vencimento)->lt(Carbon::today());
+    }
+
+    private function resolveValorMulta(bool $isAtrasada, ?float $taxaMulta): ?float
+    {
+        if ($taxaMulta === null) {
+            return null;
+        }
+
+        return $isAtrasada ? $taxaMulta : 0.0;
+    }
+
+    private function resolveValorJuros(FinanceiroFatura $fatura, bool $isAtrasada, ?float $taxaJuros): ?float
+    {
+        if ($taxaJuros === null) {
+            return null;
+        }
+
+        if (!$isAtrasada) {
+            return 0.0;
+        }
+
+        if ($fatura->valor === null) {
+            return null;
+        }
+
+        return round(((float) $fatura->valor) * ($taxaJuros / 100), 2);
     }
 
     private function resolveStatusPersonalizado(FinanceiroFatura $fatura, ?string $status): ?string
