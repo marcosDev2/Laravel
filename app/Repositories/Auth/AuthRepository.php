@@ -26,13 +26,128 @@ class AuthRepository
 
     public function getUserData(User $user): array
     {
+        $routePermissions = $this->getEffectiveRoutePermissions($user);
+        $designPermissions = $this->getEffectiveDesignPermissions($user);
+
         return [
             'uuid' => $user->uuid,
             'cpf' => $user->cpf,
             'email' => $user->email,
             'nome' => $user->nome,
+            'permissoes' => $routePermissions,
+            'permissao_desing' => $designPermissions,
             'status' => $user->status,
             'pessoa_uuid' => $user->pessoa_uuid,
         ];
+    }
+
+    public function getMePermissoesData(User $user): array
+    {
+        $permissoesGrupos = $user->gruposPermissao()
+            ->with('permissoes')
+            ->get()
+            ->pluck('permissoes')
+            ->flatten()
+            ->unique('uuid');
+
+        $negadas = $user->permissoesNegadas()->get();
+        $negadasIds = $negadas->pluck('uuid')->all();
+
+        $permissoesEfetivas = $permissoesGrupos
+            ->reject(fn($permissao) => in_array($permissao->uuid, $negadasIds, true))
+            ->values()
+            ->map(fn($permissao) => [
+                'uuid' => $permissao->uuid,
+                'base' => $permissao->base,
+                'metodo' => $permissao->metodo,
+                'campo' => $permissao->campo,
+            ]);
+
+        $designsGrupos = $user->gruposPermissao()
+            ->with('permissoesDesign')
+            ->get()
+            ->pluck('permissoesDesign')
+            ->flatten()
+            ->unique('uuid');
+
+        $designsNegadas = $user->permissoesDesignNegadas()->get();
+        $designsNegadasIds = $designsNegadas->pluck('uuid')->all();
+
+        $designsEfetivas = $designsGrupos
+            ->reject(fn($design) => in_array($design->uuid, $designsNegadasIds, true))
+            ->values()
+            ->map(fn($design) => [
+                'uuid' => $design->uuid,
+                'slug' => $design->slug,
+                'modulo' => $design->modulo,
+            ]);
+
+        return [
+            'permissoes' => $permissoesEfetivas,
+            'negadas' => $negadas->map(fn($permissao) => [
+                'uuid' => $permissao->uuid,
+                'base' => $permissao->base,
+                'metodo' => $permissao->metodo,
+                'campo' => $permissao->campo,
+            ])->values(),
+            'designs' => $designsEfetivas,
+            'designs_negadas' => $designsNegadas->map(fn($design) => [
+                'uuid' => $design->uuid,
+                'slug' => $design->slug,
+            ])->values(),
+        ];
+    }
+
+    private function getEffectiveRoutePermissions(User $user): array
+    {
+        $permissoesGrupos = $user->gruposPermissao()
+            ->with('permissoes')
+            ->get()
+            ->pluck('permissoes')
+            ->flatten()
+            ->unique('uuid');
+
+        $negadasRelation = $user->permissoesNegadas();
+        $negadasIds = $negadasRelation
+            ->pluck($negadasRelation->getRelated()->qualifyColumn('uuid'))
+            ->all();
+
+        return $permissoesGrupos
+            ->reject(fn($permissao) => in_array($permissao->uuid, $negadasIds, true))
+            ->filter(fn($permissao) => !empty($permissao->base) && !empty($permissao->metodo))
+            ->groupBy('base')
+            ->map(fn($permissoesBase) => $permissoesBase
+                ->pluck('metodo')
+                ->map(fn($metodo) => strtolower((string) $metodo))
+                ->unique()
+                ->values()
+                ->all())
+            ->toArray();
+    }
+
+    private function getEffectiveDesignPermissions(User $user): array
+    {
+        $designsGrupos = $user->gruposPermissao()
+            ->with('permissoesDesign')
+            ->get()
+            ->pluck('permissoesDesign')
+            ->flatten()
+            ->unique('uuid');
+
+        $designsNegadasRelation = $user->permissoesDesignNegadas();
+        $designsNegadasIds = $designsNegadasRelation
+            ->pluck($designsNegadasRelation->getRelated()->qualifyColumn('uuid'))
+            ->all();
+
+        return $designsGrupos
+            ->reject(fn($design) => in_array($design->uuid, $designsNegadasIds, true))
+            ->filter(fn($design) => !empty($design->slug))
+            ->groupBy(fn($design) => $design->modulo ?: 'geral')
+            ->map(fn($designsModulo) => $designsModulo
+                ->pluck('slug')
+                ->unique()
+                ->values()
+                ->all())
+            ->toArray();
     }
 }
