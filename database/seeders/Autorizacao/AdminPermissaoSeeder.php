@@ -6,6 +6,7 @@ use App\Models\Autorizacao\Permissao;
 use App\Models\Autorizacao\PermissaoGrupo;
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Str;
 
 class AdminPermissaoSeeder extends Seeder
 {
@@ -29,7 +30,9 @@ class AdminPermissaoSeeder extends Seeder
         $admin = User::where('email', 'admin@example.com')->first();
 
         if ($admin) {
-            $admin->gruposPermissao()->syncWithoutDetaching([$grupo->uuid]);
+            $admin->gruposPermissao()->syncWithoutDetaching([
+                $grupo->uuid => ['uuid' => (string) Str::uuid()],
+            ]);
 
             $admin->permissoesNegadas()->detach();
         }

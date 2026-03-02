@@ -83,7 +83,7 @@ class HistoricoSeeder extends Seeder
             $historico = $historicoRepo->create([
                 'uuid' => (string) Str::uuid(),
                 'descricao' => $descricao,
-                'tipo' => rand(0, 2),
+                'tipo' => rand(0, 1),
                 'conta_debito_uuid' => $contaDebitoUuid,
                 'conta_credito_uuid' => $contaCreditoUuid,
                 'created_by' => null,

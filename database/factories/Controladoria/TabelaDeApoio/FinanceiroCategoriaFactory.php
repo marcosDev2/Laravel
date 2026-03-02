@@ -15,7 +15,7 @@ class FinanceiroCategoriaFactory extends Factory
         return [
             'uuid' => Str::uuid(),
             'descricao' => $this->faker->word,
-            'tipo' => $this->faker->numberBetween(1, 2),
+            'tipo' => $this->faker->numberBetween(0, 1),
         ];
     }
 }

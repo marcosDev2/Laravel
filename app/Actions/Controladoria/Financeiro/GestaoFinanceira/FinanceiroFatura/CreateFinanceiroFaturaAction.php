@@ -7,7 +7,6 @@ use App\Enums\HistoricoTipo;
 use App\Models\Controladoria\CentroDeCusto;
 use App\Models\Controladoria\Financeiro\GestaoFinaceira\FinanceiroFatura;
 use App\Models\Controladoria\Historico;
-use App\Models\Controladoria\OperacaoPadrao;
 use App\Models\Controladoria\PlanoDeContas;
 use App\Models\Controladoria\TabelaDeApoio\FinanceiroCategoria;
 use App\Models\Crm\Empresa;
@@ -26,8 +25,8 @@ use Throwable;
 
 class CreateFinanceiroFaturaAction
 {
-    private const OPERACAO_ADIANTAMENTO_CLIENTE = 'ADIANTAMENTO DE CLIENTE';
-    private const OPERACAO_ADIANTAMENTO_FORNECEDOR = 'ADIANTAMENTO DE FORNECEDOR';
+    private const OPERACAO_ADIANTAMENTO_CLIENTE_UUID = '051b1b89-56a8-4e62-937e-2195e4ce874e';
+    private const OPERACAO_ADIANTAMENTO_FORNECEDOR_UUID = '35150aca-4348-47ac-867c-273f2c1362fd';
 
     public function __construct(
         private readonly ArquivoStorageService $arquivoStorageService,
@@ -235,21 +234,10 @@ class CreateFinanceiroFaturaAction
             throw new DomainException('Tipo é obrigatório quando adiantamento for true (ENTRADA ou SAIDA).');
         }
 
-        $descricaoOperacao = match ($tipo) {
-            HistoricoTipo::ENTRADA->value => self::OPERACAO_ADIANTAMENTO_CLIENTE,
-            HistoricoTipo::SAIDA->value => self::OPERACAO_ADIANTAMENTO_FORNECEDOR,
+        return match ($tipo) {
+            HistoricoTipo::ENTRADA->value => self::OPERACAO_ADIANTAMENTO_CLIENTE_UUID,
+            HistoricoTipo::SAIDA->value => self::OPERACAO_ADIANTAMENTO_FORNECEDOR_UUID,
             default => throw new DomainException('Tipo inválido para adiantamento.'),
         };
-
-        $operacao = OperacaoPadrao::query()
-            ->where('descricao', 'ilike', $descricaoOperacao)
-            ->where('ativo', true)
-            ->first();
-
-        if (!$operacao) {
-            throw new DomainException("Operação padrão não encontrada para adiantamento: {$descricaoOperacao}.");
-        }
-
-        return $operacao->uuid;
     }
 }
