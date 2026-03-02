@@ -2,6 +2,7 @@
 
 namespace App\Repositories\Controladoria\Financeiro;
 
+use App\Enums\FaturaStatus;
 use App\Models\Controladoria\Financeiro\GestaoFinaceira\FinanceiroFatura;
 use App\Models\Controladoria\Financeiro\GestaoFinaceira\FinanceiroFaturaAnexo;
 use App\Models\Controladoria\Financeiro\GestaoFinaceira\FinanceiroFaturaAnotacao;
@@ -11,6 +12,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
 class FinanceiroFaturaRepository
 {
@@ -36,6 +39,35 @@ class FinanceiroFaturaRepository
         if ($tipoValores !== []) {
             $query->whereIn('tipo', $tipoValores);
         }
+
+        $this->applyStatusFiltro($query, $params['status'] ?? null);
+        $this->applyStatusPersonalizadoFiltro(
+            $query,
+            $params['status_personalizado']
+                ?? $params['status_personalizado_uuid']
+                ?? $params['status_fatura_personalizado_uuid']
+                ?? null
+        );
+        $this->applyPessoaFiltro($query, $params['pessoa'] ?? null, $params['pessoa_uuid'] ?? null);
+        $this->applyNumeroFaturaFiltro(
+            $query,
+            $params['numero_fatura'] ?? $params['serial'] ?? null
+        );
+        $this->applyValorFiltro($query, $params);
+        $this->applyDateFiltro(
+            $query,
+            'vencimento',
+            $params['data_vencimento'] ?? null,
+            $params['data_vencimento_inicio'] ?? null,
+            $params['data_vencimento_fim'] ?? null
+        );
+        $this->applyDateFiltro(
+            $query,
+            'emissao',
+            $params['data_emissao'] ?? null,
+            $params['data_emissao_inicio'] ?? null,
+            $params['data_emissao_fim'] ?? null
+        );
 
         return $query->paginate($perPage);
     }
@@ -327,5 +359,313 @@ class FinanceiroFaturaRepository
         }
 
         return array_values(array_unique($tipos));
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function normalizeStatusFiltro(mixed $status): array
+    {
+        if ($status === null) {
+            return [];
+        }
+
+        if (!is_array($status)) {
+            $value = trim((string) $status);
+            if ($value === '') {
+                return [];
+            }
+
+            $status = str_contains($value, ',')
+                ? array_map('trim', explode(',', $value))
+                : [$value];
+        }
+
+        $normalized = [];
+        foreach ($status as $entry) {
+            if ($entry === null || $entry === '') {
+                continue;
+            }
+
+            $value = strtoupper(trim((string) $entry));
+            if ($value === '') {
+                continue;
+            }
+
+            $normalized[] = $value;
+        }
+
+        return array_values(array_unique($normalized));
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function normalizeStringFiltro(mixed $value): array
+    {
+        if ($value === null) {
+            return [];
+        }
+
+        if (!is_array($value)) {
+            $entry = trim((string) $value);
+            if ($entry === '') {
+                return [];
+            }
+
+            $value = str_contains($entry, ',')
+                ? array_map('trim', explode(',', $entry))
+                : [$entry];
+        }
+
+        $normalized = [];
+        foreach ($value as $entry) {
+            if ($entry === null || $entry === '') {
+                continue;
+            }
+
+            $entry = trim((string) $entry);
+            if ($entry === '') {
+                continue;
+            }
+
+            $normalized[] = $entry;
+        }
+
+        return array_values(array_unique($normalized));
+    }
+
+    /**
+     * @return array<int, int>
+     */
+    private function normalizeIntFiltro(mixed $value): array
+    {
+        if ($value === null) {
+            return [];
+        }
+
+        if (!is_array($value)) {
+            $entry = trim((string) $value);
+            if ($entry === '') {
+                return [];
+            }
+
+            $value = str_contains($entry, ',')
+                ? array_map('trim', explode(',', $entry))
+                : [$entry];
+        }
+
+        $normalized = [];
+        foreach ($value as $entry) {
+            if ($entry === null || $entry === '') {
+                continue;
+            }
+
+            if (!is_numeric($entry)) {
+                continue;
+            }
+
+            $normalized[] = (int) $entry;
+        }
+
+        return array_values(array_unique($normalized));
+    }
+
+    private function normalizeValorFiltro(mixed $value): ?float
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        $raw = trim((string) $value);
+        if ($raw === '') {
+            return null;
+        }
+
+        if (str_contains($raw, ',') && str_contains($raw, '.')) {
+            $raw = str_replace('.', '', $raw);
+            $raw = str_replace(',', '.', $raw);
+        } elseif (str_contains($raw, ',')) {
+            $raw = str_replace(',', '.', $raw);
+        }
+
+        if (!is_numeric($raw)) {
+            return null;
+        }
+
+        return (float) $raw;
+    }
+
+    private function applyStatusFiltro(Builder $query, mixed $status): void
+    {
+        $statusValores = $this->normalizeStatusFiltro($status);
+        if ($statusValores === []) {
+            return;
+        }
+
+        $temVencida = in_array('V', $statusValores, true);
+        $statusValores = array_values(array_diff($statusValores, ['V']));
+
+        $query->where(function (Builder $subQuery) use ($statusValores, $temVencida) {
+            if ($statusValores !== []) {
+                $subQuery->whereIn('status', $statusValores);
+
+                if ($temVencida) {
+                    $subQuery->orWhere(function (Builder $sub) {
+                        $sub->where('status', FaturaStatus::ABERTA->value)
+                            ->whereDate('vencimento', '<', Carbon::today()->toDateString());
+                    });
+                }
+
+                return;
+            }
+
+            if ($temVencida) {
+                $subQuery->where(function (Builder $sub) {
+                    $sub->where('status', FaturaStatus::ABERTA->value)
+                        ->whereDate('vencimento', '<', Carbon::today()->toDateString());
+                });
+            }
+        });
+    }
+
+    private function applyStatusPersonalizadoFiltro(Builder $query, mixed $statusPersonalizado): void
+    {
+        $values = $this->normalizeStringFiltro($statusPersonalizado);
+        if ($values === []) {
+            return;
+        }
+
+        $uuids = [];
+        $labels = [];
+        foreach ($values as $value) {
+            if (Str::isUuid($value)) {
+                $uuids[] = $value;
+                continue;
+            }
+
+            $labels[] = $value;
+        }
+
+        $uuids = array_values(array_unique($uuids));
+        $labels = array_values(array_unique($labels));
+
+        if ($uuids !== [] && $labels !== []) {
+            $query->where(function (Builder $subQuery) use ($uuids, $labels) {
+                $subQuery->whereIn('status_fatura_personalizado_uuid', $uuids)
+                    ->orWhereHas('statusPersonalizado', function (Builder $statusQuery) use ($labels) {
+                        $statusQuery->where(function (Builder $labelQuery) use ($labels) {
+                            foreach ($labels as $label) {
+                                $labelQuery->orWhere('descricao', 'ilike', '%' . $label . '%');
+                            }
+                        });
+                    });
+            });
+
+            return;
+        }
+
+        if ($uuids !== []) {
+            $query->whereIn('status_fatura_personalizado_uuid', $uuids);
+            return;
+        }
+
+        $query->whereHas('statusPersonalizado', function (Builder $statusQuery) use ($labels) {
+            $statusQuery->where(function (Builder $labelQuery) use ($labels) {
+                foreach ($labels as $label) {
+                    $labelQuery->orWhere('descricao', 'ilike', '%' . $label . '%');
+                }
+            });
+        });
+    }
+
+    private function applyPessoaFiltro(Builder $query, mixed $pessoa, mixed $pessoaUuid): void
+    {
+        $pessoaUuid = $pessoaUuid !== null ? trim((string) $pessoaUuid) : null;
+        if ($pessoaUuid !== null && $pessoaUuid !== '') {
+            $query->where('pessoa_uuid', $pessoaUuid);
+            return;
+        }
+
+        if ($pessoa === null) {
+            return;
+        }
+
+        $pessoaValor = trim((string) $pessoa);
+        if ($pessoaValor === '') {
+            return;
+        }
+
+        if (Str::isUuid($pessoaValor)) {
+            $query->where('pessoa_uuid', $pessoaValor);
+            return;
+        }
+
+        $like = '%' . $pessoaValor . '%';
+
+        $query->where(function (Builder $subQuery) use ($like) {
+            $subQuery->whereHas('pessoa', function (Builder $pessoaQuery) use ($like) {
+                $pessoaQuery->where('nome', 'ilike', $like)
+                    ->orWhere('razao_social', 'ilike', $like)
+                    ->orWhere('nome_fantasia', 'ilike', $like);
+            })->orWhereHas('empresa.pessoa', function (Builder $pessoaQuery) use ($like) {
+                $pessoaQuery->where('nome', 'ilike', $like)
+                    ->orWhere('razao_social', 'ilike', $like)
+                    ->orWhere('nome_fantasia', 'ilike', $like);
+            });
+        });
+    }
+
+    private function applyNumeroFaturaFiltro(Builder $query, mixed $numeroFatura): void
+    {
+        $numeros = $this->normalizeIntFiltro($numeroFatura);
+        if ($numeros === []) {
+            return;
+        }
+
+        $query->whereIn('serial', $numeros);
+    }
+
+    private function applyValorFiltro(Builder $query, array $params): void
+    {
+        $valorMin = $this->normalizeValorFiltro($params['valor_min'] ?? $params['valor_inicio'] ?? null);
+        $valorMax = $this->normalizeValorFiltro($params['valor_max'] ?? $params['valor_fim'] ?? null);
+        $valor = $this->normalizeValorFiltro($params['valor'] ?? null);
+
+        if ($valorMin !== null) {
+            $query->where('valor', '>=', $valorMin);
+        }
+
+        if ($valorMax !== null) {
+            $query->where('valor', '<=', $valorMax);
+        }
+
+        if ($valor !== null && $valorMin === null && $valorMax === null) {
+            $query->where('valor', $valor);
+        }
+    }
+
+    private function applyDateFiltro(
+        Builder $query,
+        string $column,
+        ?string $data,
+        ?string $dataInicio,
+        ?string $dataFim
+    ): void {
+        $data = $data !== null ? trim((string) $data) : null;
+        if ($data !== null && $data !== '') {
+            $query->whereDate($column, $data);
+            return;
+        }
+
+        $dataInicio = $dataInicio !== null ? trim((string) $dataInicio) : null;
+        if ($dataInicio !== null && $dataInicio !== '') {
+            $query->whereDate($column, '>=', $dataInicio);
+        }
+
+        $dataFim = $dataFim !== null ? trim((string) $dataFim) : null;
+        if ($dataFim !== null && $dataFim !== '') {
+            $query->whereDate($column, '<=', $dataFim);
+        }
     }
 }
