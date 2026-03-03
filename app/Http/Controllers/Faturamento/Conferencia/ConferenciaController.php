@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Faturamento\Conferencia;
 use App\Actions\Faturamento\Conferencia\ApproveLancamentoAction;
 use App\Actions\Faturamento\Conferencia\ListConferenciaAction;
 use App\Actions\Faturamento\Conferencia\RejectLancamentoAction;
+use App\Actions\Faturamento\Conferencia\ShowLancamentoAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Faturamento\Conferencia\ApproveLancamentoRequest;
 use App\Http\Requests\Faturamento\Conferencia\RejectLancamentoRequest;
@@ -14,6 +15,7 @@ class ConferenciaController extends Controller
 {
     public function __construct(
         private readonly ListConferenciaAction $listAction,
+        private readonly ShowLancamentoAction $showAction,
         private readonly ApproveLancamentoAction $approveAction,
         private readonly RejectLancamentoAction $rejectAction
     ) {
@@ -22,6 +24,11 @@ class ConferenciaController extends Controller
     public function index(Request $request)
     {
         return response()->json($this->listAction->execute($request->all()));
+    }
+
+    public function show(string $uuid)
+    {
+        return response()->json($this->showAction->execute($uuid));
     }
 
     public function aprovar(ApproveLancamentoRequest $request, string $uuid)
