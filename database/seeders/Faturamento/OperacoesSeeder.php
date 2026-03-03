@@ -43,7 +43,7 @@ class OperacoesSeeder extends Seeder
                     'faturado' => false,
                     'beneficiario_uuid' => $beneficiarioUuid,
                     'fatura_uuid' => null,
-                    'lancamento_uuid' => ConferenciaSeedHelper::uuid("lancamento|{$numeroDoc}|{$codigo}"),
+                    'lancamento_item_uuid' => ConferenciaSeedHelper::uuid("item|{$numeroDoc}|{$codigo}"),
                     'created_at' => $now,
                     'updated_at' => $now,
                 ];
@@ -60,7 +60,7 @@ class OperacoesSeeder extends Seeder
                 'faturado',
                 'beneficiario_uuid',
                 'fatura_uuid',
-                'lancamento_uuid',
+                'lancamento_item_uuid',
                 'updated_at',
             ]
         );

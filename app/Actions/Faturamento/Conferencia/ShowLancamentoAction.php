@@ -9,64 +9,40 @@ class ShowLancamentoAction
 {
     public function execute(string $uuid): array
     {
-        $rows = DB::table('faturamento.lancamento as l')
-            ->leftJoin('faturamento.lancamento_item as li', 'li.lancamento_uuid', '=', 'l.uuid')
-            ->where('l.uuid', $uuid)
+        $base = DB::table('faturamento.lancamento_item as li')
+            ->join('faturamento.lancamento as l', 'l.uuid', '=', 'li.lancamento_uuid')
+            ->join('crm.empresa as emp', 'emp.uuid', '=', 'li.empresa_uuid')
+            ->join('crm.pessoa as beneficiario', 'beneficiario.uuid', '=', 'emp.pessoa_uuid')
+            ->where('li.uuid', $uuid)
             ->select([
-                'l.uuid',
-                'l.valor',
-                'l.data',
-                'l.lancamento_status',
-                'l.lancamento_beneficiario_status',
-                'l.conferido',
-                'l.cnpj_cpf_beneficiario',
-                'l.empresa_uuid',
-                'l.transportadora_uuid',
-                'l.tipo_documento_uuid',
-                'l.motivo_reprovacao_uuid',
-                'l.faturado_transportadora',
-                'l.fatura_transportadora_uuid',
-                'l.valor_taxa_posto_transp',
-                'l.valor_taxa_transportadora',
-                'li.uuid as item_uuid',
-                'li.numero_doc',
-                'li.produto_uuid',
+                'li.uuid',
+                'li.valor',
+                'li.data',
+                'li.lancamento_status',
+                'li.lancamento_beneficiario_status',
+                'li.conferido',
+                'li.cnpj_cpf_beneficiario',
+                'li.empresa_uuid',
+                'li.transportadora_uuid',
+                'li.tipo_documento_uuid',
+                'li.motivo_reprovacao_uuid',
+                'li.faturado_transportadora',
+                'li.fatura_transportadora_uuid',
+                'li.valor_taxa_posto_transp',
+                'li.valor_taxa_transportadora',
+                'l.numero_doc',
+                'beneficiario.uuid as beneficiario_uuid',
             ])
-            ->orderBy('li.created_at')
-            ->get();
+            ->first();
 
-        if ($rows->isEmpty()) {
+        if (! $base) {
             abort(404, 'Lancamento nao encontrado.');
         }
 
-        $base = $rows->first();
-
-        $items = [];
-        $numeroDocs = [];
-
-        foreach ($rows as $row) {
-            if (! $row->item_uuid) {
-                continue;
-            }
-
-            $items[] = [
-                'uuid' => $row->item_uuid,
-                'numero_doc' => $row->numero_doc,
-                'produto_uuid' => $row->produto_uuid,
-            ];
-
-            if ($row->numero_doc) {
-                $numeroDocs[] = $row->numero_doc;
-            }
-        }
-
-        $numeroDocs = array_values(array_unique($numeroDocs));
-        $numeroDoc = $numeroDocs[0] ?? null;
-
         $docs = [];
-        if (count($numeroDocs) > 0) {
-            $docs = DB::table('controladoria.financeiro_fatura_anexos')
-                ->whereIn('documento', $numeroDocs)
+        if ($base->numero_doc) {
+            $docs = DB::table('faturamento.lancamento_anexos')
+                ->where('parcelamento_serial', $base->numero_doc)
                 ->orderBy('created_at')
                 ->pluck('anexo')
                 ->filter()
@@ -79,12 +55,13 @@ class ShowLancamentoAction
                 'uuid' => $base->uuid,
                 'valor' => $this->formatMoney($base->valor),
                 'data' => $this->formatDate($base->data),
-                'numero_doc' => $numeroDoc,
+                'numero_doc' => $base->numero_doc,
                 'lancamento_status' => $base->lancamento_status,
                 'lancamento_beneficiario_status' => $base->lancamento_beneficiario_status,
                 'conferido' => (bool) $base->conferido,
                 'cnpj_cpf_beneficiario' => $base->cnpj_cpf_beneficiario,
                 'empresa_uuid' => $base->empresa_uuid,
+                'beneficiario_uuid' => $base->beneficiario_uuid,
                 'transportadora_uuid' => $base->transportadora_uuid,
                 'tipo_documento_uuid' => $base->tipo_documento_uuid,
                 'motivo_reprovacao_uuid' => $base->motivo_reprovacao_uuid,
@@ -92,7 +69,6 @@ class ShowLancamentoAction
                 'fatura_transportadora_uuid' => $base->fatura_transportadora_uuid,
                 'valor_taxa_posto_transp' => $this->formatMoneyNullable($base->valor_taxa_posto_transp),
                 'valor_taxa_transportadora' => $this->formatMoneyNullable($base->valor_taxa_transportadora),
-                'itens' => $items,
                 'docs' => $docs,
             ],
         ];

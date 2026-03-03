@@ -12,44 +12,44 @@ class ListConferenciaAction
         $dataInicial = $filters['data_inicial'] ?? null;
         $dataFinal = $filters['data_final'] ?? null;
 
-        $query = DB::table('faturamento.lancamento as l')
-            ->join('faturamento.lancamento_item as li', 'li.lancamento_uuid', '=', 'l.uuid')
-            ->leftJoin('faturamento.produto_servicos as ps', 'ps.uuid', '=', 'li.produto_uuid')
-            ->join('faturamento.tipo_documento as td', 'td.uuid', '=', 'l.tipo_documento_uuid')
-            ->join('crm.empresa as emp', 'emp.uuid', '=', 'l.empresa_uuid')
-            ->join('crm.pessoa as posto', 'posto.uuid', '=', 'emp.pessoa_uuid')
-            ->leftJoin('crm.empresa as transp', 'transp.uuid', '=', 'l.transportadora_uuid')
+        $query = DB::table('faturamento.lancamento_item as li')
+            ->join('faturamento.lancamento as l', 'l.uuid', '=', 'li.lancamento_uuid')
+            ->leftJoin('faturamento.produto_servicos as ps', 'ps.uuid', '=', 'l.produto_uuid')
+            ->join('faturamento.tipo_documento as td', 'td.uuid', '=', 'li.tipo_documento_uuid')
+            ->join('crm.empresa as emp', 'emp.uuid', '=', 'li.empresa_uuid')
+            ->join('crm.pessoa as beneficiario', 'beneficiario.uuid', '=', 'emp.pessoa_uuid')
+            ->leftJoin('crm.empresa as transp', 'transp.uuid', '=', 'li.transportadora_uuid')
             ->leftJoin('crm.pessoa as transportadora', 'transportadora.uuid', '=', 'transp.pessoa_uuid')
             ->select([
-                'l.uuid as lancamento_uuid',
-                'l.valor',
-                'l.data',
-                'l.lancamento_status',
-                'l.conferido',
-                'li.numero_doc',
+                'li.uuid as lancamento_uuid',
+                'li.valor',
+                'li.data',
+                'li.lancamento_status',
+                'li.conferido',
+                'l.numero_doc',
                 'ps.nome as produto_nome',
                 'td.uuid as tipo_documento_uuid',
                 'td.nome as tipo_documento_nome',
                 'td.sigla as tipo_documento_sigla',
-                'emp.uuid as empresa_uuid',
-                'posto.nome as razao_social_posto',
-                'posto.cpf_cnpj as cnpj_posto',
+                'beneficiario.uuid as beneficiario_uuid',
+                'beneficiario.nome as razao_social_beneficiario',
+                'beneficiario.cpf_cnpj as cnpj_beneficiario',
                 'transp.uuid as transportadora_uuid',
                 'transportadora.nome as razao_social_transportadora',
                 'transportadora.cpf_cnpj as cnpj_transportadora',
             ]);
 
         if ($dataInicial) {
-            $query->whereDate('l.data', '>=', $dataInicial);
+            $query->whereDate('li.data', '>=', $dataInicial);
         }
 
         if ($dataFinal) {
-            $query->whereDate('l.data', '<=', $dataFinal);
+            $query->whereDate('li.data', '<=', $dataFinal);
         }
 
-        $rows = $query->orderBy('posto.nome')->orderBy('transportadora.nome')->get();
+        $rows = $query->orderBy('beneficiario.nome')->orderBy('transportadora.nome')->get();
 
-        $postos = [];
+        $beneficiarios = [];
         $totalValor = 0.0;
         $totalAprovado = 0.0;
         $totalReprovado = 0.0;
@@ -57,7 +57,7 @@ class ListConferenciaAction
         $maxDate = null;
 
         foreach ($rows as $row) {
-            $postoKey = (string) $row->empresa_uuid;
+            $beneficiarioKey = (string) $row->beneficiario_uuid;
             $transportadoraKey = (string) $row->transportadora_uuid;
 
             $valor = (float) $row->valor;
@@ -72,22 +72,22 @@ class ListConferenciaAction
             $minDate = $minDate ? min($minDate, $row->data) : $row->data;
             $maxDate = $maxDate ? max($maxDate, $row->data) : $row->data;
 
-            if (!isset($postos[$postoKey])) {
-                $postos[$postoKey] = [
-                    'empresa_uuid' => $row->empresa_uuid,
-                    'razao_social_posto' => $row->razao_social_posto,
-                    'cnpj_posto' => $row->cnpj_posto,
+            if (!isset($beneficiarios[$beneficiarioKey])) {
+                $beneficiarios[$beneficiarioKey] = [
+                    'beneficiario_uuid' => $row->beneficiario_uuid,
+                    'razao_social_beneficiario' => $row->razao_social_beneficiario,
+                    'cnpj_beneficiario' => $row->cnpj_beneficiario,
                     'transportadoras' => [],
-                    'totais_posto' => [
-                        'total_valor_pag_posto' => '0.00',
-                        'total_valor_aprovado_posto' => '0.00',
-                        'total_valor_reprovado_posto' => '0.00',
+                    'totais_beneficiario' => [
+                        'total_valor_pag_beneficiario' => '0.00',
+                        'total_valor_aprovado_beneficiario' => '0.00',
+                        'total_valor_reprovado_beneficiario' => '0.00',
                     ],
                 ];
             }
 
-            if (!isset($postos[$postoKey]['transportadoras'][$transportadoraKey])) {
-                $postos[$postoKey]['transportadoras'][$transportadoraKey] = [
+            if (!isset($beneficiarios[$beneficiarioKey]['transportadoras'][$transportadoraKey])) {
+                $beneficiarios[$beneficiarioKey]['transportadoras'][$transportadoraKey] = [
                     'transportadora_uuid' => $row->transportadora_uuid,
                     'razao_social_transportadora' => $row->razao_social_transportadora,
                     'cnpj_transportadora' => $row->cnpj_transportadora,
@@ -134,19 +134,19 @@ class ListConferenciaAction
                 ],
             ];
 
-            $postos[$postoKey]['transportadoras'][$transportadoraKey]['lancamentos'][] = $lancamentoPayload;
+            $beneficiarios[$beneficiarioKey]['transportadoras'][$transportadoraKey]['lancamentos'][] = $lancamentoPayload;
 
-            $postos[$postoKey]['totais_posto']['total_valor_pag_posto'] = $this->formatMoney(
-                (float) $postos[$postoKey]['totais_posto']['total_valor_pag_posto'] + $valor
+            $beneficiarios[$beneficiarioKey]['totais_beneficiario']['total_valor_pag_beneficiario'] = $this->formatMoney(
+                (float) $beneficiarios[$beneficiarioKey]['totais_beneficiario']['total_valor_pag_beneficiario'] + $valor
             );
-            $postos[$postoKey]['totais_posto']['total_valor_aprovado_posto'] = $this->formatMoney(
-                (float) $postos[$postoKey]['totais_posto']['total_valor_aprovado_posto'] + ($row->lancamento_status === 'A' ? $valor : 0)
+            $beneficiarios[$beneficiarioKey]['totais_beneficiario']['total_valor_aprovado_beneficiario'] = $this->formatMoney(
+                (float) $beneficiarios[$beneficiarioKey]['totais_beneficiario']['total_valor_aprovado_beneficiario'] + ($row->lancamento_status === 'A' ? $valor : 0)
             );
-            $postos[$postoKey]['totais_posto']['total_valor_reprovado_posto'] = $this->formatMoney(
-                (float) $postos[$postoKey]['totais_posto']['total_valor_reprovado_posto'] + ($row->lancamento_status === 'R' ? $valor : 0)
+            $beneficiarios[$beneficiarioKey]['totais_beneficiario']['total_valor_reprovado_beneficiario'] = $this->formatMoney(
+                (float) $beneficiarios[$beneficiarioKey]['totais_beneficiario']['total_valor_reprovado_beneficiario'] + ($row->lancamento_status === 'R' ? $valor : 0)
             );
 
-            $transportadoraRef = &$postos[$postoKey]['transportadoras'][$transportadoraKey]['totais'];
+            $transportadoraRef = &$beneficiarios[$beneficiarioKey]['transportadoras'][$transportadoraKey]['totais'];
             $transportadoraRef['total_valor_transportadora'] = $this->formatMoney(
                 (float) $transportadoraRef['total_valor_transportadora'] + $valor
             );
@@ -159,10 +159,10 @@ class ListConferenciaAction
             unset($transportadoraRef);
         }
 
-        $data = array_values(array_map(function (array $posto) {
-            $posto['transportadoras'] = array_values($posto['transportadoras']);
-            return $posto;
-        }, $postos));
+        $data = array_values(array_map(function (array $beneficiario) {
+            $beneficiario['transportadoras'] = array_values($beneficiario['transportadoras']);
+            return $beneficiario;
+        }, $beneficiarios));
 
         $dataInicial = $dataInicial ?? $minDate;
         $dataFinal = $dataFinal ?? $maxDate;

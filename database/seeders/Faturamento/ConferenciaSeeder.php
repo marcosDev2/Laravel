@@ -22,6 +22,7 @@ class ConferenciaSeeder extends Seeder
             ProdutoServicosSeeder::class,
             LancamentoSeeder::class,
             LancamentoItemSeeder::class,
+            LancamentoAnexosSeeder::class,
             OperacoesSeeder::class,
         ]);
     }

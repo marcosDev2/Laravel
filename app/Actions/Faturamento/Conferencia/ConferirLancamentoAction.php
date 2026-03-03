@@ -10,7 +10,7 @@ class ConferirLancamentoAction
 {
     public function execute(string $uuid, string $status, ?string $motivoUuid): array
     {
-        $lancamento = DB::table('faturamento.lancamento')
+        $lancamento = DB::table('faturamento.lancamento_item')
             ->select(['lancamento_status', 'faturado_transportadora', 'fatura_transportadora_uuid'])
             ->where('uuid', $uuid)
             ->first();
@@ -20,6 +20,18 @@ class ConferirLancamentoAction
         }
 
         if ((bool) $lancamento->faturado_transportadora || $lancamento->fatura_transportadora_uuid !== null) {
+            throw new HttpException(422, 'Lancamento ja faturado.');
+        }
+
+        $hasOperacaoFaturada = DB::table('faturamento.operacoes')
+            ->where('lancamento_item_uuid', $uuid)
+            ->where(function ($query) {
+                $query->where('faturado', true)
+                    ->orWhereNotNull('fatura_uuid');
+            })
+            ->exists();
+
+        if ($hasOperacaoFaturada) {
             throw new HttpException(422, 'Lancamento ja faturado.');
         }
 
@@ -37,7 +49,7 @@ class ConferirLancamentoAction
             throw new HttpException(422, 'Status atual nao permite conferencia.');
         }
 
-        $updated = DB::table('faturamento.lancamento')
+        $updated = DB::table('faturamento.lancamento_item')
             ->where('uuid', $uuid)
             ->whereIn('lancamento_status', $allowed)
             ->update([

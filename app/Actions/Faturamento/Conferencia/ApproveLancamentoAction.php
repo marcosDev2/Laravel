@@ -10,7 +10,7 @@ class ApproveLancamentoAction
 {
     public function execute(string $uuid): array
     {
-        $lancamento = DB::table('faturamento.lancamento')
+        $lancamento = DB::table('faturamento.lancamento_item')
             ->select(['lancamento_status', 'faturado_transportadora', 'fatura_transportadora_uuid'])
             ->where('uuid', $uuid)
             ->first();
@@ -24,7 +24,7 @@ class ApproveLancamentoAction
         }
 
         $hasOperacaoFaturada = DB::table('faturamento.operacoes')
-            ->where('lancamento_uuid', $uuid)
+            ->where('lancamento_item_uuid', $uuid)
             ->where(function ($query) {
                 $query->where('faturado', true)
                     ->orWhereNotNull('fatura_uuid');
@@ -49,7 +49,7 @@ class ApproveLancamentoAction
             throw new HttpException(422, 'Status atual nao permite conferencia.');
         }
 
-        $updated = DB::table('faturamento.lancamento')
+        $updated = DB::table('faturamento.lancamento_item')
             ->where('uuid', $uuid)
             ->whereIn('lancamento_status', $allowed)
             ->update([
