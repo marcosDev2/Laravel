@@ -13,5 +13,7 @@ Route::prefix('faturamento')->group(function () {
     });
 
     Route::get('conferencia', [ConferenciaController::class, 'index']);
+    Route::post('conferencia/lancamentos/{uuid}/aprovar', [ConferenciaController::class, 'aprovar']);
+    Route::post('conferencia/lancamentos/{uuid}/reprovar', [ConferenciaController::class, 'reprovar']);
 
 });
