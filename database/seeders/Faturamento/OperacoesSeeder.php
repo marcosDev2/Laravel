@@ -10,7 +10,8 @@ class OperacoesSeeder extends Seeder
     public function run(): void
     {
         $now = now();
-        $docs = ConferenciaSeedHelper::numeroDocs(10);
+        $docs = ConferenciaSeedHelper::numeroDocs(20);
+        $produtos = ConferenciaSeedHelper::produtos();
 
         $tipos = ['SD', 'AD', 'AD1', 'AD2'];
         $rows = [];
@@ -19,11 +20,20 @@ class OperacoesSeeder extends Seeder
             $i = $index + 1;
             $beneficiarioUuid = $i % 2 === 1 ? ConferenciaSeedHelper::BENEFICIARIO_A : ConferenciaSeedHelper::BENEFICIARIO_B;
             $dataUtilizacao = $now->copy()->subDays(15 - $i)->toDateString();
+            $produtoUuid = $produtos[$index % count($produtos)];
 
             foreach ($tipos as $codigo) {
                 $isSaldo = $codigo === 'SD';
+                $isAdiantamento = str_starts_with($codigo, 'AD');
+                $isPartialAdiantamento = $isAdiantamento && in_array($produtoUuid, [
+                    ConferenciaSeedHelper::PRODUTO_CIOT,
+                    ConferenciaSeedHelper::PRODUTO_FRETE_DIGITAL,
+                ], true);
+
                 $valorBase = $isSaldo ? 1000 + ($i * 15) : 300 + ($i * 5);
-                $valorUtilizado = $isSaldo ? $valorBase : round($valorBase * 0.6, 2);
+                $valorUtilizado = $isPartialAdiantamento
+                    ? round($valorBase * 0.6, 2)
+                    : $valorBase;
 
                 $rows[] = [
                     'uuid' => ConferenciaSeedHelper::uuid("operacao|{$numeroDoc}|{$codigo}"),

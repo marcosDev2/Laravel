@@ -12,6 +12,11 @@ class ConferenciaSeedHelper
     public const EMPRESA_A = '7f45edf1-8d21-4603-9ab6-0a181780fe7e';
     public const EMPRESA_B = '4d15719d-089c-474f-9c5a-6de7e704d504';
 
+    public const TRANSPORTADORA_EMPRESA_A = '3adb9a9b-84a6-4973-9ad0-41b7426356ee';
+    public const TRANSPORTADORA_EMPRESA_B = '19018557-b711-452f-8903-2449c413701d';
+    public const TRANSPORTADORA_EMPRESA_C = '63bb427f-1ec6-4d28-82f4-2806452b2d23';
+    public const TRANSPORTADORA_EMPRESA_D = 'dc2260d6-30ed-41a0-9095-d3348fa9bdd3';
+
     public const BENEFICIARIO_A = 'a50cabf7-ecd6-4afd-81bd-c232026195f7';
     public const BENEFICIARIO_B = '093cbadf-2b28-44ea-a202-44b97e8ba4bb';
 
@@ -52,6 +57,16 @@ class ConferenciaSeedHelper
             self::PRODUTO_CIOT,
             self::PRODUTO_FRETE_DIGITAL,
             self::PRODUTO_DOC_FRETE,
+        ];
+    }
+
+    public static function transportadoras(): array
+    {
+        return [
+            self::TRANSPORTADORA_EMPRESA_A,
+            self::TRANSPORTADORA_EMPRESA_B,
+            self::TRANSPORTADORA_EMPRESA_C,
+            self::TRANSPORTADORA_EMPRESA_D,
         ];
     }
 }

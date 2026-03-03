@@ -10,7 +10,7 @@ class LancamentoItemSeeder extends Seeder
     public function run(): void
     {
         $now = now();
-        $docs = ConferenciaSeedHelper::numeroDocs(10);
+        $docs = ConferenciaSeedHelper::numeroDocs(20);
         $produtos = ConferenciaSeedHelper::produtos();
 
         $tipos = ['SD', 'AD', 'AD1', 'AD2'];
