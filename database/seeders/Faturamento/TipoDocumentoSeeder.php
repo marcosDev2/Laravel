@@ -37,8 +37,8 @@ class TipoDocumentoSeeder extends Seeder
 
         DB::table('faturamento.tipo_documento')->upsert(
             $rows,
-            ['sigla'],
-            ['nome', 'updated_at']
+            ['uuid'],
+            ['nome', 'sigla', 'updated_at']
         );
     }
 }

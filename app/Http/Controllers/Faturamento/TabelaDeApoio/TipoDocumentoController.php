@@ -33,24 +33,24 @@ class TipoDocumentoController extends Controller
         return response()->json($this->showAction->execute($uuid));
     }
 
-    public function store(StoreTipoDocumentoRequest $request)
-    {
-        $payload = $this->createAction->execute($request->validated());
+    // public function store(StoreTipoDocumentoRequest $request)
+    // {
+    //     $payload = $this->createAction->execute($request->validated());
 
-        return response()->json($payload, 201);
-    }
+    //     return response()->json($payload, 201);
+    // }
 
-    public function update(UpdateTipoDocumentoRequest $request, string $uuid)
-    {
-        $payload = $this->updateAction->execute($uuid, $request->validated());
+    // public function update(UpdateTipoDocumentoRequest $request, string $uuid)
+    // {
+    //     $payload = $this->updateAction->execute($uuid, $request->validated());
 
-        return response()->json($payload);
-    }
+    //     return response()->json($payload);
+    // }
 
-    public function destroy(string $uuid)
-    {
-        $this->deleteAction->execute($uuid);
+    // public function destroy(string $uuid)
+    // {
+    //     $this->deleteAction->execute($uuid);
 
-        return response()->json(null, 204);
-    }
+    //     return response()->json(null, 204);
+    // }
 }
