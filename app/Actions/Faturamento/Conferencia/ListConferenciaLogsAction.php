@@ -126,10 +126,10 @@ class ListConferenciaLogsAction
 
         $transportadoraMap = [];
         if (!empty($transportadoraUuids)) {
-            $transportadoraMap = DB::table('crm.empresa as e')
-                ->join('crm.pessoa as p', 'p.uuid', '=', 'e.pessoa_uuid')
-                ->whereIn('e.uuid', $transportadoraUuids)
-                ->get(['e.uuid', 'p.nome'])
+            $transportadoraMap = DB::table('crm.transportadora as t')
+                ->join('crm.pessoa as p', 'p.uuid', '=', 't.pessoa_uuid')
+                ->whereIn('t.pessoa_uuid', $transportadoraUuids)
+                ->get(['t.pessoa_uuid as uuid', 'p.nome'])
                 ->keyBy('uuid')
                 ->mapWithKeys(fn ($row) => [mb_strtolower($row->uuid) => $row->nome])
                 ->all();

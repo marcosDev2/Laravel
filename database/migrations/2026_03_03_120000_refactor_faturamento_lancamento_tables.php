@@ -62,8 +62,8 @@ return new class extends Migration
                 ->restrictOnDelete();
 
             $table->foreign('transportadora_uuid')
-                ->references('uuid')
-                ->on('crm.empresa')
+                ->references('pessoa_uuid')
+                ->on('crm.transportadora')
                 ->nullOnDelete();
 
             $table->foreign('lancamento_uuid')
@@ -165,8 +165,8 @@ return new class extends Migration
                 ->restrictOnDelete();
 
             $table->foreign('transportadora_uuid')
-                ->references('uuid')
-                ->on('crm.empresa')
+                ->references('pessoa_uuid')
+                ->on('crm.transportadora')
                 ->nullOnDelete();
         });
 

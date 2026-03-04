@@ -11,6 +11,7 @@ class ShowLancamentoAction
     {
         $base = DB::table('faturamento.lancamento_item as li')
             ->join('faturamento.lancamento as l', 'l.uuid', '=', 'li.lancamento_uuid')
+            ->leftJoin('faturamento.produto_servicos as ps', 'ps.uuid', '=', 'l.produto_uuid')
             ->join('crm.empresa as emp', 'emp.uuid', '=', 'li.empresa_uuid')
             ->join('crm.pessoa as beneficiario', 'beneficiario.uuid', '=', 'emp.pessoa_uuid')
             ->where('li.uuid', $uuid)
@@ -32,6 +33,8 @@ class ShowLancamentoAction
                 'li.valor_taxa_posto_transp',
                 'li.valor_taxa_transportadora',
                 'l.numero_doc',
+                'l.produto_uuid',
+                'ps.nome as produto_nome',
                 'beneficiario.uuid as beneficiario_uuid',
             ])
             ->selectSub(function ($query) {
@@ -65,6 +68,8 @@ class ShowLancamentoAction
                 'data' => $this->formatDate($base->data),
                 'peso_chegada' => $this->formatNumberNullable($base->peso_chegada, 3),
                 'numero_doc' => $base->numero_doc,
+                'produto_uuid' => $base->produto_uuid,
+                'produto_nome' => $base->produto_nome,
                 'lancamento_status' => $base->lancamento_status,
                 'lancamento_beneficiario_status' => $base->lancamento_beneficiario_status,
                 'conferido' => (bool) $base->conferido,

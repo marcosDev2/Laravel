@@ -15,7 +15,7 @@ class UpdateLancamentoItemRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'transportadora_uuid' => ['sometimes', 'nullable', 'uuid', Rule::exists('empresa', 'uuid')],
+            'transportadora_uuid' => ['sometimes', 'nullable', 'uuid', Rule::exists('transportadora', 'pessoa_uuid')],
             'numero_doc' => ['sometimes', 'string', 'max:120'],
             'peso_chegada' => ['sometimes', 'nullable', 'numeric', 'min:0'],
             'valor' => ['sometimes', 'numeric', 'min:0'],

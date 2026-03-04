@@ -16,6 +16,9 @@ Opcoes:
   --force                  Sobrescreve arquivos existentes
   --dry-run                Mostra os arquivos que seriam gerados sem escrever
   -h, --help               Exibe esta ajuda
+
+Observacao:
+  Nas relacoes do CRM, o vinculo deve usar pessoa_uuid.
 EOF
 }
 

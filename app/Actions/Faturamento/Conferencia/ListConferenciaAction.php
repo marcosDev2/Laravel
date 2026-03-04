@@ -18,7 +18,7 @@ class ListConferenciaAction
             ->join('faturamento.tipo_documento as td', 'td.uuid', '=', 'li.tipo_documento_uuid')
             ->join('crm.empresa as emp', 'emp.uuid', '=', 'li.empresa_uuid')
             ->join('crm.pessoa as beneficiario', 'beneficiario.uuid', '=', 'emp.pessoa_uuid')
-            ->leftJoin('crm.empresa as transp', 'transp.uuid', '=', 'li.transportadora_uuid')
+            ->leftJoin('crm.transportadora as transp', 'transp.pessoa_uuid', '=', 'li.transportadora_uuid')
             ->leftJoin('crm.pessoa as transportadora', 'transportadora.uuid', '=', 'transp.pessoa_uuid')
             ->select([
                 'li.uuid as lancamento_uuid',
@@ -29,6 +29,7 @@ class ListConferenciaAction
                 'li.conferido',
                 'li.faturado_transportadora',
                 'l.numero_doc',
+                'l.produto_uuid',
                 'ps.nome as produto_nome',
                 'td.uuid as tipo_documento_uuid',
                 'td.nome as tipo_documento_nome',
@@ -36,7 +37,7 @@ class ListConferenciaAction
                 'beneficiario.uuid as beneficiario_uuid',
                 'beneficiario.nome as razao_social_beneficiario',
                 'beneficiario.cpf_cnpj as cnpj_beneficiario',
-                'transp.uuid as transportadora_uuid',
+                'li.transportadora_uuid as transportadora_uuid',
                 'transportadora.nome as razao_social_transportadora',
                 'transportadora.cpf_cnpj as cnpj_transportadora',
             ])
@@ -141,6 +142,8 @@ class ListConferenciaAction
                 'conferido' => (bool) $row->conferido,
                 'faturado_transportadora' => (bool) $row->faturado_transportadora,
                 'faturado' => (bool) $row->faturado,
+                'produto_uuid' => $row->produto_uuid,
+                'produto_nome' => $row->produto_nome,
                 'tipo_documento' => [
                     'tipo_documento_uuid' => $row->tipo_documento_uuid,
                     'nome' => $row->tipo_documento_nome,
