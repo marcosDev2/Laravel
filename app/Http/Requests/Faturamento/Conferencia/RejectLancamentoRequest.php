@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests\Faturamento\Conferencia;
 
-use App\Enums\LancamentoStatus;
 use App\Models\Faturamento\TabelaDeApoio\MotivoReprovacao;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -17,11 +16,6 @@ class RejectLancamentoRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'lancamento_status' => [
-                'required',
-                'string',
-                Rule::in([LancamentoStatus::REPROVADO->value]),
-            ],
             'motivo_reprovacao_uuid' => [
                 'required',
                 'uuid',

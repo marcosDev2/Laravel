@@ -54,6 +54,7 @@ class ConferirLancamentoAction
             ->whereIn('lancamento_status', $allowed)
             ->update([
                 'lancamento_status' => $status,
+                'data_aprovacao' => $status === LancamentoStatus::APROVADO->value ? now() : null,
                 'motivo_reprovacao_uuid' => $status === LancamentoStatus::REPROVADO->value ? $motivoUuid : null,
                 'conferido' => true,
                 'updated_at' => now(),

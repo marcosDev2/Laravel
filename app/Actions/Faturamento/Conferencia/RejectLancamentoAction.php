@@ -54,6 +54,7 @@ class RejectLancamentoAction
             ->whereIn('lancamento_status', $allowed)
             ->update([
                 'lancamento_status' => LancamentoStatus::REPROVADO->value,
+                'data_aprovacao' => null,
                 'motivo_reprovacao_uuid' => $motivoUuid,
                 'conferido' => true,
                 'updated_at' => now(),

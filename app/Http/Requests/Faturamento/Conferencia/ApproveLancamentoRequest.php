@@ -2,9 +2,7 @@
 
 namespace App\Http\Requests\Faturamento\Conferencia;
 
-use App\Enums\LancamentoStatus;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 class ApproveLancamentoRequest extends FormRequest
 {
@@ -15,12 +13,6 @@ class ApproveLancamentoRequest extends FormRequest
 
     public function rules(): array
     {
-        return [
-            'lancamento_status' => [
-                'required',
-                'string',
-                Rule::in([LancamentoStatus::APROVADO->value]),
-            ],
-        ];
+        return [];
     }
 }
