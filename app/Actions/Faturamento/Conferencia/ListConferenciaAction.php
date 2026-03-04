@@ -24,8 +24,10 @@ class ListConferenciaAction
                 'li.uuid as lancamento_uuid',
                 'li.valor',
                 'li.data',
+                'li.peso_chegada',
                 'li.lancamento_status',
                 'li.conferido',
+                'li.faturado_transportadora',
                 'l.numero_doc',
                 'ps.nome as produto_nome',
                 'td.uuid as tipo_documento_uuid',
@@ -37,7 +39,14 @@ class ListConferenciaAction
                 'transp.uuid as transportadora_uuid',
                 'transportadora.nome as razao_social_transportadora',
                 'transportadora.cpf_cnpj as cnpj_transportadora',
-            ]);
+            ])
+            ->selectSub(function ($query) {
+                $query->from('faturamento.operacoes as op')
+                    ->selectRaw('1')
+                    ->whereColumn('op.lancamento_item_uuid', 'li.uuid')
+                    ->whereNotNull('op.fatura_uuid')
+                    ->limit(1);
+            }, 'faturado');
 
         if ($dataInicial) {
             $query->whereDate('li.data', '>=', $dataInicial);
@@ -121,8 +130,11 @@ class ListConferenciaAction
                 'numero_doc' => $row->numero_doc,
                 'valor' => $this->formatMoney($row->valor),
                 'data' => $this->formatDateTime($row->data),
+                'peso_chegada' => $this->formatNumberNullable($row->peso_chegada, 3),
                 'lancamento_status' => $row->lancamento_status,
                 'conferido' => (bool) $row->conferido,
+                'faturado_transportadora' => (bool) $row->faturado_transportadora,
+                'faturado' => (bool) $row->faturado,
                 'tipo_documento' => [
                     'tipo_documento_uuid' => $row->tipo_documento_uuid,
                     'nome' => $row->tipo_documento_nome,
@@ -182,6 +194,15 @@ class ListConferenciaAction
     private function formatMoney($value): string
     {
         return number_format((float) $value, 2, '.', '');
+    }
+
+    private function formatNumberNullable($value, int $decimals): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        return number_format((float) $value, $decimals, '.', '');
     }
 
     private function formatDateTime($date): string

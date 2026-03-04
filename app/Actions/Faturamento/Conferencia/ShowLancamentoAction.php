@@ -18,6 +18,7 @@ class ShowLancamentoAction
                 'li.uuid',
                 'li.valor',
                 'li.data',
+                'li.peso_chegada',
                 'li.lancamento_status',
                 'li.lancamento_beneficiario_status',
                 'li.conferido',
@@ -33,6 +34,13 @@ class ShowLancamentoAction
                 'l.numero_doc',
                 'beneficiario.uuid as beneficiario_uuid',
             ])
+            ->selectSub(function ($query) {
+                $query->from('faturamento.operacoes as op')
+                    ->selectRaw('1')
+                    ->whereColumn('op.lancamento_item_uuid', 'li.uuid')
+                    ->whereNotNull('op.fatura_uuid')
+                    ->limit(1);
+            }, 'faturado')
             ->first();
 
         if (! $base) {
@@ -55,6 +63,7 @@ class ShowLancamentoAction
                 'uuid' => $base->uuid,
                 'valor' => $this->formatMoney($base->valor),
                 'data' => $this->formatDate($base->data),
+                'peso_chegada' => $this->formatNumberNullable($base->peso_chegada, 3),
                 'numero_doc' => $base->numero_doc,
                 'lancamento_status' => $base->lancamento_status,
                 'lancamento_beneficiario_status' => $base->lancamento_beneficiario_status,
@@ -66,6 +75,7 @@ class ShowLancamentoAction
                 'tipo_documento_uuid' => $base->tipo_documento_uuid,
                 'motivo_reprovacao_uuid' => $base->motivo_reprovacao_uuid,
                 'faturado_transportadora' => (bool) $base->faturado_transportadora,
+                'faturado' => (bool) $base->faturado,
                 'fatura_transportadora_uuid' => $base->fatura_transportadora_uuid,
                 'valor_taxa_posto_transp' => $this->formatMoneyNullable($base->valor_taxa_posto_transp),
                 'valor_taxa_transportadora' => $this->formatMoneyNullable($base->valor_taxa_transportadora),
@@ -86,6 +96,15 @@ class ShowLancamentoAction
         }
 
         return $this->formatMoney($value);
+    }
+
+    private function formatNumberNullable($value, int $decimals): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        return number_format((float) $value, $decimals, '.', '');
     }
 
     private function formatDate($date): string
