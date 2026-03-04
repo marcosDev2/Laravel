@@ -4,6 +4,7 @@ namespace App\Actions\Faturamento\Conferencia;
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Carbon;
+use Illuminate\Pagination\LengthAwarePaginator;
 
 class ListConferenciaAction
 {
@@ -11,7 +12,150 @@ class ListConferenciaAction
     {
         $dataInicial = $filters['data_inicial'] ?? null;
         $dataFinal = $filters['data_final'] ?? null;
+        $page = max(1, (int) ($filters['page'] ?? 1));
+        $perPage = max(1, (int) ($filters['per_page'] ?? 15));
 
+        $query = $this->baseQuery($dataInicial, $dataFinal);
+
+        $total = (clone $query)->count();
+        $rows = (clone $query)
+            ->orderBy('beneficiario.nome')
+            ->orderBy('transportadora.nome')
+            ->forPage($page, $perPage)
+            ->get();
+
+        $totalsRow = (clone $query)
+            ->select([])
+            ->selectRaw('COALESCE(SUM(li.valor), 0) as total_valor')
+            ->selectRaw('COALESCE(SUM(CASE WHEN li.lancamento_status = \'A\' THEN li.valor ELSE 0 END), 0) as total_aprovado')
+            ->selectRaw('COALESCE(SUM(CASE WHEN li.lancamento_status = \'R\' THEN li.valor ELSE 0 END), 0) as total_reprovado')
+            ->selectRaw('MIN(li.data) as min_data')
+            ->selectRaw('MAX(li.data) as max_data')
+            ->first();
+
+        $beneficiarios = [];
+        $totalValor = (float) ($totalsRow->total_valor ?? 0);
+        $totalAprovado = (float) ($totalsRow->total_aprovado ?? 0);
+        $totalReprovado = (float) ($totalsRow->total_reprovado ?? 0);
+        $minDate = $totalsRow->min_data ?? null;
+        $maxDate = $totalsRow->max_data ?? null;
+
+        foreach ($rows as $row) {
+            $beneficiarioKey = (string) $row->beneficiario_uuid;
+            $transportadoraKey = (string) $row->transportadora_uuid;
+
+            $valor = (float) $row->valor;
+            if (!isset($beneficiarios[$beneficiarioKey])) {
+                $beneficiarios[$beneficiarioKey] = [
+                    'beneficiario_uuid' => $row->beneficiario_uuid,
+                    'razao_social_beneficiario' => $row->razao_social_beneficiario,
+                    'cnpj_beneficiario' => $row->cnpj_beneficiario,
+                    'transportadoras' => [],
+                    'totais_beneficiario' => [
+                        'total_valor_pag_beneficiario' => '0.00',
+                        'total_valor_aprovado_beneficiario' => '0.00',
+                        'total_valor_reprovado_beneficiario' => '0.00',
+                    ],
+                ];
+            }
+
+            if (!isset($beneficiarios[$beneficiarioKey]['transportadoras'][$transportadoraKey])) {
+                $beneficiarios[$beneficiarioKey]['transportadoras'][$transportadoraKey] = [
+                    'transportadora_uuid' => $row->transportadora_uuid,
+                    'razao_social_transportadora' => $row->razao_social_transportadora,
+                    'cnpj_transportadora' => $row->cnpj_transportadora,
+                    'totais' => [
+                        'total_valor_transportadora' => '0.00',
+                        'total_valor_aprovado_transportadora' => '0.00',
+                        'total_valor_reprovado_transportadora' => '0.00',
+                    ],
+                    'lancamentos' => [],
+                ];
+            }
+
+            $lancamentoPayload = [
+                'lancamento_uuid' => $row->lancamento_uuid,
+                'numero_doc' => $row->numero_doc,
+                'valor' => $this->formatMoney($row->valor),
+                'data' => $this->formatDateTime($row->data),
+                'peso_chegada' => $this->formatNumberNullable($row->peso_chegada, 3),
+                'lancamento_status' => $row->lancamento_status,
+                'conferido' => (bool) $row->conferido,
+                'faturado_transportadora' => (bool) $row->faturado_transportadora,
+                'faturado' => (bool) $row->faturado,
+                'produto_uuid' => $row->produto_uuid,
+                'produto_nome' => $row->produto_nome,
+                'tipo_documento' => [
+                    'tipo_documento_uuid' => $row->tipo_documento_uuid,
+                    'nome' => $row->tipo_documento_nome,
+                    'sigla' => $row->tipo_documento_sigla,
+                ],
+                'flags_ui' => [
+                    'alterar' => true,
+                    'conferir' => !(bool) $row->conferido,
+                    'tem_anotacao' => (bool) $row->tem_anotacao,
+                ],
+            ];
+
+            $beneficiarios[$beneficiarioKey]['transportadoras'][$transportadoraKey]['lancamentos'][] = $lancamentoPayload;
+
+            $beneficiarios[$beneficiarioKey]['totais_beneficiario']['total_valor_pag_beneficiario'] = $this->formatMoney(
+                (float) $beneficiarios[$beneficiarioKey]['totais_beneficiario']['total_valor_pag_beneficiario'] + $valor
+            );
+            $beneficiarios[$beneficiarioKey]['totais_beneficiario']['total_valor_aprovado_beneficiario'] = $this->formatMoney(
+                (float) $beneficiarios[$beneficiarioKey]['totais_beneficiario']['total_valor_aprovado_beneficiario'] + ($row->lancamento_status === 'A' ? $valor : 0)
+            );
+            $beneficiarios[$beneficiarioKey]['totais_beneficiario']['total_valor_reprovado_beneficiario'] = $this->formatMoney(
+                (float) $beneficiarios[$beneficiarioKey]['totais_beneficiario']['total_valor_reprovado_beneficiario'] + ($row->lancamento_status === 'R' ? $valor : 0)
+            );
+
+            $transportadoraRef = &$beneficiarios[$beneficiarioKey]['transportadoras'][$transportadoraKey]['totais'];
+            $transportadoraRef['total_valor_transportadora'] = $this->formatMoney(
+                (float) $transportadoraRef['total_valor_transportadora'] + $valor
+            );
+            $transportadoraRef['total_valor_aprovado_transportadora'] = $this->formatMoney(
+                (float) $transportadoraRef['total_valor_aprovado_transportadora'] + ($row->lancamento_status === 'A' ? $valor : 0)
+            );
+            $transportadoraRef['total_valor_reprovado_transportadora'] = $this->formatMoney(
+                (float) $transportadoraRef['total_valor_reprovado_transportadora'] + ($row->lancamento_status === 'R' ? $valor : 0)
+            );
+            unset($transportadoraRef);
+        }
+
+        $data = array_values(array_map(function (array $beneficiario) {
+            $beneficiario['transportadoras'] = array_values($beneficiario['transportadoras']);
+            return $beneficiario;
+        }, $beneficiarios));
+
+        $dataInicial = $dataInicial ?? $minDate;
+        $dataFinal = $dataFinal ?? $maxDate;
+
+        $paginator = new LengthAwarePaginator(
+            $rows,
+            $total,
+            $perPage,
+            $page,
+            [
+                'path' => request()->url(),
+                'query' => request()->query(),
+            ]
+        );
+
+        return [
+            'data' => $data,
+            'resumo_periodo' => [
+                'data_inicial' => $dataInicial,
+                'data_final' => $dataFinal,
+                'total_valor_documentos' => $this->formatMoney($totalValor),
+                'total_valor_documentos_aprovados' => $this->formatMoney($totalAprovado),
+                'total_valor_documentos_reprovados' => $this->formatMoney($totalReprovado),
+            ],
+            'meta' => $this->meta($paginator),
+        ];
+    }
+
+    private function baseQuery(?string $dataInicial, ?string $dataFinal)
+    {
         $query = DB::table('faturamento.lancamento_item as li')
             ->join('faturamento.lancamento as l', 'l.uuid', '=', 'li.lancamento_uuid')
             ->leftJoin('faturamento.produto_servicos as ps', 'ps.uuid', '=', 'l.produto_uuid')
@@ -53,7 +197,19 @@ class ListConferenciaAction
                     ->selectRaw('1')
                     ->whereColumn('ca.lancamento_item_uuid', 'li.uuid')
                     ->limit(1);
-            }, 'tem_anotacao');
+            }, 'tem_anotacao')
+            ->where(function ($outer) {
+                $outer->where(function ($inner) {
+                    $inner->whereRaw("upper(ps.nome) = 'DOCUMENTO DE FRETE'")
+                        ->where(function ($tipo) {
+                            $tipo->whereRaw("upper(td.sigla) = 'SD'")
+                                ->orWhereRaw("upper(td.sigla) like 'AD%'");
+                        });
+                })->orWhere(function ($inner) {
+                    $inner->whereIn(DB::raw('upper(ps.nome)'), ['CIOT', 'FRETE DIGITAL'])
+                        ->whereRaw("upper(td.sigla) = 'SD'");
+                });
+            });
 
         if ($dataInicial) {
             $query->whereDate('li.data', '>=', $dataInicial);
@@ -63,141 +219,19 @@ class ListConferenciaAction
             $query->whereDate('li.data', '<=', $dataFinal);
         }
 
-        $rows = $query->orderBy('beneficiario.nome')->orderBy('transportadora.nome')->get();
+        return $query;
+    }
 
-        $beneficiarios = [];
-        $totalValor = 0.0;
-        $totalAprovado = 0.0;
-        $totalReprovado = 0.0;
-        $minDate = null;
-        $maxDate = null;
-
-        foreach ($rows as $row) {
-            $beneficiarioKey = (string) $row->beneficiario_uuid;
-            $transportadoraKey = (string) $row->transportadora_uuid;
-
-            $valor = (float) $row->valor;
-            $totalValor += $valor;
-            if ($row->lancamento_status === 'A') {
-                $totalAprovado += $valor;
-            }
-            if ($row->lancamento_status === 'R') {
-                $totalReprovado += $valor;
-            }
-
-            $minDate = $minDate ? min($minDate, $row->data) : $row->data;
-            $maxDate = $maxDate ? max($maxDate, $row->data) : $row->data;
-
-            if (!isset($beneficiarios[$beneficiarioKey])) {
-                $beneficiarios[$beneficiarioKey] = [
-                    'beneficiario_uuid' => $row->beneficiario_uuid,
-                    'razao_social_beneficiario' => $row->razao_social_beneficiario,
-                    'cnpj_beneficiario' => $row->cnpj_beneficiario,
-                    'transportadoras' => [],
-                    'totais_beneficiario' => [
-                        'total_valor_pag_beneficiario' => '0.00',
-                        'total_valor_aprovado_beneficiario' => '0.00',
-                        'total_valor_reprovado_beneficiario' => '0.00',
-                    ],
-                ];
-            }
-
-            if (!isset($beneficiarios[$beneficiarioKey]['transportadoras'][$transportadoraKey])) {
-                $beneficiarios[$beneficiarioKey]['transportadoras'][$transportadoraKey] = [
-                    'transportadora_uuid' => $row->transportadora_uuid,
-                    'razao_social_transportadora' => $row->razao_social_transportadora,
-                    'cnpj_transportadora' => $row->cnpj_transportadora,
-                    'totais' => [
-                        'total_valor_transportadora' => '0.00',
-                        'total_valor_aprovado_transportadora' => '0.00',
-                        'total_valor_reprovado_transportadora' => '0.00',
-                    ],
-                    'lancamentos' => [],
-                ];
-            }
-
-            $produtoNome = strtoupper((string) $row->produto_nome);
-            $tipoSigla = strtoupper((string) $row->tipo_documento_sigla);
-            $isSaldo = $tipoSigla === 'SD';
-            $isAdiantamento = str_starts_with($tipoSigla, 'AD');
-            $needsConferir = false;
-
-            if ($produtoNome === 'DOCUMENTO DE FRETE') {
-                $needsConferir = $isSaldo || $isAdiantamento;
-            } elseif (in_array($produtoNome, ['CIOT', 'FRETE DIGITAL'], true)) {
-                $needsConferir = $isSaldo;
-            }
-
-            if (!$needsConferir) {
-                continue;
-            }
-
-            $lancamentoPayload = [
-                'lancamento_uuid' => $row->lancamento_uuid,
-                'numero_doc' => $row->numero_doc,
-                'valor' => $this->formatMoney($row->valor),
-                'data' => $this->formatDateTime($row->data),
-                'peso_chegada' => $this->formatNumberNullable($row->peso_chegada, 3),
-                'lancamento_status' => $row->lancamento_status,
-                'conferido' => (bool) $row->conferido,
-                'faturado_transportadora' => (bool) $row->faturado_transportadora,
-                'faturado' => (bool) $row->faturado,
-                'produto_uuid' => $row->produto_uuid,
-                'produto_nome' => $row->produto_nome,
-                'tipo_documento' => [
-                    'tipo_documento_uuid' => $row->tipo_documento_uuid,
-                    'nome' => $row->tipo_documento_nome,
-                    'sigla' => $row->tipo_documento_sigla,
-                ],
-                'flags_ui' => [
-                    'alterar' => true,
-                    'conferir' => $needsConferir && !(bool) $row->conferido,
-                    'tem_anotacao' => (bool) $row->tem_anotacao,
-                ],
-            ];
-
-            $beneficiarios[$beneficiarioKey]['transportadoras'][$transportadoraKey]['lancamentos'][] = $lancamentoPayload;
-
-            $beneficiarios[$beneficiarioKey]['totais_beneficiario']['total_valor_pag_beneficiario'] = $this->formatMoney(
-                (float) $beneficiarios[$beneficiarioKey]['totais_beneficiario']['total_valor_pag_beneficiario'] + $valor
-            );
-            $beneficiarios[$beneficiarioKey]['totais_beneficiario']['total_valor_aprovado_beneficiario'] = $this->formatMoney(
-                (float) $beneficiarios[$beneficiarioKey]['totais_beneficiario']['total_valor_aprovado_beneficiario'] + ($row->lancamento_status === 'A' ? $valor : 0)
-            );
-            $beneficiarios[$beneficiarioKey]['totais_beneficiario']['total_valor_reprovado_beneficiario'] = $this->formatMoney(
-                (float) $beneficiarios[$beneficiarioKey]['totais_beneficiario']['total_valor_reprovado_beneficiario'] + ($row->lancamento_status === 'R' ? $valor : 0)
-            );
-
-            $transportadoraRef = &$beneficiarios[$beneficiarioKey]['transportadoras'][$transportadoraKey]['totais'];
-            $transportadoraRef['total_valor_transportadora'] = $this->formatMoney(
-                (float) $transportadoraRef['total_valor_transportadora'] + $valor
-            );
-            $transportadoraRef['total_valor_aprovado_transportadora'] = $this->formatMoney(
-                (float) $transportadoraRef['total_valor_aprovado_transportadora'] + ($row->lancamento_status === 'A' ? $valor : 0)
-            );
-            $transportadoraRef['total_valor_reprovado_transportadora'] = $this->formatMoney(
-                (float) $transportadoraRef['total_valor_reprovado_transportadora'] + ($row->lancamento_status === 'R' ? $valor : 0)
-            );
-            unset($transportadoraRef);
-        }
-
-        $data = array_values(array_map(function (array $beneficiario) {
-            $beneficiario['transportadoras'] = array_values($beneficiario['transportadoras']);
-            return $beneficiario;
-        }, $beneficiarios));
-
-        $dataInicial = $dataInicial ?? $minDate;
-        $dataFinal = $dataFinal ?? $maxDate;
-
+    private function meta(LengthAwarePaginator $paginator): array
+    {
         return [
-            'data' => $data,
-            'resumo_periodo' => [
-                'data_inicial' => $dataInicial,
-                'data_final' => $dataFinal,
-                'total_valor_documentos' => $this->formatMoney($totalValor),
-                'total_valor_documentos_aprovados' => $this->formatMoney($totalAprovado),
-                'total_valor_documentos_reprovados' => $this->formatMoney($totalReprovado),
-            ],
+            'current_page' => $paginator->currentPage(),
+            'from' => $paginator->firstItem(),
+            'last_page' => $paginator->lastPage(),
+            'path' => $paginator->path(),
+            'per_page' => $paginator->perPage(),
+            'to' => $paginator->lastItem(),
+            'total' => $paginator->total(),
         ];
     }
 
