@@ -10,11 +10,13 @@ use App\Actions\Faturamento\Conferencia\ListConferenciaAnotacoesAction;
 use App\Actions\Faturamento\Conferencia\RejectLancamentoAction;
 use App\Actions\Faturamento\Conferencia\ShowLancamentoAction;
 use App\Actions\Faturamento\Conferencia\ShowConferenciaAnotacaoAction;
+use App\Actions\Faturamento\Conferencia\UpdateLancamentoItemAction;
 use App\Actions\Faturamento\Conferencia\UpdateConferenciaAnotacaoAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Faturamento\Conferencia\ApproveLancamentoRequest;
 use App\Http\Requests\Faturamento\Conferencia\RejectLancamentoRequest;
 use App\Http\Requests\Faturamento\Conferencia\StoreConferenciaAnotacaoRequest;
+use App\Http\Requests\Faturamento\Conferencia\UpdateLancamentoItemRequest;
 use App\Http\Requests\Faturamento\Conferencia\UpdateConferenciaAnotacaoRequest;
 use Illuminate\Http\Request;
 
@@ -29,7 +31,8 @@ class ConferenciaController extends Controller
         private readonly ShowConferenciaAnotacaoAction $showAnotacaoAction,
         private readonly CreateConferenciaAnotacaoAction $createAnotacaoAction,
         private readonly DeleteConferenciaAnotacaoAction $deleteAnotacaoAction,
-        private readonly UpdateConferenciaAnotacaoAction $updateAnotacaoAction
+        private readonly UpdateConferenciaAnotacaoAction $updateAnotacaoAction,
+        private readonly UpdateLancamentoItemAction $updateLancamentoItemAction
     ) {
     }
 
@@ -41,6 +44,11 @@ class ConferenciaController extends Controller
     public function show(string $uuid)
     {
         return response()->json($this->showAction->execute($uuid));
+    }
+
+    public function update(UpdateLancamentoItemRequest $request, string $uuid)
+    {
+        return response()->json($this->updateLancamentoItemAction->execute($uuid, $request->validated()));
     }
 
     public function anotacoes(string $uuid)

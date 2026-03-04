@@ -10,4 +10,11 @@ class LancamentoItemRepository
     {
         return LancamentoItem::query()->where('uuid', $uuid)->firstOrFail();
     }
+
+    public function update(LancamentoItem $item, array $data): LancamentoItem
+    {
+        $item->update($data);
+
+        return $item->refresh();
+    }
 }

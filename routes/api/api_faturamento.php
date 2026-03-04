@@ -14,6 +14,7 @@ Route::prefix('faturamento')->group(function () {
 
     Route::get('conferencia', [ConferenciaController::class, 'index']);
     Route::get('conferencia/lancamentos/{uuid}', [ConferenciaController::class, 'show']);
+    Route::match(['put', 'patch'], 'conferencia/lancamentos/{uuid}', [ConferenciaController::class, 'update']);
 
     Route::get('conferencia/lancamentos/{uuid}/anotacoes', [ConferenciaController::class, 'anotacoes']);
     Route::post('conferencia/lancamentos/{uuid}/anotacoes', [ConferenciaController::class, 'storeAnotacao']);
