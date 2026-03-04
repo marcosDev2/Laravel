@@ -46,7 +46,13 @@ class ListConferenciaAction
                     ->whereColumn('op.lancamento_item_uuid', 'li.uuid')
                     ->whereNotNull('op.fatura_uuid')
                     ->limit(1);
-            }, 'faturado');
+            }, 'faturado')
+            ->selectSub(function ($query) {
+                $query->from('faturamento.conferencia_anotacoes as ca')
+                    ->selectRaw('1')
+                    ->whereColumn('ca.lancamento_item_uuid', 'li.uuid')
+                    ->limit(1);
+            }, 'tem_anotacao');
 
         if ($dataInicial) {
             $query->whereDate('li.data', '>=', $dataInicial);
@@ -121,7 +127,7 @@ class ListConferenciaAction
                 $needsConferir = $isSaldo;
             }
 
-            if (! $needsConferir) {
+            if (!$needsConferir) {
                 continue;
             }
 
@@ -142,7 +148,8 @@ class ListConferenciaAction
                 ],
                 'flags_ui' => [
                     'alterar' => true,
-                    'conferir' => $needsConferir && ! (bool) $row->conferido,
+                    'conferir' => $needsConferir && !(bool) $row->conferido,
+                    'tem_anotacao' => (bool) $row->tem_anotacao,
                 ],
             ];
 

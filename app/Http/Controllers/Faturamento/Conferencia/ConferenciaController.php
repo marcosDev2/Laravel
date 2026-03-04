@@ -3,12 +3,19 @@
 namespace App\Http\Controllers\Faturamento\Conferencia;
 
 use App\Actions\Faturamento\Conferencia\ApproveLancamentoAction;
+use App\Actions\Faturamento\Conferencia\CreateConferenciaAnotacaoAction;
+use App\Actions\Faturamento\Conferencia\DeleteConferenciaAnotacaoAction;
 use App\Actions\Faturamento\Conferencia\ListConferenciaAction;
+use App\Actions\Faturamento\Conferencia\ListConferenciaAnotacoesAction;
 use App\Actions\Faturamento\Conferencia\RejectLancamentoAction;
 use App\Actions\Faturamento\Conferencia\ShowLancamentoAction;
+use App\Actions\Faturamento\Conferencia\ShowConferenciaAnotacaoAction;
+use App\Actions\Faturamento\Conferencia\UpdateConferenciaAnotacaoAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Faturamento\Conferencia\ApproveLancamentoRequest;
 use App\Http\Requests\Faturamento\Conferencia\RejectLancamentoRequest;
+use App\Http\Requests\Faturamento\Conferencia\StoreConferenciaAnotacaoRequest;
+use App\Http\Requests\Faturamento\Conferencia\UpdateConferenciaAnotacaoRequest;
 use Illuminate\Http\Request;
 
 class ConferenciaController extends Controller
@@ -17,7 +24,12 @@ class ConferenciaController extends Controller
         private readonly ListConferenciaAction $listAction,
         private readonly ShowLancamentoAction $showAction,
         private readonly ApproveLancamentoAction $approveAction,
-        private readonly RejectLancamentoAction $rejectAction
+        private readonly RejectLancamentoAction $rejectAction,
+        private readonly ListConferenciaAnotacoesAction $listAnotacoesAction,
+        private readonly ShowConferenciaAnotacaoAction $showAnotacaoAction,
+        private readonly CreateConferenciaAnotacaoAction $createAnotacaoAction,
+        private readonly DeleteConferenciaAnotacaoAction $deleteAnotacaoAction,
+        private readonly UpdateConferenciaAnotacaoAction $updateAnotacaoAction
     ) {
     }
 
@@ -29,6 +41,33 @@ class ConferenciaController extends Controller
     public function show(string $uuid)
     {
         return response()->json($this->showAction->execute($uuid));
+    }
+
+    public function anotacoes(string $uuid)
+    {
+        return response()->json($this->listAnotacoesAction->execute($uuid));
+    }
+
+    public function storeAnotacao(StoreConferenciaAnotacaoRequest $request, string $uuid)
+    {
+        return response()->json($this->createAnotacaoAction->execute($uuid, $request->validated()), 201);
+    }
+
+    public function updateAnotacao(UpdateConferenciaAnotacaoRequest $request, string $uuid, string $anotacao)
+    {
+        return response()->json($this->updateAnotacaoAction->execute($uuid, $anotacao, $request->validated()));
+    }
+
+    public function showAnotacao(string $uuid, string $anotacao)
+    {
+        return response()->json($this->showAnotacaoAction->execute($uuid, $anotacao));
+    }
+
+    public function destroyAnotacao(string $uuid, string $anotacao)
+    {
+        $this->deleteAnotacaoAction->execute($uuid, $anotacao);
+
+        return response()->json(null, 204);
     }
 
     public function aprovar(ApproveLancamentoRequest $request, string $uuid)
