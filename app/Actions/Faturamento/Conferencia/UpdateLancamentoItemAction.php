@@ -3,18 +3,24 @@
 namespace App\Actions\Faturamento\Conferencia;
 
 use App\Enums\LancamentoStatus;
+use App\Repositories\Faturamento\ConferenciaLogRepository;
 use App\Repositories\Faturamento\LancamentoItemRepository;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class UpdateLancamentoItemAction
 {
-    public function __construct(private readonly LancamentoItemRepository $repository)
-    {
+    public function __construct(
+        private readonly LancamentoItemRepository $repository,
+        private readonly ConferenciaLogRepository $logRepository
+    ) {
     }
 
     public function execute(string $uuid, array $payload): array
     {
+        $usuarioUuid = $this->resolveUsuarioUuid();
+
         $item = $this->repository->findByUuidOrFail($uuid);
 
         if ((bool) $item->faturado_transportadora || $item->fatura_transportadora_uuid !== null) {
@@ -40,13 +46,39 @@ class UpdateLancamentoItemAction
             'valor',
         ]));
 
+        $changes = [];
+        foreach ($itemData as $field => $value) {
+            $changes[$field] = [
+                'before' => $item->$field,
+                'after' => $value,
+            ];
+        }
+
         $item = $this->repository->update($item, $itemData);
 
         $lancamentoData = array_intersect_key($payload, array_flip(['numero_doc']));
         if (!empty($lancamentoData)) {
+            $lancamentoAtual = DB::table('faturamento.lancamento')
+                ->select(['numero_doc'])
+                ->where('uuid', $item->lancamento_uuid)
+                ->first();
+
+            $beforeNumeroDoc = $lancamentoAtual?->numero_doc;
+            $afterNumeroDoc = $lancamentoData['numero_doc'];
+            $changes['numero_doc'] = ['before' => $beforeNumeroDoc, 'after' => $afterNumeroDoc];
+
             DB::table('faturamento.lancamento')
                 ->where('uuid', $item->lancamento_uuid)
                 ->update(array_merge($lancamentoData, ['updated_at' => now()]));
+        }
+
+        if (!empty($changes)) {
+            $this->logRepository->create([
+                'lancamento_item_uuid' => $uuid,
+                'usuario_uuid' => $usuarioUuid,
+                'acao' => 'EDITAR',
+                'mudancas' => $changes,
+            ]);
         }
 
         return [
@@ -69,5 +101,17 @@ class UpdateLancamentoItemAction
                 'valor_taxa_transportadora' => $item->valor_taxa_transportadora !== null ? number_format((float) $item->valor_taxa_transportadora, 2, '.', '') : null,
             ],
         ];
+    }
+
+    private function resolveUsuarioUuid(): string
+    {
+        $authUser = Auth::guard('api')->user() ?? Auth::user();
+        $usuarioUuid = $authUser?->uuid;
+
+        if (! $usuarioUuid) {
+            throw new HttpException(403, 'Usuario nao autenticado.');
+        }
+
+        return $usuarioUuid;
     }
 }

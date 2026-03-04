@@ -7,6 +7,7 @@ use App\Actions\Faturamento\Conferencia\CreateConferenciaAnotacaoAction;
 use App\Actions\Faturamento\Conferencia\DeleteConferenciaAnotacaoAction;
 use App\Actions\Faturamento\Conferencia\ListConferenciaAction;
 use App\Actions\Faturamento\Conferencia\ListConferenciaAnotacoesAction;
+use App\Actions\Faturamento\Conferencia\ListConferenciaLogsAction;
 use App\Actions\Faturamento\Conferencia\RejectLancamentoAction;
 use App\Actions\Faturamento\Conferencia\ShowLancamentoAction;
 use App\Actions\Faturamento\Conferencia\ShowConferenciaAnotacaoAction;
@@ -32,7 +33,8 @@ class ConferenciaController extends Controller
         private readonly CreateConferenciaAnotacaoAction $createAnotacaoAction,
         private readonly DeleteConferenciaAnotacaoAction $deleteAnotacaoAction,
         private readonly UpdateConferenciaAnotacaoAction $updateAnotacaoAction,
-        private readonly UpdateLancamentoItemAction $updateLancamentoItemAction
+        private readonly UpdateLancamentoItemAction $updateLancamentoItemAction,
+        private readonly ListConferenciaLogsAction $listLogsAction
     ) {
     }
 
@@ -54,6 +56,11 @@ class ConferenciaController extends Controller
     public function anotacoes(string $uuid)
     {
         return response()->json($this->listAnotacoesAction->execute($uuid));
+    }
+
+    public function logs(string $uuid)
+    {
+        return response()->json($this->listLogsAction->execute($uuid));
     }
 
     public function storeAnotacao(StoreConferenciaAnotacaoRequest $request, string $uuid)

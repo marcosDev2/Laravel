@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests\Faturamento\Conferencia;
 
-use App\Models\Faturamento\TabelaDeApoio\TipoDocumento;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
