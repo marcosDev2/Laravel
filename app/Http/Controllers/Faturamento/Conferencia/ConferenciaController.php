@@ -15,11 +15,11 @@ use App\Actions\Faturamento\Conferencia\UpdateLancamentoItemAction;
 use App\Actions\Faturamento\Conferencia\UpdateConferenciaAnotacaoAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Faturamento\Conferencia\ApproveLancamentoRequest;
+use App\Http\Requests\Faturamento\Conferencia\ListConferenciaRequest;
 use App\Http\Requests\Faturamento\Conferencia\RejectLancamentoRequest;
 use App\Http\Requests\Faturamento\Conferencia\StoreConferenciaAnotacaoRequest;
 use App\Http\Requests\Faturamento\Conferencia\UpdateLancamentoItemRequest;
 use App\Http\Requests\Faturamento\Conferencia\UpdateConferenciaAnotacaoRequest;
-use Illuminate\Http\Request;
 
 class ConferenciaController extends Controller
 {
@@ -38,9 +38,9 @@ class ConferenciaController extends Controller
     ) {
     }
 
-    public function index(Request $request)
+    public function index(ListConferenciaRequest $request)
     {
-        return response()->json($this->listAction->execute($request->all()));
+        return response()->json($this->listAction->execute($request->validated()));
     }
 
     public function show(string $uuid)

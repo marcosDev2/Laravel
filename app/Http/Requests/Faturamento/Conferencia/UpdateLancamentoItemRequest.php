@@ -7,6 +7,17 @@ use Illuminate\Validation\Rule;
 
 class UpdateLancamentoItemRequest extends FormRequest
 {
+    protected function prepareForValidation(): void
+    {
+        if ($this->has('peso_chegada')) {
+            $pesoChegada = $this->input('peso_chegada');
+
+            if (is_string($pesoChegada) && trim($pesoChegada) === '') {
+                $this->merge(['peso_chegada' => null]);
+            }
+        }
+    }
+
     public function authorize(): bool
     {
         return true;

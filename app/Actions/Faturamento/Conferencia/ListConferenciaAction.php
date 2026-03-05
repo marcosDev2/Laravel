@@ -5,6 +5,7 @@ namespace App\Actions\Faturamento\Conferencia;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Carbon;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Str;
 
 class ListConferenciaAction
 {
@@ -15,7 +16,7 @@ class ListConferenciaAction
         $page = max(1, (int) ($filters['page'] ?? 1));
         $perPage = max(1, (int) ($filters['per_page'] ?? 15));
 
-        $query = $this->baseQuery($dataInicial, $dataFinal);
+        $query = $this->baseQuery($filters);
 
         $total = (clone $query)->count();
         $rows = (clone $query)
@@ -154,8 +155,17 @@ class ListConferenciaAction
         ];
     }
 
-    private function baseQuery(?string $dataInicial, ?string $dataFinal)
+    private function baseQuery(array $filters)
     {
+        $dataInicial = $filters['data_inicial'] ?? null;
+        $dataFinal = $filters['data_final'] ?? null;
+        $beneficiarioUuid = $filters['beneficiario_uuid'] ?? null;
+        $transportadoraUuid = $filters['transportadora_uuid'] ?? null;
+        $produto = $filters['produto'] ?? null;
+        $documento = $filters['documento'] ?? null;
+        $tipoDocumento = $filters['tipo_documento'] ?? null;
+        $status = $filters['status'] ?? null;
+
         $query = DB::table('faturamento.lancamento_item as li')
             ->join('faturamento.lancamento as l', 'l.uuid', '=', 'li.lancamento_uuid')
             ->leftJoin('faturamento.produto_servicos as ps', 'ps.uuid', '=', 'l.produto_uuid')
@@ -217,6 +227,43 @@ class ListConferenciaAction
 
         if ($dataFinal) {
             $query->whereDate('li.data', '<=', $dataFinal);
+        }
+
+        if ($beneficiarioUuid) {
+            $query->where('beneficiario.uuid', $beneficiarioUuid);
+        }
+
+        if ($transportadoraUuid) {
+            $query->where('li.transportadora_uuid', $transportadoraUuid);
+        }
+
+        if ($documento) {
+            $query->where('l.numero_doc', 'ilike', '%' . $documento . '%');
+        }
+
+        if ($produto) {
+            if (Str::isUuid($produto)) {
+                $query->where('l.produto_uuid', $produto);
+            } else {
+                $query->where('ps.nome', 'ilike', '%' . $produto . '%');
+            }
+        }
+
+        if ($tipoDocumento) {
+            if (Str::isUuid($tipoDocumento)) {
+                $query->where('td.uuid', $tipoDocumento);
+            } else {
+                $query->where(function ($inner) use ($tipoDocumento) {
+                    $inner->where('td.nome', 'ilike', '%' . $tipoDocumento . '%')
+                        ->orWhereRaw('upper(td.sigla) = upper(?)', [$tipoDocumento]);
+                });
+            }
+        }
+
+        if (is_array($status)) {
+            $query->whereIn('li.lancamento_status', $status);
+        } elseif (is_string($status) && $status !== '') {
+            $query->where('li.lancamento_status', $status);
         }
 
         return $query;
