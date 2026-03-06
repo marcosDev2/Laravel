@@ -1,0 +1,29 @@
+<?php
+
+use App\Http\Controllers\Faturamento\TabelaDeApoio\MotivoReprovacaoController;
+use App\Http\Controllers\Faturamento\TabelaDeApoio\TipoDocumentoController;
+use App\Http\Controllers\Faturamento\Conferencia\ConferenciaController;
+use Illuminate\Support\Facades\Route;
+
+Route::prefix('faturamento')->group(function () {
+    Route::prefix('tabela-de-apoio')->group(function () {
+        Route::apiResource('motivos-reprovacao', MotivoReprovacaoController::class);
+        Route::apiResource('tipos-documento', TipoDocumentoController::class)
+            ->parameters(['tipos-documento' => 'uuid']);
+    });
+
+    Route::get('conferencia', [ConferenciaController::class, 'index']);
+    Route::get('conferencia/lancamentos/{uuid}', [ConferenciaController::class, 'show']);
+    Route::match(['put', 'patch'], 'conferencia/lancamentos/{uuid}', [ConferenciaController::class, 'update']);
+    Route::get('conferencia/lancamentos/{uuid}/logs', [ConferenciaController::class, 'logs']);
+
+    Route::get('conferencia/lancamentos/{uuid}/anotacoes', [ConferenciaController::class, 'anotacoes']);
+    Route::post('conferencia/lancamentos/{uuid}/anotacoes', [ConferenciaController::class, 'storeAnotacao']);
+    Route::match(['put', 'patch'], 'conferencia/lancamentos/{uuid}/anotacoes/{anotacao}', [ConferenciaController::class, 'updateAnotacao']);
+    Route::get('conferencia/lancamentos/{uuid}/anotacoes/{anotacao}', [ConferenciaController::class, 'showAnotacao']);
+    Route::delete('conferencia/lancamentos/{uuid}/anotacoes/{anotacao}', [ConferenciaController::class, 'destroyAnotacao']);
+
+    Route::post('conferencia/lancamentos/{uuid}/aprovar', [ConferenciaController::class, 'aprovar']);
+    Route::post('conferencia/lancamentos/{uuid}/reprovar', [ConferenciaController::class, 'reprovar']);
+
+});
