@@ -40,10 +40,6 @@ class UpdateUserAction
                 $fields['pessoa_uuid'] = $data['pessoa_uuid'];
             }
 
-            if (array_key_exists('password', $data) && !empty($data['password'])) {
-                $fields['senha'] = $data['password'];
-            }
-
             if (!empty($fields)) {
                 $user->update($fields);
             }

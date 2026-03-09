@@ -4,7 +4,6 @@ namespace App\Http\Requests\Auth\User;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\Password;
 
 class UpdateUserRequest extends FormRequest
 {
@@ -32,12 +31,6 @@ class UpdateUserRequest extends FormRequest
                 'string',
                 'cpf',
                 Rule::unique(config('database.default') . '.auth.usuario', 'cpf')->ignore($id, 'uuid')->withoutTrashed(),
-            ],
-            'password' => [
-                'sometimes',
-                'string',
-                'confirmed',
-                Password::min(9)->mixedCase()->numbers()->symbols(),
             ],
             'email' => [
                 'sometimes',
@@ -75,7 +68,6 @@ class UpdateUserRequest extends FormRequest
             'email.email' => 'O e-mail informado não é válido.',
             'email.unique' => 'Já existe um usuário cadastrado com esse e-mail.',
             'nome.max' => 'O nome deve ter no máximo 255 caracteres.',
-            'password.confirmed' => 'A confirmação de senha não confere.',
             'ativo.boolean' => 'O campo ativo deve ser verdadeiro ou falso.',
             'usuario_empresarial_grupo.array' => 'Os grupos empresariais devem ser um array.',
             'usuario_empresarial_grupo.*.uuid' => 'Cada grupo empresarial deve ser um UUID válido.',

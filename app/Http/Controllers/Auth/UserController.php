@@ -9,6 +9,7 @@ use App\Actions\Auth\User\SyncGruposEmpresariaisAction;
 use App\Actions\Auth\User\SyncPermissoesNegadasAction;
 use App\Actions\Auth\User\SyncPessoasJuridicasNegadasAction;
 use App\Actions\Auth\User\UpdateUserAction;
+use App\Actions\Auth\User\UpdateUserPasswordAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\User\StoreUserRequest;
 use App\Http\Requests\Auth\User\SyncGruposEmpresariaisRequest;
@@ -16,6 +17,7 @@ use App\Http\Requests\Auth\User\SyncGruposPermissaoRequest;
 use App\Http\Requests\Auth\User\SyncPermissoesNegadasRequest;
 use App\Http\Requests\Auth\User\SyncPessoasJuridicasNegadasRequest;
 use App\Http\Requests\Auth\User\UpdateUserRequest;
+use App\Http\Requests\Auth\User\UpdateUserPasswordRequest;
 use App\Http\Responses\DataResponse;
 use App\Http\Responses\PaginatedResponse;
 use App\Repositories\Auth\UserRepository;
@@ -28,6 +30,7 @@ class UserController extends Controller
         private readonly UserRepository $repository,
         private readonly CreateUserAction $createAction,
         private readonly UpdateUserAction $updateAction,
+        private readonly UpdateUserPasswordAction $updatePasswordAction,
         private readonly DeleteUserAction $deleteAction,
         private readonly SyncGruposPermissaoAction $syncGruposAction,
         private readonly SyncPermissoesNegadasAction $syncNegadasAction,
@@ -62,6 +65,13 @@ class UserController extends Controller
     public function update(string $id, UpdateUserRequest $request): JsonResponse
     {
         $user = $this->updateAction->execute($id, $request->validated());
+
+        return response()->json($this->repository->makeMutationPayload($user));
+    }
+
+    public function updatePassword(string $id, UpdateUserPasswordRequest $request): JsonResponse
+    {
+        $user = $this->updatePasswordAction->execute($id, $request->validated()['password']);
 
         return response()->json($this->repository->makeMutationPayload($user));
     }

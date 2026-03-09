@@ -63,10 +63,10 @@ class UserRepository
             'uuid' => $user->uuid,
             'pessoa_uuid' => $user->pessoa_uuid,
             'usuario_empresarial_grupo' => $user->gruposEmpresariais
-                ->pluck('nome')
+                ->pluck('uuid')
                 ->values(),
             'usuario_permissao_grupo' => $user->gruposPermissao
-                ->pluck('grupo_nome')
+                ->pluck('uuid')
                 ->values(),
             'email' => $user->email,
             'nome' => $user->nome,
