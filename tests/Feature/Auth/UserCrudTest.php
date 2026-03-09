@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Models\Autorizacao\GrupoEmpresarialGrupo;
+use App\Models\Autorizacao\PermissaoGrupo;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -64,7 +66,18 @@ class UserCrudTest extends TestCase
         $response->assertStatus(200)
             ->assertJsonStructure([
                 'data' => [
-                    '*' => ['uuid', 'cpf', 'email', 'nome', 'status']
+                    '*' => [
+                        'uuid',
+                        'pessoa_uuid',
+                        'usuario_empresarial_grupo',
+                        'usuario_permissao_grupo',
+                        'cpf',
+                        'email',
+                        'nome',
+                        'ativo',
+                        'created_at',
+                        'deleted_at',
+                    ]
                 ],
                 'links',
                 'meta'
@@ -100,7 +113,7 @@ class UserCrudTest extends TestCase
             ->assertJsonFragment(['cpf' => '99988877766']);
     }
 
-    public function test_index_filters_by_status(): void
+    public function test_index_filters_by_ativo(): void
     {
         $admin = User::create([
             'uuid' => (string) Str::uuid(),
@@ -130,7 +143,7 @@ class UserCrudTest extends TestCase
         ]);
 
         $response = $this->actingAs($admin, 'sanctum')
-            ->getJson('/api/usuarios?status=1');
+            ->getJson('/api/usuarios?ativo=1');
 
         $response->assertStatus(200)
             ->assertJsonCount(2, 'data');
@@ -164,10 +177,15 @@ class UserCrudTest extends TestCase
             ->assertJson([
                 'data' => [
                     'uuid' => $user->uuid,
+                    'pessoa_uuid' => null,
+                    'usuario_empresarial_grupo' => [],
+                    'usuario_permissao_grupo' => [],
                     'cpf' => '66677788899',
                     'email' => 'user@example.com',
                     'nome' => 'Usuário Teste',
-                    'status' => true,
+                    'ativo' => true,
+                    'created_at' => null,
+                    'deleted_at' => null,
                 ]
             ]);
     }
@@ -203,25 +221,45 @@ class UserCrudTest extends TestCase
             'status' => true,
         ]);
 
+        $grupoEmpresarial = GrupoEmpresarialGrupo::create([
+            'nome' => 'Grupo Empresarial Teste',
+        ]);
+
+        $grupoPermissao = PermissaoGrupo::create([
+            'grupo_nome' => 'Grupo Permissao Teste',
+        ]);
+
         $payload = [
             'cpf' => '77788899901',
             'password' => 'Senha@123',
             'password_confirmation' => 'Senha@123',
             'email' => 'novo@example.com',
             'nome' => 'Novo Usuário',
-            'status' => true,
+            'ativo' => true,
+            'usuario_empresarial_grupo' => [$grupoEmpresarial->uuid],
+            'usuario_permissao_grupo' => [$grupoPermissao->uuid],
         ];
 
         $response = $this->actingAs($admin, 'sanctum')
             ->postJson('/api/usuarios', $payload);
 
         $response->assertStatus(201)
-            ->assertJsonStructure(['uuid', 'cpf', 'email', 'nome', 'status']);
+            ->assertJsonStructure(['uuid', 'cpf', 'email', 'nome', 'ativo']);
 
         $this->assertDatabaseHas('auth.usuario', [
             'cpf' => '77788899901',
             'email' => 'novo@example.com',
             'nome' => 'Novo Usuário',
+        ]);
+
+        $this->assertDatabaseHas('autorizacao.usuario_empresarial_grupo', [
+            'usuario_uuid' => $response->json('uuid'),
+            'grupo_empresarial_uuid' => $grupoEmpresarial->uuid,
+        ]);
+
+        $this->assertDatabaseHas('autorizacao.usuario_permissao_grupo', [
+            'usuario_uuid' => $response->json('uuid'),
+            'grupo_uuid' => $grupoPermissao->uuid,
         ]);
     }
 
@@ -251,7 +289,7 @@ class UserCrudTest extends TestCase
             'password_confirmation' => 'Senha@123',
             'email' => 'novo@example.com',
             'nome' => 'Novo Usuário',
-            'status' => true,
+            'ativo' => true,
         ];
 
         $response = $this->actingAs($admin, 'sanctum')
@@ -278,7 +316,7 @@ class UserCrudTest extends TestCase
             'password_confirmation' => '123456',
             'email' => 'novo@example.com',
             'nome' => 'Novo Usuário',
-            'status' => true,
+            'ativo' => true,
         ];
 
         $response = $this->actingAs($admin, 'sanctum')
@@ -304,7 +342,7 @@ class UserCrudTest extends TestCase
             'password' => 'Senha@123',
             'email' => 'novo@example.com',
             'nome' => 'Novo Usuário',
-            'status' => true,
+            'ativo' => true,
         ];
 
         $response = $this->actingAs($admin, 'sanctum')
@@ -331,7 +369,7 @@ class UserCrudTest extends TestCase
             'password_confirmation' => 'Senha@123',
             'email' => 'novo@example.com',
             'nome' => 'Novo Usuário',
-            'status' => true,
+            'ativo' => true,
         ];
 
         $response = $this->actingAs($admin, 'sanctum')
@@ -358,7 +396,7 @@ class UserCrudTest extends TestCase
             'password_confirmation' => 'Senha@123',
             'email' => 'novo@example.com',
             'nome' => 'Novo Usuário',
-            'status' => true,
+            'ativo' => true,
         ];
 
         $response = $this->actingAs($admin, 'sanctum')
@@ -438,6 +476,76 @@ class UserCrudTest extends TestCase
             ->patchJson("/api/usuarios/{$user->uuid}", $payload);
 
         $response->assertStatus(200);
+    }
+
+    public function test_update_syncs_user_group_links(): void
+    {
+        $admin = User::create([
+            'uuid' => (string) Str::uuid(),
+            'cpf' => '11144477735',
+            'senha' => Hash::make('Admin@123'),
+            'email' => 'admin@example.com',
+            'nome' => 'Admin',
+            'status' => true,
+        ]);
+
+        $user = User::create([
+            'uuid' => (string) Str::uuid(),
+            'cpf' => '10123456789',
+            'senha' => Hash::make('Senha@123'),
+            'email' => 'user@example.com',
+            'nome' => 'Usuário',
+            'status' => true,
+        ]);
+
+        $grupoEmpresarialAntigo = GrupoEmpresarialGrupo::create([
+            'nome' => 'Grupo Empresarial Antigo',
+        ]);
+
+        $grupoEmpresarialNovo = GrupoEmpresarialGrupo::create([
+            'nome' => 'Grupo Empresarial Novo',
+        ]);
+
+        $grupoPermissaoAntigo = PermissaoGrupo::create([
+            'grupo_nome' => 'Grupo Permissao Antigo',
+        ]);
+
+        $grupoPermissaoNovo = PermissaoGrupo::create([
+            'grupo_nome' => 'Grupo Permissao Novo',
+        ]);
+
+        $user->gruposEmpresariais()->sync([$grupoEmpresarialAntigo->uuid]);
+        $user->gruposPermissao()->sync([$grupoPermissaoAntigo->uuid]);
+
+        $payload = [
+            'usuario_empresarial_grupo' => [$grupoEmpresarialNovo->uuid],
+            'usuario_permissao_grupo' => [$grupoPermissaoNovo->uuid],
+        ];
+
+        $response = $this->actingAs($admin, 'sanctum')
+            ->patchJson("/api/usuarios/{$user->uuid}", $payload);
+
+        $response->assertStatus(200);
+
+        $this->assertDatabaseHas('autorizacao.usuario_empresarial_grupo', [
+            'usuario_uuid' => $user->uuid,
+            'grupo_empresarial_uuid' => $grupoEmpresarialNovo->uuid,
+        ]);
+
+        $this->assertDatabaseMissing('autorizacao.usuario_empresarial_grupo', [
+            'usuario_uuid' => $user->uuid,
+            'grupo_empresarial_uuid' => $grupoEmpresarialAntigo->uuid,
+        ]);
+
+        $this->assertDatabaseHas('autorizacao.usuario_permissao_grupo', [
+            'usuario_uuid' => $user->uuid,
+            'grupo_uuid' => $grupoPermissaoNovo->uuid,
+        ]);
+
+        $this->assertDatabaseMissing('autorizacao.usuario_permissao_grupo', [
+            'usuario_uuid' => $user->uuid,
+            'grupo_uuid' => $grupoPermissaoAntigo->uuid,
+        ]);
     }
 
     public function test_update_fails_with_duplicate_cpf_from_other_user(): void
@@ -580,7 +688,7 @@ class UserCrudTest extends TestCase
             'password_confirmation' => 'NovaSenha@123',
             'email' => 'novo@example.com',
             'nome' => 'Novo Usuário',
-            'status' => true,
+            'ativo' => true,
         ];
 
         $response = $this->actingAs($admin, 'sanctum')

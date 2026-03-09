@@ -39,28 +39,31 @@ class UserController extends Controller
     public function index(): JsonResponse
     {
         $perPage = (int) request()->query('per_page', 15);
-        $filters = request()->only(['cpf', 'email', 'status', 'nome']);
+        $filters = request()->only(['cpf', 'email', 'ativo', 'nome']);
 
         return PaginatedResponse::make($this->repository->paginate($perPage, $filters));
     }
 
     public function show(string $id): JsonResponse
     {
-        return DataResponse::make($this->repository->findByIdOrFail($id));
+        return DataResponse::make($this->repository->findShowPayloadByIdOrFail($id));
     }
 
     public function store(StoreUserRequest $request): JsonResponse
     {
         $user = $this->createAction->execute($request->validated());
 
-        return response()->json($user, Response::HTTP_CREATED);
+        return response()->json(
+            $this->repository->makeMutationPayload($user),
+            Response::HTTP_CREATED
+        );
     }
 
     public function update(string $id, UpdateUserRequest $request): JsonResponse
     {
         $user = $this->updateAction->execute($id, $request->validated());
 
-        return response()->json($user);
+        return response()->json($this->repository->makeMutationPayload($user));
     }
 
     public function destroy(string $id): JsonResponse
@@ -178,4 +181,5 @@ class UserController extends Controller
             ])->values(),
         ]);
     }
+
 }

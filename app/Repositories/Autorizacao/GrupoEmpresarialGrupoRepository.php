@@ -27,4 +27,17 @@ class GrupoEmpresarialGrupoRepository
     {
         return GrupoEmpresarialGrupo::with('empresas')->where('uuid', $id)->firstOrFail();
     }
+
+    public function listOptions(): array
+    {
+        return GrupoEmpresarialGrupo::query()
+            ->orderBy('nome')
+            ->get(['uuid', 'nome'])
+            ->map(fn(GrupoEmpresarialGrupo $grupo) => [
+                'label' => $grupo->nome,
+                'value' => $grupo->uuid,
+            ])
+            ->values()
+            ->all();
+    }
 }

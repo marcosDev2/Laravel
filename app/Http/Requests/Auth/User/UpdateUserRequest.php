@@ -47,8 +47,22 @@ class UpdateUserRequest extends FormRequest
                 Rule::unique(config('database.default') . '.auth.usuario', 'email')->ignore($id, 'uuid')->withoutTrashed(),
             ],
             'nome' => ['sometimes', 'string', 'max:255'],
-            'status' => ['sometimes', 'boolean'],
+            'ativo' => ['sometimes', 'boolean'],
             'pessoa_uuid' => ['sometimes', 'nullable', 'uuid'],
+            'usuario_empresarial_grupo' => ['sometimes', 'array'],
+            'usuario_empresarial_grupo.*' => [
+                'required',
+                'uuid',
+                'distinct',
+                'exists:' . config('database.default') . '.autorizacao.grupo_empresarial_grupo,uuid',
+            ],
+            'usuario_permissao_grupo' => ['sometimes', 'array'],
+            'usuario_permissao_grupo.*' => [
+                'required',
+                'uuid',
+                'distinct',
+                'exists:' . config('database.default') . '.autorizacao.permissao_grupo,uuid',
+            ],
         ];
     }
 
@@ -62,7 +76,15 @@ class UpdateUserRequest extends FormRequest
             'email.unique' => 'Já existe um usuário cadastrado com esse e-mail.',
             'nome.max' => 'O nome deve ter no máximo 255 caracteres.',
             'password.confirmed' => 'A confirmação de senha não confere.',
-            'status.boolean' => 'O campo status deve ser verdadeiro ou falso.',
+            'ativo.boolean' => 'O campo ativo deve ser verdadeiro ou falso.',
+            'usuario_empresarial_grupo.array' => 'Os grupos empresariais devem ser um array.',
+            'usuario_empresarial_grupo.*.uuid' => 'Cada grupo empresarial deve ser um UUID válido.',
+            'usuario_empresarial_grupo.*.distinct' => 'Não é permitido repetir grupo empresarial.',
+            'usuario_empresarial_grupo.*.exists' => 'O grupo empresarial informado não existe.',
+            'usuario_permissao_grupo.array' => 'Os grupos de permissão devem ser um array.',
+            'usuario_permissao_grupo.*.uuid' => 'Cada grupo de permissão deve ser um UUID válido.',
+            'usuario_permissao_grupo.*.distinct' => 'Não é permitido repetir grupo de permissão.',
+            'usuario_permissao_grupo.*.exists' => 'O grupo de permissão informado não existe.',
         ];
     }
 }

@@ -13,14 +13,17 @@ class AdminPermissaoSeeder extends Seeder
     public function run(): void
     {
         $grupo = PermissaoGrupo::withTrashed()
-            ->where('grupo_nome', 'ADMIN')
+            ->whereRaw('upper(grupo_nome) = ?', ['ADMIN'])
             ->first();
 
         if ($grupo) {
             $grupo->restore();
+            if ($grupo->grupo_nome !== 'ADMIN') {
+                $grupo->update(['grupo_nome' => 'ADMIN']);
+            }
         } else {
             $grupo = PermissaoGrupo::create([
-                'grupo_nome' => 'Admin',
+                'grupo_nome' => 'ADMIN',
             ]);
         }
 
