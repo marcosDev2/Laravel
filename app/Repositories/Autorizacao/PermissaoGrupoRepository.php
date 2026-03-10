@@ -29,4 +29,17 @@ class PermissaoGrupoRepository
             ->where('uuid', $id)
             ->firstOrFail();
     }
+
+    public function listOptions(): array
+    {
+        return PermissaoGrupo::query()
+            ->orderBy('grupo_nome')
+            ->get(['uuid', 'grupo_nome'])
+            ->map(fn(PermissaoGrupo $grupo) => [
+                'label' => $grupo->grupo_nome,
+                'value' => $grupo->uuid,
+            ])
+            ->values()
+            ->all();
+    }
 }

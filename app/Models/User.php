@@ -32,7 +32,7 @@ class User extends Authenticatable
 
     protected $keyType = 'string';
 
-    public $timestamps = false;
+    public $timestamps = true;
 
     /**
      * The attributes that are mass assignable.
@@ -45,6 +45,7 @@ class User extends Authenticatable
         'senha',
         'email',
         'nome',
+        'ativo',
         'status',
     ];
 
@@ -66,7 +67,7 @@ class User extends Authenticatable
     {
         return [
             'senha' => 'hashed',
-            'status' => 'boolean',
+            'ativo' => 'boolean',
         ];
     }
 
@@ -82,6 +83,16 @@ class User extends Authenticatable
     public function getAuthPassword(): string
     {
         return $this->senha ?? '';
+    }
+
+    public function getStatusAttribute(): bool
+    {
+        return (bool) ($this->attributes['ativo'] ?? false);
+    }
+
+    public function setStatusAttribute(mixed $value): void
+    {
+        $this->attributes['ativo'] = $value;
     }
 
     /**

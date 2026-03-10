@@ -12,7 +12,7 @@ Route::middleware('auth:sanctum')->prefix('autorizacao')->group(function () {
     Route::get('permissoes', [PermissaoController::class, 'index']);
 
     // Permissões de Design
-    Route::prefix('permissoes-design')->group(function () {
+    Route::prefix('design-permissoes')->group(function () {
         Route::get('/', [PermissaoDesignController::class, 'index']);
         Route::post('/', [PermissaoDesignController::class, 'store']);
         Route::get('/{id}', [PermissaoDesignController::class, 'show']);
@@ -22,8 +22,9 @@ Route::middleware('auth:sanctum')->prefix('autorizacao')->group(function () {
     });
 
     // Grupos de Permissão
-    Route::prefix('permissao-grupos')->group(function () {
+    Route::prefix('grupos-permissoes')->group(function () {
         Route::get('/', [PermissaoGrupoController::class, 'index']);
+        Route::get('/select', [PermissaoGrupoController::class, 'lista']);
         Route::post('/', [PermissaoGrupoController::class, 'store']);
         Route::get('/{id}', [PermissaoGrupoController::class, 'show']);
         Route::patch('/{id}', [PermissaoGrupoController::class, 'update']);
@@ -36,6 +37,7 @@ Route::middleware('auth:sanctum')->prefix('autorizacao')->group(function () {
     // Grupos Empresariais
     Route::prefix('grupos-empresariais')->group(function () {
         Route::get('/', [GrupoEmpresarialGrupoController::class, 'index']);
+        Route::get('/select', [GrupoEmpresarialGrupoController::class, 'lista']);
         Route::post('/', [GrupoEmpresarialGrupoController::class, 'store']);
         Route::get('/{id}', [GrupoEmpresarialGrupoController::class, 'show']);
         Route::patch('/{id}', [GrupoEmpresarialGrupoController::class, 'update']);
@@ -45,4 +47,3 @@ Route::middleware('auth:sanctum')->prefix('autorizacao')->group(function () {
     });
 
 });
-

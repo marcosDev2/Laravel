@@ -34,6 +34,11 @@ class GrupoEmpresarialGrupoController extends Controller
         return PaginatedResponse::make($this->repository->paginate($perPage, $filters));
     }
 
+    public function lista(): JsonResponse
+    {
+        return response()->json($this->repository->listOptions());
+    }
+
     public function show(string $id): JsonResponse
     {
         return DataResponse::make($this->repository->findByIdWithEmpresas($id));

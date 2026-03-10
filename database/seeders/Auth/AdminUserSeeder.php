@@ -18,7 +18,7 @@ class AdminUserSeeder extends Seeder
                 'email' => 'admin@example.com',
                 'nome' => 'Administrador',
                 'senha' => 'Admin@123',
-                'status' => true,
+                'ativo' => true,
                 'pessoa_uuid' => null,
             ])->save();
 
@@ -35,7 +35,7 @@ class AdminUserSeeder extends Seeder
             'email' => 'admin@example.com',
             'nome' => 'Administrador',
             'senha' => 'Admin@123',
-            'status' => true,
+            'ativo' => true,
             'pessoa_uuid' => null,
         ]);
     }

@@ -42,7 +42,7 @@ class RefreshTokenAction
         /** @var User $user */
         $user = $token->tokenable;
 
-        if (!$user->status) {
+        if (!$user->ativo) {
             $token->delete();
 
             throw ValidationException::withMessages([

@@ -19,7 +19,7 @@ class LoginAction
         $credentials = [
             'cpf' => preg_replace('/\D/', '', $credentials['cpf'] ?? ''),
             'password' => $credentials['password'] ?? '',
-            'status' => true,
+            'ativo' => true,
         ];
 
         if (!Auth::attempt($credentials)) {

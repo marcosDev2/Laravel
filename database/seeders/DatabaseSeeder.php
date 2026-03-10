@@ -4,6 +4,8 @@ namespace Database\Seeders;
 
 use Database\Seeders\Auth\AdminUserSeeder;
 use Database\Seeders\Autorizacao\AdminPermissaoSeeder;
+use Database\Seeders\Autorizacao\GrupoEmpresarialGrupoSeeder;
+use Database\Seeders\Autorizacao\PermissaoGrupoSeeder;
 use Database\Seeders\Controladoria\Financeiro\FinanceiroCategoriaSeeder;
 use Database\Seeders\Controladoria\Financeiro\StatusFaturaPersonalizadoSeeder;
 use Database\Seeders\Controladoria\OperacaoPadraoSeeder;
@@ -48,6 +50,8 @@ class DatabaseSeeder extends Seeder
             GrupoEmpresarialSeeder::class,
             TmsSeeder::class,
             EnquadramentoFiscalSeeder::class,
+            GrupoEmpresarialGrupoSeeder::class,
+            PermissaoGrupoSeeder::class,
 
                 // Pessoas (depende de lookups)
             PessoaSeeder::class,

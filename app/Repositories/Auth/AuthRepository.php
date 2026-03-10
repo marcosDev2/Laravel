@@ -14,7 +14,7 @@ class AuthRepository
             'senha' => $data['password'] ?? '',
             'email' => strtolower($data['email'] ?? ''),
             'nome' => $data['nome'] ?? null,
-            'status' => $data['status'] ?? true,
+            'ativo' => $data['ativo'] ?? ($data['status'] ?? true),
             'pessoa_uuid' => $data['pessoa_uuid'] ?? null,
         ]);
     }
@@ -36,7 +36,7 @@ class AuthRepository
             'nome' => $user->nome,
             'permissoes' => $routePermissions,
             'permissao_design' => $designPermissions,
-            'status' => $user->status,
+            'ativo' => (bool) $user->ativo,
             'pessoa_uuid' => $user->pessoa_uuid,
         ];
     }

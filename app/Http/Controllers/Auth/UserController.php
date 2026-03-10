@@ -9,6 +9,7 @@ use App\Actions\Auth\User\SyncGruposEmpresariaisAction;
 use App\Actions\Auth\User\SyncPermissoesNegadasAction;
 use App\Actions\Auth\User\SyncPessoasJuridicasNegadasAction;
 use App\Actions\Auth\User\UpdateUserAction;
+use App\Actions\Auth\User\UpdateUserPasswordAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\User\StoreUserRequest;
 use App\Http\Requests\Auth\User\SyncGruposEmpresariaisRequest;
@@ -16,6 +17,7 @@ use App\Http\Requests\Auth\User\SyncGruposPermissaoRequest;
 use App\Http\Requests\Auth\User\SyncPermissoesNegadasRequest;
 use App\Http\Requests\Auth\User\SyncPessoasJuridicasNegadasRequest;
 use App\Http\Requests\Auth\User\UpdateUserRequest;
+use App\Http\Requests\Auth\User\UpdateUserPasswordRequest;
 use App\Http\Responses\DataResponse;
 use App\Http\Responses\PaginatedResponse;
 use App\Repositories\Auth\UserRepository;
@@ -28,6 +30,7 @@ class UserController extends Controller
         private readonly UserRepository $repository,
         private readonly CreateUserAction $createAction,
         private readonly UpdateUserAction $updateAction,
+        private readonly UpdateUserPasswordAction $updatePasswordAction,
         private readonly DeleteUserAction $deleteAction,
         private readonly SyncGruposPermissaoAction $syncGruposAction,
         private readonly SyncPermissoesNegadasAction $syncNegadasAction,
@@ -39,28 +42,38 @@ class UserController extends Controller
     public function index(): JsonResponse
     {
         $perPage = (int) request()->query('per_page', 15);
-        $filters = request()->only(['cpf', 'email', 'status', 'nome']);
+        $filters = request()->only(['cpf', 'email', 'ativo', 'nome']);
 
         return PaginatedResponse::make($this->repository->paginate($perPage, $filters));
     }
 
     public function show(string $id): JsonResponse
     {
-        return DataResponse::make($this->repository->findByIdOrFail($id));
+        return DataResponse::make($this->repository->findShowPayloadByIdOrFail($id));
     }
 
     public function store(StoreUserRequest $request): JsonResponse
     {
         $user = $this->createAction->execute($request->validated());
 
-        return response()->json($user, Response::HTTP_CREATED);
+        return response()->json(
+            $this->repository->makeMutationPayload($user),
+            Response::HTTP_CREATED
+        );
     }
 
     public function update(string $id, UpdateUserRequest $request): JsonResponse
     {
         $user = $this->updateAction->execute($id, $request->validated());
 
-        return response()->json($user);
+        return response()->json($this->repository->makeMutationPayload($user));
+    }
+
+    public function updatePassword(string $id, UpdateUserPasswordRequest $request): JsonResponse
+    {
+        $user = $this->updatePasswordAction->execute($id, $request->validated()['password']);
+
+        return response()->json($this->repository->makeMutationPayload($user));
     }
 
     public function destroy(string $id): JsonResponse
@@ -178,4 +191,5 @@ class UserController extends Controller
             ])->values(),
         ]);
     }
+
 }

@@ -1,0 +1,360 @@
+{
+  "info": {
+    "name": "Autorizacao - Grupos de Permissao e Empresariais",
+    "_postman_id": "9c73468d-4cbe-4a65-a2db-8845bd3aa0f1",
+    "description": "Colecao para gerenciamento de grupos de permissao e grupos empresariais (autorizacao). Inclui endpoints de lista simples no formato [{ label, value }].",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Grupos de Permissao",
+      "item": [
+        {
+          "name": "Listar (Paginado)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{url_api}}/autorizacao/permissao-grupos?per_page=15&grupo_nome=",
+              "host": ["{{url_api}}"],
+              "path": ["autorizacao", "permissao-grupos"],
+              "query": [
+                { "key": "per_page", "value": "15" },
+                { "key": "grupo_nome", "value": "" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Lista (Select)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{url_api}}/autorizacao/permissao-grupos/lista",
+              "host": ["{{url_api}}"],
+              "path": ["autorizacao", "permissao-grupos", "lista"]
+            }
+          }
+        },
+        {
+          "name": "Criar",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"grupo_nome\": \"FINANCEIRO\"\n}"
+            },
+            "url": {
+              "raw": "{{url_api}}/autorizacao/permissao-grupos",
+              "host": ["{{url_api}}"],
+              "path": ["autorizacao", "permissao-grupos"]
+            }
+          }
+        },
+        {
+          "name": "Detalhar",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{url_api}}/autorizacao/permissao-grupos/{{permissao_grupo_id}}",
+              "host": ["{{url_api}}"],
+              "path": ["autorizacao", "permissao-grupos", "{{permissao_grupo_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Atualizar",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"grupo_nome\": \"COMERCIAL\"\n}"
+            },
+            "url": {
+              "raw": "{{url_api}}/autorizacao/permissao-grupos/{{permissao_grupo_id}}",
+              "host": ["{{url_api}}"],
+              "path": ["autorizacao", "permissao-grupos", "{{permissao_grupo_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Excluir",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{url_api}}/autorizacao/permissao-grupos/{{permissao_grupo_id}}",
+              "host": ["{{url_api}}"],
+              "path": ["autorizacao", "permissao-grupos", "{{permissao_grupo_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Mostrar Permissoes do Grupo",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{url_api}}/autorizacao/permissao-grupos/{{permissao_grupo_id}}/permissoes",
+              "host": ["{{url_api}}"],
+              "path": ["autorizacao", "permissao-grupos", "{{permissao_grupo_id}}", "permissoes"]
+            }
+          }
+        },
+        {
+          "name": "Sincronizar Permissoes",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"permissao_ids\": [\n    \"{{permissao_id_1}}\",\n    \"{{permissao_id_2}}\"\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{url_api}}/autorizacao/permissao-grupos/{{permissao_grupo_id}}/permissoes",
+              "host": ["{{url_api}}"],
+              "path": ["autorizacao", "permissao-grupos", "{{permissao_grupo_id}}", "permissoes"]
+            }
+          }
+        },
+        {
+          "name": "Sincronizar Permissoes Design",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"permissao_design_ids\": [\n    \"{{permissao_design_id_1}}\",\n    \"{{permissao_design_id_2}}\"\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{url_api}}/autorizacao/permissao-grupos/{{permissao_grupo_id}}/permissoes-design",
+              "host": ["{{url_api}}"],
+              "path": ["autorizacao", "permissao-grupos", "{{permissao_grupo_id}}", "permissoes-design"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Grupos Empresariais",
+      "item": [
+        {
+          "name": "Listar (Paginado)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{url_api}}/autorizacao/grupos-empresariais?per_page=15&nome=",
+              "host": ["{{url_api}}"],
+              "path": ["autorizacao", "grupos-empresariais"],
+              "query": [
+                { "key": "per_page", "value": "15" },
+                { "key": "nome", "value": "" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Lista (Select)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{url_api}}/autorizacao/grupos-empresariais/lista",
+              "host": ["{{url_api}}"],
+              "path": ["autorizacao", "grupos-empresariais", "lista"]
+            }
+          }
+        },
+        {
+          "name": "Criar",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"MATRIZ\"\n}"
+            },
+            "url": {
+              "raw": "{{url_api}}/autorizacao/grupos-empresariais",
+              "host": ["{{url_api}}"],
+              "path": ["autorizacao", "grupos-empresariais"]
+            }
+          }
+        },
+        {
+          "name": "Detalhar",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{url_api}}/autorizacao/grupos-empresariais/{{grupo_empresarial_id}}",
+              "host": ["{{url_api}}"],
+              "path": ["autorizacao", "grupos-empresariais", "{{grupo_empresarial_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Atualizar",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"FILIAIS\"\n}"
+            },
+            "url": {
+              "raw": "{{url_api}}/autorizacao/grupos-empresariais/{{grupo_empresarial_id}}",
+              "host": ["{{url_api}}"],
+              "path": ["autorizacao", "grupos-empresariais", "{{grupo_empresarial_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Excluir",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{url_api}}/autorizacao/grupos-empresariais/{{grupo_empresarial_id}}",
+              "host": ["{{url_api}}"],
+              "path": ["autorizacao", "grupos-empresariais", "{{grupo_empresarial_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Mostrar Empresas do Grupo",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{url_api}}/autorizacao/grupos-empresariais/{{grupo_empresarial_id}}/empresas",
+              "host": ["{{url_api}}"],
+              "path": ["autorizacao", "grupos-empresariais", "{{grupo_empresarial_id}}", "empresas"]
+            }
+          }
+        },
+        {
+          "name": "Sincronizar Empresas",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pessoa_uuids\": [\n    \"{{pessoa_uuid_1}}\",\n    \"{{pessoa_uuid_2}}\"\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{url_api}}/autorizacao/grupos-empresariais/{{grupo_empresarial_id}}/empresas",
+              "host": ["{{url_api}}"],
+              "path": ["autorizacao", "grupos-empresariais", "{{grupo_empresarial_id}}", "empresas"]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "url_api",
+      "value": "http://localhost:8000/api"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "permissao_grupo_id",
+      "value": "00000000-0000-0000-0000-000000000000"
+    },
+    {
+      "key": "grupo_empresarial_id",
+      "value": "00000000-0000-0000-0000-000000000000"
+    },
+    {
+      "key": "permissao_id_1",
+      "value": "00000000-0000-0000-0000-000000000000"
+    },
+    {
+      "key": "permissao_id_2",
+      "value": "00000000-0000-0000-0000-000000000000"
+    },
+    {
+      "key": "permissao_design_id_1",
+      "value": "00000000-0000-0000-0000-000000000000"
+    },
+    {
+      "key": "permissao_design_id_2",
+      "value": "00000000-0000-0000-0000-000000000000"
+    },
+    {
+      "key": "pessoa_uuid_1",
+      "value": "00000000-0000-0000-0000-000000000000"
+    },
+    {
+      "key": "pessoa_uuid_2",
+      "value": "00000000-0000-0000-0000-000000000000"
+    }
+  ]
+}

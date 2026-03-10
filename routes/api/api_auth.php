@@ -17,6 +17,7 @@ Route::middleware('auth:sanctum')->prefix('usuarios')->group(function () {
     Route::get('/', [UserController::class, 'index']);
     Route::get('/{id}', [UserController::class, 'show']);
     Route::patch('/{id}', [UserController::class, 'update']);
+    Route::put('/{id}/senha', [UserController::class, 'updatePassword']);
     Route::delete('/{id}', [UserController::class, 'destroy']);
     Route::put('/{id}/grupos-permissao', [UserController::class, 'syncGruposPermissao']);
     Route::put('/{id}/permissoes-negadas', [UserController::class, 'syncPermissoesNegadas']);

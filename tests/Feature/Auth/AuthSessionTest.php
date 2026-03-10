@@ -40,7 +40,7 @@ class AuthSessionTest extends TestCase
                 'cpf',
                 'email',
                 'nome',
-                'status',
+                'ativo',
             ])
             ->assertJson([
                 'cpf' => '11144477735',

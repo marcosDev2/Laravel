@@ -122,7 +122,7 @@ class PermissionMiddlewareTest extends TestCase
             'senha' => Hash::make('Senha@123'),
             'email' => sprintf('user.%s@example.com', Str::lower(Str::random(8))),
             'nome' => 'Usuario Teste',
-            'status' => true,
+            'ativo' => true,
         ]);
 
         return User::where('uuid', $uuid)->firstOrFail();
@@ -159,4 +159,3 @@ class PermissionMiddlewareTest extends TestCase
         return $uuid;
     }
 }
-
