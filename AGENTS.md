@@ -15,6 +15,7 @@ Este arquivo centraliza os agentes do projeto e quando cada um deve ser usado.
 | --- | --- | --- |
 | `laravel-crud-module-generator` | Criar novo CRUD padrão ou acelerar bootstrap de módulo com estrutura Laravel | `agent-docs/laravel-crud-module-generator.md` |
 | `test-suite-generator` | Criar ou expandir testes Feature/Unit com cobertura mínima de fluxos e regras de negócio | `agent-docs/test-suite-generator.md` |
+| `documentation-writer` | Criar e manter documentação técnica de módulos, endpoints, fluxos e mudanças relevantes | `agent-docs/documentation-writer.md` |
 | `architecture` | Decisões de modelagem, organização de camadas, impacto entre domínios e integração entre módulos | `agent-docs/architecture.md` |
 
 ## Ordem Recomendada de Uso
@@ -22,6 +23,7 @@ Este arquivo centraliza os agentes do projeto e quando cada um deve ser usado.
 1. `architecture` (entender contexto e restrições)
 2. `laravel-crud-module-generator` (gerar base)
 3. `test-suite-generator` (garantir cobertura mínima e regressão)
+4. `documentation-writer` (registrar contrato e decisões)
 
 ## Convenções de Entrega dos Agentes
 
