@@ -35,7 +35,7 @@ trait EnsuresEmpresas
 
                 Empresa::query()->create([
                     'uuid' => (string) Str::uuid(),
-                    'pessoa_id' => $pessoa->id,
+                    'pessoa_uuid' => $pessoa->uuid,
                     'ativo' => true,
                 ]);
             }

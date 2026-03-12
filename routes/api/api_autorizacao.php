@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Autorizacao\PermissaoController;
 use App\Http\Controllers\Autorizacao\PermissaoGrupoController;
 use App\Http\Controllers\Autorizacao\GrupoEmpresarialGrupoController;
+use App\Http\Controllers\Autorizacao\GrupoEmpresarialTipoPessoaPermitidoController;
 use App\Http\Controllers\Autorizacao\PermissaoDesignController;
 
 Route::middleware('auth:sanctum')->prefix('autorizacao')->group(function () {
@@ -38,8 +39,16 @@ Route::middleware('auth:sanctum')->prefix('autorizacao')->group(function () {
     Route::prefix('grupos-empresariais')->group(function () {
         Route::get('/', [GrupoEmpresarialGrupoController::class, 'index']);
         Route::get('/select', [GrupoEmpresarialGrupoController::class, 'lista']);
-        Route::get('/tipos-pessoas/select', [GrupoEmpresarialGrupoController::class, 'listaTiposPessoaPermitido']);
-        Route::get('/tipos-pessoas/{tipoUuid}/empresas', [GrupoEmpresarialGrupoController::class, 'listaEmpresasDisponiveis']);
+        Route::prefix('tipos-pessoas')->group(function () {
+            Route::get('/', [GrupoEmpresarialTipoPessoaPermitidoController::class, 'index']);
+            Route::get('/select', [GrupoEmpresarialTipoPessoaPermitidoController::class, 'lista']);
+            Route::get('/colunas-validacao', [GrupoEmpresarialTipoPessoaPermitidoController::class, 'listaColunasValidacao']);
+            Route::get('/{tipoUuid}/empresas', [GrupoEmpresarialGrupoController::class, 'listaEmpresasDisponiveis']);
+            Route::post('/', [GrupoEmpresarialTipoPessoaPermitidoController::class, 'store']);
+            Route::get('/{id}', [GrupoEmpresarialTipoPessoaPermitidoController::class, 'show']);
+            Route::patch('/{id}', [GrupoEmpresarialTipoPessoaPermitidoController::class, 'update']);
+            Route::delete('/{id}', [GrupoEmpresarialTipoPessoaPermitidoController::class, 'destroy']);
+        });
         Route::post('/', [GrupoEmpresarialGrupoController::class, 'store']);
         Route::get('/{id}', [GrupoEmpresarialGrupoController::class, 'show']);
         Route::patch('/{id}', [GrupoEmpresarialGrupoController::class, 'update']);

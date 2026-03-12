@@ -3,17 +3,13 @@
 namespace App\Models\Autorizacao;
 
 use App\Models\BaseModel;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class GrupoEmpresarialTipoPessoaPermitido extends BaseModel
 {
-    protected array $uppercaseIgnore = ['tipo'];
-
-    public const TIPOS_SUPORTADOS = [
-        'transportadora',
-        'posto',
-        'empresa',
-    ];
+    protected array $uppercaseIgnore = ['tipo', 'coluna_validacao'];
 
     protected $table = 'autorizacao.grupo_empresarial_tipo_pessoa_permitido';
 
@@ -27,6 +23,7 @@ class GrupoEmpresarialTipoPessoaPermitido extends BaseModel
         'uuid',
         'tipo',
         'descricao',
+        'coluna_validacao',
         'ativo',
     ];
 
@@ -43,29 +40,68 @@ class GrupoEmpresarialTipoPessoaPermitido extends BaseModel
         });
     }
 
-    public static function tiposAtivos(): array
+    public function gruposEmpresariais(): HasMany
+    {
+        return $this->hasMany(GrupoEmpresarialGrupo::class, 'tipo_pessoa_permitido_uuid', 'uuid');
+    }
+
+    public static function findByUuid(string $uuid): ?self
     {
         return static::query()
+            ->where('uuid', $uuid)
+            ->first();
+    }
+
+    public static function findActiveByUuid(string $uuid): ?self
+    {
+        return static::query()
+            ->where('uuid', $uuid)
             ->where('ativo', true)
-            ->pluck('tipo')
-            ->map(fn(mixed $tipo): string => mb_strtolower((string) $tipo))
-            ->filter(fn(string $tipo): bool => in_array($tipo, self::TIPOS_SUPORTADOS, true))
-            ->unique()
+            ->first();
+    }
+
+    public static function findAvailableByUuid(string $uuid, ?string $grupoUuid = null): ?self
+    {
+        if ($grupoUuid !== null) {
+            $grupoTipoUuid = GrupoEmpresarialGrupo::query()
+                ->where('uuid', $grupoUuid)
+                ->value('tipo_pessoa_permitido_uuid');
+
+            if ($grupoTipoUuid === $uuid) {
+                return static::findByUuid($uuid);
+            }
+        }
+
+        return static::findActiveByUuid($uuid);
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public static function pessoaBooleanColumns(): array
+    {
+        return DB::table('information_schema.columns')
+            ->where('table_schema', 'crm')
+            ->where('table_name', 'pessoa')
+            ->where('data_type', 'boolean')
+            ->orderBy('ordinal_position')
+            ->pluck('column_name')
+            ->map(fn(mixed $column): string => (string) $column)
             ->values()
             ->all();
     }
 
-    public static function findAtivoByUuid(string $uuid): ?self
+    public static function isPessoaBooleanColumn(?string $columnName): bool
     {
-        $tipo = static::query()
-            ->where('uuid', $uuid)
-            ->where('ativo', true)
-            ->first();
-
-        if ($tipo === null || !in_array(mb_strtolower($tipo->tipo), self::TIPOS_SUPORTADOS, true)) {
-            return null;
+        if ($columnName === null || $columnName === '') {
+            return false;
         }
 
-        return $tipo;
+        return DB::table('information_schema.columns')
+            ->where('table_schema', 'crm')
+            ->where('table_name', 'pessoa')
+            ->where('column_name', $columnName)
+            ->where('data_type', 'boolean')
+            ->exists();
     }
 }

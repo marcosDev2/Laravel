@@ -16,7 +16,7 @@ class GrupoEmpresarialGrupoRepository
         $paginator = GrupoEmpresarialGrupo::query()
             ->with([
                 'empresas.pessoa' => fn($query) => $query->select('uuid', 'nome', 'cpf_cnpj'),
-                'tipoPessoaPermitido' => fn($query) => $query->select('uuid', 'tipo', 'descricao'),
+                'tipoPessoaPermitido' => fn($query) => $query->select('uuid', 'tipo', 'descricao', 'coluna_validacao', 'ativo'),
             ])
             ->when($nome, fn($query) => $query->where('nome', 'ilike', "%{$nome}%"))
             ->orderBy('nome')
@@ -42,7 +42,7 @@ class GrupoEmpresarialGrupoRepository
         $grupo = GrupoEmpresarialGrupo::query()
             ->with([
                 'empresas.pessoa' => fn($query) => $query->select('uuid', 'nome', 'cpf_cnpj'),
-                'tipoPessoaPermitido' => fn($query) => $query->select('uuid', 'tipo', 'descricao'),
+                'tipoPessoaPermitido' => fn($query) => $query->select('uuid', 'tipo', 'descricao', 'coluna_validacao', 'ativo'),
             ])
             ->where('uuid', $id)
             ->firstOrFail();
@@ -68,18 +68,14 @@ class GrupoEmpresarialGrupoRepository
         return GrupoEmpresarialTipoPessoaPermitido::query()
             ->where('ativo', true)
             ->orderBy('tipo')
-            ->get(['uuid', 'tipo', 'descricao'])
-            ->filter(fn(GrupoEmpresarialTipoPessoaPermitido $tipo) => in_array(
-                mb_strtolower($tipo->tipo),
-                GrupoEmpresarialTipoPessoaPermitido::TIPOS_SUPORTADOS,
-                true
-            ))
+            ->get(['uuid', 'tipo', 'descricao', 'coluna_validacao'])
             ->map(fn(GrupoEmpresarialTipoPessoaPermitido $tipo) => [
                 'value' => $tipo->uuid,
-                'label' => $tipo->descricao ?: mb_strtoupper($tipo->tipo),
+                'label' => $tipo->descricao ?: $tipo->tipo,
                 'uuid' => $tipo->uuid,
                 'tipo' => $tipo->tipo,
                 'descricao' => $tipo->descricao,
+                'coluna_validacao' => $tipo->coluna_validacao,
             ])
             ->values()
             ->all();
@@ -90,9 +86,9 @@ class GrupoEmpresarialGrupoRepository
         ?string $q = null,
         ?string $grupoUuid = null,
     ): array {
-        $tipo = GrupoEmpresarialTipoPessoaPermitido::findAtivoByUuid($tipoPessoaPermitidoUuid);
+        $tipo = GrupoEmpresarialTipoPessoaPermitido::findAvailableByUuid($tipoPessoaPermitidoUuid, $grupoUuid);
 
-        if ($tipo === null) {
+        if ($tipo === null || !GrupoEmpresarialTipoPessoaPermitido::isPessoaBooleanColumn($tipo->coluna_validacao)) {
             return [];
         }
 
@@ -100,7 +96,7 @@ class GrupoEmpresarialGrupoRepository
             ->select('uuid', 'nome', 'cpf_cnpj')
             ->where('ativo', true)
             ->where('pf_pj', 'PJ')
-            ->where($tipo->tipo, true)
+            ->where($tipo->coluna_validacao, true)
             ->when($q, function ($query) use ($q) {
                 $query->where(function ($subQuery) use ($q) {
                     $subQuery->where('nome', 'ilike', "%{$q}%")
@@ -146,6 +142,8 @@ class GrupoEmpresarialGrupoRepository
                 'uuid' => $grupo->tipoPessoaPermitido->uuid,
                 'tipo' => $grupo->tipoPessoaPermitido->tipo,
                 'descricao' => $grupo->tipoPessoaPermitido->descricao,
+                'coluna_validacao' => $grupo->tipoPessoaPermitido->coluna_validacao,
+                'ativo' => (bool) $grupo->tipoPessoaPermitido->ativo,
             ] : null,
             'created_at' => $grupo->created_at,
             'updated_at' => $grupo->updated_at,

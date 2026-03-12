@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Autorizacao\GrupoEmpresarialGrupo;
 
+use App\Rules\Autorizacao\TipoPessoaPermitidoDisponivel;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -25,10 +26,7 @@ class UpdateGrupoEmpresarialGrupoRequest extends FormRequest
             'tipo_pessoa_permitido_uuid' => [
                 'sometimes',
                 'uuid',
-                Rule::exists(
-                    config('database.default') . '.autorizacao.grupo_empresarial_tipo_pessoa_permitido',
-                    'uuid'
-                )->where(fn($query) => $query->where('ativo', true)),
+                new TipoPessoaPermitidoDisponivel($this->route('id')),
             ],
         ];
     }
@@ -44,7 +42,7 @@ class UpdateGrupoEmpresarialGrupoRequest extends FormRequest
     {
         return [
             'tipo_pessoa_permitido_uuid.uuid' => 'O tipo permitido deve ser um UUID válido.',
-            'tipo_pessoa_permitido_uuid.exists' => 'O tipo permitido informado não existe ou está inativo.',
+            'nome.unique' => 'O nome do grupo empresarial já está em uso.',
         ];
     }
 }

@@ -20,6 +20,7 @@ return new class extends Migration {
             $table->uuid('uuid')->primary();
             $table->string('tipo', 50)->unique();
             $table->string('descricao', 255)->nullable();
+            $table->string('coluna_validacao', 100)->unique();
             $table->boolean('ativo')->default(true);
             $table->timestamps();
         });
@@ -31,6 +32,7 @@ return new class extends Migration {
                 'uuid' => (string) Str::uuid(),
                 'tipo' => 'transportadora',
                 'descricao' => 'Permite vincular pessoas do tipo transportadora',
+                'coluna_validacao' => 'transportadora',
                 'ativo' => true,
                 'created_at' => $now,
                 'updated_at' => $now,
@@ -39,6 +41,7 @@ return new class extends Migration {
                 'uuid' => (string) Str::uuid(),
                 'tipo' => 'posto',
                 'descricao' => 'Permite vincular pessoas do tipo posto',
+                'coluna_validacao' => 'posto',
                 'ativo' => true,
                 'created_at' => $now,
                 'updated_at' => $now,
@@ -47,6 +50,7 @@ return new class extends Migration {
                 'uuid' => (string) Str::uuid(),
                 'tipo' => 'empresa',
                 'descricao' => 'Permite vincular pessoas do tipo empresa',
+                'coluna_validacao' => 'empresa',
                 'ativo' => true,
                 'created_at' => $now,
                 'updated_at' => $now,

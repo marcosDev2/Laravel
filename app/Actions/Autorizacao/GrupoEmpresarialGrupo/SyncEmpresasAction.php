@@ -35,6 +35,6 @@ class SyncEmpresasAction
             ]);
         }
 
-        return $grupo->load('empresas')->toArray();
+        return $this->repository->findByIdWithEmpresas($grupo->uuid);
     }
 }

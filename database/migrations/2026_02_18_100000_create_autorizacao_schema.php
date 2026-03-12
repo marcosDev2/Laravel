@@ -9,7 +9,9 @@ return new class extends Migration {
      */
     public function up(): void
     {
-        DB::statement('CREATE SCHEMA IF NOT EXISTS autorizacao');
+        // Recreate the schema to avoid stale tables when running migrate:fresh on PostgreSQL.
+        DB::statement('DROP SCHEMA IF EXISTS autorizacao CASCADE');
+        DB::statement('CREATE SCHEMA autorizacao');
     }
 
     /**
@@ -17,6 +19,6 @@ return new class extends Migration {
      */
     public function down(): void
     {
-        // Intentionally keep the schema to avoid accidental data loss.
+        DB::statement('DROP SCHEMA IF EXISTS autorizacao CASCADE');
     }
 };

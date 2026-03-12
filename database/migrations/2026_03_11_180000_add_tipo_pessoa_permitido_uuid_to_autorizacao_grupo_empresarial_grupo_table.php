@@ -11,7 +11,10 @@ return new class extends Migration {
      */
     public function up(): void
     {
-        if (!Schema::hasTable('autorizacao.grupo_empresarial_grupo')) {
+        if (
+            !Schema::hasTable('autorizacao.grupo_empresarial_grupo')
+            || !Schema::hasTable('autorizacao.grupo_empresarial_tipo_pessoa_permitido')
+        ) {
             return;
         }
 

@@ -11,7 +11,7 @@ use Illuminate\Contracts\Validation\ValidationRule;
 class PessoaPodeVincularGrupoEmpresarial implements ValidationRule
 {
     /**
-     * @var array<int, string>|null
+     * @var array<int, array{tipo: string, coluna_validacao: string}>|null
      */
     private ?array $tiposPermitidos = null;
 
@@ -32,21 +32,23 @@ class PessoaPodeVincularGrupoEmpresarial implements ValidationRule
 
         $podeVincular = Pessoa::query()
             ->where('uuid', (string) $value)
+            ->where('pf_pj', 'PJ')
+            ->where('ativo', true)
             ->where(function ($query) use ($tiposPermitidos): void {
                 foreach ($tiposPermitidos as $tipo) {
-                    $query->orWhere($tipo, true);
+                    $query->orWhere($tipo['coluna_validacao'], true);
                 }
             })
             ->exists();
 
         if (!$podeVincular) {
-            $tipos = implode(', ', $tiposPermitidos);
+            $tipos = implode(', ', array_column($tiposPermitidos, 'tipo'));
             $fail("A pessoa informada não pode ser vinculada. Tipos permitidos: {$tipos}.");
         }
     }
 
     /**
-     * @return array<int, string>
+     * @return array<int, array{tipo: string, coluna_validacao: string}>
      */
     private function getTiposPermitidos(): array
     {
@@ -63,14 +65,42 @@ class PessoaPodeVincularGrupoEmpresarial implements ValidationRule
         }
 
         if ($tipoUuid !== null) {
-            $tipo = GrupoEmpresarialTipoPessoaPermitido::findAtivoByUuid($tipoUuid);
-            $this->tiposPermitidos = $tipo ? [mb_strtolower($tipo->tipo)] : [];
+            $tipo = GrupoEmpresarialTipoPessoaPermitido::findAvailableByUuid(
+                $tipoUuid,
+                $this->grupoEmpresarialGrupoUuid
+            );
+
+            $this->tiposPermitidos = $this->mapTipos($tipo ? [$tipo] : []);
 
             return $this->tiposPermitidos;
         }
 
-        $this->tiposPermitidos = GrupoEmpresarialTipoPessoaPermitido::tiposAtivos();
+        $this->tiposPermitidos = $this->mapTipos(
+            GrupoEmpresarialTipoPessoaPermitido::query()
+                ->where('ativo', true)
+                ->get(['tipo', 'coluna_validacao'])
+                ->all()
+        );
 
         return $this->tiposPermitidos;
+    }
+
+    /**
+     * @param array<int, GrupoEmpresarialTipoPessoaPermitido> $tipos
+     * @return array<int, array{tipo: string, coluna_validacao: string}>
+     */
+    private function mapTipos(array $tipos): array
+    {
+        return collect($tipos)
+            ->filter(function (GrupoEmpresarialTipoPessoaPermitido $tipo): bool {
+                return GrupoEmpresarialTipoPessoaPermitido::isPessoaBooleanColumn($tipo->coluna_validacao);
+            })
+            ->map(fn(GrupoEmpresarialTipoPessoaPermitido $tipo): array => [
+                'tipo' => $tipo->tipo,
+                'coluna_validacao' => $tipo->coluna_validacao,
+            ])
+            ->unique('coluna_validacao')
+            ->values()
+            ->all();
     }
 }
