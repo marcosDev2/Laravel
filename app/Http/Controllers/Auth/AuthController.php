@@ -5,10 +5,14 @@ namespace App\Http\Controllers\Auth;
 use App\Actions\Auth\LoginAction;
 use App\Actions\Auth\MePermissoesAction;
 use App\Actions\Auth\LogoutAction;
+use App\Actions\Auth\ResetPasswordByEmailAction;
 use App\Actions\Auth\RefreshTokenAction;
+use App\Actions\Auth\SendPasswordResetLinkAction;
 use App\Actions\Auth\SyncPermissoesDesignNegadasAction;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Auth\EsqueciSenhaRequest;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Http\Requests\Auth\RedefinirSenhaRequest;
 use App\Http\Requests\Auth\SyncPermissoesDesignNegadasRequest;
 use App\Repositories\Auth\AuthRepository;
 use App\Services\Auth\AuthTokenService;
@@ -24,6 +28,8 @@ class AuthController extends Controller
         private readonly MePermissoesAction $mePermissoesAction,
         private readonly RefreshTokenAction $refreshAction,
         private readonly LogoutAction $logoutAction,
+        private readonly SendPasswordResetLinkAction $sendPasswordResetLinkAction,
+        private readonly ResetPasswordByEmailAction $resetPasswordByEmailAction,
         private readonly AuthTokenService $tokenService,
         private readonly SyncPermissoesDesignNegadasAction $syncDesignNegadasAction,
     ) {
@@ -82,6 +88,24 @@ class AuthController extends Controller
     {
         $result = $this->syncDesignNegadasAction->execute($usuarioId, $request->validated('permissao_design_uuids'));
         return response()->json($result, Response::HTTP_OK);
+    }
+
+    public function esqueciSenha(EsqueciSenhaRequest $request): JsonResponse
+    {
+        $this->sendPasswordResetLinkAction->execute($request->validated('email'));
+
+        return response()->json([
+            'message' => 'Se o e-mail existir e estiver ativo, enviaremos as instruções de redefinição.',
+        ], Response::HTTP_OK);
+    }
+
+    public function redefinirSenha(RedefinirSenhaRequest $request): JsonResponse
+    {
+        $this->resetPasswordByEmailAction->execute($request->validated());
+
+        return response()->json([
+            'message' => 'Senha redefinida com sucesso.',
+        ], Response::HTTP_OK);
     }
 
     private function respondWithCookies(array $result): JsonResponse

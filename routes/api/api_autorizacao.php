@@ -38,6 +38,8 @@ Route::middleware('auth:sanctum')->prefix('autorizacao')->group(function () {
     Route::prefix('grupos-empresariais')->group(function () {
         Route::get('/', [GrupoEmpresarialGrupoController::class, 'index']);
         Route::get('/select', [GrupoEmpresarialGrupoController::class, 'lista']);
+        Route::get('/tipos-pessoas/select', [GrupoEmpresarialGrupoController::class, 'listaTiposPessoaPermitido']);
+        Route::get('/tipos-pessoas/{tipoUuid}/empresas', [GrupoEmpresarialGrupoController::class, 'listaEmpresasDisponiveis']);
         Route::post('/', [GrupoEmpresarialGrupoController::class, 'store']);
         Route::get('/{id}', [GrupoEmpresarialGrupoController::class, 'show']);
         Route::patch('/{id}', [GrupoEmpresarialGrupoController::class, 'update']);

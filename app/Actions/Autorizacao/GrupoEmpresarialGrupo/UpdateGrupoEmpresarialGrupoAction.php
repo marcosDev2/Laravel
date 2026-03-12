@@ -22,6 +22,10 @@ class UpdateGrupoEmpresarialGrupoAction
             $fields['nome'] = $data['nome'];
         }
 
+        if (array_key_exists('tipo_pessoa_permitido_uuid', $data)) {
+            $fields['tipo_pessoa_permitido_uuid'] = $data['tipo_pessoa_permitido_uuid'];
+        }
+
         if (!empty($fields)) {
             $grupo->update($fields);
         }

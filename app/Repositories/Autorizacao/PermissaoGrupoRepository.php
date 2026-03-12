@@ -11,10 +11,38 @@ class PermissaoGrupoRepository
     {
         $grupoNome = $filters['grupo_nome'] ?? null;
 
-        return PermissaoGrupo::query()
+        $paginator = PermissaoGrupo::query()
+            ->with([
+                'permissoes' => fn($query) => $query->select([
+                    'autorizacao.permissao.uuid',
+                    'autorizacao.permissao.base',
+                ]),
+            ])
             ->when($grupoNome, fn($query) => $query->where('grupo_nome', 'ilike', "%{$grupoNome}%"))
             ->orderBy('grupo_nome')
             ->paginate($perPage);
+
+        $paginator->getCollection()->transform(function (PermissaoGrupo $grupo) {
+            $rotasPais = $grupo->permissoes
+                ->pluck('base')
+                ->filter()
+                ->map(function ($base) {
+                    $segmentos = explode('/', (string) $base);
+                    return $segmentos[0] ?? null;
+                })
+                ->filter()
+                ->unique()
+                ->sort()
+                ->values()
+                ->all();
+
+            $grupo->setAttribute('rotas_pais', $rotasPais);
+            $grupo->unsetRelation('permissoes');
+
+            return $grupo;
+        });
+
+        return $paginator;
     }
 
     public function findByIdOrFail(string $id): PermissaoGrupo
