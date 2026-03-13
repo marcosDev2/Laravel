@@ -46,12 +46,12 @@ Route::middleware('auth:sanctum')->prefix('autorizacao')->group(function () {
             Route::get('/{tipoUuid}/empresas', [GrupoEmpresarialGrupoController::class, 'listaEmpresasDisponiveis']);
             Route::post('/', [GrupoEmpresarialTipoPessoaPermitidoController::class, 'store']);
             Route::get('/{id}', [GrupoEmpresarialTipoPessoaPermitidoController::class, 'show']);
-            Route::patch('/{id}', [GrupoEmpresarialTipoPessoaPermitidoController::class, 'update']);
+            Route::put('/{id}', [GrupoEmpresarialTipoPessoaPermitidoController::class, 'update']);
             Route::delete('/{id}', [GrupoEmpresarialTipoPessoaPermitidoController::class, 'destroy']);
         });
         Route::post('/', [GrupoEmpresarialGrupoController::class, 'store']);
         Route::get('/{id}', [GrupoEmpresarialGrupoController::class, 'show']);
-        Route::patch('/{id}', [GrupoEmpresarialGrupoController::class, 'update']);
+        Route::put('/{id}', [GrupoEmpresarialGrupoController::class, 'update']);
         Route::delete('/{id}', [GrupoEmpresarialGrupoController::class, 'destroy']);
         Route::get('/{id}/empresas', [GrupoEmpresarialGrupoController::class, 'showEmpresas']);
         Route::put('/{id}/empresas', [GrupoEmpresarialGrupoController::class, 'syncEmpresas']);

@@ -107,14 +107,14 @@ class UserRepository
         return [
             'uuid' => $user->uuid,
             'pessoa_uuid' => $user->pessoa_uuid,
-            'usuario_empresarial_grupo' => $this->usuarioEmpresarialGrupoUuids($user),
-            'usuario_empresarial_grupo_resumo' => $this->usuarioEmpresarialGrupoResumo($user),
+            'usuario_empresarial_grupo' => $this->usuarioEmpresarialGrupoNomes($user),
+            // 'usuario_empresarial_grupo_resumo' => $this->usuarioEmpresarialGrupoResumo($user),
             'usuario_permissao_grupo' => $user->gruposPermissao
                 ->pluck('grupo_nome')
                 ->values()
                 ->all(),
             'pessoas_juridicas_negadas' => $this->pessoasJuridicasNegadasUuids($user),
-            'pessoas_juridicas_negadas_resumo' => $this->pessoasJuridicasNegadasResumo($user),
+            // 'pessoas_juridicas_negadas_resumo' => $this->pessoasJuridicasNegadasResumo($user),
             'email' => $user->email,
             'nome' => $user->nome,
             'cpf' => $user->cpf,
@@ -172,6 +172,15 @@ class UserRepository
     {
         return $user->gruposEmpresariais
             ->pluck('uuid')
+            ->values()
+            ->all();
+    }
+
+    private function usuarioEmpresarialGrupoNomes(User $user): array
+    {
+        return $user->gruposEmpresariais
+            ->pluck('nome')
+            ->filter()
             ->values()
             ->all();
     }
