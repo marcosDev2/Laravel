@@ -2,7 +2,9 @@
 
 namespace App\Services\Auth;
 
+use App\Models\Auth\PersonalAccessToken;
 use App\Models\User;
+use Laravel\Sanctum\NewAccessToken;
 use Symfony\Component\HttpFoundation\Cookie;
 
 class AuthTokenService
@@ -11,7 +13,11 @@ class AuthTokenService
      * Emite um par access_token + refresh_token para o usuário.
      * Retorna os dados do JSON + os cookies prontos para attach.
      */
-    public function issueTokenPair(User $user): array
+    public function issueTokenPair(
+        User $user,
+        ?array $contexto = null,
+        array $extraJson = [],
+    ): array
     {
         $accessTtl = (int) config('auth.token.access_ttl', 15);
         $refreshTtl = (int) config('auth.token.refresh_ttl', 1440);
@@ -20,32 +26,35 @@ class AuthTokenService
             'access_token',
             ['access'],
             now()->addMinutes($accessTtl)
-        )->plainTextToken;
+        );
+        $this->persistContexto($accessToken, $contexto);
 
         $refreshToken = $user->createToken(
             'refresh_token',
             ['refresh'],
             now()->addMinutes($refreshTtl)
-        )->plainTextToken;
+        );
+        $this->persistContexto($refreshToken, $contexto);
 
         return [
-            'json' => [
+            'json' => array_merge([
                 'token_type' => 'Bearer',
                 'expires_in' => $accessTtl * 60,
                 'refresh_expires_in' => $refreshTtl * 60,
                 'user' => [
+                    'id' => $user->uuid,
                     'uuid' => $user->uuid,
                 ],
-            ],
+            ], $extraJson),
             'cookies' => [
                 $this->makeCookie(
                     config('auth.cookie.access_name', 'access_token'),
-                    $accessToken,
+                    $accessToken->plainTextToken,
                     $accessTtl
                 ),
                 $this->makeCookie(
                     config('auth.cookie.refresh_name', 'refresh_token'),
-                    $refreshToken,
+                    $refreshToken->plainTextToken,
                     $refreshTtl
                 ),
             ],
@@ -75,5 +84,16 @@ class AuthTokenService
             httpOnly: true,
             sameSite: config('auth.cookie.same_site', 'Lax'),
         );
+    }
+
+    private function persistContexto(NewAccessToken $newAccessToken, ?array $contexto): void
+    {
+        /** @var PersonalAccessToken $token */
+        $token = $newAccessToken->accessToken;
+
+        $token->forceFill([
+            'contexto_tipo_pessoa' => $contexto['contexto_tipo_pessoa'] ?? null,
+            'contexto_pessoa_uuid' => $contexto['contexto_pessoa_uuid'] ?? null,
+        ])->save();
     }
 }

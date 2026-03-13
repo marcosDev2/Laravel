@@ -1,0 +1,176 @@
+{
+  "info": {
+    "name": "Auth - Contexto Pos-Login",
+    "_postman_id": "c65f4cc3-3e5e-45ea-b3b8-8df6452d5fc5",
+    "description": "Collection dedicada para validar o fluxo de login, selecao manual de contexto empresarial e refresh usando cookies reais do backend.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Login",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.unset(\"grupo_uuid\");",
+              "pm.collectionVariables.unset(\"pessoa_uuid\");"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"cpf\": \"{{cpf}}\",\n  \"password\": \"{{password}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{url_api}}/auth/login",
+          "host": ["{{url_api}}"],
+          "path": ["auth", "login"]
+        },
+        "description": "Realiza login. O backend retorna o bloco contexto_login e grava access_token + refresh_token no cookie jar do Postman."
+      },
+      "response": []
+    },
+    {
+      "name": "Me (Sem Contexto)",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "url": {
+          "raw": "{{url_api}}/auth/me",
+          "host": ["{{url_api}}"],
+          "path": ["auth", "me"]
+        },
+        "description": "Consulta o usuario autenticado logo apos o login. Use para confirmar se contexto_login.contexto_pendente esta true ou false."
+      },
+      "response": []
+    },
+    {
+      "name": "Contextos Disponiveis",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "url": {
+          "raw": "{{url_api}}/auth/contextos-disponiveis",
+          "host": ["{{url_api}}"],
+          "path": ["auth", "contextos-disponiveis"]
+        },
+        "description": "Lista os contextos agrupados por grupo empresarial. Use a resposta para preencher manualmente grupo_uuid e pessoa_uuid nas variaveis da collection."
+      },
+      "response": []
+    },
+    {
+      "name": "Contexto Ativo",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"grupo_uuid\": \"{{grupo_uuid}}\",\n  \"pessoa_uuid\": \"{{pessoa_uuid}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{url_api}}/auth/contexto-ativo",
+          "host": ["{{url_api}}"],
+          "path": ["auth", "contexto-ativo"]
+        },
+        "description": "Ativa manualmente a combinacao grupo_uuid + pessoa_uuid escolhida a partir da listagem de contextos."
+      },
+      "response": []
+    },
+    {
+      "name": "Me (Com Contexto)",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "url": {
+          "raw": "{{url_api}}/auth/me",
+          "host": ["{{url_api}}"],
+          "path": ["auth", "me"]
+        },
+        "description": "Consulta o usuario autenticado apos ativar o contexto. Use para validar contexto_login.contexto_tipo_pessoa e contexto_login.contexto_pessoa_uuid."
+      },
+      "response": []
+    },
+    {
+      "name": "Refresh",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "url": {
+          "raw": "{{url_api}}/auth/refresh",
+          "host": ["{{url_api}}"],
+          "path": ["auth", "refresh"]
+        },
+        "description": "Reemite o par de cookies usando o refresh_token ja salvo no cookie jar do Postman."
+      },
+      "response": []
+    },
+    {
+      "name": "Logout",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "url": {
+          "raw": "{{url_api}}/auth/logout",
+          "host": ["{{url_api}}"],
+          "path": ["auth", "logout"]
+        },
+        "description": "Realiza logout e pede para o backend expirar os cookies atuais."
+      },
+      "response": []
+    }
+  ],
+  "variable": [
+    {
+      "key": "url_api",
+      "value": "http://localhost/api"
+    },
+    {
+      "key": "cpf",
+      "value": ""
+    },
+    {
+      "key": "password",
+      "value": ""
+    },
+    {
+      "key": "grupo_uuid",
+      "value": ""
+    },
+    {
+      "key": "pessoa_uuid",
+      "value": ""
+    }
+  ]
+}

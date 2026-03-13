@@ -8,14 +8,18 @@ use App\Actions\Auth\LogoutAction;
 use App\Actions\Auth\ResetPasswordByEmailAction;
 use App\Actions\Auth\RefreshTokenAction;
 use App\Actions\Auth\SendPasswordResetLinkAction;
+use App\Actions\Auth\SetActiveContextAction;
 use App\Actions\Auth\SyncPermissoesDesignNegadasAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\EsqueciSenhaRequest;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Auth\RedefinirSenhaRequest;
+use App\Http\Requests\Auth\SetActiveContextRequest;
 use App\Http\Requests\Auth\SyncPermissoesDesignNegadasRequest;
+use App\Models\Auth\PersonalAccessToken;
 use App\Repositories\Auth\AuthRepository;
 use App\Services\Auth\AuthTokenService;
+use App\Services\Auth\UserAuthContextService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -31,6 +35,8 @@ class AuthController extends Controller
         private readonly SendPasswordResetLinkAction $sendPasswordResetLinkAction,
         private readonly ResetPasswordByEmailAction $resetPasswordByEmailAction,
         private readonly AuthTokenService $tokenService,
+        private readonly UserAuthContextService $contextService,
+        private readonly SetActiveContextAction $setActiveContextAction,
         private readonly SyncPermissoesDesignNegadasAction $syncDesignNegadasAction,
     ) {
     }
@@ -71,9 +77,39 @@ class AuthController extends Controller
     public function me(Request $request): JsonResponse
     {
         return response()->json(
-            $this->repository->getUserData($request->user()),
+            array_merge(
+                $this->repository->getUserData($request->user()),
+                [
+                    'contexto_login' => $this->contextService->buildContextPayload(
+                        $request->user(),
+                        $this->currentToken()?->contexto_tipo_pessoa,
+                        $this->currentToken()?->contexto_pessoa_uuid,
+                    ),
+                ],
+            ),
             Response::HTTP_OK
         );
+    }
+
+    public function contextosDisponiveis(Request $request): JsonResponse
+    {
+        return response()->json(
+            $this->contextService->availableContextsPayload($request->user()),
+            Response::HTTP_OK
+        );
+    }
+
+    public function contextoAtivo(SetActiveContextRequest $request): JsonResponse
+    {
+        $refreshToken = $request->cookie(config('auth.cookie.refresh_name', 'refresh_token'));
+
+        $result = $this->setActiveContextAction->execute(
+            $request->user(),
+            $request->validated(),
+            $refreshToken,
+        );
+
+        return $this->respondWithCookies($result);
     }
 
     public function mePermissoes(Request $request): JsonResponse
@@ -117,5 +153,10 @@ class AuthController extends Controller
         }
 
         return $response;
+    }
+
+    private function currentToken(): ?PersonalAccessToken
+    {
+        return PersonalAccessToken::fromAccessToken(request()->user()?->currentAccessToken());
     }
 }
