@@ -4,7 +4,6 @@ namespace App\Models\Crm;
 
 use App\Models\BaseModel;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class GrupoEmpresarial extends BaseModel
@@ -17,12 +16,5 @@ class GrupoEmpresarial extends BaseModel
     public function getRouteKeyName(): string
     {
         return 'uuid';
-    }
-
-    public function empresas(): HasMany
-    {
-        return $this->hasMany(Pessoa::class, 'grupo_empresarial_uuid', 'uuid')
-            ->where('pf_pj', 'PJ')
-            ->where('empresa', true);
     }
 }

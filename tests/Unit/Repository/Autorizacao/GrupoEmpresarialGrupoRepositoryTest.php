@@ -6,6 +6,7 @@ use App\Repositories\Autorizacao\GrupoEmpresarialGrupoRepository;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Tests\TestCase;
 
 class GrupoEmpresarialGrupoRepositoryTest extends TestCase
@@ -125,5 +126,74 @@ class GrupoEmpresarialGrupoRepositoryTest extends TestCase
 
         $this->assertCount(1, $empresas);
         $this->assertSame($empresaUuid, $empresas[0]['uuid']);
+    }
+
+    public function test_list_empresa_options_by_tipo_keeps_pessoa_visible_even_when_it_is_in_another_group(): void
+    {
+        $tipoUuid = (string) DB::table('autorizacao.grupo_empresarial_tipo_pessoa_permitido')
+            ->where('coluna_validacao', 'empresa')
+            ->value('uuid');
+        $grupoUuid = (string) Str::uuid();
+        $outroGrupoUuid = (string) Str::uuid();
+        $empresaUuid = (string) Str::uuid();
+        $now = now();
+
+        DB::table('autorizacao.grupo_empresarial_grupo')->insert([
+            [
+                'uuid' => $grupoUuid,
+                'nome' => 'GRUPO A',
+                'tipo_pessoa_permitido_uuid' => $tipoUuid,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ],
+            [
+                'uuid' => $outroGrupoUuid,
+                'nome' => 'GRUPO B',
+                'tipo_pessoa_permitido_uuid' => $tipoUuid,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ],
+        ]);
+
+        DB::table('crm.pessoa')->insert([
+            'uuid' => $empresaUuid,
+            'pf_pj' => 'PJ',
+            'nome' => 'EMPRESA COMPARTILHADA',
+            'cpf_cnpj' => '66666666666666',
+            'empresa' => true,
+            'ativo' => true,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        DB::table('autorizacao.grupo_empresarial')->insert([
+            'uuid' => (string) Str::uuid(),
+            'pessoa_uuid' => $empresaUuid,
+            'grupo_empresarial_uuid' => $outroGrupoUuid,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        $repository = app(GrupoEmpresarialGrupoRepository::class);
+        $empresas = $repository->listEmpresaOptionsByTipo($tipoUuid, grupoUuid: $grupoUuid);
+
+        $this->assertCount(1, $empresas);
+        $this->assertSame($empresaUuid, $empresas[0]['uuid']);
+    }
+
+    public function test_find_by_id_with_empresas_returns_helpful_message_when_receiving_tipo_uuid(): void
+    {
+        $tipoUuid = (string) DB::table('autorizacao.grupo_empresarial_tipo_pessoa_permitido')
+            ->where('coluna_validacao', 'transportadora')
+            ->value('uuid');
+
+        $repository = app(GrupoEmpresarialGrupoRepository::class);
+
+        $this->expectException(NotFoundHttpException::class);
+        $this->expectExceptionMessage(
+            'O UUID informado pertence a um tipo de pessoa permitido. Esta rota espera o UUID do grupo empresarial.'
+        );
+
+        $repository->findByIdWithEmpresas($tipoUuid);
     }
 }

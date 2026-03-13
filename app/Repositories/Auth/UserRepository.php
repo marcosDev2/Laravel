@@ -2,6 +2,8 @@
 
 namespace App\Repositories\Auth;
 
+use App\Models\Autorizacao\GrupoEmpresarialGrupo;
+use App\Models\Autorizacao\PessoaJuridicaNegada;
 use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
@@ -17,8 +19,11 @@ class UserRepository
 
         return User::query()
             ->with([
-                'gruposEmpresariais:uuid,nome',
+                'gruposEmpresariais:uuid,nome,tipo_pessoa_permitido_uuid',
+                'gruposEmpresariais.tipoPessoaPermitido:uuid,tipo,descricao,coluna_validacao,ativo',
                 'gruposPermissao:uuid,grupo_nome',
+                'pessoasJuridicasNegadas:uuid,usuario_uuid,pessoa_uuid',
+                'pessoasJuridicasNegadas.pessoa:uuid,nome,cpf_cnpj',
             ])
             ->when($cpf, fn($query) => $query->where('cpf', preg_replace('/\D/', '', $cpf)))
             ->when($email, fn($query) => $query->whereRaw('lower(email) = lower(?)', [$email]))
@@ -26,22 +31,7 @@ class UserRepository
             ->when($nome, fn($query) => $query->where('nome', 'ilike', "%{$nome}%"))
             ->orderBy('nome')
             ->paginate($perPage)
-            ->through(fn(User $user) => [
-                'uuid' => $user->uuid,
-                'pessoa_uuid' => $user->pessoa_uuid,
-                'usuario_empresarial_grupo' => $user->gruposEmpresariais
-                    ->pluck('nome')
-                    ->values(),
-                'usuario_permissao_grupo' => $user->gruposPermissao
-                    ->pluck('grupo_nome')
-                    ->values(),
-                'email' => $user->email,
-                'nome' => $user->nome,
-                'cpf' => $user->cpf,
-                'ativo' => (bool) $user->ativo,
-                'created_at' => $this->formatDate($user->created_at),
-                'deleted_at' => $this->formatDate($user->deleted_at),
-            ]);
+            ->through(fn(User $user) => $this->formatPaginatedPayload($user));
     }
 
     public function findByIdOrFail(string $id): User
@@ -53,52 +43,34 @@ class UserRepository
     {
         $user = User::query()
             ->with([
-                'gruposEmpresariais:uuid,nome',
+                'gruposEmpresariais:uuid,nome,tipo_pessoa_permitido_uuid',
+                'gruposEmpresariais.tipoPessoaPermitido:uuid,tipo,descricao,coluna_validacao,ativo',
                 'gruposPermissao:uuid,grupo_nome',
+                'pessoasJuridicasNegadas:uuid,usuario_uuid,pessoa_uuid',
+                'pessoasJuridicasNegadas.pessoa:uuid,nome,cpf_cnpj',
             ])
             ->where('uuid', $id)
             ->firstOrFail();
 
-        return [
-            'uuid' => $user->uuid,
-            'pessoa_uuid' => $user->pessoa_uuid,
-            'usuario_empresarial_grupo' => $user->gruposEmpresariais
-                ->pluck('uuid')
-                ->values(),
-            'usuario_permissao_grupo' => $user->gruposPermissao
-                ->pluck('uuid')
-                ->values(),
-            'email' => $user->email,
-            'nome' => $user->nome,
-            'cpf' => $user->cpf,
-            'ativo' => (bool) $user->ativo,
-            'created_at' => $this->formatDate($user->created_at),
-            'deleted_at' => $this->formatDate($user->deleted_at),
-        ];
+        return $this->formatShowPayload($user);
     }
 
     public function makeMutationPayload(User $user): array
     {
-        $user->loadMissing([
-            'gruposEmpresariais:uuid,nome',
-            'gruposPermissao:uuid,grupo_nome',
-        ]);
+        $this->loadPayloadRelations($user);
+
+        return $this->formatMutationPayload($user);
+    }
+
+    public function makeEmpresarialPayload(User $user): array
+    {
+        $this->loadPayloadRelations($user);
 
         return [
-            'uuid' => $user->uuid,
-            'pessoa_uuid' => $user->pessoa_uuid,
-            'usuario_empresarial_grupo' => $user->gruposEmpresariais
-                ->pluck('nome')
-                ->values(),
-            'usuario_permissao_grupo' => $user->gruposPermissao
-                ->pluck('grupo_nome')
-                ->values(),
-            'email' => $user->email,
-            'nome' => $user->nome,
-            'cpf' => $user->cpf,
-            'ativo' => (bool) $user->ativo,
-            'created_at' => $this->formatDate($user->created_at),
-            'deleted_at' => $this->formatDate($user->deleted_at),
+            'usuario_empresarial_grupo' => $this->usuarioEmpresarialGrupoUuids($user),
+            'usuario_empresarial_grupo_resumo' => $this->usuarioEmpresarialGrupoResumo($user),
+            'pessoas_juridicas_negadas' => $this->pessoasJuridicasNegadasUuids($user),
+            'pessoas_juridicas_negadas_resumo' => $this->pessoasJuridicasNegadasResumo($user),
         ];
     }
 
@@ -117,5 +89,131 @@ class UserRepository
         } catch (\Throwable) {
             return null;
         }
+    }
+
+    private function loadPayloadRelations(User $user): void
+    {
+        $user->loadMissing([
+            'gruposEmpresariais:uuid,nome,tipo_pessoa_permitido_uuid',
+            'gruposEmpresariais.tipoPessoaPermitido:uuid,tipo,descricao,coluna_validacao,ativo',
+            'gruposPermissao:uuid,grupo_nome',
+            'pessoasJuridicasNegadas:uuid,usuario_uuid,pessoa_uuid',
+            'pessoasJuridicasNegadas.pessoa:uuid,nome,cpf_cnpj',
+        ]);
+    }
+
+    private function formatPaginatedPayload(User $user): array
+    {
+        return [
+            'uuid' => $user->uuid,
+            'pessoa_uuid' => $user->pessoa_uuid,
+            'usuario_empresarial_grupo' => $this->usuarioEmpresarialGrupoUuids($user),
+            'usuario_empresarial_grupo_resumo' => $this->usuarioEmpresarialGrupoResumo($user),
+            'usuario_permissao_grupo' => $user->gruposPermissao
+                ->pluck('grupo_nome')
+                ->values()
+                ->all(),
+            'pessoas_juridicas_negadas' => $this->pessoasJuridicasNegadasUuids($user),
+            'pessoas_juridicas_negadas_resumo' => $this->pessoasJuridicasNegadasResumo($user),
+            'email' => $user->email,
+            'nome' => $user->nome,
+            'cpf' => $user->cpf,
+            'ativo' => (bool) $user->ativo,
+            'created_at' => $this->formatDate($user->created_at),
+            'deleted_at' => $this->formatDate($user->deleted_at),
+        ];
+    }
+
+    private function formatShowPayload(User $user): array
+    {
+        return [
+            'uuid' => $user->uuid,
+            'pessoa_uuid' => $user->pessoa_uuid,
+            'usuario_empresarial_grupo' => $this->usuarioEmpresarialGrupoUuids($user),
+            'usuario_empresarial_grupo_resumo' => $this->usuarioEmpresarialGrupoResumo($user),
+            'usuario_permissao_grupo' => $user->gruposPermissao
+                ->pluck('uuid')
+                ->values()
+                ->all(),
+            'pessoas_juridicas_negadas' => $this->pessoasJuridicasNegadasUuids($user),
+            'pessoas_juridicas_negadas_resumo' => $this->pessoasJuridicasNegadasResumo($user),
+            'email' => $user->email,
+            'nome' => $user->nome,
+            'cpf' => $user->cpf,
+            'ativo' => (bool) $user->ativo,
+            'created_at' => $this->formatDate($user->created_at),
+            'deleted_at' => $this->formatDate($user->deleted_at),
+        ];
+    }
+
+    private function formatMutationPayload(User $user): array
+    {
+        return [
+            'uuid' => $user->uuid,
+            'pessoa_uuid' => $user->pessoa_uuid,
+            'usuario_empresarial_grupo' => $this->usuarioEmpresarialGrupoUuids($user),
+            'usuario_empresarial_grupo_resumo' => $this->usuarioEmpresarialGrupoResumo($user),
+            'usuario_permissao_grupo' => $user->gruposPermissao
+                ->pluck('grupo_nome')
+                ->values()
+                ->all(),
+            'pessoas_juridicas_negadas' => $this->pessoasJuridicasNegadasUuids($user),
+            'pessoas_juridicas_negadas_resumo' => $this->pessoasJuridicasNegadasResumo($user),
+            'email' => $user->email,
+            'nome' => $user->nome,
+            'cpf' => $user->cpf,
+            'ativo' => (bool) $user->ativo,
+            'created_at' => $this->formatDate($user->created_at),
+            'deleted_at' => $this->formatDate($user->deleted_at),
+        ];
+    }
+
+    private function usuarioEmpresarialGrupoUuids(User $user): array
+    {
+        return $user->gruposEmpresariais
+            ->pluck('uuid')
+            ->values()
+            ->all();
+    }
+
+    private function usuarioEmpresarialGrupoResumo(User $user): array
+    {
+        return $user->gruposEmpresariais
+            ->map(fn(GrupoEmpresarialGrupo $grupo) => [
+                'uuid' => $grupo->uuid,
+                'nome' => $grupo->nome,
+                'tipo_pessoa_permitido_uuid' => $grupo->tipo_pessoa_permitido_uuid,
+                'tipo_pessoa_permitido' => $grupo->tipoPessoaPermitido ? [
+                    'uuid' => $grupo->tipoPessoaPermitido->uuid,
+                    'tipo' => $grupo->tipoPessoaPermitido->tipo,
+                    'descricao' => $grupo->tipoPessoaPermitido->descricao,
+                    'coluna_validacao' => $grupo->tipoPessoaPermitido->coluna_validacao,
+                    'ativo' => (bool) $grupo->tipoPessoaPermitido->ativo,
+                ] : null,
+            ])
+            ->values()
+            ->all();
+    }
+
+    private function pessoasJuridicasNegadasUuids(User $user): array
+    {
+        return $user->pessoasJuridicasNegadas
+            ->map(fn(PessoaJuridicaNegada $negada) => $negada->pessoa?->uuid ?? $negada->pessoa_uuid)
+            ->filter()
+            ->values()
+            ->all();
+    }
+
+    private function pessoasJuridicasNegadasResumo(User $user): array
+    {
+        return $user->pessoasJuridicasNegadas
+            ->map(fn(PessoaJuridicaNegada $negada) => [
+                'uuid' => $negada->pessoa?->uuid ?? $negada->pessoa_uuid,
+                'nome' => $negada->pessoa?->nome,
+                'cpf_cnpj' => $negada->pessoa?->cpf_cnpj,
+            ])
+            ->filter(fn(array $pessoa) => !empty($pessoa['uuid']))
+            ->values()
+            ->all();
     }
 }

@@ -9,6 +9,7 @@ class UpdateGrupoEmpresarialGrupoAction
 {
     public function __construct(
         private readonly GrupoEmpresarialGrupoRepository $repository,
+        private readonly SyncEmpresasAction $syncEmpresasAction,
     ) {
     }
 
@@ -28,6 +29,10 @@ class UpdateGrupoEmpresarialGrupoAction
 
         if (!empty($fields)) {
             $grupo->update($fields);
+        }
+
+        if (array_key_exists('pessoa_uuids', $data)) {
+            $this->syncEmpresasAction->execute($grupo->uuid, $data['pessoa_uuids']);
         }
 
         return $grupo->fresh();

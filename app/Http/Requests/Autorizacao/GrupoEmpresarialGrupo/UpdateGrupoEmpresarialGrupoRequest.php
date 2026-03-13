@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Autorizacao\GrupoEmpresarialGrupo;
 
+use App\Rules\Autorizacao\PessoaPodeVincularGrupoEmpresarial;
 use App\Rules\Autorizacao\TipoPessoaPermitidoDisponivel;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -28,6 +29,18 @@ class UpdateGrupoEmpresarialGrupoRequest extends FormRequest
                 'uuid',
                 new TipoPessoaPermitidoDisponivel($this->route('id')),
             ],
+            'pessoa_uuids' => ['sometimes', 'array'],
+            'pessoa_uuids.*' => [
+                'bail',
+                'required',
+                'uuid',
+                'distinct',
+                'exists:' . config('database.default') . '.crm.pessoa,uuid',
+                new PessoaPodeVincularGrupoEmpresarial(
+                    $this->input('tipo_pessoa_permitido_uuid'),
+                    $this->route('id')
+                ),
+            ],
         ];
     }
 
@@ -43,6 +56,10 @@ class UpdateGrupoEmpresarialGrupoRequest extends FormRequest
         return [
             'tipo_pessoa_permitido_uuid.uuid' => 'O tipo permitido deve ser um UUID válido.',
             'nome.unique' => 'O nome do grupo empresarial já está em uso.',
+            'pessoa_uuids.array' => 'As pessoas devem ser um array.',
+            'pessoa_uuids.*.uuid' => 'Cada pessoa deve ser um UUID válido.',
+            'pessoa_uuids.*.distinct' => 'Não é permitido repetir pessoa.',
+            'pessoa_uuids.*.exists' => 'A pessoa informada não foi encontrada.',
         ];
     }
 }

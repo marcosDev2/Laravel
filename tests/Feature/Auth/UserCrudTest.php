@@ -2,10 +2,12 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Models\Autorizacao\GrupoEmpresarial;
 use App\Models\Autorizacao\GrupoEmpresarialGrupo;
 use App\Models\Autorizacao\PermissaoGrupo;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -70,7 +72,10 @@ class UserCrudTest extends TestCase
                         'uuid',
                         'pessoa_uuid',
                         'usuario_empresarial_grupo',
+                        'usuario_empresarial_grupo_resumo',
                         'usuario_permissao_grupo',
+                        'pessoas_juridicas_negadas',
+                        'pessoas_juridicas_negadas_resumo',
                         'cpf',
                         'email',
                         'nome',
@@ -106,11 +111,11 @@ class UserCrudTest extends TestCase
         ]);
 
         $response = $this->actingAs($admin, 'sanctum')
-            ->getJson('/api/usuarios?cpf=99988877766');
+            ->getJson('/api/usuarios?cpf=55566677798');
 
         $response->assertStatus(200)
             ->assertJsonCount(1, 'data')
-            ->assertJsonFragment(['cpf' => '99988877766']);
+            ->assertJsonFragment(['cpf' => '55566677798']);
     }
 
     public function test_index_filters_by_ativo(): void
@@ -179,7 +184,10 @@ class UserCrudTest extends TestCase
                     'uuid' => $user->uuid,
                     'pessoa_uuid' => null,
                     'usuario_empresarial_grupo' => [],
+                    'usuario_empresarial_grupo_resumo' => [],
                     'usuario_permissao_grupo' => [],
+                    'pessoas_juridicas_negadas' => [],
+                    'pessoas_juridicas_negadas_resumo' => [],
                     'cpf' => '66677788899',
                     'email' => 'user@example.com',
                     'nome' => 'Usuário Teste',
@@ -244,7 +252,20 @@ class UserCrudTest extends TestCase
             ->postJson('/api/usuarios', $payload);
 
         $response->assertStatus(201)
-            ->assertJsonStructure(['uuid', 'cpf', 'email', 'nome', 'ativo']);
+            ->assertJsonStructure([
+                'uuid',
+                'cpf',
+                'email',
+                'nome',
+                'ativo',
+                'usuario_empresarial_grupo',
+                'usuario_empresarial_grupo_resumo',
+                'pessoas_juridicas_negadas',
+                'pessoas_juridicas_negadas_resumo',
+            ])
+            ->assertJsonPath('usuario_empresarial_grupo.0', $grupoEmpresarial->uuid)
+            ->assertJsonCount(1, 'usuario_empresarial_grupo_resumo')
+            ->assertJsonCount(0, 'pessoas_juridicas_negadas');
 
         $this->assertDatabaseHas('auth.usuario', [
             'cpf' => '77788899901',
@@ -526,6 +547,7 @@ class UserCrudTest extends TestCase
             ->patchJson("/api/usuarios/{$user->uuid}", $payload);
 
         $response->assertStatus(200);
+        $response->assertJsonPath('usuario_empresarial_grupo.0', $grupoEmpresarialNovo->uuid);
 
         $this->assertDatabaseHas('autorizacao.usuario_empresarial_grupo', [
             'usuario_uuid' => $user->uuid,
@@ -586,6 +608,215 @@ class UserCrudTest extends TestCase
 
         $response->assertStatus(422)
             ->assertJsonValidationErrors(['cpf']);
+    }
+
+    public function test_sync_grupos_empresariais_prunes_pessoas_juridicas_negadas_out_of_scope(): void
+    {
+        $admin = User::create([
+            'uuid' => (string) Str::uuid(),
+            'cpf' => '11144477735',
+            'senha' => Hash::make('Admin@123'),
+            'email' => 'admin@example.com',
+            'nome' => 'Admin',
+            'status' => true,
+        ]);
+
+        $user = User::create([
+            'uuid' => (string) Str::uuid(),
+            'cpf' => '10123456789',
+            'senha' => Hash::make('Senha@123'),
+            'email' => 'user@example.com',
+            'nome' => 'Usuário',
+            'status' => true,
+        ]);
+
+        $grupoA = GrupoEmpresarialGrupo::create(['nome' => 'GRUPO A']);
+        $grupoB = GrupoEmpresarialGrupo::create(['nome' => 'GRUPO B']);
+
+        $pessoaAUuid = (string) Str::uuid();
+        $pessoaBUuid = (string) Str::uuid();
+
+        $this->createPessoaJuridica($pessoaAUuid, 'EMPRESA A', '11111111111111');
+        $this->createPessoaJuridica($pessoaBUuid, 'EMPRESA B', '22222222222222');
+
+        GrupoEmpresarial::query()->create([
+            'pessoa_uuid' => $pessoaAUuid,
+            'grupo_empresarial_uuid' => $grupoA->uuid,
+        ]);
+
+        GrupoEmpresarial::query()->create([
+            'pessoa_uuid' => $pessoaBUuid,
+            'grupo_empresarial_uuid' => $grupoB->uuid,
+        ]);
+
+        $user->gruposEmpresariais()->sync([$grupoA->uuid]);
+
+        DB::table('autorizacao.pessoa_juridica_negada')->insert([
+            'uuid' => (string) Str::uuid(),
+            'usuario_uuid' => $user->uuid,
+            'pessoa_uuid' => $pessoaAUuid,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $response = $this->actingAs($admin, 'sanctum')
+            ->putJson("/api/usuarios/{$user->uuid}/grupos-empresariais", [
+                'grupo_ids' => [$grupoB->uuid],
+            ]);
+
+        $response->assertStatus(200)
+            ->assertJsonPath('data.usuario_empresarial_grupo.0', $grupoB->uuid)
+            ->assertJsonCount(0, 'data.pessoas_juridicas_negadas');
+
+        $this->assertDatabaseMissing('autorizacao.pessoa_juridica_negada', [
+            'usuario_uuid' => $user->uuid,
+            'pessoa_uuid' => $pessoaAUuid,
+        ]);
+    }
+
+    public function test_sync_pessoas_juridicas_negadas_accepts_only_pessoas_in_user_scope(): void
+    {
+        $admin = User::create([
+            'uuid' => (string) Str::uuid(),
+            'cpf' => '11144477735',
+            'senha' => Hash::make('Admin@123'),
+            'email' => 'admin@example.com',
+            'nome' => 'Admin',
+            'status' => true,
+        ]);
+
+        $user = User::create([
+            'uuid' => (string) Str::uuid(),
+            'cpf' => '10123456789',
+            'senha' => Hash::make('Senha@123'),
+            'email' => 'user@example.com',
+            'nome' => 'Usuário',
+            'status' => true,
+        ]);
+
+        $grupo = GrupoEmpresarialGrupo::create(['nome' => 'GRUPO A']);
+        $pessoaUuid = (string) Str::uuid();
+
+        $this->createPessoaJuridica($pessoaUuid, 'EMPRESA A', '11111111111111');
+
+        GrupoEmpresarial::query()->create([
+            'pessoa_uuid' => $pessoaUuid,
+            'grupo_empresarial_uuid' => $grupo->uuid,
+        ]);
+
+        $user->gruposEmpresariais()->sync([$grupo->uuid]);
+
+        $response = $this->actingAs($admin, 'sanctum')
+            ->putJson("/api/usuarios/{$user->uuid}/pessoas-juridicas-negadas", [
+                'pessoa_uuids' => [$pessoaUuid],
+            ]);
+
+        $response->assertStatus(200)
+            ->assertJsonPath('data.pessoas_juridicas_negadas.0', $pessoaUuid)
+            ->assertJsonPath('data.pessoas_juridicas_negadas_resumo.0.uuid', $pessoaUuid);
+
+        $this->assertDatabaseHas('autorizacao.pessoa_juridica_negada', [
+            'usuario_uuid' => $user->uuid,
+            'pessoa_uuid' => $pessoaUuid,
+        ]);
+    }
+
+    public function test_sync_pessoas_juridicas_negadas_rejects_pessoa_outside_user_scope(): void
+    {
+        $admin = User::create([
+            'uuid' => (string) Str::uuid(),
+            'cpf' => '11144477735',
+            'senha' => Hash::make('Admin@123'),
+            'email' => 'admin@example.com',
+            'nome' => 'Admin',
+            'status' => true,
+        ]);
+
+        $user = User::create([
+            'uuid' => (string) Str::uuid(),
+            'cpf' => '10123456789',
+            'senha' => Hash::make('Senha@123'),
+            'email' => 'user@example.com',
+            'nome' => 'Usuário',
+            'status' => true,
+        ]);
+
+        $grupo = GrupoEmpresarialGrupo::create(['nome' => 'GRUPO A']);
+        $pessoaDentroUuid = (string) Str::uuid();
+        $pessoaForaUuid = (string) Str::uuid();
+
+        $this->createPessoaJuridica($pessoaDentroUuid, 'EMPRESA DENTRO', '11111111111111');
+        $this->createPessoaJuridica($pessoaForaUuid, 'EMPRESA FORA', '22222222222222');
+
+        GrupoEmpresarial::query()->create([
+            'pessoa_uuid' => $pessoaDentroUuid,
+            'grupo_empresarial_uuid' => $grupo->uuid,
+        ]);
+
+        $user->gruposEmpresariais()->sync([$grupo->uuid]);
+
+        $response = $this->actingAs($admin, 'sanctum')
+            ->putJson("/api/usuarios/{$user->uuid}/pessoas-juridicas-negadas", [
+                'pessoa_uuids' => [$pessoaForaUuid],
+            ]);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['pessoa_uuids']);
+
+        $this->assertDatabaseMissing('autorizacao.pessoa_juridica_negada', [
+            'usuario_uuid' => $user->uuid,
+            'pessoa_uuid' => $pessoaForaUuid,
+        ]);
+    }
+
+    public function test_empresarial_returns_consolidated_business_payload(): void
+    {
+        $admin = User::create([
+            'uuid' => (string) Str::uuid(),
+            'cpf' => '11144477735',
+            'senha' => Hash::make('Admin@123'),
+            'email' => 'admin@example.com',
+            'nome' => 'Admin',
+            'status' => true,
+        ]);
+
+        $user = User::create([
+            'uuid' => (string) Str::uuid(),
+            'cpf' => '10123456789',
+            'senha' => Hash::make('Senha@123'),
+            'email' => 'user@example.com',
+            'nome' => 'Usuário',
+            'status' => true,
+        ]);
+
+        $grupo = GrupoEmpresarialGrupo::create(['nome' => 'GRUPO A']);
+        $pessoaUuid = (string) Str::uuid();
+
+        $this->createPessoaJuridica($pessoaUuid, 'EMPRESA A', '11111111111111');
+
+        GrupoEmpresarial::query()->create([
+            'pessoa_uuid' => $pessoaUuid,
+            'grupo_empresarial_uuid' => $grupo->uuid,
+        ]);
+
+        $user->gruposEmpresariais()->sync([$grupo->uuid]);
+
+        DB::table('autorizacao.pessoa_juridica_negada')->insert([
+            'uuid' => (string) Str::uuid(),
+            'usuario_uuid' => $user->uuid,
+            'pessoa_uuid' => $pessoaUuid,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $response = $this->actingAs($admin, 'sanctum')
+            ->getJson("/api/usuarios/{$user->uuid}/empresarial");
+
+        $response->assertStatus(200)
+            ->assertJsonPath('usuario_empresarial_grupo.0', $grupo->uuid)
+            ->assertJsonPath('usuario_empresarial_grupo_resumo.0.uuid', $grupo->uuid)
+            ->assertJsonPath('pessoas_juridicas_negadas.0', $pessoaUuid)
+            ->assertJsonPath('pessoas_juridicas_negadas_resumo.0.uuid', $pessoaUuid);
     }
 
 
@@ -695,5 +926,19 @@ class UserCrudTest extends TestCase
             ->postJson('/api/usuarios', $payload);
 
         $response->assertStatus(201);
+    }
+
+    private function createPessoaJuridica(string $uuid, string $nome, string $cpfCnpj): void
+    {
+        DB::table('crm.pessoa')->insert([
+            'uuid' => $uuid,
+            'pf_pj' => 'PJ',
+            'nome' => $nome,
+            'cpf_cnpj' => $cpfCnpj,
+            'empresa' => true,
+            'ativo' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
     }
 }

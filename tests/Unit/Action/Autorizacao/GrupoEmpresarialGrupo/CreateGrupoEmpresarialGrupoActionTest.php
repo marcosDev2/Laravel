@@ -71,4 +71,29 @@ class CreateGrupoEmpresarialGrupoActionTest extends TestCase
                 ->count()
         );
     }
+
+    public function test_execute_allows_same_pessoa_in_multiple_groups(): void
+    {
+        $pessoaUuid = (string) Str::uuid();
+
+        $grupoA = $this->action->execute([
+            'nome' => 'GRUPO A',
+            'pessoa_uuids' => [$pessoaUuid],
+        ]);
+
+        $grupoB = $this->action->execute([
+            'nome' => 'GRUPO B',
+            'pessoa_uuids' => [$pessoaUuid],
+        ]);
+
+        $this->assertDatabaseHas('autorizacao.grupo_empresarial', [
+            'pessoa_uuid' => $pessoaUuid,
+            'grupo_empresarial_uuid' => $grupoA->uuid,
+        ]);
+
+        $this->assertDatabaseHas('autorizacao.grupo_empresarial', [
+            'pessoa_uuid' => $pessoaUuid,
+            'grupo_empresarial_uuid' => $grupoB->uuid,
+        ]);
+    }
 }

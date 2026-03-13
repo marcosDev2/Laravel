@@ -4,6 +4,7 @@ namespace App\Actions\Auth\User;
 
 use App\Models\Autorizacao\PessoaJuridicaNegada;
 use App\Repositories\Auth\UserRepository;
+use App\Models\User;
 
 class SyncPessoasJuridicasNegadasAction
 {
@@ -18,9 +19,10 @@ class SyncPessoasJuridicasNegadasAction
      * @param string $id UUID do usuário
      * @param array  $pessoaUuids Array de UUIDs de pessoas jurídicas
      */
-    public function execute(string $id, array $pessoaUuids): array
+    public function execute(string $id, array $pessoaUuids): User
     {
         $user = $this->repository->findByIdOrFail($id);
+        $pessoaUuids = array_values(array_unique($pessoaUuids));
 
         // Remove pessoas que não estão mais na lista
         $user->pessoasJuridicasNegadas()
@@ -35,6 +37,6 @@ class SyncPessoasJuridicasNegadasAction
             ]);
         }
 
-        return $user->load('pessoasJuridicasNegadas')->toArray();
+        return $user->fresh();
     }
 }

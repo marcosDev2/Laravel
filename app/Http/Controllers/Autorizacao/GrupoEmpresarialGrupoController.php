@@ -74,7 +74,7 @@ class GrupoEmpresarialGrupoController extends Controller
     public function update(string $id, UpdateGrupoEmpresarialGrupoRequest $request): JsonResponse
     {
         $grupo = $this->updateAction->execute($id, $request->validated());
-        return response()->json($grupo);
+        return DataResponse::make($this->repository->findByIdWithEmpresas($grupo->uuid));
     }
 
     public function destroy(string $id): JsonResponse
