@@ -42,7 +42,7 @@ class AuthTokenService
                 'expires_in' => $accessTtl * 60,
                 'refresh_expires_in' => $refreshTtl * 60,
                 'user' => [
-                    'id' => $user->uuid,
+                    // 'id' => $user->uuid,
                     'uuid' => $user->uuid,
                 ],
             ], $extraJson),

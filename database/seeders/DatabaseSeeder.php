@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use Database\Seeders\Auth\AdminUserSeeder;
+use Database\Seeders\Autorizacao\AdminEmpresarialScopeSeeder;
 use Database\Seeders\Autorizacao\AdminPermissaoSeeder;
 use Database\Seeders\Autorizacao\GrupoEmpresarialGrupoSeeder;
 use Database\Seeders\Autorizacao\GrupoEmpresarialTipoPessoaPermitidoSeeder;
@@ -69,6 +70,7 @@ class DatabaseSeeder extends Seeder
             OperacaoPadraoSeeder::class,
             FinanceiroCategoriaSeeder::class,
             StatusFaturaPersonalizadoSeeder::class,
+            AdminEmpresarialScopeSeeder::class,
             AdminPermissaoSeeder::class,
         ]);
     }
