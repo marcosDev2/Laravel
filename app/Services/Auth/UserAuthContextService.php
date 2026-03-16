@@ -216,7 +216,7 @@ class UserAuthContextService
                     'contexto_tipo_pessoa' => $option['tipo_pessoa'],
                     'contexto_pessoa_uuid' => $option['pessoa_uuid'],
                     'contexto_pessoa' => [
-                        'uuid' => $option['pessoa_uuid'],
+                        'pessoa_uuid' => $option['pessoa_uuid'],
                         'nome' => $option['nome'],
                         'cpf_cnpj' => $option['cpf_cnpj'],
                     ],
