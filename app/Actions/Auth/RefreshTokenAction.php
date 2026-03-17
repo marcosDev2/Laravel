@@ -2,9 +2,11 @@
 
 namespace App\Actions\Auth;
 
+use App\Models\Auth\PersonalAccessToken;
 use App\Models\User;
 use App\Repositories\Auth\AuthRepository;
 use App\Services\Auth\AuthTokenService;
+use App\Services\Auth\UserAuthContextService;
 use Illuminate\Validation\ValidationException;
 
 class RefreshTokenAction
@@ -12,6 +14,7 @@ class RefreshTokenAction
     public function __construct(
         private readonly AuthRepository $repository,
         private readonly AuthTokenService $tokenService,
+        private readonly UserAuthContextService $contextService,
     ) {
     }
 
@@ -50,8 +53,43 @@ class RefreshTokenAction
             ]);
         }
 
+        $contexto = $this->validatedTokenContext($user, $token);
+
         $token->delete();
 
-        return $this->tokenService->issueTokenPair($user);
+        return $this->tokenService->issueTokenPair(
+            $user,
+            $contexto,
+            [
+                'contexto_login' => $this->contextService->buildContextPayload(
+                    $user,
+                    $contexto['contexto_tipo_pessoa'] ?? null,
+                    $contexto['contexto_pessoa_uuid'] ?? null,
+                ),
+            ],
+        );
+    }
+
+    private function validatedTokenContext(User $user, PersonalAccessToken $token): ?array
+    {
+        $contextoTipoPessoa = $token->contexto_tipo_pessoa;
+        $contextoPessoaUuid = $token->contexto_pessoa_uuid;
+
+        if (!$token->hasContextoAtivo()) {
+            return null;
+        }
+
+        if (!$this->contextService->hasValidContext($user, $contextoTipoPessoa, $contextoPessoaUuid)) {
+            $token->delete();
+
+            throw ValidationException::withMessages([
+                'contexto_login' => ['O contexto de acesso selecionado não está mais disponível.'],
+            ]);
+        }
+
+        return [
+            'contexto_tipo_pessoa' => $contextoTipoPessoa,
+            'contexto_pessoa_uuid' => $contextoPessoaUuid,
+        ];
     }
 }

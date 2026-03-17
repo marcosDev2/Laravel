@@ -4,6 +4,7 @@ namespace App\Actions\Auth;
 
 use App\Models\User;
 use App\Services\Auth\AuthTokenService;
+use App\Services\Auth\UserAuthContextService;
 use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
 
@@ -11,6 +12,7 @@ class LoginAction
 {
     public function __construct(
         private readonly AuthTokenService $tokenService,
+        private readonly UserAuthContextService $contextService,
     ) {
     }
 
@@ -29,6 +31,18 @@ class LoginAction
         /** @var User $user */
         $user = Auth::user();
 
-        return $this->tokenService->issueTokenPair($user);
+        $contexto = $this->contextService->autoSelectedContext($user);
+
+        return $this->tokenService->issueTokenPair(
+            $user,
+            $contexto,
+            [
+                'contexto_login' => $this->contextService->buildContextPayload(
+                    $user,
+                    $contexto['contexto_tipo_pessoa'] ?? null,
+                    $contexto['contexto_pessoa_uuid'] ?? null,
+                ),
+            ],
+        );
     }
 }

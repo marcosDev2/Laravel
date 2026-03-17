@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\Auth\PersonalAccessToken;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -19,7 +20,12 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Sanctum::usePersonalAccessTokenModel(PersonalAccessToken::class);
+        $this->configurePasswordResetUrl();
+        $this->registerAuthRateLimiters();
+    }
 
+    private function registerAuthRateLimiters(): void
+    {
         RateLimiter::for('auth-login', function (Request $request) {
             $cpf = preg_replace('/\D/', '', (string) $request->input('cpf', ''));
 
@@ -40,6 +46,47 @@ class AppServiceProvider extends ServiceProvider
                         'message' => 'Muitas tentativas de refresh. Tente novamente em instantes.',
                     ], 429);
                 });
+        });
+
+        RateLimiter::for('auth-password-email', function (Request $request) {
+            $email = mb_strtolower(trim((string) $request->input('email', '')));
+
+            return Limit::perMinute(3)
+                ->by("password-email|{$request->ip()}|{$email}")
+                ->response(function () {
+                    return response()->json([
+                        'message' => 'Muitas tentativas de envio de redefinição. Tente novamente em instantes.',
+                    ], 429);
+                });
+        });
+
+        RateLimiter::for('auth-password-reset', function (Request $request) {
+            $email = mb_strtolower(trim((string) $request->input('email', '')));
+
+            return Limit::perMinute(5)
+                ->by("password-reset|{$request->ip()}|{$email}")
+                ->response(function () {
+                    return response()->json([
+                        'message' => 'Muitas tentativas de redefinição de senha. Tente novamente em instantes.',
+                    ], 429);
+                });
+        });
+    }
+
+    private function configurePasswordResetUrl(): void
+    {
+        ResetPassword::createUrlUsing(function (mixed $notifiable, string $token): string {
+            $frontendUrl = (string) (
+                config('auth.password_reset.frontend_url')
+                ?: rtrim((string) config('app.url'), '/') . '/redefinir-senha'
+            );
+
+            $separator = str_contains($frontendUrl, '?') ? '&' : '?';
+
+            return $frontendUrl . $separator . http_build_query([
+                'token' => $token,
+                'email' => $notifiable->getEmailForPasswordReset(),
+            ]);
         });
     }
 }

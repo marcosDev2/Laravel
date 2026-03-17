@@ -1,0 +1,351 @@
+{
+  "info": {
+    "name": "Autorizacao - Grupos Empresariais",
+    "_postman_id": "7f7d9d6b-7d0d-4f63-97a8-680f448b5203",
+    "description": "CRUD de grupos empresariais e tipos de pessoas permitidos, incluindo listagens auxiliares para selecao no front.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Tipos de Pessoas Permitidos",
+      "item": [
+        {
+          "name": "Listar",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{url_api}}/autorizacao/grupos-empresariais/tipos-pessoas?per_page=15&q=&ativo=",
+              "host": ["{{url_api}}"],
+              "path": ["autorizacao", "grupos-empresariais", "tipos-pessoas"],
+              "query": [
+                { "key": "per_page", "value": "15" },
+                { "key": "q", "value": "", "disabled": true },
+                { "key": "ativo", "value": "true", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Criar",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo\": \"cliente_premium\",\n  \"descricao\": \"Cliente premium\",\n  \"coluna_validacao\": \"cliente\",\n  \"ativo\": true\n}"
+            },
+            "url": {
+              "raw": "{{url_api}}/autorizacao/grupos-empresariais/tipos-pessoas",
+              "host": ["{{url_api}}"],
+              "path": ["autorizacao", "grupos-empresariais", "tipos-pessoas"]
+            }
+          }
+        },
+        {
+          "name": "Detalhar",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{url_api}}/autorizacao/grupos-empresariais/tipos-pessoas/:tipo_uuid",
+              "host": ["{{url_api}}"],
+              "path": ["autorizacao", "grupos-empresariais", "tipos-pessoas", ":tipo_uuid"],
+              "variable": [
+                { "key": "tipo_uuid", "value": "{{tipo_uuid}}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Atualizar",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"descricao\": \"Cliente premium atualizado\",\n  \"ativo\": true\n}"
+            },
+            "url": {
+              "raw": "{{url_api}}/autorizacao/grupos-empresariais/tipos-pessoas/:tipo_uuid",
+              "host": ["{{url_api}}"],
+              "path": ["autorizacao", "grupos-empresariais", "tipos-pessoas", ":tipo_uuid"],
+              "variable": [
+                { "key": "tipo_uuid", "value": "{{tipo_uuid}}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Inativar",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{url_api}}/autorizacao/grupos-empresariais/tipos-pessoas/:tipo_uuid",
+              "host": ["{{url_api}}"],
+              "path": ["autorizacao", "grupos-empresariais", "tipos-pessoas", ":tipo_uuid"],
+              "variable": [
+                { "key": "tipo_uuid", "value": "{{tipo_uuid}}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Select de Tipos Ativos",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{url_api}}/autorizacao/grupos-empresariais/tipos-pessoas/select",
+              "host": ["{{url_api}}"],
+              "path": ["autorizacao", "grupos-empresariais", "tipos-pessoas", "select"]
+            }
+          }
+        },
+        {
+          "name": "Listar Colunas de Validacao",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{url_api}}/autorizacao/grupos-empresariais/tipos-pessoas/colunas-validacao",
+              "host": ["{{url_api}}"],
+              "path": ["autorizacao", "grupos-empresariais", "tipos-pessoas", "colunas-validacao"]
+            }
+          }
+        },
+        {
+          "name": "Listar Empresas Disponiveis por Tipo",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{url_api}}/autorizacao/grupos-empresariais/tipos-pessoas/:tipo_uuid/empresas?q=&grupo_uuid=",
+              "host": ["{{url_api}}"],
+              "path": ["autorizacao", "grupos-empresariais", "tipos-pessoas", ":tipo_uuid", "empresas"],
+              "variable": [
+                { "key": "tipo_uuid", "value": "{{tipo_uuid}}" }
+              ],
+              "query": [
+                { "key": "q", "value": "", "disabled": true },
+                { "key": "grupo_uuid", "value": "{{grupo_uuid}}", "disabled": true }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Grupos Empresariais",
+      "item": [
+        {
+          "name": "Listar",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{url_api}}/autorizacao/grupos-empresariais?per_page=15&nome=",
+              "host": ["{{url_api}}"],
+              "path": ["autorizacao", "grupos-empresariais"],
+              "query": [
+                { "key": "per_page", "value": "15" },
+                { "key": "nome", "value": "", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Select",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{url_api}}/autorizacao/grupos-empresariais/select",
+              "host": ["{{url_api}}"],
+              "path": ["autorizacao", "grupos-empresariais", "select"]
+            }
+          }
+        },
+        {
+          "name": "Criar",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"GRUPO TESTE\",\n  \"tipo_pessoa_permitido_uuid\": \"{{tipo_uuid}}\",\n  \"pessoa_uuids\": [\n    \"{{pessoa_uuid_1}}\",\n    \"{{pessoa_uuid_2}}\"\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{url_api}}/autorizacao/grupos-empresariais",
+              "host": ["{{url_api}}"],
+              "path": ["autorizacao", "grupos-empresariais"]
+            }
+          }
+        },
+        {
+          "name": "Detalhar",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{url_api}}/autorizacao/grupos-empresariais/:grupo_uuid",
+              "host": ["{{url_api}}"],
+              "path": ["autorizacao", "grupos-empresariais", ":grupo_uuid"],
+              "variable": [
+                { "key": "grupo_uuid", "value": "{{grupo_uuid}}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Atualizar",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"GRUPO TESTE ATUALIZADO\",\n  \"tipo_pessoa_permitido_uuid\": \"{{tipo_uuid}}\"\n}"
+            },
+            "url": {
+              "raw": "{{url_api}}/autorizacao/grupos-empresariais/:grupo_uuid",
+              "host": ["{{url_api}}"],
+              "path": ["autorizacao", "grupos-empresariais", ":grupo_uuid"],
+              "variable": [
+                { "key": "grupo_uuid", "value": "{{grupo_uuid}}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Excluir",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{url_api}}/autorizacao/grupos-empresariais/:grupo_uuid",
+              "host": ["{{url_api}}"],
+              "path": ["autorizacao", "grupos-empresariais", ":grupo_uuid"],
+              "variable": [
+                { "key": "grupo_uuid", "value": "{{grupo_uuid}}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Show Empresas",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{url_api}}/autorizacao/grupos-empresariais/:grupo_uuid/empresas",
+              "host": ["{{url_api}}"],
+              "path": ["autorizacao", "grupos-empresariais", ":grupo_uuid", "empresas"],
+              "variable": [
+                { "key": "grupo_uuid", "value": "{{grupo_uuid}}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Sync Empresas",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pessoa_uuids\": [\n    \"{{pessoa_uuid_1}}\",\n    \"{{pessoa_uuid_2}}\"\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{url_api}}/autorizacao/grupos-empresariais/:grupo_uuid/empresas",
+              "host": ["{{url_api}}"],
+              "path": ["autorizacao", "grupos-empresariais", ":grupo_uuid", "empresas"],
+              "variable": [
+                { "key": "grupo_uuid", "value": "{{grupo_uuid}}" }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "url_api",
+      "value": "http://localhost:8000/api"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "tipo_uuid",
+      "value": "00000000-0000-0000-0000-000000000000"
+    },
+    {
+      "key": "grupo_uuid",
+      "value": "00000000-0000-0000-0000-000000000000"
+    },
+    {
+      "key": "pessoa_uuid_1",
+      "value": "11111111-1111-1111-1111-111111111111"
+    },
+    {
+      "key": "pessoa_uuid_2",
+      "value": "22222222-2222-2222-2222-222222222222"
+    }
+  ]
+}

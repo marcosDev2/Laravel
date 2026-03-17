@@ -15,7 +15,8 @@ return new class extends Migration {
         }
 
         Schema::create('autorizacao.grupo_empresarial', function (Blueprint $table) {
-            $table->uuid('pessoa_uuid')->primary();
+            $table->uuid('uuid')->primary();
+            $table->uuid('pessoa_uuid');
             $table->uuid('grupo_empresarial_uuid');
             $table->timestamps();
 
@@ -23,6 +24,12 @@ return new class extends Migration {
                 ->references('uuid')
                 ->on('autorizacao.grupo_empresarial_grupo')
                 ->onDelete('cascade');
+
+            $table->unique(
+                ['grupo_empresarial_uuid', 'pessoa_uuid'],
+                'grupo_empresarial_uuid_pessoa_uuid_unique'
+            );
+            $table->index('pessoa_uuid', 'grupo_empresarial_pessoa_uuid_index');
         });
     }
 

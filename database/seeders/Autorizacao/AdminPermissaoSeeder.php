@@ -23,6 +23,7 @@ class AdminPermissaoSeeder extends Seeder
             }
         } else {
             $grupo = PermissaoGrupo::create([
+                'uuid' => (string) Str::uuid(),
                 'grupo_nome' => 'ADMIN',
             ]);
         }

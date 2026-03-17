@@ -3,7 +3,10 @@
 namespace App\Repositories\Autorizacao;
 
 use App\Models\Autorizacao\GrupoEmpresarialGrupo;
+use App\Models\Autorizacao\GrupoEmpresarialTipoPessoaPermitido;
+use App\Models\Crm\Pessoa;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class GrupoEmpresarialGrupoRepository
 {
@@ -11,21 +14,44 @@ class GrupoEmpresarialGrupoRepository
     {
         $nome = $filters['nome'] ?? null;
 
-        return GrupoEmpresarialGrupo::query()
+        $paginator = GrupoEmpresarialGrupo::query()
+            ->with([
+                'empresas.pessoa' => fn($query) => $query->select('uuid', 'nome', 'cpf_cnpj'),
+                'tipoPessoaPermitido' => fn($query) => $query->select('uuid', 'tipo', 'descricao', 'coluna_validacao', 'ativo'),
+            ])
             ->when($nome, fn($query) => $query->where('nome', 'ilike', "%{$nome}%"))
             ->orderBy('nome')
             ->paginate($perPage);
+
+        $paginator->setCollection(
+            $paginator->getCollection()->map(
+                fn(GrupoEmpresarialGrupo $grupo) => $this->formatGrupoWithEmpresas($grupo)
+            )
+        );
+
+        return $paginator;
     }
 
     public function findByIdOrFail(string $id): GrupoEmpresarialGrupo
     {
-        return GrupoEmpresarialGrupo::where('uuid', $id)->firstOrFail();
+        return $this->makeBaseQuery()
+            ->where('uuid', $id)
+            ->first()
+            ?? throw $this->makeGrupoNotFoundException($id);
     }
 
 
-    public function findByIdWithEmpresas(string $id): GrupoEmpresarialGrupo
+    public function findByIdWithEmpresas(string $id): array
     {
-        return GrupoEmpresarialGrupo::with('empresas')->where('uuid', $id)->firstOrFail();
+        $grupo = $this->makeBaseQuery()
+            ->where('uuid', $id)
+            ->first();
+
+        if ($grupo === null) {
+            throw $this->makeGrupoNotFoundException($id);
+        }
+
+        return $this->formatGrupoWithEmpresas($grupo);
     }
 
     public function listOptions(): array
@@ -39,5 +65,107 @@ class GrupoEmpresarialGrupoRepository
             ])
             ->values()
             ->all();
+    }
+
+    public function listTipoPessoaPermitidoOptions(): array
+    {
+        return GrupoEmpresarialTipoPessoaPermitido::query()
+            ->where('ativo', true)
+            ->orderBy('tipo')
+            ->get(['uuid', 'tipo', 'descricao', 'coluna_validacao'])
+            ->map(fn(GrupoEmpresarialTipoPessoaPermitido $tipo) => [
+                'value' => $tipo->uuid,
+                'label' => $tipo->descricao ?: $tipo->tipo,
+                'uuid' => $tipo->uuid,
+                'tipo' => $tipo->tipo,
+                'descricao' => $tipo->descricao,
+                'coluna_validacao' => $tipo->coluna_validacao,
+            ])
+            ->values()
+            ->all();
+    }
+
+    public function listEmpresaOptionsByTipo(
+        string $tipoPessoaPermitidoUuid,
+        ?string $q = null,
+        ?string $grupoUuid = null,
+    ): array {
+        $tipo = GrupoEmpresarialTipoPessoaPermitido::findAvailableByUuid($tipoPessoaPermitidoUuid, $grupoUuid);
+
+        if ($tipo === null || !GrupoEmpresarialTipoPessoaPermitido::isPessoaBooleanColumn($tipo->coluna_validacao)) {
+            return [];
+        }
+
+        return Pessoa::query()
+            ->select('uuid', 'nome', 'cpf_cnpj')
+            ->where('ativo', true)
+            ->where('pf_pj', 'PJ')
+            ->where($tipo->coluna_validacao, true)
+            ->when($q, function ($query) use ($q) {
+                $query->where(function ($subQuery) use ($q) {
+                    $subQuery->where('nome', 'ilike', "%{$q}%")
+                        ->orWhere('cpf_cnpj', 'ilike', "%{$q}%");
+                });
+            })
+            ->orderBy('nome')
+            ->get()
+            ->map(fn(Pessoa $pessoa) => [
+                'value' => $pessoa->uuid,
+                'label' => $pessoa->cpf_cnpj
+                    ? "{$pessoa->nome} - {$pessoa->cpf_cnpj}"
+                    : $pessoa->nome,
+                'uuid' => $pessoa->uuid,
+                'nome' => $pessoa->nome,
+                'cpf_cnpj' => $pessoa->cpf_cnpj,
+            ])
+            ->values()
+            ->all();
+    }
+
+    private function formatGrupoWithEmpresas(GrupoEmpresarialGrupo $grupo): array
+    {
+        return [
+            'uuid' => $grupo->uuid,
+            'nome' => $grupo->nome,
+            'tipo_pessoa_permitido_uuid' => $grupo->tipo_pessoa_permitido_uuid,
+            'tipo_pessoa_permitido' => $grupo->tipoPessoaPermitido ? [
+                'uuid' => $grupo->tipoPessoaPermitido->uuid,
+                'tipo' => $grupo->tipoPessoaPermitido->tipo,
+                'descricao' => $grupo->tipoPessoaPermitido->descricao,
+                'coluna_validacao' => $grupo->tipoPessoaPermitido->coluna_validacao,
+                'ativo' => (bool) $grupo->tipoPessoaPermitido->ativo,
+            ] : null,
+            'created_at' => $grupo->created_at,
+            'updated_at' => $grupo->updated_at,
+            'deleted_at' => $grupo->deleted_at,
+            'empresas' => $grupo->empresas
+                ->map(fn($empresa) => [
+                    'uuid' => $empresa->pessoa?->uuid ?? $empresa->pessoa_uuid,
+                    'nome' => $empresa->pessoa?->nome,
+                    'cpf_cnpj' => $empresa->pessoa?->cpf_cnpj,
+                ])
+                ->values()
+                ->all(),
+        ];
+    }
+
+    private function makeBaseQuery()
+    {
+        return GrupoEmpresarialGrupo::query()
+            ->with([
+                'empresas.pessoa' => fn($query) => $query->select('uuid', 'nome', 'cpf_cnpj'),
+                'tipoPessoaPermitido' => fn($query) => $query->select('uuid', 'tipo', 'descricao', 'coluna_validacao', 'ativo'),
+            ]);
+    }
+
+    private function makeGrupoNotFoundException(string $id): NotFoundHttpException
+    {
+        if (GrupoEmpresarialTipoPessoaPermitido::query()->where('uuid', $id)->exists()) {
+            return new NotFoundHttpException(
+                'O UUID informado pertence a um tipo de pessoa permitido. Esta rota espera o UUID do grupo empresarial.'
+            );
+        }
+
+        return new NotFoundHttpException('Grupo empresarial não encontrado.');
     }
 }

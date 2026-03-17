@@ -10873,6 +10873,70 @@
               "response": []
             },
             {
+              "name": "Esqueci Senha",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"email\": \"usuario@exemplo.com\"\n}"
+                },
+                "url": {
+                  "raw": "{{url_api}}/auth/esqueci-senha",
+                  "host": [
+                    "{{url_api}}"
+                  ],
+                  "path": [
+                    "auth",
+                    "esqueci-senha"
+                  ]
+                },
+                "description": "Solicita envio do e-mail de redefinição de senha."
+              },
+              "response": []
+            },
+            {
+              "name": "Redefinir Senha",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"email\": \"usuario@exemplo.com\",\n    \"token\": \"TOKEN_RECEBIDO_POR_EMAIL\",\n    \"password\": \"NovaSenha@123\",\n    \"password_confirmation\": \"NovaSenha@123\"\n}"
+                },
+                "url": {
+                  "raw": "{{url_api}}/auth/redefinir-senha",
+                  "host": [
+                    "{{url_api}}"
+                  ],
+                  "path": [
+                    "auth",
+                    "redefinir-senha"
+                  ]
+                },
+                "description": "Redefine a senha com token recebido por e-mail."
+              },
+              "response": []
+            },
+            {
               "name": "Logout",
               "request": {
                 "method": "POST",
