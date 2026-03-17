@@ -1,0 +1,587 @@
+{
+  "info": {
+    "name": "Comercial - Tabelas de Apoio",
+    "_postman_id": "9f8b53a7-f4b0-4d51-8ff3-b2579da5c5b2",
+    "description": "Colecao Postman para o modulo Comercial e suas tabelas de apoio.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Comercial",
+      "item": [
+        {
+          "name": "Health",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{url_api}}/comercial/health",
+              "host": ["{{url_api}}"],
+              "path": ["comercial", "health"]
+            }
+          }
+        },
+        {
+          "name": "Tabela de Apoio - Canais Origem",
+          "item": [
+            {
+              "name": "Listar",
+              "request": {
+                "method": "GET",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "url": {
+                  "raw": "{{url_api}}/comercial/tabela-de-apoio/canais-origem?per_page=15&nome=&ativo=",
+                  "host": ["{{url_api}}"],
+                  "path": ["comercial", "tabela-de-apoio", "canais-origem"],
+                  "query": [
+                    { "key": "per_page", "value": "15" },
+                    { "key": "nome", "value": "" },
+                    { "key": "ativo", "value": "" }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Criar",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nome\": \"INDICACAO\",\n  \"ativo\": true\n}"
+                },
+                "url": {
+                  "raw": "{{url_api}}/comercial/tabela-de-apoio/canais-origem",
+                  "host": ["{{url_api}}"],
+                  "path": ["comercial", "tabela-de-apoio", "canais-origem"]
+                }
+              }
+            },
+            {
+              "name": "Detalhar",
+              "request": {
+                "method": "GET",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "url": {
+                  "raw": "{{url_api}}/comercial/tabela-de-apoio/canais-origem/:canal_origem_uuid",
+                  "host": ["{{url_api}}"],
+                  "path": ["comercial", "tabela-de-apoio", "canais-origem", ":canal_origem_uuid"],
+                  "variable": [
+                    { "key": "canal_origem_uuid", "value": "{{canal_origem_uuid}}" }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Atualizar",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nome\": \"SITE\",\n  \"ativo\": false\n}"
+                },
+                "url": {
+                  "raw": "{{url_api}}/comercial/tabela-de-apoio/canais-origem/:canal_origem_uuid",
+                  "host": ["{{url_api}}"],
+                  "path": ["comercial", "tabela-de-apoio", "canais-origem", ":canal_origem_uuid"],
+                  "variable": [
+                    { "key": "canal_origem_uuid", "value": "{{canal_origem_uuid}}" }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Excluir",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "url": {
+                  "raw": "{{url_api}}/comercial/tabela-de-apoio/canais-origem/:canal_origem_uuid",
+                  "host": ["{{url_api}}"],
+                  "path": ["comercial", "tabela-de-apoio", "canais-origem", ":canal_origem_uuid"],
+                  "variable": [
+                    { "key": "canal_origem_uuid", "value": "{{canal_origem_uuid}}" }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tabela de Apoio - Consultores Venda",
+          "item": [
+            {
+              "name": "Listar",
+              "request": {
+                "method": "GET",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "url": {
+                  "raw": "{{url_api}}/comercial/tabela-de-apoio/consultores-venda?per_page=15&nome=&email=&ativo=",
+                  "host": ["{{url_api}}"],
+                  "path": ["comercial", "tabela-de-apoio", "consultores-venda"],
+                  "query": [
+                    { "key": "per_page", "value": "15" },
+                    { "key": "nome", "value": "" },
+                    { "key": "email", "value": "" },
+                    { "key": "ativo", "value": "" }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Criar",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nome\": \"Ana Silva\",\n  \"ativo\": true,\n  \"telefone\": \"(65) 99999-0001\",\n  \"email\": \"ana.silva@example.com\"\n}"
+                },
+                "url": {
+                  "raw": "{{url_api}}/comercial/tabela-de-apoio/consultores-venda",
+                  "host": ["{{url_api}}"],
+                  "path": ["comercial", "tabela-de-apoio", "consultores-venda"]
+                }
+              }
+            },
+            {
+              "name": "Detalhar",
+              "request": {
+                "method": "GET",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "url": {
+                  "raw": "{{url_api}}/comercial/tabela-de-apoio/consultores-venda/:consultor_venda_uuid",
+                  "host": ["{{url_api}}"],
+                  "path": ["comercial", "tabela-de-apoio", "consultores-venda", ":consultor_venda_uuid"],
+                  "variable": [
+                    { "key": "consultor_venda_uuid", "value": "{{consultor_venda_uuid}}" }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Atualizar",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nome\": \"Bruno Lima\",\n  \"ativo\": false,\n  \"telefone\": \"(65) 99999-9999\",\n  \"email\": \"bruno.lima@example.com\"\n}"
+                },
+                "url": {
+                  "raw": "{{url_api}}/comercial/tabela-de-apoio/consultores-venda/:consultor_venda_uuid",
+                  "host": ["{{url_api}}"],
+                  "path": ["comercial", "tabela-de-apoio", "consultores-venda", ":consultor_venda_uuid"],
+                  "variable": [
+                    { "key": "consultor_venda_uuid", "value": "{{consultor_venda_uuid}}" }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Excluir",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "url": {
+                  "raw": "{{url_api}}/comercial/tabela-de-apoio/consultores-venda/:consultor_venda_uuid",
+                  "host": ["{{url_api}}"],
+                  "path": ["comercial", "tabela-de-apoio", "consultores-venda", ":consultor_venda_uuid"],
+                  "variable": [
+                    { "key": "consultor_venda_uuid", "value": "{{consultor_venda_uuid}}" }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tabela de Apoio - Produto Servicos",
+          "item": [
+            {
+              "name": "Listar",
+              "request": {
+                "method": "GET",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "url": {
+                  "raw": "{{url_api}}/comercial/tabela-de-apoio/produto-servicos?per_page=15&nome=&empresa_uuid={{empresa_uuid}}&ativo=",
+                  "host": ["{{url_api}}"],
+                  "path": ["comercial", "tabela-de-apoio", "produto-servicos"],
+                  "query": [
+                    { "key": "per_page", "value": "15" },
+                    { "key": "nome", "value": "" },
+                    { "key": "empresa_uuid", "value": "{{empresa_uuid}}" },
+                    { "key": "ativo", "value": "" }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Criar",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nome\": \"NOVO PRODUTO\",\n  \"ativo\": true,\n  \"empresa_uuid\": \"{{empresa_uuid}}\"\n}"
+                },
+                "url": {
+                  "raw": "{{url_api}}/comercial/tabela-de-apoio/produto-servicos",
+                  "host": ["{{url_api}}"],
+                  "path": ["comercial", "tabela-de-apoio", "produto-servicos"]
+                }
+              }
+            },
+            {
+              "name": "Detalhar",
+              "request": {
+                "method": "GET",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "url": {
+                  "raw": "{{url_api}}/comercial/tabela-de-apoio/produto-servicos/:produto_servico_uuid",
+                  "host": ["{{url_api}}"],
+                  "path": ["comercial", "tabela-de-apoio", "produto-servicos", ":produto_servico_uuid"],
+                  "variable": [
+                    { "key": "produto_servico_uuid", "value": "{{produto_servico_uuid}}" }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Atualizar",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nome\": \"PRODUTO ATUALIZADO\",\n  \"ativo\": false,\n  \"empresa_uuid\": \"{{empresa_uuid}}\"\n}"
+                },
+                "url": {
+                  "raw": "{{url_api}}/comercial/tabela-de-apoio/produto-servicos/:produto_servico_uuid",
+                  "host": ["{{url_api}}"],
+                  "path": ["comercial", "tabela-de-apoio", "produto-servicos", ":produto_servico_uuid"],
+                  "variable": [
+                    { "key": "produto_servico_uuid", "value": "{{produto_servico_uuid}}" }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Excluir",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "url": {
+                  "raw": "{{url_api}}/comercial/tabela-de-apoio/produto-servicos/:produto_servico_uuid",
+                  "host": ["{{url_api}}"],
+                  "path": ["comercial", "tabela-de-apoio", "produto-servicos", ":produto_servico_uuid"],
+                  "variable": [
+                    { "key": "produto_servico_uuid", "value": "{{produto_servico_uuid}}" }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tabela de Apoio - Planos Pagamento",
+          "item": [
+            {
+              "name": "Listar",
+              "request": {
+                "method": "GET",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "url": {
+                  "raw": "{{url_api}}/comercial/tabela-de-apoio/planos-pagamento?per_page=15&nome=&ativo=",
+                  "host": ["{{url_api}}"],
+                  "path": ["comercial", "tabela-de-apoio", "planos-pagamento"],
+                  "query": [
+                    { "key": "per_page", "value": "15" },
+                    { "key": "nome", "value": "" },
+                    { "key": "ativo", "value": "" }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Criar",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nome\": \"30/60/90\",\n  \"ativo\": true,\n  \"parcela_quantidade\": 3,\n  \"parcela_prazo\": 30\n}"
+                },
+                "url": {
+                  "raw": "{{url_api}}/comercial/tabela-de-apoio/planos-pagamento",
+                  "host": ["{{url_api}}"],
+                  "path": ["comercial", "tabela-de-apoio", "planos-pagamento"]
+                }
+              }
+            },
+            {
+              "name": "Detalhar",
+              "request": {
+                "method": "GET",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "url": {
+                  "raw": "{{url_api}}/comercial/tabela-de-apoio/planos-pagamento/:plano_pagamento_uuid",
+                  "host": ["{{url_api}}"],
+                  "path": ["comercial", "tabela-de-apoio", "planos-pagamento", ":plano_pagamento_uuid"],
+                  "variable": [
+                    { "key": "plano_pagamento_uuid", "value": "{{plano_pagamento_uuid}}" }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Atualizar",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nome\": \"45/90/135\",\n  \"ativo\": false,\n  \"parcela_quantidade\": 3,\n  \"parcela_prazo\": 45\n}"
+                },
+                "url": {
+                  "raw": "{{url_api}}/comercial/tabela-de-apoio/planos-pagamento/:plano_pagamento_uuid",
+                  "host": ["{{url_api}}"],
+                  "path": ["comercial", "tabela-de-apoio", "planos-pagamento", ":plano_pagamento_uuid"],
+                  "variable": [
+                    { "key": "plano_pagamento_uuid", "value": "{{plano_pagamento_uuid}}" }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Excluir",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "url": {
+                  "raw": "{{url_api}}/comercial/tabela-de-apoio/planos-pagamento/:plano_pagamento_uuid",
+                  "host": ["{{url_api}}"],
+                  "path": ["comercial", "tabela-de-apoio", "planos-pagamento", ":plano_pagamento_uuid"],
+                  "variable": [
+                    { "key": "plano_pagamento_uuid", "value": "{{plano_pagamento_uuid}}" }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tabela de Apoio - Tipos Faturamento",
+          "item": [
+            {
+              "name": "Listar",
+              "request": {
+                "method": "GET",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "url": {
+                  "raw": "{{url_api}}/comercial/tabela-de-apoio/tipos-faturamento?per_page=15&nome=&origem=&ativo=",
+                  "host": ["{{url_api}}"],
+                  "path": ["comercial", "tabela-de-apoio", "tipos-faturamento"],
+                  "query": [
+                    { "key": "per_page", "value": "15" },
+                    { "key": "nome", "value": "" },
+                    { "key": "origem", "value": "" },
+                    { "key": "ativo", "value": "" }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Criar",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nome\": \"SEMANAL\",\n  \"origem\": \"EMISSAO\",\n  \"ativo\": true,\n  \"dias\": [\n    {\n      \"dia\": 2,\n      \"execucao_dias\": [1, 2, 3]\n    },\n    {\n      \"dia\": 5,\n      \"execucao_dias\": [4, 5, 6, 7]\n    }\n  ]\n}"
+                },
+                "url": {
+                  "raw": "{{url_api}}/comercial/tabela-de-apoio/tipos-faturamento",
+                  "host": ["{{url_api}}"],
+                  "path": ["comercial", "tabela-de-apoio", "tipos-faturamento"]
+                }
+              }
+            },
+            {
+              "name": "Detalhar",
+              "request": {
+                "method": "GET",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "url": {
+                  "raw": "{{url_api}}/comercial/tabela-de-apoio/tipos-faturamento/:tipo_faturamento_uuid",
+                  "host": ["{{url_api}}"],
+                  "path": ["comercial", "tabela-de-apoio", "tipos-faturamento", ":tipo_faturamento_uuid"],
+                  "variable": [
+                    { "key": "tipo_faturamento_uuid", "value": "{{tipo_faturamento_uuid}}" }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Atualizar",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nome\": \"QUINZENAL\",\n  \"origem\": \"CONSUMO\",\n  \"ativo\": false,\n  \"dias\": [\n    {\n      \"dia\": 4,\n      \"execucao_dias\": [1, 2, 3, 4, 5, 6, 7]\n    }\n  ]\n}"
+                },
+                "url": {
+                  "raw": "{{url_api}}/comercial/tabela-de-apoio/tipos-faturamento/:tipo_faturamento_uuid",
+                  "host": ["{{url_api}}"],
+                  "path": ["comercial", "tabela-de-apoio", "tipos-faturamento", ":tipo_faturamento_uuid"],
+                  "variable": [
+                    { "key": "tipo_faturamento_uuid", "value": "{{tipo_faturamento_uuid}}" }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Excluir",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "url": {
+                  "raw": "{{url_api}}/comercial/tabela-de-apoio/tipos-faturamento/:tipo_faturamento_uuid",
+                  "host": ["{{url_api}}"],
+                  "path": ["comercial", "tabela-de-apoio", "tipos-faturamento", ":tipo_faturamento_uuid"],
+                  "variable": [
+                    { "key": "tipo_faturamento_uuid", "value": "{{tipo_faturamento_uuid}}" }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "url_api",
+      "value": "http://localhost:8000/api"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "empresa_uuid",
+      "value": "00000000-0000-0000-0000-000000000000"
+    },
+    {
+      "key": "produto_servico_uuid",
+      "value": "00000000-0000-0000-0000-000000000000"
+    },
+    {
+      "key": "plano_pagamento_uuid",
+      "value": "00000000-0000-0000-0000-000000000000"
+    },
+    {
+      "key": "consultor_venda_uuid",
+      "value": "00000000-0000-0000-0000-000000000000"
+    },
+    {
+      "key": "canal_origem_uuid",
+      "value": "00000000-0000-0000-0000-000000000000"
+    },
+    {
+      "key": "tipo_faturamento_uuid",
+      "value": "00000000-0000-0000-0000-000000000000"
+    }
+  ]
+}
