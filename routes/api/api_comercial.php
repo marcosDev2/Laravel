@@ -6,6 +6,7 @@ use App\Http\Controllers\Comercial\TabelaDeApoio\PlanoPagamentoController;
 use App\Http\Controllers\Comercial\TabelaDeApoio\ProdutoServicoController;
 use App\Http\Controllers\Comercial\TabelaDeApoio\TipoFaturamentoController;
 use App\Http\Controllers\Comercial\ComercialModuleController;
+use App\Http\Controllers\Comercial\PipelineController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('comercial')->group(function () {
@@ -23,4 +24,14 @@ Route::prefix('comercial')->group(function () {
         Route::apiResource('tipos-faturamento', TipoFaturamentoController::class)
             ->parameters(['tipos-faturamento' => 'uuid']);
     });
+
+    Route::get('pipelines/{uuid}/transacoes-funil', [PipelineController::class, 'transacoesFunil']);
+    Route::get('pipelines/{uuid}/logs', [PipelineController::class, 'logs']);
+    Route::get('pipelines/{uuid}/anotacoes', [PipelineController::class, 'anotacoes']);
+    Route::post('pipelines/{uuid}/anotacoes', [PipelineController::class, 'storeAnotacao']);
+    Route::get('pipelines/{uuid}/anotacoes/{anotacao}', [PipelineController::class, 'showAnotacao']);
+    Route::get('pipelines/{uuid}/anotacoes/{anotacao}/anexos/{anexo}/download', [PipelineController::class, 'downloadAnotacaoAnexo']);
+    Route::patch('pipelines/{uuid}/funil', [PipelineController::class, 'updateFunil']);
+    Route::apiResource('pipelines', PipelineController::class)
+        ->parameters(['pipelines' => 'uuid']);
 });
