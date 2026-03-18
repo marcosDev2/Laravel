@@ -14,7 +14,7 @@ use App\Http\Controllers\Controladoria\ParametroPorEmpresaController;
 use App\Http\Controllers\Controladoria\TabelaDeApoio\FinanceiroCategoriaController;
 use Illuminate\Support\Facades\Route;
 
-Route::prefix('controladoria')->group(function () {
+Route::middleware('auth:sanctum')->prefix('controladoria')->group(function () {
     Route::apiResource('plano-de-contas', PlanoDeContasController::class);
     // Enum list for historico types
     Route::get('tipos', [HistoricoController::class, 'tipos']);

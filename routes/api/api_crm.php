@@ -17,7 +17,7 @@ use App\Http\Controllers\Crm\UploadController;
 use App\Http\Controllers\Crm\EnquadramentoFiscalController;
 use Illuminate\Support\Facades\Route;
 
-Route::prefix('crm')->group(function () {
+Route::middleware('auth:sanctum')->prefix('crm')->group(function () {
 
     // ============ TABELAS AUXILIARES ============
 

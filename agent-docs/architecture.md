@@ -19,6 +19,8 @@ Definir e preservar padrões arquiteturais do backend Laravel para manter consis
 - Repositórios devem encapsular consulta e persistência.
 - Reutilizar traits e respostas padrão já existentes no projeto.
 - Manter nomenclatura e organização coerentes com o domínio.
+- Rotas de API de domínio (ex.: `crm`, `controladoria`, `faturamento`, `shared`, `logs`, `autorizacao`, `usuarios`) devem ser agrupadas com `Route::middleware('auth:sanctum')`.
+- Exceções públicas devem ser explícitas e restritas ao fluxo de autenticação/saúde (ex.: `auth/login`, `auth/refresh`, recuperação de senha, `health`).
 
 ## Decisões Antes de Implementar
 
