@@ -11,6 +11,7 @@ use App\Models\Autorizacao\UsuarioEmpresarialGrupo;
 use App\Models\Autorizacao\UsuarioPermissaoDesignNegada;
 use App\Models\Autorizacao\UsuarioPermissaoGrupo;
 use App\Models\Autorizacao\UsuarioPermissaoNegada;
+use App\Models\Crm\Pessoa;
 use App\Traits\HasSystemLogs;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -106,6 +107,11 @@ class User extends Authenticatable
             'usuario_uuid',
             'grupo_uuid'
         )->using(UsuarioPermissaoGrupo::class);
+    }
+
+    public function pessoa()
+    {
+        return $this->belongsTo(Pessoa::class, 'pessoa_uuid', 'uuid');
     }
 
     /**

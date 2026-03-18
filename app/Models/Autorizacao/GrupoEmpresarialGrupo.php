@@ -29,6 +29,7 @@ class GrupoEmpresarialGrupo extends BaseModel
 
     protected $fillable = [
         'nome',
+        'tipo_pessoa_permitido_uuid',
     ];
 
 
@@ -40,5 +41,10 @@ class GrupoEmpresarialGrupo extends BaseModel
     public function usuarios()
     {
         return $this->hasMany(UsuarioEmpresarialGrupo::class, 'grupo_empresarial_uuid');
+    }
+
+    public function tipoPessoaPermitido()
+    {
+        return $this->belongsTo(GrupoEmpresarialTipoPessoaPermitido::class, 'tipo_pessoa_permitido_uuid');
     }
 }

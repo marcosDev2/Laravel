@@ -22,6 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->api(append: [
             \App\Http\Middleware\CheckPermissao::class,
+            \App\Http\Middleware\RequireAuthContext::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

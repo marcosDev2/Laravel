@@ -2,12 +2,16 @@
 
 namespace App\Actions\Auth\User;
 
+use App\Models\User;
 use App\Repositories\Auth\UserRepository;
+use App\Services\Auth\UserEmpresarialScopeService;
+use Illuminate\Support\Facades\DB;
 
 class SyncGruposEmpresariaisAction
 {
     public function __construct(
         private readonly UserRepository $repository,
+        private readonly UserEmpresarialScopeService $userEmpresarialScopeService,
     ) {
     }
 
@@ -17,11 +21,14 @@ class SyncGruposEmpresariaisAction
      * @param string $id UUID do usuário
      * @param array  $grupoIds Array de UUIDs de grupos empresariais
      */
-    public function execute(string $id, array $grupoIds): array
+    public function execute(string $id, array $grupoIds): User
     {
-        $user = $this->repository->findByIdOrFail($id);
-        $user->gruposEmpresariais()->sync($grupoIds);
+        return DB::transaction(function () use ($id, $grupoIds) {
+            $user = $this->repository->findByIdOrFail($id);
+            $user->gruposEmpresariais()->sync(array_values(array_unique($grupoIds)));
+            $this->userEmpresarialScopeService->pruneNegadasOutsideScope($user);
 
-        return $user->load('gruposEmpresariais')->toArray();
+            return $user->fresh();
+        });
     }
 }

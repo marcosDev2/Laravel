@@ -4,6 +4,7 @@ namespace Database\Seeders\Autorizacao;
 
 use App\Models\Autorizacao\PermissaoGrupo;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Str;
 
 class PermissaoGrupoSeeder extends Seeder
 {
@@ -37,6 +38,7 @@ class PermissaoGrupoSeeder extends Seeder
             }
 
             PermissaoGrupo::create([
+                'uuid' => (string) Str::uuid(),
                 'grupo_nome' => $grupoNome,
             ]);
         }

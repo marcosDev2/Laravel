@@ -47,7 +47,8 @@ class UpdateUserRequest extends FormRequest
                 'required',
                 'uuid',
                 'distinct',
-                'exists:' . config('database.default') . '.autorizacao.grupo_empresarial_grupo,uuid',
+                Rule::exists(config('database.default') . '.autorizacao.grupo_empresarial_grupo', 'uuid')
+                    ->where(fn($query) => $query->whereNull('deleted_at')),
             ],
             'usuario_permissao_grupo' => ['sometimes', 'array'],
             'usuario_permissao_grupo.*' => [

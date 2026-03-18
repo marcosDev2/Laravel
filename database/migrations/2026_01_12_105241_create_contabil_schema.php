@@ -7,7 +7,8 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration {
     public function up(): void
     {
-        DB::statement('CREATE SCHEMA IF NOT EXISTS controladoria');
+        DB::statement('DROP SCHEMA IF EXISTS controladoria CASCADE');
+        DB::statement('CREATE SCHEMA controladoria');
     }
 
     public function down(): void

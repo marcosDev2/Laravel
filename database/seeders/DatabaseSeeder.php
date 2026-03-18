@@ -3,8 +3,10 @@
 namespace Database\Seeders;
 
 use Database\Seeders\Auth\AdminUserSeeder;
+use Database\Seeders\Autorizacao\AdminEmpresarialScopeSeeder;
 use Database\Seeders\Autorizacao\AdminPermissaoSeeder;
 use Database\Seeders\Autorizacao\GrupoEmpresarialGrupoSeeder;
+use Database\Seeders\Autorizacao\GrupoEmpresarialTipoPessoaPermitidoSeeder;
 use Database\Seeders\Autorizacao\PermissaoGrupoSeeder;
 use Database\Seeders\Controladoria\Financeiro\FinanceiroCategoriaSeeder;
 use Database\Seeders\Controladoria\Financeiro\StatusFaturaPersonalizadoSeeder;
@@ -50,6 +52,7 @@ class DatabaseSeeder extends Seeder
             GrupoEmpresarialSeeder::class,
             TmsSeeder::class,
             EnquadramentoFiscalSeeder::class,
+            GrupoEmpresarialTipoPessoaPermitidoSeeder::class,
             GrupoEmpresarialGrupoSeeder::class,
             PermissaoGrupoSeeder::class,
 
@@ -67,6 +70,7 @@ class DatabaseSeeder extends Seeder
             OperacaoPadraoSeeder::class,
             FinanceiroCategoriaSeeder::class,
             StatusFaturaPersonalizadoSeeder::class,
+            AdminEmpresarialScopeSeeder::class,
             AdminPermissaoSeeder::class,
         ]);
     }

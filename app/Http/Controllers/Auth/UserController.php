@@ -99,15 +99,15 @@ class UserController extends Controller
 
     public function syncGruposEmpresariais(string $id, SyncGruposEmpresariaisRequest $request): JsonResponse
     {
-        $result = $this->syncGruposEmpresariaisAction->execute($id, $request->validated()['grupo_ids']);
-        return DataResponse::make($result);
+        $user = $this->syncGruposEmpresariaisAction->execute($id, $request->validated()['grupo_ids']);
+        return DataResponse::make($this->repository->makeEmpresarialPayload($user));
     }
 
 
     public function syncPessoasJuridicasNegadas(string $id, SyncPessoasJuridicasNegadasRequest $request): JsonResponse
     {
-        $result = $this->syncPessoasNegadasAction->execute($id, $request->validated()['pessoa_uuids']);
-        return DataResponse::make($result);
+        $user = $this->syncPessoasNegadasAction->execute($id, $request->validated()['pessoa_uuids']);
+        return DataResponse::make($this->repository->makeEmpresarialPayload($user));
     }
 
 
@@ -115,16 +115,7 @@ class UserController extends Controller
     {
         $user = $this->repository->findByIdOrFail($id);
 
-        return response()->json([
-            'grupos_empresariais' => $user->gruposEmpresariais->map(fn($g) => [
-                'uuid' => $g->uuid,
-                'nome' => $g->nome,
-            ])->values(),
-            'pessoas_juridicas_negadas' => $user->pessoasJuridicasNegadas->map(fn($p) => [
-                'uuid' => $p->uuid,
-                'pessoa_uuid' => $p->pessoa_uuid,
-            ])->values(),
-        ]);
+        return response()->json($this->repository->makeEmpresarialPayload($user));
     }
 
 

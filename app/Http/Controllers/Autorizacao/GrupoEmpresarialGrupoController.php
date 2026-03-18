@@ -7,6 +7,7 @@ use App\Actions\Autorizacao\GrupoEmpresarialGrupo\DeleteGrupoEmpresarialGrupoAct
 use App\Actions\Autorizacao\GrupoEmpresarialGrupo\SyncEmpresasAction;
 use App\Actions\Autorizacao\GrupoEmpresarialGrupo\UpdateGrupoEmpresarialGrupoAction;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Autorizacao\GrupoEmpresarialGrupo\ListEmpresasDisponiveisRequest;
 use App\Http\Requests\Autorizacao\GrupoEmpresarialGrupo\StoreGrupoEmpresarialGrupoRequest;
 use App\Http\Requests\Autorizacao\GrupoEmpresarialGrupo\SyncEmpresasRequest;
 use App\Http\Requests\Autorizacao\GrupoEmpresarialGrupo\UpdateGrupoEmpresarialGrupoRequest;
@@ -39,6 +40,26 @@ class GrupoEmpresarialGrupoController extends Controller
         return response()->json($this->repository->listOptions());
     }
 
+    public function listaTiposPessoaPermitido(): JsonResponse
+    {
+        return response()->json($this->repository->listTipoPessoaPermitidoOptions());
+    }
+
+    public function listaEmpresasDisponiveis(
+        string $tipoUuid,
+        ListEmpresasDisponiveisRequest $request,
+    ): JsonResponse {
+        $data = $request->validated();
+
+        return response()->json(
+            $this->repository->listEmpresaOptionsByTipo(
+                $tipoUuid,
+                $data['q'] ?? null,
+                $data['grupo_uuid'] ?? null,
+            )
+        );
+    }
+
     public function show(string $id): JsonResponse
     {
         return DataResponse::make($this->repository->findByIdWithEmpresas($id));
@@ -53,7 +74,7 @@ class GrupoEmpresarialGrupoController extends Controller
     public function update(string $id, UpdateGrupoEmpresarialGrupoRequest $request): JsonResponse
     {
         $grupo = $this->updateAction->execute($id, $request->validated());
-        return response()->json($grupo);
+        return DataResponse::make($this->repository->findByIdWithEmpresas($grupo->uuid));
     }
 
     public function destroy(string $id): JsonResponse

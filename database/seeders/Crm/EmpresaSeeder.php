@@ -34,9 +34,14 @@ class EmpresaSeeder extends Seeder
                     'nome' => $empresaData['nome'],
                     'cliente' => false,
                     'fornecedor' => false,
+                    'empresa' => true,
                     'ativo' => true,
                 ]
             );
+
+            if (!$pessoa->empresa) {
+                $pessoa->update(['empresa' => true]);
+            }
 
             // Cria a empresa vinculada
             Empresa::query()->firstOrCreate(
@@ -56,6 +61,10 @@ class EmpresaSeeder extends Seeder
             ->get();
 
         foreach ($pessoasPjSemEmpresa as $pessoa) {
+            if (!$pessoa->empresa) {
+                $pessoa->update(['empresa' => true]);
+            }
+
             Empresa::query()->firstOrCreate(
                 ['pessoa_uuid' => $pessoa->uuid],
                 [

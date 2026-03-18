@@ -3,6 +3,7 @@
 namespace App\Models\Autorizacao;
 
 use App\Models\BaseModel;
+use App\Models\Crm\Pessoa;
 use App\Models\User;
 use Illuminate\Support\Str;
 
@@ -34,5 +35,10 @@ class PessoaJuridicaNegada extends BaseModel
     public function usuario()
     {
         return $this->belongsTo(User::class, 'usuario_uuid');
+    }
+
+    public function pessoa()
+    {
+        return $this->belongsTo(Pessoa::class, 'pessoa_uuid', 'uuid');
     }
 }

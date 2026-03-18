@@ -3,10 +3,16 @@
 namespace App\Actions\Auth\User;
 
 use App\Models\User;
+use App\Services\Auth\UserEmpresarialScopeService;
 use Illuminate\Support\Facades\DB;
 
 class CreateUserAction
 {
+    public function __construct(
+        private readonly UserEmpresarialScopeService $userEmpresarialScopeService,
+    ) {
+    }
+
     public function execute(array $data): User
     {
         return DB::transaction(function () use ($data): User {
@@ -29,6 +35,7 @@ class CreateUserAction
     {
         if (array_key_exists('usuario_empresarial_grupo', $data)) {
             $user->gruposEmpresariais()->sync($data['usuario_empresarial_grupo']);
+            $this->userEmpresarialScopeService->pruneNegadasOutsideScope($user);
         }
 
         if (array_key_exists('usuario_permissao_grupo', $data)) {
