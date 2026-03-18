@@ -40,6 +40,12 @@ Gerar um módulo CRUD padrão com estrutura compatível com o projeto (`Model`, 
 6. Revisar manualmente o código gerado e ajustar domínio específico.
 7. Rodar validações locais (sintaxe/testes).
 
+### Padrão obrigatório de middleware nas rotas
+
+- Ao criar ou injetar novas rotas de domínio em `routes/api/api_*.php`, envolver o grupo com `Route::middleware('auth:sanctum')->prefix('<dominio>')->group(...)`.
+- Não criar grupo de domínio apenas com `Route::prefix(...)` sem autenticação.
+- Manter públicas somente rotas de autenticação/saúde explicitamente necessárias.
+
 ## Comandos de Referência
 
 ```bash
@@ -74,5 +80,6 @@ bash scripts/generate_crm_module.sh TipoDocumento tipos-documento \
 - O namespace do domínio está correto?
 - A tabela usa `schema.tabela` correto?
 - As rotas batem com o prefixo esperado (`/api/<prefixo>/...`)?
+- O grupo de rotas está protegido com `auth:sanctum`?
 - Os `FormRequests` e mensagens estão adequados ao contexto?
 - O teste de feature gerado reflete o endpoint final?
