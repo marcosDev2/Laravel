@@ -25,7 +25,7 @@ class ResetPasswordByEmailAction
                 'email' => $user->email,
                 'token' => $data['token'],
                 'password' => $data['password'],
-                'password_confirmation' => $data['password_confirmation'],
+                'password_confirmation' => $data['password_confirmation'] ?? $data['password'],
             ],
             function (User $user, string $password): void {
                 DB::transaction(function () use ($user, $password): void {

@@ -7,6 +7,7 @@ use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Sanctum\Sanctum;
 
@@ -20,8 +21,26 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Sanctum::usePersonalAccessTokenModel(PersonalAccessToken::class);
+        $this->registerValidationRules();
         $this->configurePasswordResetUrl();
         $this->registerAuthRateLimiters();
+    }
+
+    private function registerValidationRules(): void
+    {
+        Validator::extend('cpf_cnpj', static function (string $attribute, mixed $value): bool {
+            if ($value === null || $value === '') {
+                return true;
+            }
+
+            if (! is_scalar($value)) {
+                return false;
+            }
+
+            $digits = preg_replace('/\D/', '', (string) $value);
+
+            return in_array(strlen($digits), [11, 14], true);
+        }, 'O campo :attribute não possui o formato válido de CPF ou CNPJ.');
     }
 
     private function registerAuthRateLimiters(): void
@@ -78,12 +97,12 @@ class AppServiceProvider extends ServiceProvider
         ResetPassword::createUrlUsing(function (mixed $notifiable, string $token): string {
             $frontendUrl = (string) (
                 config('auth.password_reset.frontend_url')
-                ?: rtrim((string) config('app.url'), '/') . '/redefinir-senha'
+                ?: rtrim((string) config('app.url'), '/').'/redefinir-senha'
             );
 
             $separator = str_contains($frontendUrl, '?') ? '&' : '?';
 
-            return $frontendUrl . $separator . http_build_query([
+            return $frontendUrl.$separator.http_build_query([
                 'token' => $token,
                 'email' => $notifiable->getEmailForPasswordReset(),
             ]);
