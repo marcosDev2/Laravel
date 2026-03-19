@@ -17,6 +17,9 @@ class CreateParametroPorEmpresaAction
             'uuid' => (string) Str::uuid(),
             'empresa_uuid' => $data['empresa_uuid'],
             'conta_fluxo_uuid' => $data['conta_fluxo_uuid'] ?? null,
+            'taxa_juros' => $data['taxa_juros'],
+            'taxa_multa' => $data['taxa_multa'],
+            'tipo_juros' => $data['tipo_juros'],
         ]);
     }
 }

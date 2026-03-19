@@ -26,6 +26,9 @@ class UpdateParametroPorEmpresaRequest extends FormRequest
                     ->whereNull('deleted_at'),
             ],
             'conta_fluxo_uuid' => ['sometimes', 'nullable', 'uuid', 'exists:plano_de_contas,uuid'],
+            'taxa_juros' => ['sometimes', 'numeric', 'min:0'],
+            'taxa_multa' => ['sometimes', 'numeric', 'min:0'],
+            'tipo_juros' => ['sometimes', 'string', 'size:1', 'in:S,C'],
         ];
     }
 }

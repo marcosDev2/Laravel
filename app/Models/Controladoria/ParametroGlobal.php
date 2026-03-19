@@ -19,14 +19,6 @@ class ParametroGlobal extends BaseModel
 
     protected $fillable = [
         'uuid',
-        'taxa_juros',
-        'taxa_multa',
-        'tipo_juros',
-    ];
-
-    protected $casts = [
-        'taxa_juros' => 'decimal:4',
-        'taxa_multa' => 'decimal:4',
     ];
 
     public function getRouteKeyName(): string

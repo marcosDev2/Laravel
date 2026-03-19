@@ -22,6 +22,42 @@ class ParametroPorEmpresaRepository
             ->first();
     }
 
+    /**
+     * @param  array<int, string>  $empresaUuids
+     * @return array<string, array{taxa_juros: float|null, taxa_multa: float|null}>
+     */
+    public function getTaxasByEmpresaUuids(array $empresaUuids): array
+    {
+        $empresaUuids = array_values(array_unique(array_filter(
+            $empresaUuids,
+            static fn ($uuid) => is_string($uuid) && trim($uuid) !== ''
+        )));
+
+        if ($empresaUuids === []) {
+            return [];
+        }
+
+        $rows = ParametroPorEmpresa::query()
+            ->select(['empresa_uuid', 'taxa_juros', 'taxa_multa'])
+            ->whereIn('empresa_uuid', $empresaUuids)
+            ->get();
+
+        $result = [];
+
+        foreach ($rows as $row) {
+            if (!is_string($row->empresa_uuid) || trim($row->empresa_uuid) === '') {
+                continue;
+            }
+
+            $result[$row->empresa_uuid] = [
+                'taxa_juros' => $row->taxa_juros !== null ? (float) $row->taxa_juros : null,
+                'taxa_multa' => $row->taxa_multa !== null ? (float) $row->taxa_multa : null,
+            ];
+        }
+
+        return $result;
+    }
+
     public function create(array $data): ParametroPorEmpresa
     {
         return DB::transaction(fn () => ParametroPorEmpresa::query()->create($data));
