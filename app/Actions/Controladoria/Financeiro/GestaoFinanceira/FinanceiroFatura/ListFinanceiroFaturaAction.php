@@ -5,7 +5,7 @@ namespace App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura
 use App\Enums\FaturaStatus;
 use App\Models\Controladoria\Financeiro\GestaoFinaceira\FinanceiroFatura;
 use App\Repositories\Controladoria\Financeiro\FinanceiroFaturaRepository;
-use App\Repositories\Controladoria\ParametroGlobalRepository;
+use App\Repositories\Controladoria\ParametroPorEmpresaRepository;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 
@@ -13,7 +13,7 @@ class ListFinanceiroFaturaAction
 {
     public function __construct(
         private readonly FinanceiroFaturaRepository $repository,
-        private readonly ParametroGlobalRepository $parametroGlobalRepository
+        private readonly ParametroPorEmpresaRepository $parametroPorEmpresaRepository
     )
     {
     }
@@ -21,9 +21,14 @@ class ListFinanceiroFaturaAction
     public function execute(array $params = []): LengthAwarePaginator
     {
         $paginator = $this->repository->paginate($params);
-        $parametroGlobal = $this->parametroGlobalRepository->first();
-        $taxaJuros = $parametroGlobal !== null ? (float) $parametroGlobal->taxa_juros : null;
-        $taxaMulta = $parametroGlobal !== null ? (float) $parametroGlobal->taxa_multa : null;
+
+        $empresaUuids = $paginator->getCollection()
+            ->pluck('empresa_uuid')
+            ->filter(static fn ($uuid) => is_string($uuid) && trim($uuid) !== '')
+            ->values()
+            ->all();
+        $taxasPorEmpresa = $this->parametroPorEmpresaRepository->getTaxasByEmpresaUuids($empresaUuids);
+
         $pessoaUuids = $paginator->getCollection()
             ->pluck('pessoa_uuid')
             ->filter(static fn ($uuid) => is_string($uuid) && trim($uuid) !== '')
@@ -31,7 +36,7 @@ class ListFinanceiroFaturaAction
             ->all();
         $adiantamentosPorPessoa = $this->repository->getAdiantamentoCountByPessoa($pessoaUuids);
 
-        $collection = $paginator->getCollection()->map(function (FinanceiroFatura $fatura) use ($adiantamentosPorPessoa, $taxaJuros, $taxaMulta) {
+        $collection = $paginator->getCollection()->map(function (FinanceiroFatura $fatura) use ($adiantamentosPorPessoa, $taxasPorEmpresa) {
             $totalPessoa = is_string($fatura->pessoa_uuid)
                 ? (int) ($adiantamentosPorPessoa[$fatura->pessoa_uuid] ?? 0)
                 : 0;
@@ -39,6 +44,11 @@ class ListFinanceiroFaturaAction
             $temOutraFaturaComAdiantamento = $totalPessoa > ($adiantamentoDaFaturaAtual ? 1 : 0);
             $isAtrasada = $this->isAtrasada($fatura);
             $status = $this->resolveStatus($fatura, $isAtrasada);
+            $parametrosEmpresa = is_string($fatura->empresa_uuid)
+                ? ($taxasPorEmpresa[$fatura->empresa_uuid] ?? null)
+                : null;
+            $taxaJuros = is_array($parametrosEmpresa) ? ($parametrosEmpresa['taxa_juros'] ?? null) : null;
+            $taxaMulta = is_array($parametrosEmpresa) ? ($parametrosEmpresa['taxa_multa'] ?? null) : null;
 
             return [
                 'id' => $fatura->parcelamento_serial,

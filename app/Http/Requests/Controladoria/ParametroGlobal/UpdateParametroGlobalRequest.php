@@ -14,9 +14,9 @@ class UpdateParametroGlobalRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'taxa_juros' => ['sometimes', 'numeric', 'min:0'],
-            'taxa_multa' => ['sometimes', 'numeric', 'min:0'],
-            'tipo_juros' => ['sometimes', 'string', 'size:1', 'in:S,C'],
+            'taxa_juros' => ['prohibited'],
+            'taxa_multa' => ['prohibited'],
+            'tipo_juros' => ['prohibited'],
         ];
     }
 }

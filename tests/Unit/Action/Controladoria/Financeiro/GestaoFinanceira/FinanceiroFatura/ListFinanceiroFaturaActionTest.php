@@ -7,9 +7,10 @@ use App\Enums\FaturaStatus;
 use App\Models\Controladoria\Financeiro\GestaoFinaceira\FinanceiroFatura;
 use App\Models\Controladoria\Financeiro\StatusFaturaPersonalizado;
 use App\Repositories\Controladoria\Financeiro\FinanceiroFaturaRepository;
-use App\Repositories\Controladoria\ParametroGlobalRepository;
+use App\Repositories\Controladoria\ParametroPorEmpresaRepository;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Carbon;
 use PHPUnit\Framework\TestCase;
 
 class ListFinanceiroFaturaActionTest extends TestCase
@@ -29,6 +30,7 @@ class ListFinanceiroFaturaActionTest extends TestCase
 
         $fatura = new FinanceiroFatura();
         $fatura->uuid = 'fatura-uuid-1';
+        $fatura->empresa_uuid = 'empresa-uuid-1';
         $fatura->pessoa_uuid = 'pessoa-uuid-1';
         $fatura->conta_fluxo_uuid = 'fluxo-uuid-1';
         $fatura->status = FaturaStatus::PAGA;
@@ -46,10 +48,11 @@ class ListFinanceiroFaturaActionTest extends TestCase
             ->with(['pessoa-uuid-1'])
             ->willReturn(['pessoa-uuid-1' => 0]);
 
-        $paramRepo = $this->createMock(ParametroGlobalRepository::class);
+        $paramRepo = $this->createMock(ParametroPorEmpresaRepository::class);
         $paramRepo->expects($this->once())
-            ->method('first')
-            ->willReturn(null);
+            ->method('getTaxasByEmpresaUuids')
+            ->with(['empresa-uuid-1'])
+            ->willReturn(['empresa-uuid-1' => ['taxa_juros' => 2.5, 'taxa_multa' => 1.0]]);
 
         $action = new ListFinanceiroFaturaAction($repo, $paramRepo);
         $response = $action->execute(['per_page' => 50]);
@@ -70,6 +73,7 @@ class ListFinanceiroFaturaActionTest extends TestCase
 
         $fatura = new FinanceiroFatura();
         $fatura->uuid = 'fatura-uuid-2';
+        $fatura->empresa_uuid = 'empresa-uuid-2';
         $fatura->pessoa_uuid = 'pessoa-uuid-2';
         $fatura->conta_fluxo_uuid = 'fluxo-uuid-2';
         $fatura->status = FaturaStatus::ABERTA;
@@ -87,10 +91,11 @@ class ListFinanceiroFaturaActionTest extends TestCase
             ->with(['pessoa-uuid-2'])
             ->willReturn(['pessoa-uuid-2' => 0]);
 
-        $paramRepo = $this->createMock(ParametroGlobalRepository::class);
+        $paramRepo = $this->createMock(ParametroPorEmpresaRepository::class);
         $paramRepo->expects($this->once())
-            ->method('first')
-            ->willReturn(null);
+            ->method('getTaxasByEmpresaUuids')
+            ->with(['empresa-uuid-2'])
+            ->willReturn([]);
 
         $action = new ListFinanceiroFaturaAction($repo, $paramRepo);
         $response = $action->execute();
@@ -101,5 +106,43 @@ class ListFinanceiroFaturaActionTest extends TestCase
         $this->assertSame('Em analise', $item['status_fatura_personalizado']);
         $this->assertFalse($item['adiantamento']);
         $this->assertSame('fluxo-uuid-2', $item['conta_fluxo_uuid']);
+    }
+
+    public function test_execute_uses_taxas_from_parametro_por_empresa_for_valor_juros_e_multa(): void
+    {
+        $fatura = new FinanceiroFatura();
+        $fatura->uuid = 'fatura-uuid-3';
+        $fatura->empresa_uuid = 'empresa-uuid-3';
+        $fatura->pessoa_uuid = 'pessoa-uuid-3';
+        $fatura->conta_fluxo_uuid = 'fluxo-uuid-3';
+        $fatura->status = FaturaStatus::ABERTA;
+        $fatura->vencimento = Carbon::now()->subDay()->toDateString();
+        $fatura->valor = 1000;
+        $fatura->adiantamento = false;
+
+        $repo = $this->createMock(FinanceiroFaturaRepository::class);
+        $repo->expects($this->once())
+            ->method('paginate')
+            ->with([])
+            ->willReturn($this->makePaginator([$fatura]));
+        $repo->expects($this->once())
+            ->method('getAdiantamentoCountByPessoa')
+            ->with(['pessoa-uuid-3'])
+            ->willReturn(['pessoa-uuid-3' => 0]);
+
+        $paramRepo = $this->createMock(ParametroPorEmpresaRepository::class);
+        $paramRepo->expects($this->once())
+            ->method('getTaxasByEmpresaUuids')
+            ->with(['empresa-uuid-3'])
+            ->willReturn(['empresa-uuid-3' => ['taxa_juros' => 2.5, 'taxa_multa' => 1.0]]);
+
+        $action = new ListFinanceiroFaturaAction($repo, $paramRepo);
+        $response = $action->execute();
+
+        $item = $response->getCollection()->first();
+
+        $this->assertSame(25.0, $item['valor_juros']);
+        $this->assertSame(1.0, $item['valor_multa']);
+        $this->assertSame('V', $item['status']);
     }
 }

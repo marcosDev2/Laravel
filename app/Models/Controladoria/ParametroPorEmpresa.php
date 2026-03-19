@@ -23,6 +23,14 @@ class ParametroPorEmpresa extends BaseModel
         'uuid',
         'empresa_uuid',
         'conta_fluxo_uuid',
+        'taxa_juros',
+        'taxa_multa',
+        'tipo_juros',
+    ];
+
+    protected $casts = [
+        'taxa_juros' => 'decimal:4',
+        'taxa_multa' => 'decimal:4',
     ];
 
     public function getRouteKeyName(): string

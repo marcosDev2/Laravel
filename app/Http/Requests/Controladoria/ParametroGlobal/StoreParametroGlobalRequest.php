@@ -14,9 +14,9 @@ class StoreParametroGlobalRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'taxa_juros' => ['required', 'numeric', 'min:0'],
-            'taxa_multa' => ['required', 'numeric', 'min:0'],
-            'tipo_juros' => ['required', 'string', 'size:1', 'in:S,C'],
+            'taxa_juros' => ['prohibited'],
+            'taxa_multa' => ['prohibited'],
+            'tipo_juros' => ['prohibited'],
         ];
     }
 }

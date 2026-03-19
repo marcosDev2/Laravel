@@ -20,9 +20,6 @@ class CreateParametroGlobalAction
 
         return $this->repo->create([
             'uuid' => (string) Str::uuid(),
-            'taxa_juros' => $data['taxa_juros'],
-            'taxa_multa' => $data['taxa_multa'],
-            'tipo_juros' => $data['tipo_juros'],
         ]);
     }
 }
