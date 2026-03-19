@@ -32,7 +32,9 @@ class UpdatePipelineAction
 
         $updatedPipeline = DB::transaction(function () use ($pipeline, $data) {
             return match ((int) $pipeline->funil) {
-                2 => $this->updateFunilProposta($pipeline, $data),
+                2 => throw new DomainException(
+                    'Os produtos da proposta devem ser gerenciados pelas rotas especificas de criacao e exclusao.'
+                ),
                 4 => $this->updateFunilAnaliseCredito($pipeline, $data),
                 default => throw new DomainException('O pipeline nao pode ser alterado neste funil.'),
             };
@@ -41,84 +43,6 @@ class UpdatePipelineAction
         return [
             'data' => $this->formatPipelineDetail($updatedPipeline),
         ];
-    }
-
-    private function updateFunilProposta(Pipeline $pipeline, array $data): Pipeline
-    {
-        $produtosPayload = $data['produtos'] ?? [];
-        if ($produtosPayload === []) {
-            throw new DomainException('Informe ao menos um produto para a etapa de proposta.');
-        }
-
-        foreach ($produtosPayload as $item) {
-            if (!$this->repository->produtoServicoAtivoExists($item['produto_servicos_uuid'])) {
-                throw new DomainException('Um dos produtos/servicos informados nao foi encontrado ou esta inativo.');
-            }
-
-            if (!$this->repository->planoPagamentoAtivoExists($item['detalhe']['plano_pagamento_uuid'])) {
-                throw new DomainException('Um dos planos de pagamento informados nao foi encontrado ou esta inativo.');
-            }
-
-            if (!$this->repository->tipoFaturamentoAtivoExists($item['detalhe']['tipo_faturamento_uuid'])) {
-                throw new DomainException('Um dos tipos de faturamento informados nao foi encontrado ou esta inativo.');
-            }
-        }
-
-        $changes = $this->repository->syncProdutos($pipeline, $produtosPayload);
-
-        foreach ($changes['created_produtos'] as $produto) {
-            $this->auditLogger->log($pipeline->uuid, 'create', 'pipeline_produto', $produto->uuid, null, $produto->toArray());
-        }
-
-        foreach ($changes['updated_produtos'] as $change) {
-            $this->auditLogger->log(
-                $pipeline->uuid,
-                'update',
-                'pipeline_produto',
-                $change['after']->uuid,
-                $change['before'],
-                $change['after']->toArray()
-            );
-        }
-
-        foreach ($changes['deleted_produtos'] as $produto) {
-            $this->auditLogger->log($pipeline->uuid, 'delete', 'pipeline_produto', $produto->uuid, $produto->toArray(), null);
-        }
-
-        foreach ($changes['created_detalhes'] as $detalhe) {
-            $this->auditLogger->log(
-                $pipeline->uuid,
-                'create',
-                'pipeline_produto_detalhe',
-                $detalhe->uuid,
-                null,
-                $detalhe->toArray()
-            );
-        }
-
-        foreach ($changes['updated_detalhes'] as $change) {
-            $this->auditLogger->log(
-                $pipeline->uuid,
-                'update',
-                'pipeline_produto_detalhe',
-                $change['after']->uuid,
-                $change['before'],
-                $change['after']->toArray()
-            );
-        }
-
-        foreach ($changes['deleted_detalhes'] as $detalhe) {
-            $this->auditLogger->log(
-                $pipeline->uuid,
-                'delete',
-                'pipeline_produto_detalhe',
-                $detalhe->uuid,
-                $detalhe->toArray(),
-                null
-            );
-        }
-
-        return $this->repository->findByUuidWithDetailsOrFail($pipeline->uuid);
     }
 
     private function updateFunilAnaliseCredito(Pipeline $pipeline, array $data): Pipeline

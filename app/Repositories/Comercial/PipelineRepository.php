@@ -28,42 +28,46 @@ class PipelineRepository
         $perPage = $perPage > 0 ? min($perPage, 100) : 15;
 
         $query = Pipeline::query()
+            ->select('comercial.pipeline.*')
+            ->leftJoin('crm.pessoa as pessoa_pipeline', 'pessoa_pipeline.uuid', '=', 'comercial.pipeline.pessoa_uuid')
             ->with([
-                'canalOrigem',
-                'pessoa',
-                'consultorVenda',
-            ])
-            ->withCount([
-                'produtos as total_produtos',
-                'anotacoes as total_anotacoes',
+                'pessoa.contatos',
+                'pessoa.telefones',
+                'pessoa.emails',
+                'produtos.produtoServico',
+                'produtos.detalhe.planoPagamento',
+                'produtos.detalhe.tipoFaturamento.dias',
+                'analiseCredito.parecerAltaDirecao',
             ]);
 
         if (!empty($params['nome_contato'])) {
             $nomeContato = trim((string) $params['nome_contato']);
             if ($nomeContato !== '') {
-                $query->where('nome_contato', 'ilike', '%' . $nomeContato . '%');
+                $query->where('comercial.pipeline.nome_contato', 'ilike', '%' . $nomeContato . '%');
             }
         }
 
         foreach (['pessoa_uuid', 'consultor_venda_uuid', 'canal_origem_uuid'] as $field) {
             if (!empty($params[$field])) {
-                $query->where($field, trim((string) $params[$field]));
+                $query->where('comercial.pipeline.' . $field, trim((string) $params[$field]));
             }
         }
 
         if (!empty($params['funil']) && is_numeric($params['funil'])) {
             $funil = (int) $params['funil'];
             if ($funil >= 1 && $funil <= 8) {
-                $query->where('funil', $funil);
+                $query->where('comercial.pipeline.funil', $funil);
             }
         }
 
         $ativoFilter = $this->normalizeBooleanFilter($params['ativo'] ?? null);
         if ($ativoFilter === true || $ativoFilter === false) {
-            $query->where('ativo', $ativoFilter);
+            $query->where('comercial.pipeline.ativo', $ativoFilter);
         }
 
-        return $query->orderBy('nome_contato')->paginate($perPage);
+        return $query
+            ->orderByRaw('coalesce(pessoa_pipeline.nome, comercial.pipeline.nome_contato)')
+            ->paginate($perPage);
     }
 
     public function findByUuidOrFail(string $uuid): Pipeline
@@ -87,6 +91,16 @@ class PipelineRepository
     public function create(array $data): Pipeline
     {
         return Pipeline::query()->create($data);
+    }
+
+    public function createPipelineProduto(Pipeline $pipeline, array $data): PipelineProduto
+    {
+        return $pipeline->produtos()->create($data);
+    }
+
+    public function createPipelineProdutoDetalhe(PipelineProduto $produto, array $data): PipelineProdutoDetalhe
+    {
+        return $produto->detalhe()->create($data);
     }
 
     public function update(Pipeline $pipeline, array $data): Pipeline
@@ -115,11 +129,9 @@ class PipelineRepository
         return $pipeline->anotacoes()->create($data);
     }
 
-    public function createAnotacaoAnexo(Anotacao $anotacao, string $pasta): AnotacaoAnexo
+    public function createAnotacaoAnexo(Anotacao $anotacao, array $data): AnotacaoAnexo
     {
-        return $anotacao->anexos()->create([
-            'pasta' => $pasta,
-        ]);
+        return $anotacao->anexos()->create($data);
     }
 
     public function findAnotacaoForPipelineOrFail(string $pipelineUuid, string $anotacaoUuid): Anotacao
@@ -140,6 +152,23 @@ class PipelineRepository
                     ->where('uuid', $anotacaoUuid);
             })
             ->firstOrFail();
+    }
+
+    public function findPipelineProdutoForPipelineOrFail(string $pipelineUuid, string $produtoUuid): PipelineProduto
+    {
+        return PipelineProduto::query()
+            ->with('detalhe')
+            ->where('uuid', $produtoUuid)
+            ->where('pipeline_uuid', $pipelineUuid)
+            ->firstOrFail();
+    }
+
+    public function pipelineHasProdutoServico(string $pipelineUuid, string $produtoServicoUuid): bool
+    {
+        return PipelineProduto::query()
+            ->where('pipeline_uuid', $pipelineUuid)
+            ->where('produto_servicos_uuid', $produtoServicoUuid)
+            ->exists();
     }
 
     public function syncProdutos(Pipeline $pipeline, array $produtosPayload): array
@@ -345,6 +374,22 @@ class PipelineRepository
                     ->orWhere('transportadora', true);
             })
             ->exists();
+    }
+
+    public function listEligiblePessoas(?string $nome = null): Collection
+    {
+        return Pessoa::query()
+            ->where('ativo', true)
+            ->where(function ($query) {
+                $query->where('posto', true)
+                    ->orWhere('transportadora', true);
+            })
+            ->when(
+                $nome !== null && $nome !== '',
+                fn ($query) => $query->where('nome', 'ilike', '%' . $nome . '%')
+            )
+            ->orderBy('nome')
+            ->get(['uuid', 'nome']);
     }
 
     public function produtoServicoAtivoExists(string $uuid): bool

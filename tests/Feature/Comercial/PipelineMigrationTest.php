@@ -44,6 +44,10 @@ class PipelineMigrationTest extends TestCase
         $this->assertTrue(Schema::hasColumns('comercial.anotacoes_anexo', [
             'uuid',
             'anotacoes_uuid',
+            'tipo',
+            'referencia_inline',
+            'nome_original',
+            'disk',
             'pasta',
         ]));
 

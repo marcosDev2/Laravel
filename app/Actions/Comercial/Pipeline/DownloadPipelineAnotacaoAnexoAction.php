@@ -17,10 +17,11 @@ class DownloadPipelineAnotacaoAnexoAction
     public function execute(string $pipelineUuid, string $anotacaoUuid, string $anexoUuid): StreamedResponse
     {
         $anexo = $this->repository->findAnotacaoAnexoForPipelineOrFail($pipelineUuid, $anotacaoUuid, $anexoUuid);
-        $downloadName = basename((string) $anexo->pasta) ?: 'anexo';
+        $downloadName = $anexo->nome_original ?: (basename((string) $anexo->pasta) ?: 'anexo');
+        $disk = $anexo->disk ?: (string) config('filesystems.default');
 
         return $this->arquivoStorageService->streamDownload(
-            (string) config('filesystems.default'),
+            $disk,
             (string) $anexo->pasta,
             $downloadName
         );

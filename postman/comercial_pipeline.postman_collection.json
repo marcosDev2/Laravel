@@ -72,27 +72,51 @@
           }
         },
         {
-          "name": "Atualizar - Funil 2",
-          "request": {
-            "method": "PUT",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Accept", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{token}}" }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"produtos\": [\n    {\n      \"produto_servicos_uuid\": \"{{produto_servico_uuid}}\",\n      \"detalhe\": {\n        \"plano_pagamento_uuid\": \"{{plano_pagamento_uuid}}\",\n        \"tipo_faturamento_uuid\": \"{{tipo_faturamento_uuid}}\",\n        \"taxa\": 5.25\n      }\n    }\n  ]\n}"
+          "name": "Produtos - Funil 2",
+          "item": [
+            {
+              "name": "Adicionar Produto",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"produto_servicos_uuid\": \"{{produto_servico_uuid}}\",\n  \"plano_pagamento_uuid\": \"{{plano_pagamento_uuid}}\",\n  \"tipo_faturamento_uuid\": \"{{tipo_faturamento_uuid}}\",\n  \"taxa\": 5.25\n}"
+                },
+                "url": {
+                  "raw": "{{url_api}}/comercial/pipelines/:pipeline_uuid/produtos",
+                  "host": ["{{url_api}}"],
+                  "path": ["comercial", "pipelines", ":pipeline_uuid", "produtos"],
+                  "variable": [
+                    { "key": "pipeline_uuid", "value": "{{pipeline_uuid}}" }
+                  ]
+                }
+              }
             },
-            "url": {
-              "raw": "{{url_api}}/comercial/pipelines/:pipeline_uuid",
-              "host": ["{{url_api}}"],
-              "path": ["comercial", "pipelines", ":pipeline_uuid"],
-              "variable": [
-                { "key": "pipeline_uuid", "value": "{{pipeline_uuid}}" }
-              ]
+            {
+              "name": "Excluir Produto",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "url": {
+                  "raw": "{{url_api}}/comercial/pipelines/:pipeline_uuid/produtos/:pipeline_produto_uuid",
+                  "host": ["{{url_api}}"],
+                  "path": ["comercial", "pipelines", ":pipeline_uuid", "produtos", ":pipeline_produto_uuid"],
+                  "variable": [
+                    { "key": "pipeline_uuid", "value": "{{pipeline_uuid}}" },
+                    { "key": "pipeline_produto_uuid", "value": "{{pipeline_produto_uuid}}" }
+                  ]
+                }
+              }
             }
-          }
+          ]
         },
         {
           "name": "Atualizar - Funil 4 Multipart",

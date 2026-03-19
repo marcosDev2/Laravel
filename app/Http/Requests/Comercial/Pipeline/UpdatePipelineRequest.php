@@ -15,14 +15,6 @@ class UpdatePipelineRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'produtos' => ['sometimes', 'array', 'min:1'],
-            'produtos.*.uuid' => ['sometimes', 'uuid'],
-            'produtos.*.produto_servicos_uuid' => ['required_with:produtos', 'uuid'],
-            'produtos.*.detalhe' => ['required_with:produtos', 'array'],
-            'produtos.*.detalhe.uuid' => ['sometimes', 'uuid'],
-            'produtos.*.detalhe.plano_pagamento_uuid' => ['required_with:produtos', 'uuid'],
-            'produtos.*.detalhe.tipo_faturamento_uuid' => ['required_with:produtos', 'uuid'],
-            'produtos.*.detalhe.taxa' => ['required_with:produtos', 'numeric', 'between:0,100'],
             'analise_financeira' => ['sometimes', 'nullable', 'string'],
             'parecer_juridico' => ['sometimes', 'nullable', 'string'],
             'analise_risco' => ['sometimes', 'nullable', 'string'],
@@ -47,21 +39,6 @@ class UpdatePipelineRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'produtos.array' => 'Os produtos devem ser informados em uma lista.',
-            'produtos.min' => 'Informe ao menos um produto.',
-            'produtos.*.uuid.uuid' => 'O UUID do produto da pipeline deve ser valido.',
-            'produtos.*.produto_servicos_uuid.required_with' => 'O produto/servico e obrigatorio.',
-            'produtos.*.produto_servicos_uuid.uuid' => 'O produto/servico deve ser informado com um UUID valido.',
-            'produtos.*.detalhe.required_with' => 'O detalhe do produto e obrigatorio.',
-            'produtos.*.detalhe.array' => 'O detalhe do produto deve ser um objeto valido.',
-            'produtos.*.detalhe.uuid.uuid' => 'O UUID do detalhe do produto deve ser valido.',
-            'produtos.*.detalhe.plano_pagamento_uuid.required_with' => 'O plano de pagamento e obrigatorio.',
-            'produtos.*.detalhe.plano_pagamento_uuid.uuid' => 'O plano de pagamento deve ser informado com um UUID valido.',
-            'produtos.*.detalhe.tipo_faturamento_uuid.required_with' => 'O tipo de faturamento e obrigatorio.',
-            'produtos.*.detalhe.tipo_faturamento_uuid.uuid' => 'O tipo de faturamento deve ser informado com um UUID valido.',
-            'produtos.*.detalhe.taxa.required_with' => 'A taxa do produto e obrigatoria.',
-            'produtos.*.detalhe.taxa.numeric' => 'A taxa do produto deve ser numerica.',
-            'produtos.*.detalhe.taxa.between' => 'A taxa do produto deve estar entre 0 e 100.',
             'analise_financeira.string' => 'A analise financeira deve ser um texto valido.',
             'parecer_juridico.string' => 'O parecer juridico deve ser um texto valido.',
             'analise_risco.string' => 'A analise de risco deve ser um texto valido.',
@@ -96,7 +73,6 @@ class UpdatePipelineRequest extends FormRequest
     public function withValidator($validator): void
     {
         $validator->after(function (Validator $validator) {
-            $this->validateProdutosDistinct($validator);
             $this->validateParecerConsistency($validator);
         });
     }
@@ -105,7 +81,7 @@ class UpdatePipelineRequest extends FormRequest
     {
         $decoded = [];
 
-        foreach (['produtos', 'referencias_comerciais', 'parecer_alta_direcao'] as $field) {
+        foreach (['referencias_comerciais', 'parecer_alta_direcao'] as $field) {
             $value = $this->input($field);
 
             if (!is_string($value)) {
@@ -131,39 +107,6 @@ class UpdatePipelineRequest extends FormRequest
         }
 
         return $decoded;
-    }
-
-    private function validateProdutosDistinct(Validator $validator): void
-    {
-        $produtos = $this->input('produtos', []);
-        if (!is_array($produtos)) {
-            return;
-        }
-
-        $seen = [];
-        foreach ($produtos as $index => $produto) {
-            if (!is_array($produto)) {
-                continue;
-            }
-
-            if (empty($produto['detalhe'])) {
-                $validator->errors()->add("produtos.{$index}.detalhe", 'O detalhe do produto e obrigatorio.');
-            }
-
-            $produtoServicoUuid = $produto['produto_servicos_uuid'] ?? null;
-            if (!$produtoServicoUuid) {
-                continue;
-            }
-
-            if (array_key_exists($produtoServicoUuid, $seen)) {
-                $validator->errors()->add(
-                    "produtos.{$index}.produto_servicos_uuid",
-                    'Nao e permitido repetir o mesmo produto/servico na pipeline.'
-                );
-            }
-
-            $seen[$produtoServicoUuid] = true;
-        }
     }
 
     private function validateParecerConsistency(Validator $validator): void

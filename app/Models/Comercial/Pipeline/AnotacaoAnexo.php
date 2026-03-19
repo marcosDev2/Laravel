@@ -17,10 +17,20 @@ class AnotacaoAnexo extends BaseModel
     protected $fillable = [
         'uuid',
         'anotacoes_uuid',
+        'tipo',
+        'referencia_inline',
+        'nome_original',
+        'disk',
         'pasta',
     ];
 
-    protected array $uppercaseIgnore = ['pasta'];
+    protected array $uppercaseIgnore = [
+        'tipo',
+        'referencia_inline',
+        'nome_original',
+        'disk',
+        'pasta',
+    ];
 
     public function getRouteKeyName(): string
     {

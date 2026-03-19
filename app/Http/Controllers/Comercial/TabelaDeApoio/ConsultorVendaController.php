@@ -10,6 +10,7 @@ use App\Actions\Comercial\TabelaDeApoio\ConsultorVenda\UpdateConsultorVendaActio
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Comercial\TabelaDeApoio\ConsultorVenda\StoreConsultorVendaRequest;
 use App\Http\Requests\Comercial\TabelaDeApoio\ConsultorVenda\UpdateConsultorVendaRequest;
+use App\Http\Responses\PaginatedResponse;
 use DomainException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -28,7 +29,7 @@ class ConsultorVendaController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        return response()->json($this->listAction->execute($request->all()));
+        return PaginatedResponse::make($this->listAction->execute($request->all()));
     }
 
     public function show(string $uuid): JsonResponse

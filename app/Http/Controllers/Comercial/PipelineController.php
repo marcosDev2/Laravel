@@ -5,11 +5,14 @@ namespace App\Http\Controllers\Comercial;
 use App\Actions\Comercial\Pipeline\AdvancePipelineFunilAction;
 use App\Actions\Comercial\Pipeline\CreatePipelineAction;
 use App\Actions\Comercial\Pipeline\CreatePipelineAnotacaoAction;
+use App\Actions\Comercial\Pipeline\CreatePipelineProdutoAction;
 use App\Actions\Comercial\Pipeline\DeletePipelineAction;
+use App\Actions\Comercial\Pipeline\DeletePipelineProdutoAction;
 use App\Actions\Comercial\Pipeline\DownloadPipelineAnotacaoAnexoAction;
 use App\Actions\Comercial\Pipeline\ListPipelineAction;
 use App\Actions\Comercial\Pipeline\ListPipelineAnotacoesAction;
 use App\Actions\Comercial\Pipeline\ListPipelineLogsAction;
+use App\Actions\Comercial\Pipeline\ListPipelinePessoaAction;
 use App\Actions\Comercial\Pipeline\ListTransacoesFunilAction;
 use App\Actions\Comercial\Pipeline\ShowPipelineAction;
 use App\Actions\Comercial\Pipeline\ShowPipelineAnotacaoAction;
@@ -17,9 +20,12 @@ use App\Actions\Comercial\Pipeline\UpdatePipelineAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Comercial\Pipeline\AdvancePipelineFunilRequest;
 use App\Http\Requests\Comercial\Pipeline\ListPipelineRequest;
+use App\Http\Requests\Comercial\Pipeline\ListPipelinePessoaRequest;
 use App\Http\Requests\Comercial\Pipeline\StorePipelineAnotacaoRequest;
+use App\Http\Requests\Comercial\Pipeline\StorePipelineProdutoRequest;
 use App\Http\Requests\Comercial\Pipeline\StorePipelineRequest;
 use App\Http\Requests\Comercial\Pipeline\UpdatePipelineRequest;
+use App\Http\Responses\PaginatedResponse;
 use DomainException;
 use Illuminate\Http\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -33,18 +39,21 @@ class PipelineController extends Controller
         private readonly UpdatePipelineAction $updateAction,
         private readonly DeletePipelineAction $deleteAction,
         private readonly AdvancePipelineFunilAction $advanceFunilAction,
+        private readonly ListPipelinePessoaAction $listPessoaAction,
         private readonly ListTransacoesFunilAction $listTransacoesFunilAction,
         private readonly ListPipelineLogsAction $listLogsAction,
         private readonly ListPipelineAnotacoesAction $listAnotacoesAction,
         private readonly ShowPipelineAnotacaoAction $showAnotacaoAction,
         private readonly CreatePipelineAnotacaoAction $createAnotacaoAction,
-        private readonly DownloadPipelineAnotacaoAnexoAction $downloadAnotacaoAnexoAction
+        private readonly DownloadPipelineAnotacaoAnexoAction $downloadAnotacaoAnexoAction,
+        private readonly CreatePipelineProdutoAction $createProdutoAction,
+        private readonly DeletePipelineProdutoAction $deleteProdutoAction
     ) {
     }
 
     public function index(ListPipelineRequest $request): JsonResponse
     {
-        return response()->json($this->listAction->execute($request->validated()));
+        return PaginatedResponse::make($this->listAction->execute($request->validated()));
     }
 
     public function show(string $uuid): JsonResponse
@@ -86,6 +95,11 @@ class PipelineController extends Controller
         }
     }
 
+    public function pessoas(ListPipelinePessoaRequest $request): JsonResponse
+    {
+        return response()->json($this->listPessoaAction->execute($request->validated()));
+    }
+
     public function transacoesFunil(string $uuid): JsonResponse
     {
         return response()->json($this->listTransacoesFunilAction->execute($uuid));
@@ -117,5 +131,28 @@ class PipelineController extends Controller
     public function downloadAnotacaoAnexo(string $uuid, string $anotacao, string $anexo)
     {
         return $this->downloadAnotacaoAnexoAction->execute($uuid, $anotacao, $anexo);
+    }
+
+    public function storeProduto(StorePipelineProdutoRequest $request, string $uuid): JsonResponse
+    {
+        try {
+            return response()->json(
+                $this->createProdutoAction->execute($uuid, $request->validated()),
+                Response::HTTP_CREATED
+            );
+        } catch (DomainException $e) {
+            return response()->json(['message' => $e->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+    }
+
+    public function destroyProduto(string $uuid, string $produto): JsonResponse
+    {
+        try {
+            $this->deleteProdutoAction->execute($uuid, $produto);
+
+            return response()->json(null, Response::HTTP_NO_CONTENT);
+        } catch (DomainException $e) {
+            return response()->json(['message' => $e->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
     }
 }

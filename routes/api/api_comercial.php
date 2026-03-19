@@ -9,10 +9,10 @@ use App\Http\Controllers\Comercial\ComercialModuleController;
 use App\Http\Controllers\Comercial\PipelineController;
 use Illuminate\Support\Facades\Route;
 
-Route::prefix('comercial')->group(function () {
+Route::middleware('auth:sanctum')->prefix('comercial')->group(function () {
     Route::get('health', [ComercialModuleController::class, 'health']);
 
-    Route::prefix('tabela-de-apoio')->group(function () {
+    // Route::prefix('tabela-de-apoio')->group(function () {
         Route::apiResource('canais-origem', CanalOrigemController::class)
             ->parameters(['canais-origem' => 'uuid']);
         Route::apiResource('consultores-venda', ConsultorVendaController::class)
@@ -23,10 +23,13 @@ Route::prefix('comercial')->group(function () {
             ->parameters(['produto-servicos' => 'uuid']);
         Route::apiResource('tipos-faturamento', TipoFaturamentoController::class)
             ->parameters(['tipos-faturamento' => 'uuid']);
-    });
+    // });
 
+    Route::get('pipelines/pessoa', [PipelineController::class, 'pessoas']);
     Route::get('pipelines/{uuid}/transacoes-funil', [PipelineController::class, 'transacoesFunil']);
     Route::get('pipelines/{uuid}/logs', [PipelineController::class, 'logs']);
+    Route::post('pipelines/{uuid}/produtos', [PipelineController::class, 'storeProduto']);
+    Route::delete('pipelines/{uuid}/produtos/{produto}', [PipelineController::class, 'destroyProduto']);
     Route::get('pipelines/{uuid}/anotacoes', [PipelineController::class, 'anotacoes']);
     Route::post('pipelines/{uuid}/anotacoes', [PipelineController::class, 'storeAnotacao']);
     Route::get('pipelines/{uuid}/anotacoes/{anotacao}', [PipelineController::class, 'showAnotacao']);

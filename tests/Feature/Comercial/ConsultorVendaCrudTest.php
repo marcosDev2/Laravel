@@ -39,7 +39,8 @@ class ConsultorVendaCrudTest extends TestCase
         $response = $this->getJson('/api/comercial/tabela-de-apoio/consultores-venda');
 
         $response->assertOk()
-            ->assertJsonStructure(['data', 'meta'])
+            ->assertJsonStructure(['data', 'meta', 'links'])
+            ->assertJsonPath('meta.current_page', 1)
             ->assertJsonCount(2, 'data');
     }
 

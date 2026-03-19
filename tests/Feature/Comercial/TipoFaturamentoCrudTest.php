@@ -35,7 +35,8 @@ class TipoFaturamentoCrudTest extends TestCase
         $response = $this->getJson('/api/comercial/tabela-de-apoio/tipos-faturamento');
 
         $response->assertOk()
-            ->assertJsonStructure(['data', 'meta'])
+            ->assertJsonStructure(['data', 'meta', 'links'])
+            ->assertJsonPath('meta.current_page', 1)
             ->assertJsonCount(2, 'data')
             ->assertJsonPath('data.0.uuid', $firstUuid)
             ->assertJsonPath('data.0.dias.0.dia', 2)

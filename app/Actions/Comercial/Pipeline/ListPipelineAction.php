@@ -5,6 +5,7 @@ namespace App\Actions\Comercial\Pipeline;
 use App\Actions\Comercial\Pipeline\Concerns\FormatsPipeline;
 use App\Repositories\Comercial\PipelineRepository;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 
 class ListPipelineAction
 {
@@ -14,30 +15,15 @@ class ListPipelineAction
     {
     }
 
-    public function execute(array $params = []): array
+    public function execute(array $params = []): LengthAwarePaginator
     {
         $perPage = (int) ($params['per_page'] ?? 15);
         $paginator = $this->repository->paginate($params, $perPage);
+        $paginator->setCollection(new Collection(array_map(
+            fn ($pipeline) => $this->formatPipelineKanbanCard($pipeline),
+            $paginator->items()
+        )));
 
-        return [
-            'data' => array_map(
-                fn ($pipeline) => $this->formatPipelineSummary($pipeline),
-                $paginator->items()
-            ),
-            'meta' => $this->meta($paginator),
-        ];
-    }
-
-    private function meta(LengthAwarePaginator $paginator): array
-    {
-        return [
-            'current_page' => $paginator->currentPage(),
-            'from' => $paginator->firstItem(),
-            'last_page' => $paginator->lastPage(),
-            'path' => $paginator->path(),
-            'per_page' => $paginator->perPage(),
-            'to' => $paginator->lastItem(),
-            'total' => $paginator->total(),
-        ];
+        return $paginator;
     }
 }

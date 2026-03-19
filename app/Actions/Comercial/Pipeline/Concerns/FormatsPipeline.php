@@ -12,6 +12,22 @@ use Illuminate\Support\Collection;
 
 trait FormatsPipeline
 {
+    protected function formatPipelineKanbanCard(Pipeline $pipeline): array
+    {
+        $tipoEmpresa = $this->resolveTipoEmpresa($pipeline);
+
+        return [
+            'uuid' => $pipeline->uuid,
+            'nome' => $pipeline->pessoa?->nome,
+            'cnpj' => $pipeline->pessoa?->cpf_cnpj,
+            'tipo_empresa' => $tipoEmpresa,
+            'descricao' => $this->formatKanbanDescricao($pipeline, $tipoEmpresa),
+            'previsao_termino' => null,
+            'funil' => (int) $pipeline->funil,
+            'pronto' => false,
+        ];
+    }
+
     protected function formatPipelineSummary(Pipeline $pipeline): array
     {
         return [
@@ -54,6 +70,26 @@ trait FormatsPipeline
                 'analise_credito' => $pipeline->analiseCredito
                     ? $this->formatAnaliseCredito($pipeline->analiseCredito)
                     : null,
+                'historico' => $this->formatHistorico($pipeline),
+                'total_transacoes_funil' => (int) ($pipeline->total_transacoes_funil ?? 0),
+            ]
+        );
+    }
+
+    protected function formatPipelineShowDetail(Pipeline $pipeline): array
+    {
+        return array_merge(
+            $this->formatPipelineSummary($pipeline),
+            [
+                'produtos' => $pipeline->produtos
+                    ->sortBy(fn (PipelineProduto $produto) => $produto->produtoServico?->nome ?? '')
+                    ->values()
+                    ->map(fn (PipelineProduto $produto) => $this->formatPipelineShowProduto($pipeline, $produto))
+                    ->all(),
+                'analise_credito' => $pipeline->analiseCredito
+                    ? $this->formatAnaliseCredito($pipeline->analiseCredito)
+                    : null,
+                'historico' => $this->formatHistorico($pipeline),
                 'total_transacoes_funil' => (int) ($pipeline->total_transacoes_funil ?? 0),
             ]
         );
@@ -76,6 +112,22 @@ trait FormatsPipeline
                 'tipo_faturamento' => $produto->detalhe->tipoFaturamento?->nome,
                 'taxa' => $produto->detalhe->taxa !== null ? (string) $produto->detalhe->taxa : null,
             ] : null,
+        ];
+    }
+
+    protected function formatPipelineShowProduto(Pipeline $pipeline, PipelineProduto $produto): array
+    {
+        $detalhe = $produto->detalhe;
+        $latestLog = $this->resolveLatestProdutoLog($pipeline, $produto);
+
+        return [
+            'uuid' => $produto->uuid,
+            'nome' => $produto->produtoServico?->nome,
+            'taxa' => $detalhe?->taxa !== null ? (float) $detalhe->taxa : null,
+            'tipo_faturamento' => $detalhe?->tipoFaturamento?->nome,
+            'plano_pagamento' => $detalhe?->planoPagamento?->nome,
+            'autor' => $latestLog?->usuario?->nome,
+            'data' => $latestLog?->created_at?->format('Y-m-d') ?? $produto->created_at?->format('Y-m-d'),
         ];
     }
 
@@ -139,9 +191,19 @@ trait FormatsPipeline
             'usuario_uuid' => $anotacao->usuario_uuid,
             'usuario_nome' => $anotacao->usuario?->nome,
             'anexos' => $anotacao->anexos
+                ->sortBy('created_at')
+                ->values()
                 ->map(fn ($anexo) => [
                     'uuid' => $anexo->uuid,
-                    'pasta' => $anexo->pasta,
+                    'tipo' => $anexo->tipo ?? 'anexo',
+                    'nome_original' => $anexo->nome_original ?: (basename((string) $anexo->pasta) ?: 'anexo'),
+                    'referencia_inline' => $anexo->referencia_inline,
+                    'download_url' => url(sprintf(
+                        '/api/comercial/pipelines/%s/anotacoes/%s/anexos/%s/download',
+                        $anotacao->pipeline_uuid,
+                        $anotacao->uuid,
+                        $anexo->uuid
+                    )),
                     'created_at' => $anexo->created_at?->toISOString(),
                 ])
                 ->values()
@@ -149,6 +211,74 @@ trait FormatsPipeline
             'created_at' => $anotacao->created_at?->toISOString(),
             'updated_at' => $anotacao->updated_at?->toISOString(),
         ];
+    }
+
+    protected function formatHistorico(Pipeline $pipeline): array
+    {
+        return $pipeline->anotacoes
+            ->sortByDesc('created_at')
+            ->values()
+            ->map(function (Anotacao $anotacao) use ($pipeline): array {
+                $item = [
+                    'id' => $anotacao->uuid,
+                    'autor' => $anotacao->usuario?->nome,
+                    'data' => $anotacao->created_at?->format('d-m-Y'),
+                    'conteudo' => $anotacao->nota,
+                    'destacado' => (int) $anotacao->funil === (int) $pipeline->funil,
+                ];
+
+                $inline = $anotacao->anexos
+                    ->where('tipo', 'inline')
+                    ->sortBy('created_at')
+                    ->values()
+                    ->map(fn ($anexo) => [
+                        'name' => $this->historicoInlineName($anexo->referencia_inline, $anexo->nome_original),
+                        'uuid' => $anexo->uuid,
+                    ])
+                    ->all();
+
+                if ($inline !== []) {
+                    $item['inline'] = $inline;
+                }
+
+                $anexos = $anotacao->anexos
+                    ->where('tipo', 'anexo')
+                    ->sortBy('created_at')
+                    ->pluck('uuid')
+                    ->values()
+                    ->all();
+
+                if ($anexos !== []) {
+                    $item['anexo'] = $anexos;
+                }
+
+                return $item;
+            })
+            ->all();
+    }
+
+    private function historicoInlineName(?string $referenciaInline, ?string $nomeOriginal): string
+    {
+        if (is_string($referenciaInline) && str_starts_with($referenciaInline, 'arquivo-ref:')) {
+            return substr($referenciaInline, strlen('arquivo-ref:'));
+        }
+
+        return $nomeOriginal ?: 'inline';
+    }
+
+    private function resolveLatestProdutoLog(Pipeline $pipeline, PipelineProduto $produto): ?PipelineLog
+    {
+        $detalheUuid = $produto->detalhe?->uuid;
+
+        return $pipeline->logs
+            ->filter(function (PipelineLog $log) use ($produto, $detalheUuid): bool {
+                return ($log->entidade === 'pipeline_produto' && $log->entidade_uuid === $produto->uuid)
+                    || ($detalheUuid !== null
+                        && $log->entidade === 'pipeline_produto_detalhe'
+                        && $log->entidade_uuid === $detalheUuid);
+            })
+            ->sortByDesc(fn (PipelineLog $log) => $log->created_at?->getTimestamp() ?? 0)
+            ->first();
     }
 
     /**
@@ -206,5 +336,224 @@ trait FormatsPipeline
             7 => 'Treinamento',
             8 => 'Pos Venda',
         ][$funil] ?? 'Desconhecido';
+    }
+
+    private function formatKanbanDescricao(Pipeline $pipeline, ?string $tipoEmpresa): string
+    {
+        return match ((int) $pipeline->funil) {
+            1 => $this->formatFunilContatoDescricao($pipeline),
+            2 => $this->formatFunilPropostaDescricao($pipeline),
+            3 => 'Aguardando documentos.',
+            4 => $this->formatFunilAnaliseDescricao($pipeline),
+            5 => $this->formatFunilContratoDescricao($pipeline, $tipoEmpresa),
+            6 => 'Ativacao em andamento.',
+            7 => 'Treinamento em andamento.',
+            8 => 'Pos-venda em andamento.',
+            default => 'Sem descricao.',
+        };
+    }
+
+    private function formatFunilContatoDescricao(Pipeline $pipeline): string
+    {
+        $telefone = $this->resolvePessoaTelefone($pipeline);
+        $email = $this->resolvePessoaEmail($pipeline);
+
+        $partes = [];
+
+        if ($telefone !== null) {
+            $partes[] = 'Contato: ' . $telefone;
+        }
+
+        if ($email !== null) {
+            $partes[] = 'E-mail: ' . $email;
+        }
+
+        if ($partes === []) {
+            return 'Contato nao informado.';
+        }
+
+        return implode(' ', $partes);
+    }
+
+    private function formatFunilPropostaDescricao(Pipeline $pipeline): string
+    {
+        $blocos = $this->activeProdutos($pipeline)
+            ->sortBy('created_at')
+            ->values()
+            ->map(function (PipelineProduto $produto): ?string {
+                $detalhe = $produto->detalhe;
+                if (!$produto->produtoServico || !$detalhe) {
+                    return null;
+                }
+
+                return implode(' | ', array_filter([
+                    $produto->produtoServico->nome,
+                    'Taxa: ' . $this->formatTaxa($detalhe->taxa),
+                    'Fat: ' . $this->countTipoFaturamentoDias($detalhe),
+                    'Plan. Pag.: ' . ($detalhe->planoPagamento?->nome ?? 'Nao informado'),
+                ]));
+            })
+            ->filter()
+            ->values();
+
+        if ($blocos->isEmpty()) {
+            return 'Proposta sem produtos configurados.';
+        }
+
+        return $blocos->implode(' || ');
+    }
+
+    private function formatFunilAnaliseDescricao(Pipeline $pipeline): string
+    {
+        $parecer = $pipeline->analiseCredito?->parecerAltaDirecao?->parecer;
+
+        return match ($parecer) {
+            'APROVADO' => 'Analise aprovada.',
+            'REPROVADO' => 'Analise reprovada.',
+            'ALTERAR' => 'Analise em ajuste.',
+            default => 'Analise em andamento.',
+        };
+    }
+
+    private function formatFunilContratoDescricao(Pipeline $pipeline, ?string $tipoEmpresa): string
+    {
+        $tipoEmpresaExtenso = $tipoEmpresa === 'T' ? 'Transportadora' : 'Posto';
+
+        $blocos = $this->activeProdutos($pipeline)
+            ->sortBy('created_at')
+            ->values()
+            ->map(function (PipelineProduto $produto) use ($tipoEmpresaExtenso): ?string {
+                $detalhe = $produto->detalhe;
+                if (!$produto->produtoServico || !$detalhe) {
+                    return null;
+                }
+
+                return implode(' | ', array_filter([
+                    $tipoEmpresaExtenso . ' com ' . $produto->produtoServico->nome,
+                    'Taxa: ' . $this->formatTaxa($detalhe->taxa),
+                    $this->countTipoFaturamentoDias($detalhe) . 'x na semana',
+                ]));
+            })
+            ->filter()
+            ->values();
+
+        if ($blocos->isEmpty()) {
+            return 'Contrato em preparacao.';
+        }
+
+        return $blocos->implode(' || ');
+    }
+
+    private function resolveTipoEmpresa(Pipeline $pipeline): ?string
+    {
+        if ($pipeline->pessoa?->transportadora) {
+            return 'T';
+        }
+
+        if ($pipeline->pessoa?->posto) {
+            return 'P';
+        }
+
+        return null;
+    }
+
+    private function resolvePessoaTelefone(Pipeline $pipeline): ?string
+    {
+        $pessoa = $pipeline->pessoa;
+        if (!$pessoa) {
+            return null;
+        }
+
+        $contatoPrincipal = $pessoa->contatos
+            ->where('ativo', true)
+            ->where('principal', true)
+            ->firstWhere('telefone_celular', '!=', null);
+        if ($contatoPrincipal?->telefone_celular) {
+            return $contatoPrincipal->telefone_celular;
+        }
+
+        $telefonePrincipal = $pessoa->telefones
+            ->where('ativo', true)
+            ->where('principal', true)
+            ->firstWhere('telefone', '!=', null);
+        if ($telefonePrincipal?->telefone) {
+            return $telefonePrincipal->telefone;
+        }
+
+        $contatoAtivo = $pessoa->contatos
+            ->where('ativo', true)
+            ->firstWhere('telefone_celular', '!=', null);
+        if ($contatoAtivo?->telefone_celular) {
+            return $contatoAtivo->telefone_celular;
+        }
+
+        $telefoneAtivo = $pessoa->telefones
+            ->where('ativo', true)
+            ->firstWhere('telefone', '!=', null);
+
+        return $telefoneAtivo?->telefone;
+    }
+
+    private function resolvePessoaEmail(Pipeline $pipeline): ?string
+    {
+        $pessoa = $pipeline->pessoa;
+        if (!$pessoa) {
+            return null;
+        }
+
+        $contatoPrincipal = $pessoa->contatos
+            ->where('ativo', true)
+            ->where('principal', true)
+            ->firstWhere('email', '!=', null);
+        if ($contatoPrincipal?->email) {
+            return $contatoPrincipal->email;
+        }
+
+        $emailPrincipal = $pessoa->emails
+            ->where('ativo', true)
+            ->where('principal', true)
+            ->firstWhere('email', '!=', null);
+        if ($emailPrincipal?->email) {
+            return $emailPrincipal->email;
+        }
+
+        $contatoAtivo = $pessoa->contatos
+            ->where('ativo', true)
+            ->firstWhere('email', '!=', null);
+        if ($contatoAtivo?->email) {
+            return $contatoAtivo->email;
+        }
+
+        $emailAtivo = $pessoa->emails
+            ->where('ativo', true)
+            ->firstWhere('email', '!=', null);
+
+        return $emailAtivo?->email;
+    }
+
+    /**
+     * @return Collection<int, PipelineProduto>
+     */
+    private function activeProdutos(Pipeline $pipeline): Collection
+    {
+        return $pipeline->produtos
+            ->filter(fn (PipelineProduto $produto) => $produto->deleted_at === null)
+            ->values();
+    }
+
+    private function countTipoFaturamentoDias($detalhe): int
+    {
+        return (int) ($detalhe->tipoFaturamento?->dias?->count() ?? 0);
+    }
+
+    private function formatTaxa(mixed $taxa): string
+    {
+        if ($taxa === null || $taxa === '') {
+            return '0%';
+        }
+
+        $valor = rtrim(rtrim((string) $taxa, '0'), '.');
+
+        return $valor . '%';
     }
 }

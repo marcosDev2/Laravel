@@ -16,9 +16,10 @@ class ShowPipelineAction
     public function execute(string $uuid): array
     {
         $pipeline = $this->repository->findByUuidWithDetailsOrFail($uuid);
+        $pipeline->loadMissing('logs.usuario');
 
         return [
-            'data' => $this->formatPipelineDetail($pipeline),
+            'data' => $this->formatPipelineShowDetail($pipeline),
         ];
     }
 }

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Comercial;
 
+use Illuminate\Http\Request;
 use Tests\TestCase;
 
 class ComercialModuleBootstrapTest extends TestCase
@@ -24,5 +25,14 @@ class ComercialModuleBootstrapTest extends TestCase
                 'schema' => 'comercial',
                 'status' => 'ok',
             ]);
+    }
+
+    public function test_comercial_routes_are_protected_by_auth_sanctum(): void
+    {
+        $route = app('router')->getRoutes()->match(
+            Request::create('/api/comercial/health', 'GET')
+        );
+
+        $this->assertContains('auth:sanctum', $route->gatherMiddleware());
     }
 }

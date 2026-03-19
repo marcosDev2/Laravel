@@ -10,6 +10,7 @@ use App\Actions\Comercial\TabelaDeApoio\ProdutoServico\UpdateProdutoServicoActio
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Comercial\TabelaDeApoio\ProdutoServico\StoreProdutoServicoRequest;
 use App\Http\Requests\Comercial\TabelaDeApoio\ProdutoServico\UpdateProdutoServicoRequest;
+use App\Http\Responses\PaginatedResponse;
 use DomainException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -28,7 +29,7 @@ class ProdutoServicoController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        return response()->json($this->listAction->execute($request->all()));
+        return PaginatedResponse::make($this->listAction->execute($request->all()));
     }
 
     public function show(string $uuid): JsonResponse

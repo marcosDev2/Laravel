@@ -78,48 +78,339 @@ class PipelineCrudTest extends TestCase
             ->assertJsonPath('message', 'A pessoa informada precisa estar ativa e ser posto ou transportadora.');
     }
 
-    public function test_index_returns_paginated_summary(): void
+    public function test_index_returns_kanban_card_shape_for_funil_1_with_contact_fallback_and_tipo_empresa_priority(): void
     {
-        $pessoaUuid = $this->createPessoaElegivel();
-        $canalUuid = $this->createCanalOrigem();
-        $consultorUuid = $this->createConsultorVenda();
-        $now = now();
-
-        DB::table('comercial.pipeline')->insert([
-            [
-                'uuid' => (string) Str::uuid(),
-                'pessoa_uuid' => $pessoaUuid,
-                'canal_origem_uuid' => $canalUuid,
-                'consultor_venda_uuid' => $consultorUuid,
-                'funil' => 1,
-                'nome_contato' => 'ALFA',
-                'ativo' => true,
-                'created_at' => $now,
-                'updated_at' => $now,
-            ],
-            [
-                'uuid' => (string) Str::uuid(),
-                'pessoa_uuid' => $pessoaUuid,
-                'canal_origem_uuid' => $canalUuid,
-                'consultor_venda_uuid' => $consultorUuid,
-                'funil' => 2,
-                'nome_contato' => 'BETA',
-                'ativo' => true,
-                'created_at' => $now,
-                'updated_at' => $now,
-            ],
+        $user = $this->createAuthenticatedUser();
+        $pessoaUuid = $this->createPessoaCard([
+            'nome' => 'TRANSPORTADORA ALFA',
+            'cpf_cnpj' => '05037623000152',
+            'transportadora' => true,
+            'posto' => true,
         ]);
 
-        $response = $this->getJson('/api/comercial/pipelines?funil=2');
+        $this->createPessoaTelefone($pessoaUuid, '67996756145', true);
+        $this->createPessoaEmail($pessoaUuid, 'dev1@aproms.com.br', true);
+
+        $pipelineUuid = $this->createPipelineRow([
+            'pessoa_uuid' => $pessoaUuid,
+            'funil' => 1,
+            'nome_contato' => 'CONTATO ALFA',
+        ]);
+
+        $response = $this->actingAs($user, 'sanctum')->getJson('/api/comercial/pipelines?funil=1');
 
         $response->assertOk()
-            ->assertJsonStructure(['data', 'meta'])
+            ->assertJsonStructure(['data', 'meta', 'links'])
             ->assertJsonCount(1, 'data')
-            ->assertJsonPath('data.0.nome_contato', 'BETA')
-            ->assertJsonPath('data.0.funil', 2);
+            ->assertJsonPath('data.0.uuid', $pipelineUuid)
+            ->assertJsonPath('data.0.nome', 'TRANSPORTADORA ALFA')
+            ->assertJsonPath('data.0.cnpj', '05037623000152')
+            ->assertJsonPath('data.0.tipo_empresa', 'T')
+            ->assertJsonPath('data.0.descricao', 'Contato: 67996756145 E-mail: dev1@aproms.com.br')
+            ->assertJsonPath('data.0.previsao_termino', null)
+            ->assertJsonPath('data.0.funil', 1)
+            ->assertJsonPath('data.0.pronto', false);
     }
 
-    public function test_update_returns_422_when_pipeline_is_not_in_funil_2_or_4(): void
+    public function test_index_returns_funil_2_with_multiple_products_concatenated(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $empresaUuid = $this->createEmpresa();
+        $pessoaUuid = $this->createPessoaCard([
+            'nome' => 'AUTO POSTO TIO SAM LTDA',
+            'cpf_cnpj' => '16789263000161',
+            'posto' => true,
+        ]);
+
+        $pipelineUuid = $this->createPipelineRow([
+            'pessoa_uuid' => $pessoaUuid,
+            'funil' => 2,
+            'nome_contato' => 'CONTATO PROPOSTA',
+        ]);
+
+        $planoA = $this->createPlanoPagamentoRow('TESTE', 2, 30);
+        $planoB = $this->createPlanoPagamentoRow('PLANO B', 3, 30);
+        $tipoA = $this->createTipoFaturamentoWithDias([2, 5]);
+        $tipoB = $this->createTipoFaturamentoWithDias([3, 6]);
+        $produtoA = $this->createProdutoServico($empresaUuid, 'CIOT');
+        $produtoB = $this->createProdutoServico($empresaUuid, 'FRETE DIGITAL');
+
+        $this->attachProdutoToPipeline($pipelineUuid, $produtoA, $planoA, $tipoA, '5.25');
+        $this->attachProdutoToPipeline($pipelineUuid, $produtoB, $planoB, $tipoB, '7.50');
+
+        $response = $this->actingAs($user, 'sanctum')->getJson("/api/comercial/pipelines?funil=2&pessoa_uuid={$pessoaUuid}");
+
+        $response->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath(
+                'data.0.descricao',
+                'CIOT | Taxa: 5.25% | Fat: 2 | Plan. Pag.: TESTE || FRETE DIGITAL | Taxa: 7.5% | Fat: 2 | Plan. Pag.: PLANO B'
+            )
+            ->assertJsonPath('data.0.previsao_termino', null)
+            ->assertJsonPath('data.0.pronto', false);
+    }
+
+    public function test_index_returns_temporary_descriptions_for_funis_3_6_7_8(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pessoaBase = $this->createPessoaCard([
+            'nome' => 'EMPRESA TEMPORARIA',
+            'cpf_cnpj' => '46727404000182',
+            'transportadora' => true,
+        ]);
+
+        $pipelineFunil3 = $this->createPipelineRow([
+            'pessoa_uuid' => $pessoaBase,
+            'funil' => 3,
+            'nome_contato' => 'DOCS',
+        ]);
+        $pipelineFunil6 = $this->createPipelineRow([
+            'pessoa_uuid' => $pessoaBase,
+            'funil' => 6,
+            'nome_contato' => 'ATIVACAO',
+        ]);
+        $pipelineFunil7 = $this->createPipelineRow([
+            'pessoa_uuid' => $pessoaBase,
+            'funil' => 7,
+            'nome_contato' => 'TREINAMENTO',
+        ]);
+        $pipelineFunil8 = $this->createPipelineRow([
+            'pessoa_uuid' => $pessoaBase,
+            'funil' => 8,
+            'nome_contato' => 'POS VENDA',
+        ]);
+
+        $response = $this->actingAs($user, 'sanctum')->getJson('/api/comercial/pipelines');
+
+        $response->assertOk()
+            ->assertJsonFragment([
+                'uuid' => $pipelineFunil3,
+                'descricao' => 'Aguardando documentos.',
+                'funil' => 3,
+            ])
+            ->assertJsonFragment([
+                'uuid' => $pipelineFunil6,
+                'descricao' => 'Ativacao em andamento.',
+                'funil' => 6,
+            ])
+            ->assertJsonFragment([
+                'uuid' => $pipelineFunil7,
+                'descricao' => 'Treinamento em andamento.',
+                'funil' => 7,
+            ])
+            ->assertJsonFragment([
+                'uuid' => $pipelineFunil8,
+                'descricao' => 'Pos-venda em andamento.',
+                'funil' => 8,
+            ]);
+    }
+
+    public function test_index_returns_funil_4_descriptions_for_each_parecer_state(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pessoaUuid = $this->createPessoaCard([
+            'nome' => 'UNIAO DIESEL',
+            'cpf_cnpj' => '04632549000150',
+            'posto' => true,
+        ]);
+
+        $approved = $this->createPipelineRow(['pessoa_uuid' => $pessoaUuid, 'funil' => 4, 'nome_contato' => 'APROVADO']);
+        $reproved = $this->createPipelineRow(['pessoa_uuid' => $pessoaUuid, 'funil' => 4, 'nome_contato' => 'REPROVADO']);
+        $adjust = $this->createPipelineRow(['pessoa_uuid' => $pessoaUuid, 'funil' => 4, 'nome_contato' => 'ALTERAR']);
+        $pending = $this->createPipelineRow(['pessoa_uuid' => $pessoaUuid, 'funil' => 4, 'nome_contato' => 'PENDENTE']);
+
+        $this->createParecerForPipeline($approved, 'APROVADO');
+        $this->createParecerForPipeline($reproved, 'REPROVADO');
+        $this->createParecerForPipeline($adjust, 'ALTERAR');
+
+        $response = $this->actingAs($user, 'sanctum')->getJson('/api/comercial/pipelines?funil=4');
+
+        $response->assertOk()
+            ->assertJsonFragment(['uuid' => $approved, 'descricao' => 'Analise aprovada.'])
+            ->assertJsonFragment(['uuid' => $reproved, 'descricao' => 'Analise reprovada.'])
+            ->assertJsonFragment(['uuid' => $adjust, 'descricao' => 'Analise em ajuste.'])
+            ->assertJsonFragment(['uuid' => $pending, 'descricao' => 'Analise em andamento.']);
+    }
+
+    public function test_index_returns_funil_5_with_commercial_summary_by_product(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $empresaUuid = $this->createEmpresa();
+        $pessoaUuid = $this->createPessoaCard([
+            'nome' => 'AGRO BRASIL TRANSPORTES LTDA',
+            'cpf_cnpj' => '53934996000179',
+            'transportadora' => true,
+        ]);
+
+        $pipelineUuid = $this->createPipelineRow([
+            'pessoa_uuid' => $pessoaUuid,
+            'funil' => 5,
+            'nome_contato' => 'CONTRATO',
+        ]);
+
+        $planoUuid = $this->createPlanoPagamentoRow('30/60', 2, 30);
+        $tipoUuid = $this->createTipoFaturamentoWithDias([2, 5]);
+        $produtoUuid = $this->createProdutoServico($empresaUuid, 'FRETE DIGITAL');
+
+        $this->attachProdutoToPipeline($pipelineUuid, $produtoUuid, $planoUuid, $tipoUuid, '0.05');
+
+        $response = $this->actingAs($user, 'sanctum')->getJson("/api/comercial/pipelines?funil=5&pessoa_uuid={$pessoaUuid}");
+
+        $response->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath(
+                'data.0.descricao',
+                'Transportadora com FRETE DIGITAL | Taxa: 0.05% | 2x na semana'
+            )
+            ->assertJsonPath('data.0.uuid', $pipelineUuid)
+            ->assertJsonPath('data.0.tipo_empresa', 'T');
+    }
+
+    public function test_show_returns_historico_with_annotations_from_all_funis(): void
+    {
+        Storage::fake((string) config('filesystems.default'));
+
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline();
+
+        $funil1 = $this->actingAs($user, 'sanctum')->post("/api/comercial/pipelines/{$pipelineUuid}/anotacoes", [
+            'nota' => 'Anotacao do funil 1',
+            'arquivos' => [
+                UploadedFile::fake()->create('funil-1.pdf', 10, 'application/pdf'),
+            ],
+        ]);
+        $funil1->assertCreated();
+
+        $anotacaoFunil1Uuid = $funil1->json('data.uuid');
+        $anexoFunil1Uuid = $funil1->json('data.anexos.0.uuid');
+
+        DB::table('comercial.anotacoes')
+            ->where('uuid', $anotacaoFunil1Uuid)
+            ->update([
+                'created_at' => now()->subDays(2),
+                'updated_at' => now()->subDays(2),
+            ]);
+
+        $this->advanceFunil($user, $pipelineUuid, 2);
+
+        $funil2 = $this->actingAs($user, 'sanctum')->post("/api/comercial/pipelines/{$pipelineUuid}/anotacoes", [
+            'nota' => 'Anotacao do funil 2',
+        ]);
+        $funil2->assertCreated();
+
+        $anotacaoFunil2Uuid = $funil2->json('data.uuid');
+
+        DB::table('comercial.anotacoes')
+            ->where('uuid', $anotacaoFunil2Uuid)
+            ->update([
+                'created_at' => now()->subDay(),
+                'updated_at' => now()->subDay(),
+            ]);
+
+        $this->advanceFunil($user, $pipelineUuid, 3);
+
+        $funil3 = $this->actingAs($user, 'sanctum')->post("/api/comercial/pipelines/{$pipelineUuid}/anotacoes", [
+            'nota' => 'Anotacao do funil 3',
+        ]);
+        $funil3->assertCreated();
+
+        $response = $this->actingAs($user, 'sanctum')->getJson("/api/comercial/pipelines/{$pipelineUuid}");
+
+        $response->assertOk()
+            ->assertJsonCount(3, 'data.historico');
+
+        $historico = $response->json('data.historico');
+
+        $this->assertSame('Anotacao do funil 3', $historico[0]['conteudo']);
+        $this->assertSame($user->nome, $historico[0]['autor']);
+        $this->assertSame(now()->format('d-m-Y'), $historico[0]['data']);
+        $this->assertTrue($historico[0]['destacado']);
+        $this->assertArrayNotHasKey('inline', $historico[0]);
+        $this->assertArrayNotHasKey('anexo', $historico[0]);
+
+        $this->assertSame('Anotacao do funil 2', $historico[1]['conteudo']);
+        $this->assertFalse($historico[1]['destacado']);
+        $this->assertArrayNotHasKey('inline', $historico[1]);
+        $this->assertArrayNotHasKey('anexo', $historico[1]);
+
+        $this->assertSame($anotacaoFunil1Uuid, $historico[2]['id']);
+        $this->assertSame('Anotacao do funil 1', $historico[2]['conteudo']);
+        $this->assertFalse($historico[2]['destacado']);
+        $this->assertArrayNotHasKey('inline', $historico[2]);
+        $this->assertSame([$anexoFunil1Uuid], $historico[2]['anexo']);
+    }
+
+    public function test_show_returns_produtos_in_flat_shape_using_latest_log_metadata(): void
+    {
+        $oldAuthor = $this->createAuthenticatedUser();
+        $newAuthor = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipelineRow([
+            'funil' => 2,
+            'nome_contato' => 'PROPOSTA DETALHE',
+        ]);
+        $empresaUuid = $this->createEmpresa();
+        $planoUuid = $this->createPlanoPagamentoRow('TESTE TESTE', 2, 30);
+        $tipoUuid = $this->createTipoFaturamentoRow('SEMANAL', [2, 5]);
+        $produtoServicoUuid = $this->createProdutoServico($empresaUuid, 'FRETE DIGITAL');
+        $produtoUuid = $this->attachProdutoToPipeline($pipelineUuid, $produtoServicoUuid, $planoUuid, $tipoUuid, '0.50');
+        $detalheUuid = DB::table('comercial.pipeline_produto_detalhe')
+            ->where('pipeline_produto_uuid', $produtoUuid)
+            ->value('uuid');
+
+        $this->createPipelineLog($pipelineUuid, $oldAuthor->uuid, 'pipeline_produto', $produtoUuid, now()->subDays(2));
+        $this->createPipelineLog($pipelineUuid, $newAuthor->uuid, 'pipeline_produto_detalhe', $detalheUuid, now()->subDay());
+
+        $response = $this->actingAs($newAuthor, 'sanctum')->getJson("/api/comercial/pipelines/{$pipelineUuid}");
+
+        $response->assertOk()
+            ->assertJsonPath('data.produtos.0.uuid', $produtoUuid)
+            ->assertJsonPath('data.produtos.0.nome', 'FRETE DIGITAL')
+            ->assertJsonPath('data.produtos.0.taxa', 0.5)
+            ->assertJsonPath('data.produtos.0.tipo_faturamento', 'SEMANAL')
+            ->assertJsonPath('data.produtos.0.plano_pagamento', 'TESTE TESTE')
+            ->assertJsonPath('data.produtos.0.autor', $newAuthor->nome)
+            ->assertJsonPath('data.produtos.0.data', now()->subDay()->format('Y-m-d'));
+
+        $this->assertSame(
+            ['uuid', 'nome', 'taxa', 'tipo_faturamento', 'plano_pagamento', 'autor', 'data'],
+            array_keys($response->json('data.produtos.0'))
+        );
+    }
+
+    public function test_show_returns_produtos_with_created_at_fallback_when_item_has_no_log(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipelineRow([
+            'funil' => 2,
+            'nome_contato' => 'SEM LOG',
+        ]);
+        $empresaUuid = $this->createEmpresa();
+        $planoUuid = $this->createPlanoPagamentoRow('PLANO BASE', 2, 30);
+        $tipoUuid = $this->createTipoFaturamentoRow('MENSAL', [1, 4]);
+        $produtoServicoUuid = $this->createProdutoServico($empresaUuid, 'CARTA FRETE');
+        $produtoUuid = $this->attachProdutoToPipeline($pipelineUuid, $produtoServicoUuid, $planoUuid, $tipoUuid, '1.50');
+        $fallbackDate = '2026-02-24 10:30:00';
+
+        DB::table('comercial.pipeline_produto')
+            ->where('uuid', $produtoUuid)
+            ->update([
+                'created_at' => $fallbackDate,
+                'updated_at' => $fallbackDate,
+            ]);
+
+        $response = $this->actingAs($user, 'sanctum')->getJson("/api/comercial/pipelines/{$pipelineUuid}");
+
+        $response->assertOk()
+            ->assertJsonPath('data.produtos.0.uuid', $produtoUuid)
+            ->assertJsonPath('data.produtos.0.nome', 'CARTA FRETE')
+            ->assertJsonPath('data.produtos.0.taxa', 1.5)
+            ->assertJsonPath('data.produtos.0.tipo_faturamento', 'MENSAL')
+            ->assertJsonPath('data.produtos.0.plano_pagamento', 'PLANO BASE')
+            ->assertJsonPath('data.produtos.0.autor', null)
+            ->assertJsonPath('data.produtos.0.data', '2026-02-24');
+    }
+
+    public function test_update_returns_422_when_pipeline_is_not_in_funil_4(): void
     {
         $user = $this->createAuthenticatedUser();
         $pipelineUuid = $this->createPipeline();
@@ -130,75 +421,142 @@ class PipelineCrudTest extends TestCase
             ->assertJsonPath('message', 'O pipeline nao pode ser alterado neste funil.');
     }
 
-    public function test_funil_2_syncs_produtos_and_soft_deletes_omitted_items(): void
+    public function test_update_returns_422_when_funil_2_requires_specific_product_routes(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline();
+        $this->advanceFunil($user, $pipelineUuid, 2);
+
+        $response = $this->actingAs($user, 'sanctum')->putJson("/api/comercial/pipelines/{$pipelineUuid}", []);
+
+        $response->assertStatus(422)
+            ->assertJsonPath(
+                'message',
+                'Os produtos da proposta devem ser gerenciados pelas rotas especificas de criacao e exclusao.'
+            );
+    }
+
+    public function test_funil_2_store_produto_creates_specific_item_with_detail_and_logs(): void
     {
         $user = $this->createAuthenticatedUser();
         $pipelineUuid = $this->createPipeline();
         $this->advanceFunil($user, $pipelineUuid, 2);
 
         $empresaUuid = $this->createEmpresa();
-        $produtoA = $this->createProdutoServico($empresaUuid, 'PRODUTO A');
-        $produtoB = $this->createProdutoServico($empresaUuid, 'PRODUTO B');
-        $planoUuid = $this->createPlanoPagamento();
-        $tipoFaturamentoUuid = $this->createTipoFaturamento();
+        $produtoUuid = $this->createProdutoServico($empresaUuid, 'PRODUTO A');
+        $planoUuid = $this->createPlanoPagamentoRow('PLANO A', 2, 30);
+        $tipoFaturamentoUuid = $this->createTipoFaturamentoRow('SEMANAL', [2, 5]);
 
-        $firstResponse = $this->actingAs($user, 'sanctum')->putJson("/api/comercial/pipelines/{$pipelineUuid}", [
-            'produtos' => [
-                [
-                    'produto_servicos_uuid' => $produtoA,
-                    'detalhe' => [
-                        'plano_pagamento_uuid' => $planoUuid,
-                        'tipo_faturamento_uuid' => $tipoFaturamentoUuid,
-                        'taxa' => 5.25,
-                    ],
-                ],
-                [
-                    'produto_servicos_uuid' => $produtoB,
-                    'detalhe' => [
-                        'plano_pagamento_uuid' => $planoUuid,
-                        'tipo_faturamento_uuid' => $tipoFaturamentoUuid,
-                        'taxa' => 7.50,
-                    ],
-                ],
-            ],
+        $response = $this->actingAs($user, 'sanctum')->postJson("/api/comercial/pipelines/{$pipelineUuid}/produtos", [
+            'produto_servicos_uuid' => $produtoUuid,
+            'plano_pagamento_uuid' => $planoUuid,
+            'tipo_faturamento_uuid' => $tipoFaturamentoUuid,
+            'taxa' => 5.25,
         ]);
 
-        $firstResponse->assertOk()
-            ->assertJsonPath('data.total_produtos', 2)
-            ->assertJsonCount(2, 'data.produtos');
+        $response->assertCreated()
+            ->assertJsonPath('data.nome', 'PRODUTO A')
+            ->assertJsonPath('data.taxa', 5.25)
+            ->assertJsonPath('data.tipo_faturamento', 'SEMANAL')
+            ->assertJsonPath('data.plano_pagamento', 'PLANO A')
+            ->assertJsonPath('data.autor', $user->nome)
+            ->assertJsonPath('data.data', now()->format('Y-m-d'));
 
-        $produtoUuid = DB::table('comercial.pipeline_produto')
-            ->where('pipeline_uuid', $pipelineUuid)
-            ->where('produto_servicos_uuid', $produtoA)
-            ->value('uuid');
+        $pipelineProdutoUuid = $response->json('data.uuid');
 
-        $secondResponse = $this->actingAs($user, 'sanctum')->putJson("/api/comercial/pipelines/{$pipelineUuid}", [
-            'produtos' => [
-                [
-                    'uuid' => $produtoUuid,
-                    'produto_servicos_uuid' => $produtoA,
-                    'detalhe' => [
-                        'plano_pagamento_uuid' => $planoUuid,
-                        'tipo_faturamento_uuid' => $tipoFaturamentoUuid,
-                        'taxa' => 9.90,
-                    ],
-                ],
-            ],
-        ]);
-
-        $secondResponse->assertOk()
-            ->assertJsonPath('data.total_produtos', 1)
-            ->assertJsonCount(1, 'data.produtos')
-            ->assertJsonPath('data.produtos.0.detalhe.taxa', '9.90');
-
-        $this->assertSoftDeleted('comercial.pipeline_produto', [
+        $this->assertDatabaseHas('comercial.pipeline_produto', [
+            'uuid' => $pipelineProdutoUuid,
             'pipeline_uuid' => $pipelineUuid,
-            'produto_servicos_uuid' => $produtoB,
+            'produto_servicos_uuid' => $produtoUuid,
+        ]);
+
+        $this->assertDatabaseHas('comercial.pipeline_produto_detalhe', [
+            'pipeline_produto_uuid' => $pipelineProdutoUuid,
+            'plano_pagamento_uuid' => $planoUuid,
+            'tipo_faturamento_uuid' => $tipoFaturamentoUuid,
+            'taxa' => 5.25,
         ]);
 
         $this->assertDatabaseHas('comercial.pipeline_log', [
             'pipeline_uuid' => $pipelineUuid,
             'entidade' => 'pipeline_produto',
+            'entidade_uuid' => $pipelineProdutoUuid,
+            'acao' => 'create',
+        ]);
+
+        $this->assertDatabaseHas('comercial.pipeline_log', [
+            'pipeline_uuid' => $pipelineUuid,
+            'entidade' => 'pipeline_produto_detalhe',
+            'acao' => 'create',
+        ]);
+    }
+
+    public function test_funil_2_store_produto_returns_422_for_duplicate_active_produto_servico(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline();
+        $this->advanceFunil($user, $pipelineUuid, 2);
+
+        $empresaUuid = $this->createEmpresa();
+        $produtoUuid = $this->createProdutoServico($empresaUuid, 'PRODUTO DUPLICADO');
+        $planoUuid = $this->createPlanoPagamentoRow('PLANO A', 2, 30);
+        $tipoFaturamentoUuid = $this->createTipoFaturamentoRow('SEMANAL', [2, 5]);
+
+        $this->attachProdutoToPipeline($pipelineUuid, $produtoUuid, $planoUuid, $tipoFaturamentoUuid, '5.25');
+
+        $response = $this->actingAs($user, 'sanctum')->postJson("/api/comercial/pipelines/{$pipelineUuid}/produtos", [
+            'produto_servicos_uuid' => $produtoUuid,
+            'plano_pagamento_uuid' => $planoUuid,
+            'tipo_faturamento_uuid' => $tipoFaturamentoUuid,
+            'taxa' => 7.50,
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJsonPath('message', 'Nao e permitido repetir o mesmo produto/servico na pipeline.');
+    }
+
+    public function test_funil_2_destroy_produto_soft_deletes_specific_item_and_logs_delete(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline();
+        $this->advanceFunil($user, $pipelineUuid, 2);
+
+        $empresaUuid = $this->createEmpresa();
+        $produtoServicoUuid = $this->createProdutoServico($empresaUuid, 'PRODUTO B');
+        $planoUuid = $this->createPlanoPagamentoRow('PLANO B', 3, 30);
+        $tipoFaturamentoUuid = $this->createTipoFaturamentoRow('QUINZENAL', [1, 4]);
+        $pipelineProdutoUuid = $this->attachProdutoToPipeline(
+            $pipelineUuid,
+            $produtoServicoUuid,
+            $planoUuid,
+            $tipoFaturamentoUuid,
+            '7.50'
+        );
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->deleteJson("/api/comercial/pipelines/{$pipelineUuid}/produtos/{$pipelineProdutoUuid}");
+
+        $response->assertNoContent();
+
+        $this->assertSoftDeleted('comercial.pipeline_produto', [
+            'uuid' => $pipelineProdutoUuid,
+            'pipeline_uuid' => $pipelineUuid,
+        ]);
+
+        $this->assertSoftDeleted('comercial.pipeline_produto_detalhe', [
+            'pipeline_produto_uuid' => $pipelineProdutoUuid,
+        ]);
+
+        $this->assertDatabaseHas('comercial.pipeline_log', [
+            'pipeline_uuid' => $pipelineUuid,
+            'entidade' => 'pipeline_produto',
+            'entidade_uuid' => $pipelineProdutoUuid,
+            'acao' => 'delete',
+        ]);
+
+        $this->assertDatabaseHas('comercial.pipeline_log', [
+            'pipeline_uuid' => $pipelineUuid,
+            'entidade' => 'pipeline_produto_detalhe',
             'acao' => 'delete',
         ]);
     }
@@ -315,21 +673,204 @@ class PipelineCrudTest extends TestCase
             ->assertJsonPath('data.pipeline_uuid', $pipelineUuid)
             ->assertJsonPath('data.funil', 3)
             ->assertJsonPath('data.usuario_uuid', $user->uuid)
+            ->assertJsonPath('data.anexos.0.tipo', 'anexo')
+            ->assertJsonPath('data.anexos.0.nome_original', 'comprovante.pdf')
+            ->assertJsonPath('data.anexos.0.referencia_inline', null)
             ->assertJsonCount(1, 'data.anexos');
 
         $anotacaoUuid = $storeResponse->json('data.uuid');
         $anexoUuid = $storeResponse->json('data.anexos.0.uuid');
+        $anexoPath = DB::table('comercial.anotacoes_anexo')
+            ->where('uuid', $anexoUuid)
+            ->value('pasta');
 
-        $this->getJson("/api/comercial/pipelines/{$pipelineUuid}/anotacoes")
+        Storage::disk((string) config('filesystems.default'))->assertExists($anexoPath);
+
+        $this->actingAs($user, 'sanctum')
+            ->getJson("/api/comercial/pipelines/{$pipelineUuid}/anotacoes")
             ->assertOk()
-            ->assertJsonCount(1, 'data');
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.anexos.0.tipo', 'anexo');
 
-        $this->getJson("/api/comercial/pipelines/{$pipelineUuid}/anotacoes/{$anotacaoUuid}")
+        $this->actingAs($user, 'sanctum')
+            ->getJson("/api/comercial/pipelines/{$pipelineUuid}/anotacoes/{$anotacaoUuid}")
             ->assertOk()
-            ->assertJsonPath('data.uuid', $anotacaoUuid);
+            ->assertJsonPath('data.uuid', $anotacaoUuid)
+            ->assertJsonPath('data.anexos.0.download_url', url("/api/comercial/pipelines/{$pipelineUuid}/anotacoes/{$anotacaoUuid}/anexos/{$anexoUuid}/download"));
 
-        $download = $this->get("/api/comercial/pipelines/{$pipelineUuid}/anotacoes/{$anotacaoUuid}/anexos/{$anexoUuid}/download");
+        $download = $this->actingAs($user, 'sanctum')
+            ->get("/api/comercial/pipelines/{$pipelineUuid}/anotacoes/{$anotacaoUuid}/anexos/{$anexoUuid}/download");
         $download->assertOk();
+        $this->assertStringContainsString('comprovante.pdf', (string) $download->headers->get('content-disposition'));
+    }
+
+    public function test_anotacao_preserves_html_content_exactly_as_sent(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline();
+
+        $html = <<<'HTML'
+<p><strong>Testando </strong>o <em>diário </em><u>comercial </u>2 para ver se esta : </p><ul><li><p>Salvando </p></li></ul><ol><li><p>Mostrando anotações </p></li></ol><h1>Imagens anexo </h1><h2>Imagens no corpo do texto</h2><img src="arquivo-ref:inline-1-inline_0_pikachu.png" alt="inline_0_pikachu.png"><p></p>
+HTML;
+
+        $storeResponse = $this->actingAs($user, 'sanctum')->post("/api/comercial/pipelines/{$pipelineUuid}/anotacoes", [
+            'nota' => $html,
+        ]);
+
+        $storeResponse->assertCreated()
+            ->assertJsonPath('data.nota', $html);
+
+        $anotacaoUuid = $storeResponse->json('data.uuid');
+
+        $this->actingAs($user, 'sanctum')
+            ->getJson("/api/comercial/pipelines/{$pipelineUuid}/anotacoes/{$anotacaoUuid}")
+            ->assertOk()
+            ->assertJsonPath('data.nota', $html);
+
+        $this->actingAs($user, 'sanctum')
+            ->getJson("/api/comercial/pipelines/{$pipelineUuid}")
+            ->assertOk()
+            ->assertJsonPath('data.historico.0.conteudo', $html);
+    }
+
+    public function test_anotacao_accepts_inline_and_detached_files_and_returns_metadata(): void
+    {
+        Storage::fake((string) config('filesystems.default'));
+
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline();
+        $this->advanceFunil($user, $pipelineUuid, 2);
+
+        $html = <<<'HTML'
+<p>Imagem inline</p><img src="arquivo-ref:inline-1-inline_0_pikachu.png" alt="inline_0_pikachu.png"><p>Fim</p>
+HTML;
+
+        $response = $this->actingAs($user, 'sanctum')->post("/api/comercial/pipelines/{$pipelineUuid}/anotacoes", [
+            'nota' => $html,
+            'inline' => [
+                UploadedFile::fake()->image('inline_0_pikachu.png'),
+            ],
+            'anexos' => [
+                UploadedFile::fake()->create('manual.pdf', 20, 'application/pdf'),
+            ],
+        ]);
+
+        $response->assertCreated()
+            ->assertJsonPath('data.nota', $html)
+            ->assertJsonCount(2, 'data.anexos');
+
+        $anotacaoUuid = $response->json('data.uuid');
+        $anexos = collect($response->json('data.anexos'))->keyBy('tipo');
+
+        $this->assertSame('inline_0_pikachu.png', $anexos['inline']['nome_original']);
+        $this->assertSame('arquivo-ref:inline-1-inline_0_pikachu.png', $anexos['inline']['referencia_inline']);
+        $this->assertSame('manual.pdf', $anexos['anexo']['nome_original']);
+        $this->assertNull($anexos['anexo']['referencia_inline']);
+        $this->assertStringContainsString(
+            "/api/comercial/pipelines/{$pipelineUuid}/anotacoes/{$anotacaoUuid}/anexos/",
+            $anexos['inline']['download_url']
+        );
+
+        $this->assertDatabaseHas('comercial.anotacoes_anexo', [
+            'uuid' => $anexos['inline']['uuid'],
+            'anotacoes_uuid' => $anotacaoUuid,
+            'tipo' => 'inline',
+            'referencia_inline' => 'arquivo-ref:inline-1-inline_0_pikachu.png',
+            'nome_original' => 'inline_0_pikachu.png',
+            'disk' => (string) config('filesystems.default'),
+        ]);
+
+        $this->actingAs($user, 'sanctum')
+            ->getJson("/api/comercial/pipelines/{$pipelineUuid}/anotacoes")
+            ->assertOk()
+            ->assertJsonPath('data.0.anexos.0.tipo', 'inline');
+
+        $this->actingAs($user, 'sanctum')
+            ->getJson("/api/comercial/pipelines/{$pipelineUuid}/anotacoes/{$anotacaoUuid}")
+            ->assertOk()
+            ->assertJsonPath('data.nota', $html)
+            ->assertJsonCount(2, 'data.anexos');
+
+        $this->actingAs($user, 'sanctum')
+            ->getJson("/api/comercial/pipelines/{$pipelineUuid}")
+            ->assertOk()
+            ->assertJsonPath('data.historico.0.conteudo', $html)
+            ->assertJsonPath('data.historico.0.inline.0.name', 'inline-1-inline_0_pikachu.png')
+            ->assertJsonPath('data.historico.0.inline.0.uuid', $anexos['inline']['uuid'])
+            ->assertJsonPath('data.historico.0.anexo.0', $anexos['anexo']['uuid']);
+    }
+
+    public function test_anotacao_returns_422_when_inline_file_is_not_referenced_in_html(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline();
+
+        $response = $this->withHeaders(['Accept' => 'application/json'])
+            ->actingAs($user, 'sanctum')
+            ->post("/api/comercial/pipelines/{$pipelineUuid}/anotacoes", [
+                'nota' => '<p>Sem imagem inline referenciada</p>',
+                'inline' => [
+                    UploadedFile::fake()->image('foto.png'),
+                ],
+            ]);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors('inline');
+    }
+
+    public function test_anotacao_returns_422_when_html_reference_has_no_matching_inline_file(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline();
+
+        $response = $this->withHeaders(['Accept' => 'application/json'])
+            ->actingAs($user, 'sanctum')
+            ->post("/api/comercial/pipelines/{$pipelineUuid}/anotacoes", [
+                'nota' => '<img src="arquivo-ref:inline-1-inline_0_pikachu.png" alt="inline_0_pikachu.png">',
+            ]);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors('inline');
+    }
+
+    public function test_anotacao_returns_422_for_duplicate_inline_names(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline();
+
+        $response = $this->withHeaders(['Accept' => 'application/json'])
+            ->actingAs($user, 'sanctum')
+            ->post("/api/comercial/pipelines/{$pipelineUuid}/anotacoes", [
+                'nota' => '<img src="arquivo-ref:inline-1-foto.png" alt="foto.png">',
+                'inline' => [
+                    UploadedFile::fake()->image('foto.png'),
+                    UploadedFile::fake()->image('foto.png'),
+                ],
+            ]);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors('inline');
+    }
+
+    public function test_anotacao_returns_422_when_inline_and_detached_names_conflict(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline();
+
+        $response = $this->withHeaders(['Accept' => 'application/json'])
+            ->actingAs($user, 'sanctum')
+            ->post("/api/comercial/pipelines/{$pipelineUuid}/anotacoes", [
+                'nota' => '<img src="arquivo-ref:inline-1-mesmo.png" alt="mesmo.png">',
+                'inline' => [
+                    UploadedFile::fake()->image('mesmo.png'),
+                ],
+                'anexos' => [
+                    UploadedFile::fake()->create('mesmo.png', 10, 'image/png'),
+                ],
+            ]);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors('anexos');
     }
 
     private function advanceFunil(User $user, string $pipelineUuid, int $funil): void
@@ -381,6 +922,40 @@ class PipelineCrudTest extends TestCase
     private function createPessoaNaoElegivel(): string
     {
         return $this->createPessoaBase(false);
+    }
+
+    private function createPessoaCard(array $overrides = []): string
+    {
+        self::$sequence++;
+
+        $uuid = (string) Str::uuid();
+        $documento = str_pad((string) (21000000000000 + self::$sequence), 14, '0', STR_PAD_LEFT);
+        $now = now();
+
+        DB::table('crm.pessoa')->insert(array_merge([
+            'uuid' => $uuid,
+            'internacional' => false,
+            'ruc' => null,
+            'cpf_cnpj' => $documento,
+            'pf_pj' => 'PJ',
+            'nome' => 'PESSOA CARD ' . self::$sequence,
+            'cliente' => false,
+            'fornecedor' => false,
+            'frota' => false,
+            'motorista' => false,
+            'transportadora' => false,
+            'posto' => false,
+            'prospect' => false,
+            'socio' => false,
+            'grupo_empresarial_uuid' => null,
+            'classificacao_uuid' => null,
+            'regiao_uuid' => null,
+            'ativo' => true,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ], $overrides));
+
+        return $uuid;
     }
 
     private function createPessoaBase(bool $elegivel): string
@@ -476,6 +1051,26 @@ class PipelineCrudTest extends TestCase
         return $uuid;
     }
 
+    private function createPipelineRow(array $overrides = []): string
+    {
+        $uuid = (string) Str::uuid();
+        $now = now();
+
+        DB::table('comercial.pipeline')->insert(array_merge([
+            'uuid' => $uuid,
+            'pessoa_uuid' => $this->createPessoaElegivel(),
+            'canal_origem_uuid' => $this->createCanalOrigem(),
+            'consultor_venda_uuid' => $this->createConsultorVenda(),
+            'funil' => 1,
+            'nome_contato' => 'CARD PIPELINE',
+            'ativo' => true,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ], $overrides));
+
+        return $uuid;
+    }
+
     private function createConsultorVenda(): string
     {
         $uuid = (string) Str::uuid();
@@ -487,6 +1082,44 @@ class PipelineCrudTest extends TestCase
             'ativo' => true,
             'telefone' => '65999990000',
             'email' => 'consultor.' . Str::lower(Str::random(5)) . '@example.com',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        return $uuid;
+    }
+
+    private function createPessoaTelefone(string $pessoaUuid, string $telefone, bool $principal = false): string
+    {
+        $uuid = (string) Str::uuid();
+        $now = now();
+
+        DB::table('crm.telefone')->insert([
+            'uuid' => $uuid,
+            'pessoa_uuid' => $pessoaUuid,
+            'tipo' => 'CELULAR',
+            'telefone' => $telefone,
+            'principal' => $principal,
+            'ativo' => true,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        return $uuid;
+    }
+
+    private function createPessoaEmail(string $pessoaUuid, string $email, bool $principal = false): string
+    {
+        $uuid = (string) Str::uuid();
+        $now = now();
+
+        DB::table('crm.email')->insert([
+            'uuid' => $uuid,
+            'pessoa_uuid' => $pessoaUuid,
+            'tipo' => 'COMERCIAL',
+            'email' => $email,
+            'principal' => $principal,
+            'ativo' => true,
             'created_at' => $now,
             'updated_at' => $now,
         ]);
@@ -511,6 +1144,62 @@ class PipelineCrudTest extends TestCase
         return $uuid;
     }
 
+    private function attachProdutoToPipeline(
+        string $pipelineUuid,
+        string $produtoServicoUuid,
+        string $planoPagamentoUuid,
+        string $tipoFaturamentoUuid,
+        string $taxa
+    ): string {
+        $produtoUuid = (string) Str::uuid();
+        $detalheUuid = (string) Str::uuid();
+        $now = now();
+
+        DB::table('comercial.pipeline_produto')->insert([
+            'uuid' => $produtoUuid,
+            'pipeline_uuid' => $pipelineUuid,
+            'produto_servicos_uuid' => $produtoServicoUuid,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        DB::table('comercial.pipeline_produto_detalhe')->insert([
+            'uuid' => $detalheUuid,
+            'pipeline_produto_uuid' => $produtoUuid,
+            'plano_pagamento_uuid' => $planoPagamentoUuid,
+            'tipo_faturamento_uuid' => $tipoFaturamentoUuid,
+            'taxa' => $taxa,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        return $produtoUuid;
+    }
+
+    private function createPipelineLog(
+        string $pipelineUuid,
+        ?string $usuarioUuid,
+        string $entidade,
+        ?string $entidadeUuid,
+        $createdAt
+    ): string {
+        $uuid = (string) Str::uuid();
+
+        DB::table('comercial.pipeline_log')->insert([
+            'uuid' => $uuid,
+            'pipeline_uuid' => $pipelineUuid,
+            'usuario_uuid' => $usuarioUuid,
+            'acao' => 'update',
+            'entidade' => $entidade,
+            'entidade_uuid' => $entidadeUuid,
+            'antes' => null,
+            'depois' => null,
+            'created_at' => $createdAt,
+        ]);
+
+        return $uuid;
+    }
+
     private function createPlanoPagamento(): string
     {
         $uuid = (string) Str::uuid();
@@ -522,6 +1211,24 @@ class PipelineCrudTest extends TestCase
             'nome' => 'PLANO ' . Str::upper(Str::random(5)),
             'parcela_quantidade' => 3,
             'parcela_prazo' => 30,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        return $uuid;
+    }
+
+    private function createPlanoPagamentoRow(string $nome, int $parcelaQuantidade, int $parcelaPrazo): string
+    {
+        $uuid = (string) Str::uuid();
+        $now = now();
+
+        DB::table('comercial.plano_pagamento')->insert([
+            'uuid' => $uuid,
+            'ativo' => true,
+            'nome' => $nome,
+            'parcela_quantidade' => $parcelaQuantidade,
+            'parcela_prazo' => $parcelaPrazo,
             'created_at' => $now,
             'updated_at' => $now,
         ]);
@@ -544,5 +1251,88 @@ class PipelineCrudTest extends TestCase
         ]);
 
         return $uuid;
+    }
+
+    private function createTipoFaturamentoWithDias(array $dias, string $origem = 'EMISSAO'): string
+    {
+        $uuid = (string) Str::uuid();
+        $now = now();
+
+        DB::table('comercial.tipo_faturamento')->insert([
+            'uuid' => $uuid,
+            'ativo' => true,
+            'nome' => 'TIPO ' . Str::upper(Str::random(5)),
+            'origem' => $origem,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        foreach ($dias as $dia) {
+            DB::table('comercial.tipo_faturamento_dias')->insert([
+                'uuid' => (string) Str::uuid(),
+                'tipo_faturamento_uuid' => $uuid,
+                'dias' => $dia,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+        }
+
+        return $uuid;
+    }
+
+    private function createTipoFaturamentoRow(string $nome, array $dias, string $origem = 'EMISSAO'): string
+    {
+        $uuid = (string) Str::uuid();
+        $now = now();
+
+        DB::table('comercial.tipo_faturamento')->insert([
+            'uuid' => $uuid,
+            'ativo' => true,
+            'nome' => $nome,
+            'origem' => $origem,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        foreach ($dias as $dia) {
+            DB::table('comercial.tipo_faturamento_dias')->insert([
+                'uuid' => (string) Str::uuid(),
+                'tipo_faturamento_uuid' => $uuid,
+                'dias' => $dia,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+        }
+
+        return $uuid;
+    }
+
+    private function createParecerForPipeline(string $pipelineUuid, string $parecer): string
+    {
+        $analiseUuid = (string) Str::uuid();
+        $parecerUuid = (string) Str::uuid();
+        $now = now();
+
+        DB::table('comercial.analise_credito')->insert([
+            'uuid' => $analiseUuid,
+            'pipeline_uuid' => $pipelineUuid,
+            'analise_financeira' => null,
+            'parecer_juridico' => null,
+            'analise_risco' => null,
+            'observacoes_finais' => null,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        DB::table('comercial.parecer_alta_direcao')->insert([
+            'uuid' => $parecerUuid,
+            'analise_credito_uuid' => $analiseUuid,
+            'parecer' => $parecer,
+            'motivo_alterar' => null,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        return $parecerUuid;
     }
 }
