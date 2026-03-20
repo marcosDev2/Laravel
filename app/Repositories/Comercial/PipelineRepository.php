@@ -8,6 +8,7 @@ use App\Models\Comercial\Pipeline\Anotacao;
 use App\Models\Comercial\Pipeline\AnotacaoAnexo;
 use App\Models\Comercial\Pipeline\ParecerAltaDirecao;
 use App\Models\Comercial\Pipeline\Pipeline;
+use App\Models\Comercial\Pipeline\PipelineDocumento;
 use App\Models\Comercial\Pipeline\PipelineProduto;
 use App\Models\Comercial\Pipeline\PipelineProdutoDetalhe;
 use App\Models\Comercial\Pipeline\ReferenciaComercial;
@@ -129,6 +130,11 @@ class PipelineRepository
         return $pipeline->anotacoes()->create($data);
     }
 
+    public function createDocumento(Pipeline $pipeline, array $data): PipelineDocumento
+    {
+        return $pipeline->documentos()->create($data);
+    }
+
     public function createAnotacaoAnexo(Anotacao $anotacao, array $data): AnotacaoAnexo
     {
         return $anotacao->anexos()->create($data);
@@ -163,12 +169,34 @@ class PipelineRepository
             ->firstOrFail();
     }
 
+    public function findPipelineDocumentoForPipelineOrFail(string $pipelineUuid, string $documentoUuid): PipelineDocumento
+    {
+        return PipelineDocumento::query()
+            ->with(['tipo', 'usuario'])
+            ->where('uuid', $documentoUuid)
+            ->where('pipeline_uuid', $pipelineUuid)
+            ->firstOrFail();
+    }
+
     public function pipelineHasProdutoServico(string $pipelineUuid, string $produtoServicoUuid): bool
     {
         return PipelineProduto::query()
             ->where('pipeline_uuid', $pipelineUuid)
             ->where('produto_servicos_uuid', $produtoServicoUuid)
             ->exists();
+    }
+
+    public function pipelineHasDocumentoTipo(string $pipelineUuid, string $tipoUuid): bool
+    {
+        return PipelineDocumento::query()
+            ->where('pipeline_uuid', $pipelineUuid)
+            ->where('pipeline_documento_tipo_uuid', $tipoUuid)
+            ->exists();
+    }
+
+    public function deleteDocumento(PipelineDocumento $documento): void
+    {
+        $documento->delete();
     }
 
     public function syncProdutos(Pipeline $pipeline, array $produtosPayload): array
@@ -433,6 +461,8 @@ class PipelineRepository
             'analiseCredito.parecerAltaDirecao',
             'anotacoes.usuario',
             'anotacoes.anexos',
+            'documentos.tipo',
+            'documentos.usuario',
             'transacoesFunil',
         ];
     }

@@ -14,6 +14,7 @@ class ComercialSeeder extends Seeder
             ConsultorVendaSeeder::class,
             CanalOrigemSeeder::class,
             TipoFaturamentoSeeder::class,
+            PipelineDocumentoTipoSeeder::class,
             PipelineSeeder::class,
         ]);
     }

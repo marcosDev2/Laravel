@@ -736,6 +736,22 @@ Retorna o detalhe completo da pipeline.
         "data": "2026-02-24"
       }
     ],
+    "documentos": [
+      {
+        "tipo_uuid": "uuid-do-tipo-documento",
+        "nome": "Contrato Social / Alteração",
+        "somente_transportadora": false,
+        "arquivos": [
+          {
+            "uuid": "uuid-do-documento",
+            "nome_original": "contrato-social.pdf",
+            "autor": "Manuela Macena",
+            "data": "2026-03-19",
+            "download_url": "https://api.exemplo.com/api/comercial/pipelines/uuid/documentos/uuid/download"
+          }
+        ]
+      }
+    ],
     "analise_credito": {},
     "historico": [
       {
@@ -765,6 +781,10 @@ Retorna o detalhe completo da pipeline.
 - `produtos[].tipo_faturamento` volta como nome do tipo de faturamento
 - `produtos[].autor` e `produtos[].data` usam a ultima alteracao registrada em `pipeline_log` para `pipeline_produto` ou `pipeline_produto_detalhe`
 - sem log do item, `autor` volta `null` e `data` usa `created_at` do `pipeline_produto`
+- `documentos` traz os tipos de documento aplicaveis para a pipeline, sempre agrupados por tipo
+- para pessoa `transportadora`, o detalhe retorna documentos comuns e exclusivos de transportadora
+- para pessoa apenas `posto`, o detalhe retorna somente os documentos comuns
+- `documentos[].arquivos` lista os uploads ativos do funil `3`, com autor, data e `download_url`
 - `historico` traz um resumo das anotacoes de todos os funis da pipeline
 - `historico[].conteudo` devolve a `nota` exatamente como foi salva, inclusive HTML rico
 - `historico[].destacado` fica `true` quando a anotacao pertence ao funil atual da pipeline
@@ -887,6 +907,150 @@ Exclui um produto especifico da proposta no funil `2`.
 - `produto` da URL e o UUID de `pipeline_produto`
 - faz soft delete de `pipeline_produto` e `pipeline_produto_detalhe`
 - registra log de exclusao para o item e para o detalhe
+
+### GET `/api/comercial/pipelines/{uuid}/documentos`
+
+Lista a documentacao agrupada do funil `3`.
+
+#### Resposta
+
+```json
+{
+  "data": [
+    {
+      "tipo_uuid": "uuid",
+      "nome": "Contrato Social / Alteração",
+      "somente_transportadora": false,
+      "arquivos": [
+        {
+          "uuid": "uuid",
+          "nome_original": "contrato-social.pdf",
+          "autor": "Manuela Macena",
+          "data": "2026-03-19",
+          "download_url": "https://api.exemplo.com/api/comercial/pipelines/uuid/documentos/uuid/download"
+        }
+      ]
+    }
+  ]
+}
+```
+
+#### Regras de negocio
+
+- exige autenticacao
+- lista em qualquer funil, para preservar consulta posterior e retorno `4 -> 3`
+- ordena os tipos pela `ordem` do catalogo
+- para pipeline de `transportadora`, inclui tipos comuns e exclusivos
+- para pipeline apenas de `posto`, inclui somente tipos comuns
+- tipos sem upload voltam com `arquivos: []`
+
+### POST `/api/comercial/pipelines/{uuid}/documentos`
+
+Envia um lote de documentos do funil `3`, com um arquivo por tipo informado.
+
+#### Body `multipart/form-data`
+
+```text
+documentos[uuid_do_tipo_1]=<file>
+documentos[uuid_do_tipo_2]=<file>
+```
+
+- `documentos` obrigatorio, com ao menos 1 item
+- cada chave de `documentos` deve ser o UUID do tipo de documento
+- cada valor de `documentos` deve ser um arquivo valido
+- o payload antigo com `documentos[0][pipeline_documento_tipo_uuid]` e `documentos[0][arquivo]` nao e mais aceito
+
+#### Regras de negocio
+
+- exige autenticacao
+- so funciona quando a pipeline estiver no funil `3`
+- todos os tipos informados precisam existir e estar ativos
+- tipo marcado como `somente_transportadora` so pode ser usado em pipeline de transportadora
+- cada tipo aceita apenas 1 documento ativo por pipeline
+- se qualquer item do lote for invalido, o backend retorna `422` e nao grava nenhum item
+- se ja existir documento ativo para um dos tipos, o backend retorna `422` e exige exclusao previa
+- cada item do lote gera uma unica linha em `comercial.pipeline_documento`
+- registra um log em `pipeline_log` com entidade `pipeline_documento` para cada documento criado
+- retorna a lista completa no mesmo shape de `GET /api/comercial/pipelines/{uuid}/documentos`
+
+### DELETE `/api/comercial/pipelines/{uuid}/documentos/{documento}`
+
+Exclui logicamente um arquivo especifico do funil `3`.
+
+#### Regras de negocio
+
+- exige autenticacao
+- so funciona quando a pipeline estiver no funil `3`
+- `documento` da URL e o UUID de `pipeline_documento`
+- faz soft delete somente do arquivo indicado
+- registra log de exclusao em `pipeline_log`
+
+### GET `/api/comercial/pipelines/{uuid}/documentos/{documento}/download`
+
+Faz download de um arquivo da documentacao do funil `3`.
+
+#### Regras de negocio
+
+- exige autenticacao
+- funciona em qualquer funil
+- usa `disk`, `pasta` e `nome_original` persistidos no cadastro do documento
+
+### GET `/api/comercial/pipeline-documento-tipos`
+
+Lista os tipos de documento configuraveis do funil `3`.
+
+#### Query params
+
+- `nome`
+- `ativo`
+- `somente_transportadora`
+- `per_page`
+
+#### Regras de negocio
+
+- exige autenticacao
+- resposta paginada no padrao `data/meta/links`
+- ordenacao por `ordem` e depois `nome`
+
+### POST `/api/comercial/pipeline-documento-tipos`
+
+Cria um tipo de documento configuravel.
+
+#### Body
+
+```json
+{
+  "nome": "Contrato Social / Alteração",
+  "somente_transportadora": false,
+  "ordem": 1,
+  "ativo": true
+}
+```
+
+#### Regras de negocio
+
+- exige autenticacao
+- `nome` e unico globalmente entre tipos nao deletados
+- `ordem` precisa ser inteiro maior que zero
+
+### PUT `/api/comercial/pipeline-documento-tipos/{uuid}`
+
+Atualiza um tipo de documento configuravel.
+
+#### Regras de negocio
+
+- exige autenticacao
+- mantem a regra de unicidade de `nome`
+- permite reordenar, ativar/inativar e trocar a flag `somente_transportadora`
+
+### DELETE `/api/comercial/pipeline-documento-tipos/{uuid}`
+
+Faz soft delete do tipo de documento.
+
+#### Regras de negocio
+
+- exige autenticacao
+- remove o tipo do catalogo ativo sem apagar historico de arquivos ja cadastrados
 
 ### DELETE `/api/comercial/pipelines/{uuid}`
 
@@ -1106,8 +1270,9 @@ Use para montar selects:
 3. Avancar para funil `2` via `PATCH /api/comercial/pipelines/{uuid}/funil`
 4. Adicionar produtos da proposta via `POST /api/comercial/pipelines/{uuid}/produtos`
 5. Excluir item especifico da proposta via `DELETE /api/comercial/pipelines/{uuid}/produtos/{produto}`
-6. Avancar de forma sequencial ate `4`
-7. Alimentar analise de credito no mesmo `PUT /api/comercial/pipelines/{uuid}`
+6. No funil `3`, consultar e enviar documentos em lote via `GET/POST /api/comercial/pipelines/{uuid}/documentos`
+7. Avancar de forma sequencial ate `4`
+8. Alimentar analise de credito no mesmo `PUT /api/comercial/pipelines/{uuid}`
 8. Ler anotacoes, logs e transacoes nas rotas especificas
 
 ## Pendencias e pontos de atencao

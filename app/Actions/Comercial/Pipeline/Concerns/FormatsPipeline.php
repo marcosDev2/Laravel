@@ -5,6 +5,8 @@ namespace App\Actions\Comercial\Pipeline\Concerns;
 use App\Models\Comercial\Pipeline\AnaliseCredito;
 use App\Models\Comercial\Pipeline\Anotacao;
 use App\Models\Comercial\Pipeline\Pipeline;
+use App\Models\Comercial\Pipeline\PipelineDocumento;
+use App\Models\Comercial\Pipeline\PipelineDocumentoTipo;
 use App\Models\Comercial\Pipeline\PipelineLog;
 use App\Models\Comercial\Pipeline\PipelineProduto;
 use App\Models\Comercial\Pipeline\TransacaoFunil;
@@ -86,6 +88,7 @@ trait FormatsPipeline
                     ->values()
                     ->map(fn (PipelineProduto $produto) => $this->formatPipelineShowProduto($pipeline, $produto))
                     ->all(),
+                'documentos' => $this->formatPipelineDocumentos($pipeline),
                 'analise_credito' => $pipeline->analiseCredito
                     ? $this->formatAnaliseCredito($pipeline->analiseCredito)
                     : null,
@@ -255,6 +258,33 @@ trait FormatsPipeline
                 return $item;
             })
             ->all();
+    }
+
+    protected function formatPipelineDocumentos(Pipeline $pipeline): array
+    {
+        $tipos = $this->documentoTiposCatalogo($pipeline);
+
+        return $tipos
+            ->map(fn (PipelineDocumentoTipo $tipo) => $this->formatPipelineDocumentoGrupoModel($pipeline, $tipo))
+            ->values()
+            ->all();
+    }
+
+    protected function formatPipelineDocumentoGrupo(Pipeline $pipeline, string $tipoUuid): array
+    {
+        $tipo = $this->documentoTiposCatalogo($pipeline)
+            ->firstWhere('uuid', $tipoUuid);
+
+        if (!$tipo instanceof PipelineDocumentoTipo) {
+            return [
+                'tipo_uuid' => $tipoUuid,
+                'nome' => null,
+                'somente_transportadora' => false,
+                'arquivos' => [],
+            ];
+        }
+
+        return $this->formatPipelineDocumentoGrupoModel($pipeline, $tipo);
     }
 
     private function historicoInlineName(?string $referenciaInline, ?string $nomeOriginal): string
@@ -555,5 +585,40 @@ trait FormatsPipeline
         $valor = rtrim(rtrim((string) $taxa, '0'), '.');
 
         return $valor . '%';
+    }
+
+    /**
+     * @return Collection<int, PipelineDocumentoTipo>
+     */
+    private function documentoTiposCatalogo(Pipeline $pipeline): Collection
+    {
+        $tipos = $pipeline->getRelationValue('documentoTiposCatalogo');
+
+        return $tipos instanceof Collection ? $tipos : collect();
+    }
+
+    private function formatPipelineDocumentoGrupoModel(Pipeline $pipeline, PipelineDocumentoTipo $tipo): array
+    {
+        return [
+            'tipo_uuid' => $tipo->uuid,
+            'nome' => $tipo->nome,
+            'somente_transportadora' => (bool) $tipo->somente_transportadora,
+            'arquivos' => $pipeline->documentos
+                ->where('pipeline_documento_tipo_uuid', $tipo->uuid)
+                ->sortBy('created_at')
+                ->values()
+                ->map(fn (PipelineDocumento $documento) => [
+                    'uuid' => $documento->uuid,
+                    'nome_original' => $documento->nome_original,
+                    'autor' => $documento->usuario?->nome,
+                    'data' => $documento->created_at?->format('Y-m-d'),
+                    'download_url' => url(sprintf(
+                        '/api/comercial/pipelines/%s/documentos/%s/download',
+                        $pipeline->uuid,
+                        $documento->uuid
+                    )),
+                ])
+                ->all(),
+        ];
     }
 }

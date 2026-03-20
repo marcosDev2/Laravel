@@ -340,6 +340,34 @@ class PipelineCrudTest extends TestCase
         $this->assertSame([$anexoFunil1Uuid], $historico[2]['anexo']);
     }
 
+    public function test_show_returns_documentos_only_for_common_types_when_pipeline_is_posto(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $postoUuid = $this->createPessoaCard([
+            'nome' => 'POSTO TESTE',
+            'cpf_cnpj' => '16789263000161',
+            'posto' => true,
+        ]);
+        $pipelineUuid = $this->createPipelineRow([
+            'pessoa_uuid' => $postoUuid,
+            'funil' => 3,
+            'nome_contato' => 'DOCS POSTO',
+        ]);
+        $tipoComumUuid = $this->createPipelineDocumentoTipoRow('CONTRATO SOCIAL / ALTERAÇÃO', false, 1);
+        $this->createPipelineDocumentoTipoRow('DRE', true, 2);
+        $this->createPipelineDocumentoRow($pipelineUuid, $tipoComumUuid, $user->uuid, 'contrato.pdf');
+
+        $response = $this->actingAs($user, 'sanctum')->getJson("/api/comercial/pipelines/{$pipelineUuid}");
+
+        $response->assertOk()
+            ->assertJsonCount(1, 'data.documentos')
+            ->assertJsonPath('data.documentos.0.tipo_uuid', $tipoComumUuid)
+            ->assertJsonPath('data.documentos.0.nome', 'CONTRATO SOCIAL / ALTERAÇÃO')
+            ->assertJsonPath('data.documentos.0.somente_transportadora', false)
+            ->assertJsonPath('data.documentos.0.arquivos.0.nome_original', 'contrato.pdf')
+            ->assertJsonPath('data.documentos.0.arquivos.0.autor', $user->nome);
+    }
+
     public function test_show_returns_produtos_in_flat_shape_using_latest_log_metadata(): void
     {
         $oldAuthor = $this->createAuthenticatedUser();
@@ -408,6 +436,271 @@ class PipelineCrudTest extends TestCase
             ->assertJsonPath('data.produtos.0.plano_pagamento', 'PLANO BASE')
             ->assertJsonPath('data.produtos.0.autor', null)
             ->assertJsonPath('data.produtos.0.data', '2026-02-24');
+    }
+
+    public function test_funil_3_store_documento_uploads_single_file_and_returns_full_payload(): void
+    {
+        Storage::fake((string) config('filesystems.default'));
+
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline();
+        $this->advanceFunil($user, $pipelineUuid, 2);
+        $this->advanceFunil($user, $pipelineUuid, 3);
+        $tipoUuid = $this->createPipelineDocumentoTipoRow('FICHA CADASTRAL', false, 1);
+
+        $response = $this->actingAs($user, 'sanctum')->post("/api/comercial/pipelines/{$pipelineUuid}/documentos", [
+            'documentos' => [
+                $tipoUuid => UploadedFile::fake()->create('ficha-1.pdf', 20, 'application/pdf'),
+            ],
+        ]);
+
+        $response->assertCreated()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.tipo_uuid', $tipoUuid)
+            ->assertJsonPath('data.0.nome', 'FICHA CADASTRAL')
+            ->assertJsonPath('data.0.somente_transportadora', false)
+            ->assertJsonCount(1, 'data.0.arquivos')
+            ->assertJsonPath('data.0.arquivos.0.nome_original', 'ficha-1.pdf')
+            ->assertJsonPath('data.0.arquivos.0.autor', $user->nome);
+
+        $this->assertDatabaseCount('comercial.pipeline_documento', 1);
+        $this->assertDatabaseHas('comercial.pipeline_log', [
+            'pipeline_uuid' => $pipelineUuid,
+            'entidade' => 'pipeline_documento',
+            'acao' => 'create',
+        ]);
+
+        $this->actingAs($user, 'sanctum')
+            ->getJson("/api/comercial/pipelines/{$pipelineUuid}/documentos")
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.tipo_uuid', $tipoUuid)
+            ->assertJsonCount(1, 'data.0.arquivos');
+    }
+
+    public function test_funil_3_store_documento_uploads_multiple_types_and_returns_full_payload(): void
+    {
+        Storage::fake((string) config('filesystems.default'));
+
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline();
+        $this->advanceFunil($user, $pipelineUuid, 2);
+        $this->advanceFunil($user, $pipelineUuid, 3);
+        $tipoCadastroUuid = $this->createPipelineDocumentoTipoRow('FICHA CADASTRAL', false, 1);
+        $tipoContratoUuid = $this->createPipelineDocumentoTipoRow('CONTRATO SOCIAL', false, 2);
+
+        $response = $this->actingAs($user, 'sanctum')->post("/api/comercial/pipelines/{$pipelineUuid}/documentos", [
+            'documentos' => [
+                $tipoCadastroUuid => UploadedFile::fake()->create('ficha-cadastral.pdf', 20, 'application/pdf'),
+                $tipoContratoUuid => UploadedFile::fake()->create('contrato-social.pdf', 20, 'application/pdf'),
+            ],
+        ]);
+
+        $response->assertCreated()
+            ->assertJsonCount(2, 'data')
+            ->assertJsonPath('data.0.tipo_uuid', $tipoCadastroUuid)
+            ->assertJsonPath('data.0.arquivos.0.nome_original', 'ficha-cadastral.pdf')
+            ->assertJsonPath('data.1.tipo_uuid', $tipoContratoUuid)
+            ->assertJsonPath('data.1.arquivos.0.nome_original', 'contrato-social.pdf');
+
+        $this->assertDatabaseCount('comercial.pipeline_documento', 2);
+        $this->assertSame(
+            2,
+            DB::table('comercial.pipeline_log')
+                ->where('pipeline_uuid', $pipelineUuid)
+                ->where('entidade', 'pipeline_documento')
+                ->where('acao', 'create')
+                ->count()
+        );
+    }
+
+    public function test_funil_3_store_documento_returns_422_when_batch_contains_tipo_with_active_document(): void
+    {
+        Storage::fake((string) config('filesystems.default'));
+
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline();
+        $this->advanceFunil($user, $pipelineUuid, 2);
+        $this->advanceFunil($user, $pipelineUuid, 3);
+        $tipoInscricaoUuid = $this->createPipelineDocumentoTipoRow('INSCRIÇÃO ESTADUAL', false, 1);
+        $tipoContratoUuid = $this->createPipelineDocumentoTipoRow('CONTRATO SOCIAL', false, 2);
+
+        $this->actingAs($user, 'sanctum')->post("/api/comercial/pipelines/{$pipelineUuid}/documentos", [
+            'documentos' => [
+                $tipoInscricaoUuid => UploadedFile::fake()->create('inscricao.pdf', 20, 'application/pdf'),
+            ],
+        ])->assertCreated();
+
+        $response = $this->actingAs($user, 'sanctum')->post("/api/comercial/pipelines/{$pipelineUuid}/documentos", [
+            'documentos' => [
+                $tipoInscricaoUuid => UploadedFile::fake()->create('inscricao-nova.pdf', 20, 'application/pdf'),
+                $tipoContratoUuid => UploadedFile::fake()->create('contrato-social.pdf', 20, 'application/pdf'),
+            ],
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJsonPath(
+                'message',
+                'Ja existe um documento ativo para este tipo na pipeline. Exclua o atual antes de enviar outro.'
+            );
+
+        $this->assertDatabaseCount('comercial.pipeline_documento', 1);
+    }
+
+    public function test_funil_3_store_documento_returns_422_outside_documentacao(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline();
+        $tipoCartaoUuid = $this->createPipelineDocumentoTipoRow('CARTÃO CNPJ', false, 1);
+        $tipoContratoUuid = $this->createPipelineDocumentoTipoRow('CONTRATO SOCIAL', false, 2);
+
+        $response = $this->actingAs($user, 'sanctum')->post("/api/comercial/pipelines/{$pipelineUuid}/documentos", [
+            'documentos' => [
+                $tipoCartaoUuid => UploadedFile::fake()->create('cnpj.pdf', 20, 'application/pdf'),
+                $tipoContratoUuid => UploadedFile::fake()->create('contrato-social.pdf', 20, 'application/pdf'),
+            ],
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJsonPath(
+                'message',
+                'Os documentos do funil 3 so podem ser gerenciados quando a pipeline estiver em Documentacao.'
+            );
+
+        $this->assertDatabaseCount('comercial.pipeline_documento', 0);
+    }
+
+    public function test_funil_3_store_documento_returns_422_when_documentos_key_is_not_uuid(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline();
+        $this->advanceFunil($user, $pipelineUuid, 2);
+        $this->advanceFunil($user, $pipelineUuid, 3);
+
+        $response = $this->withHeaders(['Accept' => 'application/json'])
+            ->actingAs($user, 'sanctum')
+            ->post("/api/comercial/pipelines/{$pipelineUuid}/documentos", [
+                'documentos' => [
+                    'tipo-invalido' => UploadedFile::fake()->create('ficha-1.pdf', 20, 'application/pdf'),
+                ],
+            ]);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors('documentos.tipo-invalido');
+
+        $this->assertDatabaseCount('comercial.pipeline_documento', 0);
+    }
+
+    public function test_funil_3_store_documento_returns_422_when_batch_contains_inactive_type(): void
+    {
+        Storage::fake((string) config('filesystems.default'));
+
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline();
+        $this->advanceFunil($user, $pipelineUuid, 2);
+        $this->advanceFunil($user, $pipelineUuid, 3);
+        $tipoFichaUuid = $this->createPipelineDocumentoTipoRow('FICHA CADASTRAL', false, 1);
+        $tipoContratoUuid = $this->createPipelineDocumentoTipoRow('CONTRATO SOCIAL', false, 2, false);
+
+        $response = $this->actingAs($user, 'sanctum')->post("/api/comercial/pipelines/{$pipelineUuid}/documentos", [
+            'documentos' => [
+                $tipoFichaUuid => UploadedFile::fake()->create('ficha.pdf', 20, 'application/pdf'),
+                $tipoContratoUuid => UploadedFile::fake()->create('contrato.pdf', 20, 'application/pdf'),
+            ],
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJsonPath('message', 'O tipo de documento informado nao foi encontrado ou esta inativo.');
+
+        $this->assertDatabaseCount('comercial.pipeline_documento', 0);
+    }
+
+    public function test_funil_3_store_documento_returns_422_for_transportadora_only_type_on_posto_pipeline(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $postoUuid = $this->createPessoaCard([
+            'nome' => 'POSTO SEM DRE',
+            'cpf_cnpj' => '46727404000182',
+            'posto' => true,
+        ]);
+        $pipelineUuid = $this->createPipelineRow([
+            'pessoa_uuid' => $postoUuid,
+            'funil' => 3,
+            'nome_contato' => 'FUNIL 3 POSTO',
+        ]);
+        $tipoFichaUuid = $this->createPipelineDocumentoTipoRow('FICHA CADASTRAL', false, 1);
+        $tipoDreUuid = $this->createPipelineDocumentoTipoRow('DRE', true, 2);
+
+        $response = $this->actingAs($user, 'sanctum')->post("/api/comercial/pipelines/{$pipelineUuid}/documentos", [
+            'documentos' => [
+                $tipoFichaUuid => UploadedFile::fake()->create('ficha.pdf', 20, 'application/pdf'),
+                $tipoDreUuid => UploadedFile::fake()->create('dre.pdf', 20, 'application/pdf'),
+            ],
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJsonPath('message', 'Este tipo de documento e exclusivo para pipelines de transportadora.');
+
+        $this->assertDatabaseCount('comercial.pipeline_documento', 0);
+    }
+
+    public function test_funil_3_downloads_documento_and_delete_soft_deletes_it_with_log(): void
+    {
+        Storage::fake((string) config('filesystems.default'));
+
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline();
+        $this->advanceFunil($user, $pipelineUuid, 2);
+        $this->advanceFunil($user, $pipelineUuid, 3);
+        $tipoUuid = $this->createPipelineDocumentoTipoRow('COMPROVANTE DE ENDEREÇO', false, 1);
+
+        $storeResponse = $this->actingAs($user, 'sanctum')->post("/api/comercial/pipelines/{$pipelineUuid}/documentos", [
+            'documentos' => [
+                $tipoUuid => UploadedFile::fake()->create('endereco.pdf', 20, 'application/pdf'),
+            ],
+        ]);
+
+        $documentoUuid = $storeResponse->json('data.0.arquivos.0.uuid');
+        $path = DB::table('comercial.pipeline_documento')
+            ->where('uuid', $documentoUuid)
+            ->value('pasta');
+
+        Storage::disk((string) config('filesystems.default'))->assertExists($path);
+
+        $this->actingAs($user, 'sanctum')
+            ->get("/api/comercial/pipelines/{$pipelineUuid}/documentos/{$documentoUuid}/download")
+            ->assertOk();
+
+        $this->actingAs($user, 'sanctum')
+            ->deleteJson("/api/comercial/pipelines/{$pipelineUuid}/documentos/{$documentoUuid}")
+            ->assertNoContent();
+
+        $this->assertSoftDeleted('comercial.pipeline_documento', [
+            'uuid' => $documentoUuid,
+            'pipeline_uuid' => $pipelineUuid,
+        ]);
+
+        $this->assertDatabaseHas('comercial.pipeline_log', [
+            'pipeline_uuid' => $pipelineUuid,
+            'entidade' => 'pipeline_documento',
+            'entidade_uuid' => $documentoUuid,
+            'acao' => 'delete',
+        ]);
+    }
+
+    public function test_funil_3_can_advance_to_4_without_documents(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline();
+        $this->advanceFunil($user, $pipelineUuid, 2);
+        $this->advanceFunil($user, $pipelineUuid, 3);
+
+        $response = $this->actingAs($user, 'sanctum')->patchJson("/api/comercial/pipelines/{$pipelineUuid}/funil", [
+            'funil' => 4,
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('data.funil', 4);
     }
 
     public function test_update_returns_422_when_pipeline_is_not_in_funil_4(): void
@@ -569,6 +862,14 @@ class PipelineCrudTest extends TestCase
         $pipelineUuid = $this->createPipeline();
         $this->advanceFunil($user, $pipelineUuid, 2);
         $this->advanceFunil($user, $pipelineUuid, 3);
+        $tipoUuid = $this->createPipelineDocumentoTipoRow('CONTRATO DE ANÁLISE', false, 1);
+        $documentoResponse = $this->actingAs($user, 'sanctum')->post("/api/comercial/pipelines/{$pipelineUuid}/documentos", [
+            'documentos' => [
+                $tipoUuid => UploadedFile::fake()->create('contrato-analise.pdf', 20, 'application/pdf'),
+            ],
+        ]);
+        $documentoResponse->assertCreated();
+        $documentoUuid = $documentoResponse->json('data.0.arquivos.0.uuid');
         $this->advanceFunil($user, $pipelineUuid, 4);
 
         $response = $this->actingAs($user, 'sanctum')->put("/api/comercial/pipelines/{$pipelineUuid}", [
@@ -607,6 +908,12 @@ class PipelineCrudTest extends TestCase
             ->assertJsonCount(1, 'data.analise_credito.anexos.analise_financeira')
             ->assertJsonCount(1, 'data.analise_credito.anexos.parecer_juridico')
             ->assertJsonCount(1, 'data.analise_credito.anexos.analise_risco');
+
+        $showResponse = $this->actingAs($user, 'sanctum')->getJson("/api/comercial/pipelines/{$pipelineUuid}");
+
+        $showResponse->assertOk()
+            ->assertJsonPath('data.documentos.0.tipo_uuid', $tipoUuid)
+            ->assertJsonPath('data.documentos.0.arquivos.0.uuid', $documentoUuid);
 
         $this->assertDatabaseHas('comercial.analise_credito', [
             'pipeline_uuid' => $pipelineUuid,
@@ -1334,5 +1641,51 @@ HTML;
         ]);
 
         return $parecerUuid;
+    }
+
+    private function createPipelineDocumentoTipoRow(
+        string $nome,
+        bool $somenteTransportadora = false,
+        int $ordem = 1,
+        bool $ativo = true
+    ): string {
+        $uuid = (string) Str::uuid();
+        $now = now();
+
+        DB::table('comercial.pipeline_documento_tipo')->insert([
+            'uuid' => $uuid,
+            'nome' => $nome,
+            'somente_transportadora' => $somenteTransportadora,
+            'ordem' => $ordem,
+            'ativo' => $ativo,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        return $uuid;
+    }
+
+    private function createPipelineDocumentoRow(
+        string $pipelineUuid,
+        string $tipoUuid,
+        ?string $usuarioUuid = null,
+        string $nomeOriginal = 'arquivo.pdf'
+    ): string {
+        $uuid = (string) Str::uuid();
+        $now = now();
+
+        DB::table('comercial.pipeline_documento')->insert([
+            'uuid' => $uuid,
+            'pipeline_uuid' => $pipelineUuid,
+            'pipeline_documento_tipo_uuid' => $tipoUuid,
+            'usuario_uuid' => $usuarioUuid,
+            'pasta' => 'comercial/pipeline-documento/' . $pipelineUuid . '/' . $nomeOriginal,
+            'nome_original' => $nomeOriginal,
+            'disk' => (string) config('filesystems.default'),
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        return $uuid;
     }
 }

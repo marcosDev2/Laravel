@@ -81,5 +81,29 @@ class PipelineMigrationTest extends TestCase
             'parecer',
             'motivo_alterar',
         ]));
+
+        $this->assertTrue(Schema::hasColumns('comercial.pipeline_documento_tipo', [
+            'uuid',
+            'nome',
+            'somente_transportadora',
+            'ordem',
+            'ativo',
+            'created_at',
+            'updated_at',
+            'deleted_at',
+        ]));
+
+        $this->assertTrue(Schema::hasColumns('comercial.pipeline_documento', [
+            'uuid',
+            'pipeline_uuid',
+            'pipeline_documento_tipo_uuid',
+            'usuario_uuid',
+            'pasta',
+            'nome_original',
+            'disk',
+            'created_at',
+            'updated_at',
+            'deleted_at',
+        ]));
     }
 }

@@ -86,6 +86,11 @@ class Pipeline extends BaseModel
         return $this->hasMany(Anotacao::class, 'pipeline_uuid', 'uuid');
     }
 
+    public function documentos(): HasMany
+    {
+        return $this->hasMany(PipelineDocumento::class, 'pipeline_uuid', 'uuid');
+    }
+
     public function analiseCredito(): HasOne
     {
         return $this->hasOne(AnaliseCredito::class, 'pipeline_uuid', 'uuid');

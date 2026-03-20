@@ -5,12 +5,16 @@ namespace App\Http\Controllers\Comercial;
 use App\Actions\Comercial\Pipeline\AdvancePipelineFunilAction;
 use App\Actions\Comercial\Pipeline\CreatePipelineAction;
 use App\Actions\Comercial\Pipeline\CreatePipelineAnotacaoAction;
+use App\Actions\Comercial\Pipeline\CreatePipelineDocumentoAction;
 use App\Actions\Comercial\Pipeline\CreatePipelineProdutoAction;
 use App\Actions\Comercial\Pipeline\DeletePipelineAction;
+use App\Actions\Comercial\Pipeline\DeletePipelineDocumentoAction;
 use App\Actions\Comercial\Pipeline\DeletePipelineProdutoAction;
 use App\Actions\Comercial\Pipeline\DownloadPipelineAnotacaoAnexoAction;
+use App\Actions\Comercial\Pipeline\DownloadPipelineDocumentoAction;
 use App\Actions\Comercial\Pipeline\ListPipelineAction;
 use App\Actions\Comercial\Pipeline\ListPipelineAnotacoesAction;
+use App\Actions\Comercial\Pipeline\ListPipelineDocumentosAction;
 use App\Actions\Comercial\Pipeline\ListPipelineLogsAction;
 use App\Actions\Comercial\Pipeline\ListPipelinePessoaAction;
 use App\Actions\Comercial\Pipeline\ListTransacoesFunilAction;
@@ -21,6 +25,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Comercial\Pipeline\AdvancePipelineFunilRequest;
 use App\Http\Requests\Comercial\Pipeline\ListPipelineRequest;
 use App\Http\Requests\Comercial\Pipeline\ListPipelinePessoaRequest;
+use App\Http\Requests\Comercial\Pipeline\StorePipelineDocumentoRequest;
 use App\Http\Requests\Comercial\Pipeline\StorePipelineAnotacaoRequest;
 use App\Http\Requests\Comercial\Pipeline\StorePipelineProdutoRequest;
 use App\Http\Requests\Comercial\Pipeline\StorePipelineRequest;
@@ -43,9 +48,13 @@ class PipelineController extends Controller
         private readonly ListTransacoesFunilAction $listTransacoesFunilAction,
         private readonly ListPipelineLogsAction $listLogsAction,
         private readonly ListPipelineAnotacoesAction $listAnotacoesAction,
+        private readonly ListPipelineDocumentosAction $listDocumentosAction,
         private readonly ShowPipelineAnotacaoAction $showAnotacaoAction,
         private readonly CreatePipelineAnotacaoAction $createAnotacaoAction,
         private readonly DownloadPipelineAnotacaoAnexoAction $downloadAnotacaoAnexoAction,
+        private readonly CreatePipelineDocumentoAction $createDocumentoAction,
+        private readonly DeletePipelineDocumentoAction $deleteDocumentoAction,
+        private readonly DownloadPipelineDocumentoAction $downloadDocumentoAction,
         private readonly CreatePipelineProdutoAction $createProdutoAction,
         private readonly DeletePipelineProdutoAction $deleteProdutoAction
     ) {
@@ -120,6 +129,11 @@ class PipelineController extends Controller
         return response()->json($this->showAnotacaoAction->execute($uuid, $anotacao));
     }
 
+    public function documentos(string $uuid): JsonResponse
+    {
+        return response()->json($this->listDocumentosAction->execute($uuid));
+    }
+
     public function storeAnotacao(StorePipelineAnotacaoRequest $request, string $uuid): JsonResponse
     {
         return response()->json(
@@ -128,9 +142,26 @@ class PipelineController extends Controller
         );
     }
 
+    public function storeDocumento(StorePipelineDocumentoRequest $request, string $uuid): JsonResponse
+    {
+        try {
+            return response()->json(
+                $this->createDocumentoAction->execute($uuid, $request->validated()),
+                Response::HTTP_CREATED
+            );
+        } catch (DomainException $e) {
+            return response()->json(['message' => $e->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+    }
+
     public function downloadAnotacaoAnexo(string $uuid, string $anotacao, string $anexo)
     {
         return $this->downloadAnotacaoAnexoAction->execute($uuid, $anotacao, $anexo);
+    }
+
+    public function downloadDocumento(string $uuid, string $documento)
+    {
+        return $this->downloadDocumentoAction->execute($uuid, $documento);
     }
 
     public function storeProduto(StorePipelineProdutoRequest $request, string $uuid): JsonResponse
@@ -140,6 +171,17 @@ class PipelineController extends Controller
                 $this->createProdutoAction->execute($uuid, $request->validated()),
                 Response::HTTP_CREATED
             );
+        } catch (DomainException $e) {
+            return response()->json(['message' => $e->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+    }
+
+    public function destroyDocumento(string $uuid, string $documento): JsonResponse
+    {
+        try {
+            $this->deleteDocumentoAction->execute($uuid, $documento);
+
+            return response()->json(null, Response::HTTP_NO_CONTENT);
         } catch (DomainException $e) {
             return response()->json(['message' => $e->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
         }

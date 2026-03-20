@@ -54,6 +54,22 @@ class ComercialSeederTest extends TestCase
             'origem' => 'EMISSAO',
         ]);
 
+        $this->assertDatabaseHas('comercial.pipeline_documento_tipo', [
+            'uuid' => ComercialSeedHelper::uuid('comercial.pipeline_documento_tipo.contrato-social-alteracao'),
+            'nome' => 'Contrato Social / Alteração',
+            'somente_transportadora' => false,
+            'ordem' => 1,
+            'ativo' => true,
+        ]);
+
+        $this->assertDatabaseHas('comercial.pipeline_documento_tipo', [
+            'uuid' => ComercialSeedHelper::uuid('comercial.pipeline_documento_tipo.modelo-carta-frete'),
+            'nome' => 'Modelo de Carta Frete',
+            'somente_transportadora' => true,
+            'ordem' => 13,
+            'ativo' => true,
+        ]);
+
         $this->assertDatabaseHas('comercial.tipo_faturamento_dias', [
             'uuid' => ComercialSeedHelper::uuid('comercial.tipo_faturamento.semanal.emissao.dia-2'),
             'tipo_faturamento_uuid' => ComercialSeedHelper::uuid('comercial.tipo_faturamento.semanal.emissao'),

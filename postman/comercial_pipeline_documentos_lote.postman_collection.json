@@ -1,0 +1,122 @@
+{
+  "info": {
+    "name": "Comercial - Pipeline Documentos em Lote",
+    "_postman_id": "0a78c5c5-a176-4b2f-8f5b-7d6f8a8d3e31",
+    "description": "Colecao Postman focada no fluxo de documentos em lote da pipeline do modulo Comercial.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Documentos - Funil 3",
+      "item": [
+        {
+          "name": "Listar Documentos",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{url_api}}/comercial/pipelines/:pipeline_uuid/documentos",
+              "host": ["{{url_api}}"],
+              "path": ["comercial", "pipelines", ":pipeline_uuid", "documentos"],
+              "variable": [
+                { "key": "pipeline_uuid", "value": "{{pipeline_uuid}}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Enviar Documentos em Lote",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "documentos[{{pipeline_documento_tipo_uuid}}]", "type": "file", "src": "" },
+                { "key": "documentos[{{pipeline_documento_tipo_uuid_2}}]", "type": "file", "src": "" }
+              ]
+            },
+            "url": {
+              "raw": "{{url_api}}/comercial/pipelines/:pipeline_uuid/documentos",
+              "host": ["{{url_api}}"],
+              "path": ["comercial", "pipelines", ":pipeline_uuid", "documentos"],
+              "variable": [
+                { "key": "pipeline_uuid", "value": "{{pipeline_uuid}}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Baixar Documento",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{url_api}}/comercial/pipelines/:pipeline_uuid/documentos/:pipeline_documento_uuid/download",
+              "host": ["{{url_api}}"],
+              "path": ["comercial", "pipelines", ":pipeline_uuid", "documentos", ":pipeline_documento_uuid", "download"],
+              "variable": [
+                { "key": "pipeline_uuid", "value": "{{pipeline_uuid}}" },
+                { "key": "pipeline_documento_uuid", "value": "{{pipeline_documento_uuid}}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Excluir Documento",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{url_api}}/comercial/pipelines/:pipeline_uuid/documentos/:pipeline_documento_uuid",
+              "host": ["{{url_api}}"],
+              "path": ["comercial", "pipelines", ":pipeline_uuid", "documentos", ":pipeline_documento_uuid"],
+              "variable": [
+                { "key": "pipeline_uuid", "value": "{{pipeline_uuid}}" },
+                { "key": "pipeline_documento_uuid", "value": "{{pipeline_documento_uuid}}" }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "url_api",
+      "value": "http://localhost/api"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "pipeline_uuid",
+      "value": "00000000-0000-0000-0000-000000000000"
+    },
+    {
+      "key": "pipeline_documento_tipo_uuid",
+      "value": "00000000-0000-0000-0000-000000000000"
+    },
+    {
+      "key": "pipeline_documento_tipo_uuid_2",
+      "value": "00000000-0000-0000-0000-000000000000"
+    },
+    {
+      "key": "pipeline_documento_uuid",
+      "value": "00000000-0000-0000-0000-000000000000"
+    }
+  ]
+}
