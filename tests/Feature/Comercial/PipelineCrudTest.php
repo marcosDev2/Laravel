@@ -1819,7 +1819,6 @@ HTML;
             'uuid' => $uuid,
             'ativo' => true,
             'nome' => 'TIPO ' . Str::upper(Str::random(5)),
-            'origem' => 'EMISSAO',
             'created_at' => $now,
             'updated_at' => $now,
         ]);
@@ -1836,7 +1835,6 @@ HTML;
             'uuid' => $uuid,
             'ativo' => true,
             'nome' => 'TIPO ' . Str::upper(Str::random(5)),
-            'origem' => $origem,
             'created_at' => $now,
             'updated_at' => $now,
         ]);
@@ -1863,7 +1861,6 @@ HTML;
             'uuid' => $uuid,
             'ativo' => true,
             'nome' => $nome,
-            'origem' => $origem,
             'created_at' => $now,
             'updated_at' => $now,
         ]);

@@ -512,7 +512,16 @@ Lista tipos de faturamento paginados.
 {
   "uuid": "uuid",
   "nome": "SEMANAL",
-  "origem": "EMISSAO",
+  "origem": [
+    {
+      "nome_origem": "EMISSAO",
+      "documentos_uuid": ["uuid-tipo-documento-1"]
+    },
+    {
+      "nome_origem": "CONSUMO",
+      "documentos_uuid": ["uuid-tipo-documento-2", "uuid-tipo-documento-3"]
+    }
+  ],
   "ativo": true,
   "dias": [
     {
@@ -532,7 +541,9 @@ Lista tipos de faturamento paginados.
 
 #### Regras de negocio
 
-- `origem` aceita somente `EMISSAO` ou `CONSUMO`
+- `origem` filtra tipos de faturamento que possuam ao menos uma configuracao com `EMISSAO` ou `CONSUMO`
+- `origem` retorna sempre na ordem `EMISSAO`, depois `CONSUMO`
+- `documentos_uuid` retorna ordenado de forma deterministica
 - ordenacao por `nome`
 - busca parcial por `nome`
 - exige autenticacao
@@ -546,8 +557,17 @@ Cria tipo de faturamento.
 ```json
 {
   "nome": "Semanal",
-  "origem": "EMISSAO",
   "ativo": true,
+  "origem": [
+    {
+      "nome_origem": "EMISSAO",
+      "documentos_uuid": ["uuid-tipo-documento-1"]
+    },
+    {
+      "nome_origem": "CONSUMO",
+      "documentos_uuid": ["uuid-tipo-documento-2", "uuid-tipo-documento-3"]
+    }
+  ],
   "dias": [
     {
       "dia": 2,
@@ -564,8 +584,15 @@ Cria tipo de faturamento.
 #### Regras de negocio
 
 - `nome` obrigatorio
-- `origem` obrigatoria, normalizada para uppercase
+- `nome` e unico globalmente entre registros nao deletados
 - `ativo` default `true`
+- `origem` obrigatoria, com no maximo 2 itens
+- cada `origem[].nome_origem` aceita somente `EMISSAO` ou `CONSUMO`
+- nao pode repetir a mesma `nome_origem` no mesmo tipo de faturamento
+- cada `origem[].documentos_uuid` deve ter ao menos um UUID valido de `faturamento.tipo_documento`
+- o mesmo `documentos_uuid` nao pode se repetir na mesma origem
+- o mesmo `documentos_uuid` nao pode aparecer em duas origens do mesmo tipo
+- os `documentos_uuid` devem ser obtidos pelo cadastro de Faturamento em `GET /api/faturamento/tipos-documento`
 - `dias` obrigatorio, com pelo menos 1 item
 - cada `dia` deve estar entre `1` e `7`
 - nao pode repetir `dia`
@@ -573,12 +600,11 @@ Cria tipo de faturamento.
 - nao pode repetir o mesmo dia em `execucao_dias`
 - nao pode repetir o mesmo `execucao_dia` entre pais diferentes
 - a uniao de todos os `execucao_dias` deve cobrir exatamente `1..7`
-- `nome + origem` e unico entre registros nao deletados
 - exige autenticacao
 
 ### GET `/api/comercial/tipos-faturamento/{uuid}`
 
-Detalha o tipo de faturamento com a estrutura aninhada de `dias`.
+Detalha o tipo de faturamento com a estrutura aninhada de `origem` e `dias`.
 
 #### Regras de negocio
 
@@ -590,6 +616,7 @@ Atualiza tipo de faturamento.
 
 #### Regras de negocio
 
+- substitui integralmente a estrutura de `origem`
 - substitui integralmente a estrutura de `dias`
 - todas as mesmas regras de validacao do `POST` continuam valendo
 - exige autenticacao

@@ -10,10 +10,31 @@ trait FormatsTipoFaturamento
 {
     protected function formatTipoFaturamento(TipoFaturamento $tipoFaturamento): array
     {
+        $origensAgrupadas = $tipoFaturamento->origemDocumentos->groupBy('nome_origem');
+
         return [
             'uuid' => $tipoFaturamento->uuid,
             'nome' => $tipoFaturamento->nome,
-            'origem' => $tipoFaturamento->origem,
+            'origem' => collect(['EMISSAO', 'CONSUMO'])
+                ->map(function (string $nomeOrigem) use ($origensAgrupadas) {
+                    $documentos = $origensAgrupadas->get($nomeOrigem);
+
+                    if ($documentos === null || $documentos->isEmpty()) {
+                        return null;
+                    }
+
+                    return [
+                        'nome_origem' => $nomeOrigem,
+                        'documentos_uuid' => $documentos
+                            ->pluck('tipo_documento_uuid')
+                            ->sort()
+                            ->values()
+                            ->all(),
+                    ];
+                })
+                ->filter()
+                ->values()
+                ->all(),
             'ativo' => (bool) $tipoFaturamento->ativo,
             'dias' => $tipoFaturamento->dias
                 ->sortBy('dias')

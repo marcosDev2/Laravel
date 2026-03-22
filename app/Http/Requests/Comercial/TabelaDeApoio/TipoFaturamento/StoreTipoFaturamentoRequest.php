@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Comercial\TabelaDeApoio\TipoFaturamento;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 class StoreTipoFaturamentoRequest extends FormRequest
@@ -16,8 +17,16 @@ class StoreTipoFaturamentoRequest extends FormRequest
     {
         return [
             'nome' => ['required', 'string', 'max:255'],
-            'origem' => ['required', 'string', 'in:EMISSAO,CONSUMO'],
             'ativo' => ['sometimes', 'boolean'],
+            'origem' => ['required', 'array', 'min:1', 'max:2'],
+            'origem.*' => ['required', 'array'],
+            'origem.*.nome_origem' => ['required', 'string', Rule::in(['EMISSAO', 'CONSUMO'])],
+            'origem.*.documentos_uuid' => ['required', 'array', 'min:1'],
+            'origem.*.documentos_uuid.*' => [
+                'required',
+                'uuid',
+                Rule::exists('tipo_documento', 'uuid'),
+            ],
             'dias' => ['required', 'array', 'min:1'],
             'dias.*.dia' => ['required', 'integer', 'between:1,7', 'distinct'],
             'dias.*.execucao_dias' => ['required', 'array', 'min:1'],
@@ -31,10 +40,21 @@ class StoreTipoFaturamentoRequest extends FormRequest
             'nome.required' => 'O nome do tipo de faturamento e obrigatorio.',
             'nome.string' => 'O nome do tipo de faturamento deve ser um texto valido.',
             'nome.max' => 'O nome do tipo de faturamento nao pode ter mais de 255 caracteres.',
-            'origem.required' => 'A origem do tipo de faturamento e obrigatoria.',
-            'origem.string' => 'A origem do tipo de faturamento deve ser um texto valido.',
-            'origem.in' => 'A origem do tipo de faturamento deve ser EMISSAO ou CONSUMO.',
             'ativo.boolean' => 'O campo ativo deve ser verdadeiro ou falso.',
+            'origem.required' => 'A origem do tipo de faturamento e obrigatoria.',
+            'origem.array' => 'A origem do tipo de faturamento deve ser informada em uma lista.',
+            'origem.min' => 'Informe ao menos uma origem para o tipo de faturamento.',
+            'origem.max' => 'Nao e permitido informar mais de duas origens.',
+            'origem.*.array' => 'Cada origem deve ser informada como um objeto valido.',
+            'origem.*.nome_origem.required' => 'O nome_origem e obrigatorio.',
+            'origem.*.nome_origem.string' => 'O nome_origem deve ser um texto valido.',
+            'origem.*.nome_origem.in' => 'O nome_origem deve ser EMISSAO ou CONSUMO.',
+            'origem.*.documentos_uuid.required' => 'Os documentos da origem sao obrigatorios.',
+            'origem.*.documentos_uuid.array' => 'Os documentos da origem devem ser informados em uma lista.',
+            'origem.*.documentos_uuid.min' => 'Informe ao menos um tipo de documento para cada origem.',
+            'origem.*.documentos_uuid.*.required' => 'Cada tipo de documento deve ser informado.',
+            'origem.*.documentos_uuid.*.uuid' => 'Cada tipo de documento deve ser informado com um UUID valido.',
+            'origem.*.documentos_uuid.*.exists' => 'O tipo de documento informado nao existe.',
             'dias.required' => 'Os dias do tipo de faturamento sao obrigatorios.',
             'dias.array' => 'Os dias do tipo de faturamento devem ser informados em uma lista.',
             'dias.min' => 'Informe ao menos um dia de faturamento.',
@@ -54,17 +74,102 @@ class StoreTipoFaturamentoRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $this->merge([
+        $payload = [
             'nome' => trim((string) $this->input('nome', '')),
-            'origem' => strtoupper(trim((string) $this->input('origem', ''))),
-        ]);
+        ];
+
+        $origem = $this->input('origem');
+        if (is_array($origem)) {
+            $payload['origem'] = array_map(function ($origemPayload) {
+                if (!is_array($origemPayload)) {
+                    return $origemPayload;
+                }
+
+                $documentos = $origemPayload['documentos_uuid'] ?? [];
+
+                return [
+                    'nome_origem' => strtoupper(trim((string) ($origemPayload['nome_origem'] ?? ''))),
+                    'documentos_uuid' => is_array($documentos)
+                        ? array_map(fn ($uuid) => trim((string) $uuid), $documentos)
+                        : $documentos,
+                ];
+            }, $origem);
+        }
+
+        $this->merge($payload);
     }
 
     public function withValidator($validator): void
     {
         $validator->after(function (Validator $validator) {
+            $this->validateOrigemRules($validator);
             $this->validateDiasRules($validator);
         });
+    }
+
+    private function validateOrigemRules(Validator $validator): void
+    {
+        $origensPayload = $this->input('origem', []);
+
+        if (!is_array($origensPayload) || $origensPayload === []) {
+            return;
+        }
+
+        $origensMap = [];
+        $documentosMap = [];
+
+        foreach ($origensPayload as $origemIndex => $origemPayload) {
+            if (!is_array($origemPayload)) {
+                continue;
+            }
+
+            $nomeOrigem = $origemPayload['nome_origem'] ?? null;
+            if (is_string($nomeOrigem) && $nomeOrigem !== '') {
+                if (array_key_exists($nomeOrigem, $origensMap)) {
+                    $validator->errors()->add(
+                        "origem.{$origemIndex}.nome_origem",
+                        'Nao e permitido repetir a mesma origem.'
+                    );
+                }
+
+                $origensMap[$nomeOrigem] = true;
+            }
+
+            $documentosDaOrigem = [];
+            $documentosUuid = $origemPayload['documentos_uuid'] ?? [];
+            if (!is_array($documentosUuid)) {
+                continue;
+            }
+
+            foreach ($documentosUuid as $documentoUuid) {
+                if (!is_string($documentoUuid) || trim($documentoUuid) === '') {
+                    continue;
+                }
+
+                $documentoUuid = trim($documentoUuid);
+
+                if (array_key_exists($documentoUuid, $documentosDaOrigem)) {
+                    $validator->errors()->add(
+                        "origem.{$origemIndex}.documentos_uuid",
+                        'Nao e permitido repetir o mesmo tipo de documento na mesma origem.'
+                    );
+
+                    continue;
+                }
+
+                if (array_key_exists($documentoUuid, $documentosMap)) {
+                    $validator->errors()->add(
+                        "origem.{$origemIndex}.documentos_uuid",
+                        'O mesmo tipo de documento nao pode ser vinculado a mais de uma origem.'
+                    );
+
+                    continue;
+                }
+
+                $documentosDaOrigem[$documentoUuid] = true;
+                $documentosMap[$documentoUuid] = true;
+            }
+        }
     }
 
     private function validateDiasRules(Validator $validator): void

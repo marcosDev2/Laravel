@@ -21,7 +21,6 @@ class TipoFaturamento extends BaseModel
         'uuid',
         'ativo',
         'nome',
-        'origem',
     ];
 
     protected $casts = [
@@ -37,6 +36,13 @@ class TipoFaturamento extends BaseModel
     {
         return $this->hasMany(TipoFaturamentoDia::class, 'tipo_faturamento_uuid', 'uuid')
             ->orderBy('dias');
+    }
+
+    public function origemDocumentos(): HasMany
+    {
+        return $this->hasMany(TipoFaturamentoOrigemDocumento::class, 'tipo_faturamento_uuid', 'uuid')
+            ->orderBy('nome_origem')
+            ->orderBy('tipo_documento_uuid');
     }
 
     protected static function booted(): void

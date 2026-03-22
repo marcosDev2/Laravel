@@ -5,6 +5,7 @@ namespace App\Repositories\Comercial;
 use App\Models\Comercial\TabelaDeApoio\TipoFaturamento;
 use App\Models\Comercial\TabelaDeApoio\TipoFaturamentoDia;
 use App\Models\Comercial\TabelaDeApoio\TipoFaturamentoExecucaoDia;
+use App\Models\Comercial\TabelaDeApoio\TipoFaturamentoOrigemDocumento;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 class TipoFaturamentoRepository
@@ -13,7 +14,7 @@ class TipoFaturamentoRepository
     {
         $perPage = $perPage > 0 ? min($perPage, 100) : 15;
 
-        $query = TipoFaturamento::query()->with(['dias.execucaoDias']);
+        $query = TipoFaturamento::query()->with(['dias.execucaoDias', 'origemDocumentos']);
 
         if (!empty($params['nome'])) {
             $nome = trim((string) $params['nome']);
@@ -25,7 +26,7 @@ class TipoFaturamentoRepository
         if (!empty($params['origem'])) {
             $origem = strtoupper(trim((string) $params['origem']));
             if (in_array($origem, ['EMISSAO', 'CONSUMO'], true)) {
-                $query->where('origem', $origem);
+                $query->whereHas('origemDocumentos', fn ($origemQuery) => $origemQuery->where('nome_origem', $origem));
             }
         }
 
@@ -40,16 +41,15 @@ class TipoFaturamentoRepository
     public function findByUuidOrFail(string $uuid): TipoFaturamento
     {
         return TipoFaturamento::query()
-            ->with(['dias.execucaoDias'])
+            ->with(['dias.execucaoDias', 'origemDocumentos'])
             ->where('uuid', $uuid)
             ->firstOrFail();
     }
 
-    public function existsByNomeAndOrigem(string $nome, string $origem, ?string $ignoreUuid = null): bool
+    public function existsByNome(string $nome, ?string $ignoreUuid = null): bool
     {
         return TipoFaturamento::query()
             ->whereRaw('lower(nome) = lower(?)', [$nome])
-            ->where('origem', strtoupper($origem))
             ->when($ignoreUuid, fn ($query) => $query->where('uuid', '!=', $ignoreUuid))
             ->exists();
     }
@@ -93,7 +93,25 @@ class TipoFaturamentoRepository
             }
         }
 
-        return $tipoFaturamento->refresh()->load(['dias.execucaoDias']);
+        return $tipoFaturamento->refresh()->load(['dias.execucaoDias', 'origemDocumentos']);
+    }
+
+    public function replaceOrigemDocumentos(TipoFaturamento $tipoFaturamento, array $origensPayload): TipoFaturamento
+    {
+        TipoFaturamentoOrigemDocumento::query()
+            ->where('tipo_faturamento_uuid', $tipoFaturamento->uuid)
+            ->delete();
+
+        foreach ($origensPayload as $origemPayload) {
+            foreach ($origemPayload['documentos_uuid'] as $documentoUuid) {
+                $tipoFaturamento->origemDocumentos()->create([
+                    'nome_origem' => $origemPayload['nome_origem'],
+                    'tipo_documento_uuid' => $documentoUuid,
+                ]);
+            }
+        }
+
+        return $tipoFaturamento->refresh()->load(['dias.execucaoDias', 'origemDocumentos']);
     }
 
     public function delete(TipoFaturamento $tipoFaturamento): void

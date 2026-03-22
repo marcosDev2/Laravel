@@ -7,6 +7,9 @@ use Illuminate\Support\Facades\DB;
 
 class TipoFaturamentoSeeder extends Seeder
 {
+    private const TIPO_DOCUMENTO_SALDO_UUID = 'e1616344-d559-4ee7-9363-501de9e934e8';
+    private const TIPO_DOCUMENTO_ADIANTAMENTO_UUID = '4e9b2ea3-d1b4-479c-a609-482ef70a2fbd';
+
     public function run(): void
     {
         $now = now();
@@ -15,15 +18,13 @@ class TipoFaturamentoSeeder extends Seeder
             [
                 'uuid' => ComercialSeedHelper::uuid('comercial.tipo_faturamento.semanal.emissao'),
                 'ativo' => true,
-                'nome' => 'SEMANAL',
-                'origem' => 'EMISSAO',
+                'nome' => 'SEMANAL EMISSAO',
                 'deleted_at' => null,
             ],
             [
                 'uuid' => ComercialSeedHelper::uuid('comercial.tipo_faturamento.semanal.consumo'),
                 'ativo' => true,
-                'nome' => 'SEMANAL',
-                'origem' => 'CONSUMO',
+                'nome' => 'SEMANAL CONSUMO',
                 'deleted_at' => null,
             ],
         ];
@@ -38,7 +39,32 @@ class TipoFaturamentoSeeder extends Seeder
         DB::table('comercial.tipo_faturamento')->upsert(
             $tipos,
             ['uuid'],
-            ['ativo', 'nome', 'origem', 'deleted_at', 'updated_at']
+            ['ativo', 'nome', 'deleted_at', 'updated_at']
+        );
+
+        $origemDocumentos = [
+            [
+                'uuid' => ComercialSeedHelper::uuid('comercial.tipo_faturamento.semanal.emissao.origem.emissao.saldo'),
+                'tipo_faturamento_uuid' => ComercialSeedHelper::uuid('comercial.tipo_faturamento.semanal.emissao'),
+                'nome_origem' => 'EMISSAO',
+                'tipo_documento_uuid' => self::TIPO_DOCUMENTO_SALDO_UUID,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ],
+            [
+                'uuid' => ComercialSeedHelper::uuid('comercial.tipo_faturamento.semanal.consumo.origem.consumo.adiantamento'),
+                'tipo_faturamento_uuid' => ComercialSeedHelper::uuid('comercial.tipo_faturamento.semanal.consumo'),
+                'nome_origem' => 'CONSUMO',
+                'tipo_documento_uuid' => self::TIPO_DOCUMENTO_ADIANTAMENTO_UUID,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ],
+        ];
+
+        DB::table('comercial.tipo_faturamento_origem_documento')->upsert(
+            $origemDocumentos,
+            ['uuid'],
+            ['tipo_faturamento_uuid', 'nome_origem', 'tipo_documento_uuid', 'updated_at']
         );
 
         $dias = [

@@ -19,13 +19,12 @@ class UpdateTipoFaturamentoAction
     {
         $tipoFaturamento = $this->repository->findByUuidOrFail($uuid);
 
-        if ($this->repository->existsByNomeAndOrigem($data['nome'], $data['origem'], $tipoFaturamento->uuid)) {
-            throw new DomainException('Ja existe um tipo de faturamento com este nome para esta origem.');
+        if ($this->repository->existsByNome($data['nome'], $tipoFaturamento->uuid)) {
+            throw new DomainException('Ja existe um tipo de faturamento com este nome.');
         }
 
         $payload = [
             'nome' => $data['nome'],
-            'origem' => $data['origem'],
         ];
 
         if (array_key_exists('ativo', $data)) {
@@ -34,8 +33,9 @@ class UpdateTipoFaturamentoAction
 
         $tipoFaturamento = DB::transaction(function () use ($tipoFaturamento, $payload, $data) {
             $tipoFaturamento = $this->repository->update($tipoFaturamento, $payload);
+            $tipoFaturamento = $this->repository->replaceDias($tipoFaturamento, $data['dias']);
 
-            return $this->repository->replaceDias($tipoFaturamento, $data['dias']);
+            return $this->repository->replaceOrigemDocumentos($tipoFaturamento, $data['origem']);
         });
 
         return ['data' => $this->formatTipoFaturamento($tipoFaturamento)];

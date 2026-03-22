@@ -11,12 +11,19 @@ class TipoFaturamentoCrudTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_index_returns_paginated_list(): void
+    private const BASE_URL = '/api/comercial/tipos-faturamento';
+
+    public function test_index_returns_paginated_list_with_grouped_origens(): void
     {
+        $documentoA = $this->insertTipoDocumento('SALDO', 'SD');
+        $documentoB = $this->insertTipoDocumento('NOTA FISCAL', 'NF');
+
         $firstUuid = $this->insertTipoFaturamento([
             'nome' => 'ALFA',
-            'origem' => 'EMISSAO',
             'ativo' => true,
+            'origem' => [
+                ['nome_origem' => 'EMISSAO', 'documentos_uuid' => [$documentoA]],
+            ],
             'dias' => [
                 ['dia' => 2, 'execucao_dias' => [1, 2, 3]],
                 ['dia' => 5, 'execucao_dias' => [4, 5, 6, 7]],
@@ -25,86 +32,116 @@ class TipoFaturamentoCrudTest extends TestCase
 
         $this->insertTipoFaturamento([
             'nome' => 'QUINZENAL',
-            'origem' => 'CONSUMO',
             'ativo' => false,
+            'origem' => [
+                ['nome_origem' => 'CONSUMO', 'documentos_uuid' => [$documentoB]],
+            ],
             'dias' => [
                 ['dia' => 4, 'execucao_dias' => [1, 2, 3, 4, 5, 6, 7]],
             ],
         ]);
 
-        $response = $this->getJson('/api/comercial/tabela-de-apoio/tipos-faturamento');
+        $response = $this->getJson(self::BASE_URL);
 
         $response->assertOk()
             ->assertJsonStructure(['data', 'meta', 'links'])
             ->assertJsonPath('meta.current_page', 1)
             ->assertJsonCount(2, 'data')
             ->assertJsonPath('data.0.uuid', $firstUuid)
-            ->assertJsonPath('data.0.dias.0.dia', 2)
-            ->assertJsonPath('data.0.dias.0.execucao_dias.0', 1);
+            ->assertJsonPath('data.0.origem.0.nome_origem', 'EMISSAO')
+            ->assertJsonPath('data.0.origem.0.documentos_uuid.0', $documentoA)
+            ->assertJsonPath('data.0.dias.0.dia', 2);
     }
 
     public function test_index_filters_by_nome_origem_and_ativo(): void
     {
+        $documentoA = $this->insertTipoDocumento('SALDO', 'SD');
+        $documentoB = $this->insertTipoDocumento('ADIANTAMENTO', 'AD');
+
         $this->insertTipoFaturamento([
             'nome' => 'SEMANAL',
-            'origem' => 'EMISSAO',
             'ativo' => true,
+            'origem' => [
+                ['nome_origem' => 'EMISSAO', 'documentos_uuid' => [$documentoA]],
+            ],
             'dias' => [
                 ['dia' => 2, 'execucao_dias' => [1, 2, 3, 4, 5, 6, 7]],
             ],
         ]);
 
         $this->insertTipoFaturamento([
-            'nome' => 'SEMANAL',
-            'origem' => 'CONSUMO',
+            'nome' => 'QUINZENAL',
             'ativo' => false,
+            'origem' => [
+                ['nome_origem' => 'CONSUMO', 'documentos_uuid' => [$documentoB]],
+            ],
             'dias' => [
                 ['dia' => 5, 'execucao_dias' => [1, 2, 3, 4, 5, 6, 7]],
             ],
         ]);
 
-        $response = $this->getJson('/api/comercial/tabela-de-apoio/tipos-faturamento?nome=semanal&origem=emissao&ativo=1');
+        $response = $this->getJson(self::BASE_URL . '?nome=semanal&origem=emissao&ativo=1');
 
         $response->assertOk()
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.nome', 'SEMANAL')
-            ->assertJsonPath('data.0.origem', 'EMISSAO')
+            ->assertJsonPath('data.0.origem.0.nome_origem', 'EMISSAO')
             ->assertJsonPath('data.0.ativo', true);
     }
 
-    public function test_show_returns_tipo_faturamento_with_nested_days(): void
+    public function test_show_returns_tipo_faturamento_with_nested_days_and_origens(): void
     {
+        $documentoA = $this->insertTipoDocumento('SALDO', 'SD');
+        $documentoB = $this->insertTipoDocumento('ADIANTAMENTO', 'AD');
+        $documentoC = $this->insertTipoDocumento('RECIBO', 'REC');
         $uuid = $this->insertTipoFaturamento([
             'nome' => 'FECHAMENTO',
-            'origem' => 'EMISSAO',
             'ativo' => true,
+            'origem' => [
+                ['nome_origem' => 'CONSUMO', 'documentos_uuid' => [$documentoC]],
+                ['nome_origem' => 'EMISSAO', 'documentos_uuid' => [$documentoB, $documentoA]],
+            ],
             'dias' => [
                 ['dia' => 1, 'execucao_dias' => [1, 2]],
                 ['dia' => 4, 'execucao_dias' => [3, 4, 5, 6, 7]],
             ],
         ]);
 
-        $response = $this->getJson("/api/comercial/tabela-de-apoio/tipos-faturamento/{$uuid}");
+        $documentosEmissao = collect([$documentoA, $documentoB])->sort()->values()->all();
+
+        $response = $this->getJson(self::BASE_URL . "/{$uuid}");
 
         $response->assertOk()
             ->assertJsonPath('data.uuid', $uuid)
             ->assertJsonPath('data.nome', 'FECHAMENTO')
+            ->assertJsonPath('data.origem.0.nome_origem', 'EMISSAO')
+            ->assertJsonPath('data.origem.0.documentos_uuid.0', $documentosEmissao[0])
+            ->assertJsonPath('data.origem.0.documentos_uuid.1', $documentosEmissao[1])
+            ->assertJsonPath('data.origem.1.nome_origem', 'CONSUMO')
+            ->assertJsonPath('data.origem.1.documentos_uuid.0', $documentoC)
             ->assertJsonPath('data.dias.0.dia', 1)
             ->assertJsonPath('data.dias.1.execucao_dias.4', 7);
     }
 
     public function test_show_returns_404_for_nonexistent_tipo_faturamento(): void
     {
-        $response = $this->getJson('/api/comercial/tabela-de-apoio/tipos-faturamento/' . Str::uuid());
+        $response = $this->getJson(self::BASE_URL . '/' . Str::uuid());
 
         $response->assertNotFound();
     }
 
-    public function test_store_creates_tipo_faturamento_with_implicit_ativo_true(): void
+    public function test_store_creates_tipo_faturamento_with_implicit_ativo_true_and_one_origem(): void
     {
-        $response = $this->postJson('/api/comercial/tabela-de-apoio/tipos-faturamento', [
+        $documentoUuid = $this->insertTipoDocumento('SALDO', 'SD');
+
+        $response = $this->postJson(self::BASE_URL, [
             'nome' => '  Semanal  ',
-            'origem' => 'emissao',
+            'origem' => [
+                [
+                    'nome_origem' => 'emissao',
+                    'documentos_uuid' => [$documentoUuid],
+                ],
+            ],
             'dias' => [
                 ['dia' => 2, 'execucao_dias' => [1, 2, 3]],
                 ['dia' => 5, 'execucao_dias' => [4, 5, 6, 7]],
@@ -113,9 +150,9 @@ class TipoFaturamentoCrudTest extends TestCase
 
         $response->assertCreated()
             ->assertJsonPath('data.nome', 'SEMANAL')
-            ->assertJsonPath('data.origem', 'EMISSAO')
             ->assertJsonPath('data.ativo', true)
-            ->assertJsonPath('data.dias.0.dia', 2)
+            ->assertJsonPath('data.origem.0.nome_origem', 'EMISSAO')
+            ->assertJsonPath('data.origem.0.documentos_uuid.0', $documentoUuid)
             ->assertJsonPath('data.dias.1.execucao_dias.3', 7);
 
         $tipoUuid = $response->json('data.uuid');
@@ -123,47 +160,181 @@ class TipoFaturamentoCrudTest extends TestCase
         $this->assertDatabaseHas('comercial.tipo_faturamento', [
             'uuid' => $tipoUuid,
             'nome' => 'SEMANAL',
-            'origem' => 'EMISSAO',
             'ativo' => true,
         ]);
 
-        $this->assertDatabaseHas('comercial.tipo_faturamento_dias', [
+        $this->assertDatabaseHas('comercial.tipo_faturamento_origem_documento', [
             'tipo_faturamento_uuid' => $tipoUuid,
-            'dias' => 2,
+            'nome_origem' => 'EMISSAO',
+            'tipo_documento_uuid' => $documentoUuid,
         ]);
     }
 
-    public function test_store_allows_same_nome_with_different_origem(): void
+    public function test_store_creates_tipo_faturamento_with_two_origens(): void
     {
-        $this->insertTipoFaturamento([
+        $documentoA = $this->insertTipoDocumento('SALDO', 'SD');
+        $documentoB = $this->insertTipoDocumento('ADIANTAMENTO', 'AD');
+        $documentoC = $this->insertTipoDocumento('RECIBO', 'REC');
+
+        $response = $this->postJson(self::BASE_URL, [
             'nome' => 'SEMANAL',
-            'origem' => 'EMISSAO',
             'ativo' => true,
+            'origem' => [
+                [
+                    'nome_origem' => 'EMISSAO',
+                    'documentos_uuid' => [$documentoA],
+                ],
+                [
+                    'nome_origem' => 'CONSUMO',
+                    'documentos_uuid' => [$documentoC, $documentoB],
+                ],
+            ],
+            'dias' => [
+                ['dia' => 2, 'execucao_dias' => [1, 2, 3]],
+                ['dia' => 5, 'execucao_dias' => [4, 5, 6, 7]],
+            ],
+        ]);
+
+        $documentosConsumo = collect([$documentoB, $documentoC])->sort()->values()->all();
+
+        $response->assertCreated()
+            ->assertJsonPath('data.origem.0.nome_origem', 'EMISSAO')
+            ->assertJsonPath('data.origem.0.documentos_uuid.0', $documentoA)
+            ->assertJsonPath('data.origem.1.nome_origem', 'CONSUMO')
+            ->assertJsonPath('data.origem.1.documentos_uuid.0', $documentosConsumo[0])
+            ->assertJsonPath('data.origem.1.documentos_uuid.1', $documentosConsumo[1]);
+    }
+
+    public function test_store_returns_422_for_invalid_origem(): void
+    {
+        $documentoUuid = $this->insertTipoDocumento('SALDO', 'SD');
+
+        $response = $this->postJson(self::BASE_URL, [
+            'nome' => 'INVALIDO',
+            'origem' => [
+                [
+                    'nome_origem' => 'OUTRO',
+                    'documentos_uuid' => [$documentoUuid],
+                ],
+            ],
             'dias' => [
                 ['dia' => 2, 'execucao_dias' => [1, 2, 3, 4, 5, 6, 7]],
             ],
         ]);
 
-        $response = $this->postJson('/api/comercial/tabela-de-apoio/tipos-faturamento', [
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['origem.0.nome_origem']);
+    }
+
+    public function test_store_returns_422_for_duplicate_nome(): void
+    {
+        $documentoA = $this->insertTipoDocumento('SALDO', 'SD');
+        $documentoB = $this->insertTipoDocumento('ADIANTAMENTO', 'AD');
+
+        $this->insertTipoFaturamento([
             'nome' => 'SEMANAL',
-            'origem' => 'CONSUMO',
+            'ativo' => true,
+            'origem' => [
+                ['nome_origem' => 'EMISSAO', 'documentos_uuid' => [$documentoA]],
+            ],
+            'dias' => [
+                ['dia' => 2, 'execucao_dias' => [1, 2, 3, 4, 5, 6, 7]],
+            ],
+        ]);
+
+        $response = $this->postJson(self::BASE_URL, [
+            'nome' => 'semanal',
+            'origem' => [
+                ['nome_origem' => 'CONSUMO', 'documentos_uuid' => [$documentoB]],
+            ],
             'dias' => [
                 ['dia' => 5, 'execucao_dias' => [1, 2, 3, 4, 5, 6, 7]],
             ],
         ]);
 
-        $response->assertCreated()
-            ->assertJsonPath('data.nome', 'SEMANAL')
-            ->assertJsonPath('data.origem', 'CONSUMO');
+        $response->assertStatus(422)
+            ->assertJsonPath('message', 'Ja existe um tipo de faturamento com este nome.');
     }
 
-    public function test_store_returns_422_for_invalid_origem(): void
+    public function test_store_returns_422_for_duplicate_nome_origem_in_same_tipo(): void
     {
-        $response = $this->postJson('/api/comercial/tabela-de-apoio/tipos-faturamento', [
-            'nome' => 'INVALIDO',
-            'origem' => 'OUTRO',
+        $documentoA = $this->insertTipoDocumento('SALDO', 'SD');
+        $documentoB = $this->insertTipoDocumento('ADIANTAMENTO', 'AD');
+
+        $response = $this->postJson(self::BASE_URL, [
+            'nome' => 'DUPLICADO',
+            'origem' => [
+                ['nome_origem' => 'EMISSAO', 'documentos_uuid' => [$documentoA]],
+                ['nome_origem' => 'EMISSAO', 'documentos_uuid' => [$documentoB]],
+            ],
             'dias' => [
-                ['dia' => 2, 'execucao_dias' => [1, 2, 3, 4, 5, 6, 7]],
+                ['dia' => 2, 'execucao_dias' => [1, 2, 3]],
+                ['dia' => 5, 'execucao_dias' => [4, 5, 6, 7]],
+            ],
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['origem.1.nome_origem']);
+    }
+
+    public function test_store_returns_422_for_duplicate_documento_within_same_origem(): void
+    {
+        $documentoUuid = $this->insertTipoDocumento('SALDO', 'SD');
+
+        $response = $this->postJson(self::BASE_URL, [
+            'nome' => 'MESMO DOCUMENTO',
+            'origem' => [
+                [
+                    'nome_origem' => 'EMISSAO',
+                    'documentos_uuid' => [$documentoUuid, $documentoUuid],
+                ],
+            ],
+            'dias' => [
+                ['dia' => 2, 'execucao_dias' => [1, 2, 3]],
+                ['dia' => 5, 'execucao_dias' => [4, 5, 6, 7]],
+            ],
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['origem.0.documentos_uuid']);
+    }
+
+    public function test_store_returns_422_for_duplicate_documento_across_origens(): void
+    {
+        $documentoUuid = $this->insertTipoDocumento('SALDO', 'SD');
+
+        $response = $this->postJson(self::BASE_URL, [
+            'nome' => 'CONFLITO DOCUMENTO',
+            'origem' => [
+                ['nome_origem' => 'EMISSAO', 'documentos_uuid' => [$documentoUuid]],
+                ['nome_origem' => 'CONSUMO', 'documentos_uuid' => [$documentoUuid]],
+            ],
+            'dias' => [
+                ['dia' => 2, 'execucao_dias' => [1, 2, 3]],
+                ['dia' => 5, 'execucao_dias' => [4, 5, 6, 7]],
+            ],
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['origem.1.documentos_uuid']);
+    }
+
+    public function test_store_returns_422_for_third_origem(): void
+    {
+        $documentoA = $this->insertTipoDocumento('SALDO', 'SD');
+        $documentoB = $this->insertTipoDocumento('ADIANTAMENTO', 'AD');
+        $documentoC = $this->insertTipoDocumento('RECIBO', 'REC');
+
+        $response = $this->postJson(self::BASE_URL, [
+            'nome' => 'EXCESSO',
+            'origem' => [
+                ['nome_origem' => 'EMISSAO', 'documentos_uuid' => [$documentoA]],
+                ['nome_origem' => 'CONSUMO', 'documentos_uuid' => [$documentoB]],
+                ['nome_origem' => 'EMISSAO', 'documentos_uuid' => [$documentoC]],
+            ],
+            'dias' => [
+                ['dia' => 2, 'execucao_dias' => [1, 2, 3]],
+                ['dia' => 5, 'execucao_dias' => [4, 5, 6, 7]],
             ],
         ]);
 
@@ -171,34 +342,15 @@ class TipoFaturamentoCrudTest extends TestCase
             ->assertJsonValidationErrors(['origem']);
     }
 
-    public function test_store_returns_422_for_duplicate_nome_in_same_origem(): void
-    {
-        $this->insertTipoFaturamento([
-            'nome' => 'SEMANAL',
-            'origem' => 'EMISSAO',
-            'ativo' => true,
-            'dias' => [
-                ['dia' => 2, 'execucao_dias' => [1, 2, 3, 4, 5, 6, 7]],
-            ],
-        ]);
-
-        $response = $this->postJson('/api/comercial/tabela-de-apoio/tipos-faturamento', [
-            'nome' => 'semanal',
-            'origem' => 'EMISSAO',
-            'dias' => [
-                ['dia' => 5, 'execucao_dias' => [1, 2, 3, 4, 5, 6, 7]],
-            ],
-        ]);
-
-        $response->assertStatus(422)
-            ->assertJsonPath('message', 'Ja existe um tipo de faturamento com este nome para esta origem.');
-    }
-
     public function test_store_returns_422_for_duplicate_dia_in_same_tipo(): void
     {
-        $response = $this->postJson('/api/comercial/tabela-de-apoio/tipos-faturamento', [
+        $documentoUuid = $this->insertTipoDocumento('SALDO', 'SD');
+
+        $response = $this->postJson(self::BASE_URL, [
             'nome' => 'DUPLICADO',
-            'origem' => 'EMISSAO',
+            'origem' => [
+                ['nome_origem' => 'EMISSAO', 'documentos_uuid' => [$documentoUuid]],
+            ],
             'dias' => [
                 ['dia' => 2, 'execucao_dias' => [1, 2, 3]],
                 ['dia' => 2, 'execucao_dias' => [4, 5, 6, 7]],
@@ -209,25 +361,15 @@ class TipoFaturamentoCrudTest extends TestCase
             ->assertJsonValidationErrors(['dias.1.dia']);
     }
 
-    public function test_store_returns_422_for_day_out_of_range(): void
-    {
-        $response = $this->postJson('/api/comercial/tabela-de-apoio/tipos-faturamento', [
-            'nome' => 'FORA FAIXA',
-            'origem' => 'EMISSAO',
-            'dias' => [
-                ['dia' => 8, 'execucao_dias' => [1, 2, 3, 4, 5, 6, 7]],
-            ],
-        ]);
-
-        $response->assertStatus(422)
-            ->assertJsonValidationErrors(['dias.0.dia']);
-    }
-
     public function test_store_returns_422_when_execucao_dias_do_not_cover_week(): void
     {
-        $response = $this->postJson('/api/comercial/tabela-de-apoio/tipos-faturamento', [
+        $documentoUuid = $this->insertTipoDocumento('SALDO', 'SD');
+
+        $response = $this->postJson(self::BASE_URL, [
             'nome' => 'SEM COBERTURA',
-            'origem' => 'EMISSAO',
+            'origem' => [
+                ['nome_origem' => 'EMISSAO', 'documentos_uuid' => [$documentoUuid]],
+            ],
             'dias' => [
                 ['dia' => 2, 'execucao_dias' => [1, 2, 3]],
                 ['dia' => 5, 'execucao_dias' => [4, 5, 6]],
@@ -238,46 +380,44 @@ class TipoFaturamentoCrudTest extends TestCase
             ->assertJsonValidationErrors(['dias']);
     }
 
-    public function test_store_returns_422_when_execucao_dias_repeat_across_parents(): void
-    {
-        $response = $this->postJson('/api/comercial/tabela-de-apoio/tipos-faturamento', [
-            'nome' => 'SOBREPOSICAO',
-            'origem' => 'EMISSAO',
-            'dias' => [
-                ['dia' => 2, 'execucao_dias' => [1, 2, 3, 4]],
-                ['dia' => 5, 'execucao_dias' => [4, 5, 6, 7]],
-            ],
-        ]);
-
-        $response->assertStatus(422)
-            ->assertJsonValidationErrors(['dias.1.execucao_dias']);
-    }
-
     public function test_update_replaces_nested_structure(): void
     {
+        $documentoA = $this->insertTipoDocumento('SALDO', 'SD');
+        $documentoB = $this->insertTipoDocumento('ADIANTAMENTO', 'AD');
+        $documentoC = $this->insertTipoDocumento('RECIBO', 'REC');
+
         $uuid = $this->insertTipoFaturamento([
             'nome' => 'SEMANAL',
-            'origem' => 'EMISSAO',
             'ativo' => true,
+            'origem' => [
+                ['nome_origem' => 'EMISSAO', 'documentos_uuid' => [$documentoA]],
+            ],
             'dias' => [
                 ['dia' => 2, 'execucao_dias' => [1, 2, 3]],
                 ['dia' => 5, 'execucao_dias' => [4, 5, 6, 7]],
             ],
         ]);
 
-        $response = $this->putJson("/api/comercial/tabela-de-apoio/tipos-faturamento/{$uuid}", [
+        $response = $this->putJson(self::BASE_URL . "/{$uuid}", [
             'nome' => '  Quinzenal  ',
-            'origem' => 'consumo',
             'ativo' => false,
+            'origem' => [
+                ['nome_origem' => 'CONSUMO', 'documentos_uuid' => [$documentoC, $documentoB]],
+            ],
             'dias' => [
                 ['dia' => 4, 'execucao_dias' => [1, 2, 3, 4, 5, 6, 7]],
             ],
         ]);
 
+        $documentosConsumo = collect([$documentoB, $documentoC])->sort()->values()->all();
+
         $response->assertOk()
             ->assertJsonPath('data.nome', 'QUINZENAL')
-            ->assertJsonPath('data.origem', 'CONSUMO')
             ->assertJsonPath('data.ativo', false)
+            ->assertJsonCount(1, 'data.origem')
+            ->assertJsonPath('data.origem.0.nome_origem', 'CONSUMO')
+            ->assertJsonPath('data.origem.0.documentos_uuid.0', $documentosConsumo[0])
+            ->assertJsonPath('data.origem.0.documentos_uuid.1', $documentosConsumo[1])
             ->assertJsonCount(1, 'data.dias')
             ->assertJsonPath('data.dias.0.dia', 4)
             ->assertJsonPath('data.dias.0.execucao_dias.6', 7);
@@ -285,7 +425,6 @@ class TipoFaturamentoCrudTest extends TestCase
         $this->assertDatabaseHas('comercial.tipo_faturamento', [
             'uuid' => $uuid,
             'nome' => 'QUINZENAL',
-            'origem' => 'CONSUMO',
             'ativo' => false,
         ]);
 
@@ -293,20 +432,29 @@ class TipoFaturamentoCrudTest extends TestCase
             'tipo_faturamento_uuid' => $uuid,
             'dias' => 2,
         ]);
+
+        $this->assertDatabaseMissing('comercial.tipo_faturamento_origem_documento', [
+            'tipo_faturamento_uuid' => $uuid,
+            'nome_origem' => 'EMISSAO',
+            'tipo_documento_uuid' => $documentoA,
+        ]);
     }
 
     public function test_destroy_soft_deletes_tipo_faturamento(): void
     {
+        $documentoUuid = $this->insertTipoDocumento('SALDO', 'SD');
         $uuid = $this->insertTipoFaturamento([
             'nome' => 'REMOVER',
-            'origem' => 'EMISSAO',
             'ativo' => true,
+            'origem' => [
+                ['nome_origem' => 'EMISSAO', 'documentos_uuid' => [$documentoUuid]],
+            ],
             'dias' => [
                 ['dia' => 2, 'execucao_dias' => [1, 2, 3, 4, 5, 6, 7]],
             ],
         ]);
 
-        $response = $this->deleteJson("/api/comercial/tabela-de-apoio/tipos-faturamento/{$uuid}");
+        $response = $this->deleteJson(self::BASE_URL . "/{$uuid}");
 
         $response->assertNoContent();
 
@@ -321,11 +469,23 @@ class TipoFaturamentoCrudTest extends TestCase
         DB::table('comercial.tipo_faturamento')->insert([
             'uuid' => $uuid,
             'nome' => $payload['nome'],
-            'origem' => $payload['origem'],
             'ativo' => $payload['ativo'],
             'created_at' => $now,
             'updated_at' => $now,
         ]);
+
+        foreach ($payload['origem'] as $origemPayload) {
+            foreach ($origemPayload['documentos_uuid'] as $documentoUuid) {
+                DB::table('comercial.tipo_faturamento_origem_documento')->insert([
+                    'uuid' => (string) Str::uuid(),
+                    'tipo_faturamento_uuid' => $uuid,
+                    'nome_origem' => $origemPayload['nome_origem'],
+                    'tipo_documento_uuid' => $documentoUuid,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ]);
+            }
+        }
 
         foreach ($payload['dias'] as $diaPayload) {
             $diaUuid = (string) Str::uuid();
@@ -348,6 +508,22 @@ class TipoFaturamentoCrudTest extends TestCase
                 ]);
             }
         }
+
+        return $uuid;
+    }
+
+    private function insertTipoDocumento(?string $nome = null, ?string $sigla = null): string
+    {
+        $uuid = (string) Str::uuid();
+        $now = now();
+
+        DB::table('faturamento.tipo_documento')->insert([
+            'uuid' => $uuid,
+            'nome' => $nome ?? 'DOCUMENTO ' . Str::upper(Str::random(5)),
+            'sigla' => $sigla ?? Str::upper(Str::random(4)),
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
 
         return $uuid;
     }

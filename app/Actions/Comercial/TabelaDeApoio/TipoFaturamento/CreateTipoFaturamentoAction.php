@@ -17,20 +17,20 @@ class CreateTipoFaturamentoAction
 
     public function execute(array $data): array
     {
-        if ($this->repository->existsByNomeAndOrigem($data['nome'], $data['origem'])) {
-            throw new DomainException('Ja existe um tipo de faturamento com este nome para esta origem.');
+        if ($this->repository->existsByNome($data['nome'])) {
+            throw new DomainException('Ja existe um tipo de faturamento com este nome.');
         }
 
         $payload = [
             'nome' => $data['nome'],
-            'origem' => $data['origem'],
             'ativo' => array_key_exists('ativo', $data) ? (bool) $data['ativo'] : true,
         ];
 
         $tipoFaturamento = DB::transaction(function () use ($payload, $data) {
             $tipoFaturamento = $this->repository->create($payload);
+            $tipoFaturamento = $this->repository->replaceDias($tipoFaturamento, $data['dias']);
 
-            return $this->repository->replaceDias($tipoFaturamento, $data['dias']);
+            return $this->repository->replaceOrigemDocumentos($tipoFaturamento, $data['origem']);
         });
 
         return ['data' => $this->formatTipoFaturamento($tipoFaturamento)];

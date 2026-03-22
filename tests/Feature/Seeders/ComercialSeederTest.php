@@ -50,8 +50,14 @@ class ComercialSeederTest extends TestCase
 
         $this->assertDatabaseHas('comercial.tipo_faturamento', [
             'uuid' => ComercialSeedHelper::uuid('comercial.tipo_faturamento.semanal.emissao'),
-            'nome' => 'SEMANAL',
-            'origem' => 'EMISSAO',
+            'nome' => 'SEMANAL EMISSAO',
+        ]);
+
+        $this->assertDatabaseHas('comercial.tipo_faturamento_origem_documento', [
+            'uuid' => ComercialSeedHelper::uuid('comercial.tipo_faturamento.semanal.emissao.origem.emissao.saldo'),
+            'tipo_faturamento_uuid' => ComercialSeedHelper::uuid('comercial.tipo_faturamento.semanal.emissao'),
+            'nome_origem' => 'EMISSAO',
+            'tipo_documento_uuid' => 'e1616344-d559-4ee7-9363-501de9e934e8',
         ]);
 
         $this->assertDatabaseHas('comercial.pipeline_documento_tipo', [

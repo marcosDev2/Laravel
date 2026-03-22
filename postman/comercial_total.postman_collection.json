@@ -788,6 +788,86 @@
             "name": "Tipos Faturamento",
             "item": [
                 {
+                    "name": "Dependencia - Faturamento Tipos Documento",
+                    "item": [
+                        {
+                            "name": "Listar",
+                            "request": {
+                                "method": "GET",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{token}}"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{url_api}}/faturamento/tabela-de-apoio/tipos-documento?per_page=15&nome=&sigla=",
+                                    "host": [
+                                        "{{url_api}}"
+                                    ],
+                                    "path": [
+                                        "faturamento",
+                                        "tabela-de-apoio",
+                                        "tipos-documento"
+                                    ],
+                                    "query": [
+                                        {
+                                            "key": "per_page",
+                                            "value": "15"
+                                        },
+                                        {
+                                            "key": "nome",
+                                            "value": ""
+                                        },
+                                        {
+                                            "key": "sigla",
+                                            "value": ""
+                                        }
+                                    ]
+                                }
+                            }
+                        },
+                        {
+                            "name": "Detalhar",
+                            "request": {
+                                "method": "GET",
+                                "header": [
+                                    {
+                                        "key": "Accept",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Authorization",
+                                        "value": "Bearer {{token}}"
+                                    }
+                                ],
+                                "url": {
+                                    "raw": "{{url_api}}/faturamento/tabela-de-apoio/tipos-documento/:tipo_documento_uuid",
+                                    "host": [
+                                        "{{url_api}}"
+                                    ],
+                                    "path": [
+                                        "faturamento",
+                                        "tabela-de-apoio",
+                                        "tipos-documento",
+                                        ":tipo_documento_uuid"
+                                    ],
+                                    "variable": [
+                                        {
+                                            "key": "tipo_documento_uuid",
+                                            "value": "{{tipo_documento_uuid}}"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    ]
+                },
+                {
                     "name": "Listar",
                     "request": {
                         "method": "GET",
@@ -851,7 +931,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n  \"nome\": \"SEMANAL\",\n  \"origem\": \"EMISSAO\",\n  \"ativo\": true,\n  \"dias\": [\n    {\n      \"dia\": 2,\n      \"execucao_dias\": [1, 2, 3]\n    },\n    {\n      \"dia\": 5,\n      \"execucao_dias\": [4, 5, 6, 7]\n    }\n  ]\n}"
+                            "raw": "{\n  \"nome\": \"SEMANAL\",\n  \"ativo\": true,\n  \"origem\": [\n    {\n      \"nome_origem\": \"EMISSAO\",\n      \"documentos_uuid\": [\"{{tipo_documento_uuid}}\"]\n    },\n    {\n      \"nome_origem\": \"CONSUMO\",\n      \"documentos_uuid\": [\"{{tipo_documento_uuid_2}}\"]\n    }\n  ],\n  \"dias\": [\n    {\n      \"dia\": 2,\n      \"execucao_dias\": [1, 2, 3]\n    },\n    {\n      \"dia\": 5,\n      \"execucao_dias\": [4, 5, 6, 7]\n    }\n  ]\n}"
                         },
                         "url": {
                             "raw": "{{url_api}}/comercial/tipos-faturamento",
@@ -918,7 +998,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n  \"nome\": \"QUINZENAL\",\n  \"origem\": \"CONSUMO\",\n  \"ativo\": false,\n  \"dias\": [\n    {\n      \"dia\": 4,\n      \"execucao_dias\": [1, 2, 3, 4, 5, 6, 7]\n    }\n  ]\n}"
+                            "raw": "{\n  \"nome\": \"QUINZENAL\",\n  \"ativo\": false,\n  \"origem\": [\n    {\n      \"nome_origem\": \"CONSUMO\",\n      \"documentos_uuid\": [\"{{tipo_documento_uuid}}\", \"{{tipo_documento_uuid_2}}\"]\n    }\n  ],\n  \"dias\": [\n    {\n      \"dia\": 4,\n      \"execucao_dias\": [1, 2, 3, 4, 5, 6, 7]\n    }\n  ]\n}"
                         },
                         "url": {
                             "raw": "{{url_api}}/comercial/tipos-faturamento/:tipo_faturamento_uuid",
@@ -2377,6 +2457,14 @@
         },
         {
             "key": "tipo_faturamento_uuid",
+            "value": "00000000-0000-0000-0000-000000000000"
+        },
+        {
+            "key": "tipo_documento_uuid",
+            "value": "00000000-0000-0000-0000-000000000000"
+        },
+        {
+            "key": "tipo_documento_uuid_2",
             "value": "00000000-0000-0000-0000-000000000000"
         },
         {
