@@ -25,14 +25,20 @@ class AdvancePipelineFunilAction
         $this->authenticatedUser();
 
         $pipeline = $this->repository->findByUuidOrFail($uuid);
+        if (!$pipeline->ativo) {
+            throw new DomainException('A pipeline so pode avancar de funil quando estiver ativa.');
+        }
+
         $funilAtual = (int) $pipeline->funil;
 
         if ($novoFunil !== $funilAtual + 1) {
             throw new DomainException('A pipeline so pode avancar para o proximo funil.');
         }
 
-        if ($funilAtual === 4 && $novoFunil === 5 && !$this->repository->pipelineHasApprovedParecer($pipeline)) {
-            throw new DomainException('A pipeline so pode avancar para contrato com parecer APROVADO.');
+        if ($funilAtual === 4 && $novoFunil === 5) {
+            throw new DomainException(
+                'O fechamento da analise de credito deve ser feito pela rota de parecer da alta direcao.'
+            );
         }
 
         $pipeline = DB::transaction(function () use ($pipeline, $novoFunil) {

@@ -178,6 +178,16 @@ class PipelineRepository
             ->firstOrFail();
     }
 
+    public function findAnaliseCreditoAnexoForPipelineOrFail(string $pipelineUuid, string $anexoUuid): AnaliseCreditoAnexo
+    {
+        return AnaliseCreditoAnexo::query()
+            ->where('uuid', $anexoUuid)
+            ->whereHas('analiseCredito', function ($query) use ($pipelineUuid) {
+                $query->where('pipeline_uuid', $pipelineUuid);
+            })
+            ->firstOrFail();
+    }
+
     public function pipelineHasProdutoServico(string $pipelineUuid, string $produtoServicoUuid): bool
     {
         return PipelineProduto::query()

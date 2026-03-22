@@ -22,6 +22,7 @@ class AnaliseCredito extends BaseModel
         'analise_financeira',
         'parecer_juridico',
         'analise_risco',
+        'analise_contabil',
         'observacoes_finais',
     ];
 
@@ -29,6 +30,7 @@ class AnaliseCredito extends BaseModel
         'analise_financeira',
         'parecer_juridico',
         'analise_risco',
+        'analise_contabil',
         'observacoes_finais',
     ];
 

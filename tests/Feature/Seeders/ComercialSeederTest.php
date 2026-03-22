@@ -109,6 +109,7 @@ class ComercialSeederTest extends TestCase
         $this->assertDatabaseHas('comercial.analise_credito', [
             'uuid' => $analiseCreditoUuid,
             'pipeline_uuid' => $pipelineAnaliseUuid,
+            'analise_contabil' => 'Balanco contabil coerente com o faturamento apresentado e sem inconsistencias relevantes.',
         ]);
 
         $this->assertDatabaseHas('comercial.referencias_comerciais', [
@@ -121,6 +122,7 @@ class ComercialSeederTest extends TestCase
             'uuid' => ComercialSeedHelper::uuid('comercial.pipeline.analise.parecer'),
             'analise_credito_uuid' => $analiseCreditoUuid,
             'parecer' => 'APROVADO',
+            'observacoes' => 'Analise consolidada e aprovada sem ressalvas adicionais.',
         ]);
 
         $this->assertDatabaseHas('comercial.anotacoes', [

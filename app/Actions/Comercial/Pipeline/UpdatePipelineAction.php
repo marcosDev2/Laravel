@@ -29,6 +29,7 @@ class UpdatePipelineAction
         $this->authenticatedUser();
 
         $pipeline = $this->repository->findByUuidOrFail($uuid);
+        $this->assertPipelineIsActive($pipeline);
 
         $updatedPipeline = DB::transaction(function () use ($pipeline, $data) {
             return match ((int) $pipeline->funil) {
@@ -43,6 +44,13 @@ class UpdatePipelineAction
         return [
             'data' => $this->formatPipelineDetail($updatedPipeline),
         ];
+    }
+
+    private function assertPipelineIsActive(Pipeline $pipeline): void
+    {
+        if (!$pipeline->ativo) {
+            throw new DomainException('A pipeline so pode ser alterada quando estiver ativa.');
+        }
     }
 
     private function updateFunilAnaliseCredito(Pipeline $pipeline, array $data): Pipeline
@@ -106,21 +114,6 @@ class UpdatePipelineAction
             }
         }
 
-        if (array_key_exists('parecer_alta_direcao', $data)) {
-            $parecerPayload = $data['parecer_alta_direcao'];
-            $this->assertParecerPayload($parecerPayload);
-
-            $parecerChange = $this->repository->upsertParecerAltaDirecao($analiseCredito, $parecerPayload);
-            $this->auditLogger->log(
-                $pipeline->uuid,
-                $parecerChange['before'] ? 'update' : 'create',
-                'parecer_alta_direcao',
-                $parecerChange['after']->uuid,
-                $parecerChange['before'],
-                $parecerChange['after']->toArray()
-            );
-        }
-
         foreach ($this->analysisFileGroups() as $field => $prefix) {
             foreach ($this->normalizeFiles($data[$field] ?? []) as $file) {
                 $meta = $this->arquivoStorageService->storeOne(
@@ -145,29 +138,6 @@ class UpdatePipelineAction
             }
         }
 
-        $parecerAtual = $analiseCredito->fresh('parecerAltaDirecao')->parecerAltaDirecao;
-        if ($parecerAtual?->parecer === 'ALTERAR') {
-            $novoFunil = match ($parecerAtual->motivo_alterar) {
-                'ALTERACAO_PRODUTO' => 2,
-                'ALTERACAO_DOCUMENTACAO' => 3,
-                default => 4,
-            };
-
-            if ($novoFunil !== (int) $pipeline->funil) {
-                $beforePipeline = $pipeline->toArray();
-                $pipeline = $this->repository->update($pipeline, ['funil' => $novoFunil]);
-                $this->repository->createTransacaoFunil($pipeline, $novoFunil);
-                $this->auditLogger->log(
-                    $pipeline->uuid,
-                    'update',
-                    'pipeline',
-                    $pipeline->uuid,
-                    $beforePipeline,
-                    $pipeline->toArray()
-                );
-            }
-        }
-
         return $this->repository->findByUuidWithDetailsOrFail($pipeline->uuid);
     }
 
@@ -175,7 +145,13 @@ class UpdatePipelineAction
     {
         $payload = [];
 
-        foreach (['analise_financeira', 'parecer_juridico', 'analise_risco', 'observacoes_finais'] as $field) {
+        foreach ([
+            'analise_financeira',
+            'parecer_juridico',
+            'analise_risco',
+            'analise_contabil',
+            'observacoes_finais',
+        ] as $field) {
             if (array_key_exists($field, $data)) {
                 $payload[$field] = $data[$field];
             }
@@ -190,9 +166,9 @@ class UpdatePipelineAction
             'analise_financeira',
             'parecer_juridico',
             'analise_risco',
+            'analise_contabil',
             'observacoes_finais',
             'referencias_comerciais',
-            'parecer_alta_direcao',
         ] as $field) {
             if (array_key_exists($field, $data)) {
                 return true;
@@ -203,6 +179,7 @@ class UpdatePipelineAction
             'anexos_analise_financeira',
             'anexos_parecer_juridico',
             'anexos_analise_risco',
+            'anexos_analise_contabil',
         ] as $field) {
             if ($this->normalizeFiles($data[$field] ?? []) !== []) {
                 return true;
@@ -210,17 +187,6 @@ class UpdatePipelineAction
         }
 
         return false;
-    }
-
-    private function assertParecerPayload(array $payload): void
-    {
-        if (($payload['parecer'] ?? null) === 'ALTERAR' && empty($payload['motivo_alterar'])) {
-            throw new DomainException('O motivo_alterar e obrigatorio quando o parecer for ALTERAR.');
-        }
-
-        if (($payload['parecer'] ?? null) !== 'ALTERAR' && !empty($payload['motivo_alterar'])) {
-            throw new DomainException('motivo_alterar so pode ser informado quando o parecer for ALTERAR.');
-        }
     }
 
     /**
@@ -249,6 +215,7 @@ class UpdatePipelineAction
             'anexos_analise_financeira' => 'analise-financeira',
             'anexos_parecer_juridico' => 'parecer-juridico',
             'anexos_analise_risco' => 'analise-risco',
+            'anexos_analise_contabil' => 'analise-contabil',
         ];
     }
 }

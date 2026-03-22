@@ -140,20 +140,18 @@ trait FormatsPipeline
             'analise_financeira' => [],
             'parecer_juridico' => [],
             'analise_risco' => [],
+            'analise_contabil' => [],
         ];
 
         foreach ($analiseCredito->anexos as $anexo) {
             $grupo = match (true) {
                 str_contains($anexo->pasta, 'analise-financeira/') => 'analise_financeira',
                 str_contains($anexo->pasta, 'parecer-juridico/') => 'parecer_juridico',
+                str_contains($anexo->pasta, 'analise-contabil/') => 'analise_contabil',
                 default => 'analise_risco',
             };
 
-            $anexosAgrupados[$grupo][] = [
-                'uuid' => $anexo->uuid,
-                'pasta' => $anexo->pasta,
-                'created_at' => $anexo->created_at?->toISOString(),
-            ];
+            $anexosAgrupados[$grupo][] = $anexo->uuid;
         }
 
         return [
@@ -161,6 +159,7 @@ trait FormatsPipeline
             'analise_financeira' => $analiseCredito->analise_financeira,
             'parecer_juridico' => $analiseCredito->parecer_juridico,
             'analise_risco' => $analiseCredito->analise_risco,
+            'analise_contabil' => $analiseCredito->analise_contabil,
             'observacoes_finais' => $analiseCredito->observacoes_finais,
             'referencias_comerciais' => $analiseCredito->referenciasComerciais
                 ->map(fn ($referencia) => [
@@ -176,6 +175,8 @@ trait FormatsPipeline
                 'uuid' => $analiseCredito->parecerAltaDirecao->uuid,
                 'parecer' => $analiseCredito->parecerAltaDirecao->parecer,
                 'motivo_alterar' => $analiseCredito->parecerAltaDirecao->motivo_alterar,
+                'observacoes' => $analiseCredito->parecerAltaDirecao->observacoes,
+                'motivo_reprovacao_uuid' => $analiseCredito->parecerAltaDirecao->motivo_reprovacao_uuid,
             ] : null,
             'anexos' => $anexosAgrupados,
             'created_at' => $analiseCredito->created_at?->toISOString(),

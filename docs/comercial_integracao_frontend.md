@@ -752,7 +752,38 @@ Retorna o detalhe completo da pipeline.
         ]
       }
     ],
-    "analise_credito": {},
+    "analise_credito": {
+      "uuid": "uuid-da-analise",
+      "analise_financeira": "Fluxo de caixa aprovado",
+      "parecer_juridico": "Sem restricoes documentais",
+      "analise_risco": "Risco baixo",
+      "analise_contabil": "Balanco patrimonial compativel com a operacao",
+      "observacoes_finais": "Ajustar documento social",
+      "referencias_comerciais": [
+        {
+          "uuid": "uuid-da-referencia",
+          "empresa": "Fornecedor X",
+          "nome": "Maria",
+          "telefone": "65999999999",
+          "funcao": "Financeiro"
+        }
+      ],
+      "parecer_alta_direcao": {
+        "uuid": "uuid-do-parecer",
+        "parecer": "ALTERAR",
+        "motivo_alterar": "ALTERACAO_DOCUMENTACAO",
+        "observacoes": "Ajustar documento social",
+        "motivo_reprovacao_uuid": null
+      },
+      "anexos": {
+        "analise_financeira": ["uuid-anexo-analise-financeira"],
+        "parecer_juridico": ["uuid-anexo-parecer-juridico"],
+        "analise_risco": ["uuid-anexo-analise-risco"],
+        "analise_contabil": ["uuid-anexo-analise-contabil"]
+      },
+      "created_at": "2026-03-19T14:20:00Z",
+      "updated_at": "2026-03-20T10:15:00Z"
+    },
     "historico": [
       {
         "id": "uuid-da-anotacao",
@@ -785,6 +816,9 @@ Retorna o detalhe completo da pipeline.
 - para pessoa `transportadora`, o detalhe retorna documentos comuns e exclusivos de transportadora
 - para pessoa apenas `posto`, o detalhe retorna somente os documentos comuns
 - `documentos[].arquivos` lista os uploads ativos do funil `3`, com autor, data e `download_url`
+- `analise_credito.anexos` preserva os grupos `analise_financeira`, `parecer_juridico`, `analise_risco` e `analise_contabil`, mas devolve somente arrays de `uuid`
+- cada UUID de `analise_credito.anexos.*` pode ser baixado por `GET /api/comercial/pipelines/{uuid}/analise-credito/anexos/{anexo_uuid}/download`
+- `analise_credito.parecer_alta_direcao` devolve `parecer`, `motivo_alterar`, `observacoes` e `motivo_reprovacao_uuid`
 - `historico` traz um resumo das anotacoes de todos os funis da pipeline
 - `historico[].conteudo` devolve a `nota` exatamente como foi salva, inclusive HTML rico
 - `historico[].destacado` fica `true` quando a anotacao pertence ao funil atual da pipeline
@@ -810,18 +844,19 @@ Campos de texto:
 - `analise_financeira`
 - `parecer_juridico`
 - `analise_risco`
+- `analise_contabil`
 - `observacoes_finais`
 
 Campos estruturados:
 
 - `referencias_comerciais`
-- `parecer_alta_direcao`
 
 Arquivos:
 
 - `anexos_analise_financeira[]`
 - `anexos_parecer_juridico[]`
 - `anexos_analise_risco[]`
+- `anexos_analise_contabil[]`
 
 `referencias_comerciais` pode ser enviado como JSON:
 
@@ -836,41 +871,74 @@ Arquivos:
 ]
 ```
 
-`parecer_alta_direcao` pode ser enviado como JSON:
-
-```json
-{
-  "parecer": "ALTERAR",
-  "motivo_alterar": "ALTERACAO_DOCUMENTACAO"
-}
-```
-
 ##### Regras de negocio
 
 - exige autenticacao
 - se nenhum campo de analise for enviado, retorna `422`
 - se `referencias_comerciais` vier no payload, ele substitui integralmente as referencias atuais
-- se `parecer_alta_direcao` vier no payload, o backend faz upsert
-- se `parecer = ALTERAR`, `motivo_alterar` vira obrigatorio
-- se `parecer != ALTERAR`, `motivo_alterar` nao pode ser enviado
+- se `parecer_alta_direcao` vier no payload, retorna `422` e orienta uso da rota dedicada de parecer
 - anexos sao gravados e agrupados por prefixo interno:
   - `analise-financeira`
   - `parecer-juridico`
   - `analise-risco`
+  - `analise-contabil`
+- na resposta, `analise_credito.anexos` devolve somente arrays de `uuid`, agrupados por `analise_financeira`, `parecer_juridico`, `analise_risco` e `analise_contabil`
 
-##### Regra de retorno automatico de funil
+### GET `/api/comercial/pipelines/{uuid}/analise-credito/anexos/{anexo_uuid}/download`
 
-Se o parecer da alta direcao for `ALTERAR`, o backend pode mover a pipeline automaticamente:
+Baixa um anexo previamente enviado para a analise de credito da pipeline.
 
-- `ALTERACAO_PRODUTO` volta para funil `2`
-- `ALTERACAO_DOCUMENTACAO` volta para funil `3`
-- `ALTERACAO_ANALISE` permanece no funil `4`
+#### Regras de negocio
+
+- exige autenticacao
+- o `anexo_uuid` precisa pertencer a `analise_credito` da pipeline informada
+- usa os UUIDs retornados em `data.analise_credito.anexos.*`
 
 #### Caso B: pipeline em qualquer outro funil
 
 Retorna `422` com:
 
 `O pipeline nao pode ser alterado neste funil.`
+
+### PUT `/api/comercial/pipelines/{uuid}/parecer-alta-direcao`
+
+Registra a decisao final da alta direcao no funil `4` e aplica a movimentacao automatica da pipeline.
+
+#### Body JSON
+
+```json
+{
+  "parecer": "APROVADO",
+  "motivo_alterar": null,
+  "observacoes": "Aprovado apos consolidacao final da analise.",
+  "motivo_reprovacao_uuid": null
+}
+```
+
+#### Regras de negocio
+
+- exige autenticacao
+- so funciona para pipeline ativa no funil `4`
+- cria a `analise_credito` se ela ainda nao existir
+- faz upsert de `parecer_alta_direcao`
+- `observacoes` e opcional e pode ser informado em qualquer decisao
+- `APROVADO`:
+  - move automaticamente para o funil `5`
+  - exige `motivo_alterar = null`
+  - exige `motivo_reprovacao_uuid = null`
+- `ALTERAR`:
+  - exige `motivo_alterar`
+  - exige `motivo_reprovacao_uuid = null`
+  - redireciona automaticamente para:
+    - `ALTERACAO_PRODUTO` -> funil `2`
+    - `ALTERACAO_DOCUMENTACAO` -> funil `3`
+    - `ALTERACAO_ANALISE` -> permanece no funil `4`
+- `REPROVADO`:
+  - exige `motivo_reprovacao_uuid` valido e ativo
+  - exige `motivo_alterar = null`
+  - mantem a pipeline no funil `4`
+  - marca `ativo = false` para encerrar o fluxo
+- a resposta devolve a pipeline completa no mesmo shape do detalhe
 
 ### POST `/api/comercial/pipelines/{uuid}/produtos`
 
@@ -1052,6 +1120,59 @@ Faz soft delete do tipo de documento.
 - exige autenticacao
 - remove o tipo do catalogo ativo sem apagar historico de arquivos ja cadastrados
 
+### GET `/api/comercial/motivos-reprovacao`
+
+Lista os motivos de reprovacao configuraveis do parecer da alta direcao.
+
+#### Query params
+
+- `nome`
+- `ativo`
+- `per_page`
+
+#### Regras de negocio
+
+- exige autenticacao
+- resposta paginada no padrao `data/meta/links`
+- ordenacao alfabetica por `nome`
+
+### POST `/api/comercial/motivos-reprovacao`
+
+Cria um motivo de reprovacao configuravel.
+
+#### Body
+
+```json
+{
+  "nome": "Documentacao inconsistente",
+  "ativo": true
+}
+```
+
+#### Regras de negocio
+
+- exige autenticacao
+- `nome` e unico globalmente entre motivos nao deletados
+
+### PUT `/api/comercial/motivos-reprovacao/{uuid}`
+
+Atualiza um motivo de reprovacao configuravel.
+
+#### Regras de negocio
+
+- exige autenticacao
+- mantem a regra de unicidade de `nome`
+- permite ativar ou inativar o cadastro
+
+### DELETE `/api/comercial/motivos-reprovacao/{uuid}`
+
+Faz soft delete do motivo de reprovacao.
+
+#### Regras de negocio
+
+- exige autenticacao
+- remove o motivo do catalogo ativo sem apagar historico dos pareceres ja vinculados
+
 ### DELETE `/api/comercial/pipelines/{uuid}`
 
 Faz soft delete da pipeline.
@@ -1085,12 +1206,12 @@ Avanca a pipeline para o proximo funil.
 - nao permite retrocesso manual por esta rota
 - ao avancar, cria nova linha em `transacoes_funil`
 - ao avancar, cria log em `pipeline_log`
-- para avancar de `4` para `5`, precisa existir `parecer_alta_direcao.parecer = APROVADO`
+- para concluir o funil `4`, o front deve usar `PUT /api/comercial/pipelines/{uuid}/parecer-alta-direcao`
 
 #### Erros comuns
 
 - `422` se tentar pular etapa
-- `422` se tentar avancar `4 -> 5` sem parecer `APROVADO`
+- `422` se tentar avancar `4 -> 5` pela rota de funil
 
 ### GET `/api/comercial/pipelines/{uuid}/transacoes-funil`
 

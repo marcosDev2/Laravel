@@ -854,7 +854,7 @@ class PipelineCrudTest extends TestCase
         ]);
     }
 
-    public function test_funil_4_updates_credit_analysis_and_auto_returns_to_funil_3_when_parecer_alterar_documentacao(): void
+    public function test_funil_4_updates_credit_analysis_and_parecer_route_returns_to_funil_3_when_motivo_alterar_documentacao(): void
     {
         Storage::fake((string) config('filesystems.default'));
 
@@ -876,6 +876,7 @@ class PipelineCrudTest extends TestCase
             'analise_financeira' => 'Fluxo de caixa aprovado',
             'parecer_juridico' => 'Sem restricoes documentais',
             'analise_risco' => 'Risco baixo',
+            'analise_contabil' => 'Balanco patrimonial compativel com a operacao.',
             'observacoes_finais' => 'Ajustar documento social',
             'referencias_comerciais' => json_encode([
                 [
@@ -884,10 +885,6 @@ class PipelineCrudTest extends TestCase
                     'telefone' => '65999999999',
                     'funcao' => 'Financeiro',
                 ],
-            ], JSON_UNESCAPED_UNICODE),
-            'parecer_alta_direcao' => json_encode([
-                'parecer' => 'ALTERAR',
-                'motivo_alterar' => 'ALTERACAO_DOCUMENTACAO',
             ], JSON_UNESCAPED_UNICODE),
             'anexos_analise_financeira' => [
                 UploadedFile::fake()->create('analise.pdf', 50, 'application/pdf'),
@@ -898,26 +895,113 @@ class PipelineCrudTest extends TestCase
             'anexos_analise_risco' => [
                 UploadedFile::fake()->create('risco.pdf', 50, 'application/pdf'),
             ],
+            'anexos_analise_contabil' => [
+                UploadedFile::fake()->create('contabil.pdf', 50, 'application/pdf'),
+            ],
         ]);
 
         $response->assertOk()
-            ->assertJsonPath('data.funil', 3)
-            ->assertJsonPath('data.analise_credito.parecer_alta_direcao.parecer', 'ALTERAR')
-            ->assertJsonPath('data.analise_credito.parecer_alta_direcao.motivo_alterar', 'ALTERACAO_DOCUMENTACAO')
+            ->assertJsonPath('data.funil', 4)
+            ->assertJsonPath('data.analise_credito.analise_contabil', 'Balanco patrimonial compativel com a operacao.')
+            ->assertJsonPath('data.analise_credito.parecer_alta_direcao', null)
             ->assertJsonCount(1, 'data.analise_credito.referencias_comerciais')
             ->assertJsonCount(1, 'data.analise_credito.anexos.analise_financeira')
             ->assertJsonCount(1, 'data.analise_credito.anexos.parecer_juridico')
-            ->assertJsonCount(1, 'data.analise_credito.anexos.analise_risco');
+            ->assertJsonCount(1, 'data.analise_credito.anexos.analise_risco')
+            ->assertJsonCount(1, 'data.analise_credito.anexos.analise_contabil');
+
+        $analiseCreditoUuid = DB::table('comercial.analise_credito')
+            ->where('pipeline_uuid', $pipelineUuid)
+            ->value('uuid');
+
+        $this->assertDatabaseHas('comercial.analise_credito', [
+            'uuid' => $analiseCreditoUuid,
+            'pipeline_uuid' => $pipelineUuid,
+            'analise_contabil' => 'Balanco patrimonial compativel com a operacao.',
+        ]);
+
+        $analiseFinanceiraUuid = DB::table('comercial.analise_credito_anexo')
+            ->where('analise_credito_uuid', $analiseCreditoUuid)
+            ->where('pasta', 'like', '%analise-financeira/%')
+            ->value('uuid');
+
+        $parecerJuridicoUuid = DB::table('comercial.analise_credito_anexo')
+            ->where('analise_credito_uuid', $analiseCreditoUuid)
+            ->where('pasta', 'like', '%parecer-juridico/%')
+            ->value('uuid');
+
+        $analiseRiscoUuid = DB::table('comercial.analise_credito_anexo')
+            ->where('analise_credito_uuid', $analiseCreditoUuid)
+            ->where('pasta', 'like', '%analise-risco/%')
+            ->value('uuid');
+
+        $analiseContabilUuid = DB::table('comercial.analise_credito_anexo')
+            ->where('analise_credito_uuid', $analiseCreditoUuid)
+            ->where('pasta', 'like', '%analise-contabil/%')
+            ->value('uuid');
+
+        $this->assertSame(
+            [$analiseFinanceiraUuid],
+            $response->json('data.analise_credito.anexos.analise_financeira')
+        );
+        $this->assertSame(
+            [$parecerJuridicoUuid],
+            $response->json('data.analise_credito.anexos.parecer_juridico')
+        );
+        $this->assertSame(
+            [$analiseRiscoUuid],
+            $response->json('data.analise_credito.anexos.analise_risco')
+        );
+        $this->assertSame(
+            [$analiseContabilUuid],
+            $response->json('data.analise_credito.anexos.analise_contabil')
+        );
+        $this->assertIsString($response->json('data.analise_credito.anexos.analise_financeira.0'));
+        $this->assertNull(data_get($response->json(), 'data.analise_credito.anexos.analise_financeira.0.pasta'));
+        $this->assertNull(data_get($response->json(), 'data.analise_credito.anexos.analise_financeira.0.created_at'));
+
+        $parecerResponse = $this->actingAs($user, 'sanctum')
+            ->putJson("/api/comercial/pipelines/{$pipelineUuid}/parecer-alta-direcao", [
+                'parecer' => 'ALTERAR',
+                'motivo_alterar' => 'ALTERACAO_DOCUMENTACAO',
+                'observacoes' => 'Necessario complementar o contrato social antes de seguir.',
+            ]);
+
+        $parecerResponse->assertOk()
+            ->assertJsonPath('data.funil', 3)
+            ->assertJsonPath('data.analise_credito.parecer_alta_direcao.parecer', 'ALTERAR')
+            ->assertJsonPath('data.analise_credito.parecer_alta_direcao.motivo_alterar', 'ALTERACAO_DOCUMENTACAO')
+            ->assertJsonPath(
+                'data.analise_credito.parecer_alta_direcao.observacoes',
+                'Necessario complementar o contrato social antes de seguir.'
+            )
+            ->assertJsonPath('data.analise_credito.parecer_alta_direcao.motivo_reprovacao_uuid', null);
 
         $showResponse = $this->actingAs($user, 'sanctum')->getJson("/api/comercial/pipelines/{$pipelineUuid}");
 
         $showResponse->assertOk()
             ->assertJsonPath('data.documentos.0.tipo_uuid', $tipoUuid)
-            ->assertJsonPath('data.documentos.0.arquivos.0.uuid', $documentoUuid);
+            ->assertJsonPath('data.documentos.0.arquivos.0.uuid', $documentoUuid)
+            ->assertJsonPath('data.analise_credito.analise_contabil', 'Balanco patrimonial compativel com a operacao.')
+            ->assertJsonPath('data.analise_credito.anexos.analise_financeira.0', $analiseFinanceiraUuid)
+            ->assertJsonPath('data.analise_credito.anexos.parecer_juridico.0', $parecerJuridicoUuid)
+            ->assertJsonPath('data.analise_credito.anexos.analise_risco.0', $analiseRiscoUuid)
+            ->assertJsonPath('data.analise_credito.anexos.analise_contabil.0', $analiseContabilUuid)
+            ->assertJsonPath('data.analise_credito.parecer_alta_direcao.parecer', 'ALTERAR')
+            ->assertJsonPath('data.analise_credito.parecer_alta_direcao.motivo_alterar', 'ALTERACAO_DOCUMENTACAO')
+            ->assertJsonPath(
+                'data.analise_credito.parecer_alta_direcao.observacoes',
+                'Necessario complementar o contrato social antes de seguir.'
+            )
+            ->assertJsonPath('data.analise_credito.parecer_alta_direcao.motivo_reprovacao_uuid', null);
 
-        $this->assertDatabaseHas('comercial.analise_credito', [
-            'pipeline_uuid' => $pipelineUuid,
-        ]);
+        $this->assertIsString($showResponse->json('data.analise_credito.anexos.analise_financeira.0'));
+        $this->assertNull(data_get($showResponse->json(), 'data.analise_credito.anexos.analise_financeira.0.pasta'));
+        $this->assertNull(data_get($showResponse->json(), 'data.analise_credito.anexos.analise_financeira.0.created_at'));
+
+        $this->assertSame($analiseCreditoUuid, DB::table('comercial.analise_credito')
+            ->where('pipeline_uuid', $pipelineUuid)
+            ->value('uuid'));
 
         $this->assertDatabaseHas('comercial.transacoes_funil', [
             'pipeline_uuid' => $pipelineUuid,
@@ -925,7 +1009,38 @@ class PipelineCrudTest extends TestCase
         ]);
     }
 
-    public function test_funil_4_only_advances_to_5_with_approved_parecer(): void
+    public function test_funil_4_downloads_analise_credito_anexo(): void
+    {
+        Storage::fake((string) config('filesystems.default'));
+
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline();
+        $this->advanceFunil($user, $pipelineUuid, 2);
+        $this->advanceFunil($user, $pipelineUuid, 3);
+        $this->advanceFunil($user, $pipelineUuid, 4);
+
+        $response = $this->actingAs($user, 'sanctum')->put("/api/comercial/pipelines/{$pipelineUuid}", [
+            'analise_financeira' => 'Fluxo de caixa aprovado',
+            'anexos_analise_financeira' => [
+                UploadedFile::fake()->create('analise.pdf', 50, 'application/pdf'),
+            ],
+        ]);
+
+        $response->assertOk();
+
+        $anexoUuid = $response->json('data.analise_credito.anexos.analise_financeira.0');
+        $path = DB::table('comercial.analise_credito_anexo')
+            ->where('uuid', $anexoUuid)
+            ->value('pasta');
+
+        Storage::disk((string) config('filesystems.default'))->assertExists($path);
+
+        $this->actingAs($user, 'sanctum')
+            ->get("/api/comercial/pipelines/{$pipelineUuid}/analise-credito/anexos/{$anexoUuid}/download")
+            ->assertOk();
+    }
+
+    public function test_funil_4_update_rejects_parecer_alta_direcao_in_payload(): void
     {
         $user = $this->createAuthenticatedUser();
         $pipelineUuid = $this->createPipeline();
@@ -933,31 +1048,183 @@ class PipelineCrudTest extends TestCase
         $this->advanceFunil($user, $pipelineUuid, 3);
         $this->advanceFunil($user, $pipelineUuid, 4);
 
-        $this->actingAs($user, 'sanctum')->put("/api/comercial/pipelines/{$pipelineUuid}", [
-            'parecer_alta_direcao' => json_encode([
-                'parecer' => 'REPROVADO',
-            ]),
-        ])->assertOk();
+        $response = $this->actingAs($user, 'sanctum')->putJson("/api/comercial/pipelines/{$pipelineUuid}", [
+            'parecer_alta_direcao' => [
+                'parecer' => 'APROVADO',
+            ],
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors('parecer_alta_direcao')
+            ->assertJsonPath(
+                'errors.parecer_alta_direcao.0',
+                'Use a rota de parecer da alta direcao para informar a decisao do funil 4.'
+            );
+    }
+
+    public function test_funil_4_update_returns_422_when_pipeline_is_inactive(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipelineRow([
+            'funil' => 4,
+            'ativo' => false,
+        ]);
+
+        $response = $this->actingAs($user, 'sanctum')->putJson("/api/comercial/pipelines/{$pipelineUuid}", [
+            'analise_financeira' => 'Fluxo de caixa aprovado',
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJsonPath('message', 'A pipeline so pode ser alterada quando estiver ativa.');
+    }
+
+    public function test_funil_4_only_concludes_with_dedicated_parecer_route(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline();
+        $this->advanceFunil($user, $pipelineUuid, 2);
+        $this->advanceFunil($user, $pipelineUuid, 3);
+        $this->advanceFunil($user, $pipelineUuid, 4);
 
         $blocked = $this->actingAs($user, 'sanctum')->patchJson("/api/comercial/pipelines/{$pipelineUuid}/funil", [
             'funil' => 5,
         ]);
 
         $blocked->assertStatus(422)
-            ->assertJsonPath('message', 'A pipeline so pode avancar para contrato com parecer APROVADO.');
+            ->assertJsonPath(
+                'message',
+                'O fechamento da analise de credito deve ser feito pela rota de parecer da alta direcao.'
+            );
 
-        $this->actingAs($user, 'sanctum')->put("/api/comercial/pipelines/{$pipelineUuid}", [
-            'parecer_alta_direcao' => json_encode([
+        $approved = $this->actingAs($user, 'sanctum')->putJson(
+            "/api/comercial/pipelines/{$pipelineUuid}/parecer-alta-direcao",
+            [
                 'parecer' => 'APROVADO',
-            ]),
-        ])->assertOk();
-
-        $approved = $this->actingAs($user, 'sanctum')->patchJson("/api/comercial/pipelines/{$pipelineUuid}/funil", [
-            'funil' => 5,
-        ]);
+                'observacoes' => 'Aprovado apos consolidacao final da analise.',
+            ]
+        );
 
         $approved->assertOk()
-            ->assertJsonPath('data.funil', 5);
+            ->assertJsonPath('data.funil', 5)
+            ->assertJsonPath('data.analise_credito.analise_contabil', null)
+            ->assertJsonPath('data.analise_credito.parecer_alta_direcao.parecer', 'APROVADO')
+            ->assertJsonPath('data.analise_credito.parecer_alta_direcao.motivo_alterar', null)
+            ->assertJsonPath(
+                'data.analise_credito.parecer_alta_direcao.observacoes',
+                'Aprovado apos consolidacao final da analise.'
+            )
+            ->assertJsonPath('data.analise_credito.parecer_alta_direcao.motivo_reprovacao_uuid', null)
+            ->assertJsonCount(0, 'data.analise_credito.anexos.analise_contabil');
+    }
+
+    public function test_update_funil_returns_422_when_pipeline_is_inactive(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipelineRow([
+            'funil' => 1,
+            'ativo' => false,
+        ]);
+
+        $response = $this->actingAs($user, 'sanctum')->patchJson("/api/comercial/pipelines/{$pipelineUuid}/funil", [
+            'funil' => 2,
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJsonPath('message', 'A pipeline so pode avancar de funil quando estiver ativa.');
+    }
+
+    public function test_funil_4_parecer_route_requires_motivo_reprovacao_and_inactivates_pipeline_when_reprovado(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline();
+        $motivoUuid = $this->createMotivoReprovacaoRow('SEM LIMITE DE CREDITO');
+        $this->advanceFunil($user, $pipelineUuid, 2);
+        $this->advanceFunil($user, $pipelineUuid, 3);
+        $this->advanceFunil($user, $pipelineUuid, 4);
+
+        $missingReason = $this->actingAs($user, 'sanctum')->putJson(
+            "/api/comercial/pipelines/{$pipelineUuid}/parecer-alta-direcao",
+            [
+                'parecer' => 'REPROVADO',
+            ]
+        );
+
+        $missingReason->assertStatus(422)
+            ->assertJsonValidationErrors('motivo_reprovacao_uuid');
+
+        $response = $this->actingAs($user, 'sanctum')->putJson(
+            "/api/comercial/pipelines/{$pipelineUuid}/parecer-alta-direcao",
+            [
+                'parecer' => 'REPROVADO',
+                'motivo_reprovacao_uuid' => $motivoUuid,
+                'observacoes' => 'Reprovado por ausencia de garantias compativeis.',
+            ]
+        );
+
+        $response->assertOk()
+            ->assertJsonPath('data.funil', 4)
+            ->assertJsonPath('data.ativo', false)
+            ->assertJsonPath('data.analise_credito.parecer_alta_direcao.parecer', 'REPROVADO')
+            ->assertJsonPath('data.analise_credito.parecer_alta_direcao.motivo_alterar', null)
+            ->assertJsonPath(
+                'data.analise_credito.parecer_alta_direcao.observacoes',
+                'Reprovado por ausencia de garantias compativeis.'
+            )
+            ->assertJsonPath('data.analise_credito.parecer_alta_direcao.motivo_reprovacao_uuid', $motivoUuid);
+
+        $this->assertDatabaseHas('comercial.pipeline', [
+            'uuid' => $pipelineUuid,
+            'funil' => 4,
+            'ativo' => false,
+        ]);
+    }
+
+    public function test_funil_4_parecer_route_rejects_invalid_combinations_and_usage_outside_funil_4(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline();
+        $motivoUuid = $this->createMotivoReprovacaoRow('PENDENCIA CADASTRAL');
+        $this->advanceFunil($user, $pipelineUuid, 2);
+        $this->advanceFunil($user, $pipelineUuid, 3);
+        $this->advanceFunil($user, $pipelineUuid, 4);
+
+        $invalidCombination = $this->actingAs($user, 'sanctum')->putJson(
+            "/api/comercial/pipelines/{$pipelineUuid}/parecer-alta-direcao",
+            [
+                'parecer' => 'ALTERAR',
+                'motivo_alterar' => 'ALTERACAO_PRODUTO',
+                'motivo_reprovacao_uuid' => $motivoUuid,
+            ]
+        );
+
+        $invalidCombination->assertStatus(422)
+            ->assertJsonValidationErrors('motivo_reprovacao_uuid');
+
+        $invalidApproved = $this->actingAs($user, 'sanctum')->putJson(
+            "/api/comercial/pipelines/{$pipelineUuid}/parecer-alta-direcao",
+            [
+                'parecer' => 'APROVADO',
+                'motivo_alterar' => 'ALTERACAO_ANALISE',
+            ]
+        );
+
+        $invalidApproved->assertStatus(422)
+            ->assertJsonValidationErrors('motivo_alterar');
+
+        $pipelineForaDoFunil = $this->createPipeline();
+
+        $outsideResponse = $this->actingAs($user, 'sanctum')->putJson(
+            "/api/comercial/pipelines/{$pipelineForaDoFunil}/parecer-alta-direcao",
+            [
+                'parecer' => 'APROVADO',
+            ]
+        );
+
+        $outsideResponse->assertStatus(422)
+            ->assertJsonPath(
+                'message',
+                'O parecer da alta direcao so pode ser informado para pipeline ativa no funil 4.'
+            );
     }
 
     public function test_anotacao_is_independent_but_linked_to_pipeline_and_allows_download(): void
@@ -1614,7 +1881,13 @@ HTML;
         return $uuid;
     }
 
-    private function createParecerForPipeline(string $pipelineUuid, string $parecer): string
+    private function createParecerForPipeline(
+        string $pipelineUuid,
+        string $parecer,
+        ?string $motivoAlterar = null,
+        ?string $motivoReprovacaoUuid = null,
+        ?string $observacoes = null
+    ): string
     {
         $analiseUuid = (string) Str::uuid();
         $parecerUuid = (string) Str::uuid();
@@ -1626,6 +1899,7 @@ HTML;
             'analise_financeira' => null,
             'parecer_juridico' => null,
             'analise_risco' => null,
+            'analise_contabil' => null,
             'observacoes_finais' => null,
             'created_at' => $now,
             'updated_at' => $now,
@@ -1635,12 +1909,30 @@ HTML;
             'uuid' => $parecerUuid,
             'analise_credito_uuid' => $analiseUuid,
             'parecer' => $parecer,
-            'motivo_alterar' => null,
+            'motivo_alterar' => $motivoAlterar,
+            'observacoes' => $observacoes,
+            'motivo_reprovacao_uuid' => $motivoReprovacaoUuid,
             'created_at' => $now,
             'updated_at' => $now,
         ]);
 
         return $parecerUuid;
+    }
+
+    private function createMotivoReprovacaoRow(string $nome, bool $ativo = true): string
+    {
+        $uuid = (string) Str::uuid();
+        $now = now();
+
+        DB::table('comercial.motivo_reprovacao')->insert([
+            'uuid' => $uuid,
+            'nome' => $nome,
+            'ativo' => $ativo,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        return $uuid;
     }
 
     private function createPipelineDocumentoTipoRow(

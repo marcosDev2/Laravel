@@ -57,6 +57,7 @@ class PipelineMigrationTest extends TestCase
             'analise_financeira',
             'parecer_juridico',
             'analise_risco',
+            'analise_contabil',
             'observacoes_finais',
         ]));
 
@@ -80,6 +81,17 @@ class PipelineMigrationTest extends TestCase
             'analise_credito_uuid',
             'parecer',
             'motivo_alterar',
+            'observacoes',
+            'motivo_reprovacao_uuid',
+        ]));
+
+        $this->assertTrue(Schema::hasColumns('comercial.motivo_reprovacao', [
+            'uuid',
+            'nome',
+            'ativo',
+            'created_at',
+            'updated_at',
+            'deleted_at',
         ]));
 
         $this->assertTrue(Schema::hasColumns('comercial.pipeline_documento_tipo', [

@@ -649,12 +649,13 @@
                     { "key": "analise_financeira", "value": "Fluxo de caixa aprovado", "type": "text" },
                     { "key": "parecer_juridico", "value": "Sem restricoes juridicas", "type": "text" },
                     { "key": "analise_risco", "value": "Risco baixo", "type": "text" },
+                    { "key": "analise_contabil", "value": "Balanco patrimonial compativel com a operacao", "type": "text" },
                     { "key": "observacoes_finais", "value": "Observacoes finais da analise", "type": "text" },
                     { "key": "referencias_comerciais", "value": "[{\"empresa\":\"Fornecedor X\",\"nome\":\"Maria\",\"telefone\":\"65999999999\",\"funcao\":\"Financeiro\"}]", "type": "text" },
-                    { "key": "parecer_alta_direcao", "value": "{\"parecer\":\"APROVADO\"}", "type": "text" },
                     { "key": "anexos_analise_financeira[]", "type": "file", "src": "" },
                     { "key": "anexos_parecer_juridico[]", "type": "file", "src": "" },
-                    { "key": "anexos_analise_risco[]", "type": "file", "src": "" }
+                    { "key": "anexos_analise_risco[]", "type": "file", "src": "" },
+                    { "key": "anexos_analise_contabil[]", "type": "file", "src": "" }
                   ]
                 },
                 "url": {

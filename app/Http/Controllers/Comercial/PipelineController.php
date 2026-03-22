@@ -10,6 +10,7 @@ use App\Actions\Comercial\Pipeline\CreatePipelineProdutoAction;
 use App\Actions\Comercial\Pipeline\DeletePipelineAction;
 use App\Actions\Comercial\Pipeline\DeletePipelineDocumentoAction;
 use App\Actions\Comercial\Pipeline\DeletePipelineProdutoAction;
+use App\Actions\Comercial\Pipeline\DownloadPipelineAnaliseCreditoAnexoAction;
 use App\Actions\Comercial\Pipeline\DownloadPipelineAnotacaoAnexoAction;
 use App\Actions\Comercial\Pipeline\DownloadPipelineDocumentoAction;
 use App\Actions\Comercial\Pipeline\ListPipelineAction;
@@ -20,6 +21,7 @@ use App\Actions\Comercial\Pipeline\ListPipelinePessoaAction;
 use App\Actions\Comercial\Pipeline\ListTransacoesFunilAction;
 use App\Actions\Comercial\Pipeline\ShowPipelineAction;
 use App\Actions\Comercial\Pipeline\ShowPipelineAnotacaoAction;
+use App\Actions\Comercial\Pipeline\UpsertPipelineParecerAltaDirecaoAction;
 use App\Actions\Comercial\Pipeline\UpdatePipelineAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Comercial\Pipeline\AdvancePipelineFunilRequest;
@@ -29,6 +31,7 @@ use App\Http\Requests\Comercial\Pipeline\StorePipelineDocumentoRequest;
 use App\Http\Requests\Comercial\Pipeline\StorePipelineAnotacaoRequest;
 use App\Http\Requests\Comercial\Pipeline\StorePipelineProdutoRequest;
 use App\Http\Requests\Comercial\Pipeline\StorePipelineRequest;
+use App\Http\Requests\Comercial\Pipeline\UpsertPipelineParecerAltaDirecaoRequest;
 use App\Http\Requests\Comercial\Pipeline\UpdatePipelineRequest;
 use App\Http\Responses\PaginatedResponse;
 use DomainException;
@@ -42,6 +45,7 @@ class PipelineController extends Controller
         private readonly ShowPipelineAction $showAction,
         private readonly CreatePipelineAction $createAction,
         private readonly UpdatePipelineAction $updateAction,
+        private readonly UpsertPipelineParecerAltaDirecaoAction $upsertParecerAltaDirecaoAction,
         private readonly DeletePipelineAction $deleteAction,
         private readonly AdvancePipelineFunilAction $advanceFunilAction,
         private readonly ListPipelinePessoaAction $listPessoaAction,
@@ -51,6 +55,7 @@ class PipelineController extends Controller
         private readonly ListPipelineDocumentosAction $listDocumentosAction,
         private readonly ShowPipelineAnotacaoAction $showAnotacaoAction,
         private readonly CreatePipelineAnotacaoAction $createAnotacaoAction,
+        private readonly DownloadPipelineAnaliseCreditoAnexoAction $downloadAnaliseCreditoAnexoAction,
         private readonly DownloadPipelineAnotacaoAnexoAction $downloadAnotacaoAnexoAction,
         private readonly CreatePipelineDocumentoAction $createDocumentoAction,
         private readonly DeletePipelineDocumentoAction $deleteDocumentoAction,
@@ -83,6 +88,17 @@ class PipelineController extends Controller
     {
         try {
             return response()->json($this->updateAction->execute($uuid, $request->validated()));
+        } catch (DomainException $e) {
+            return response()->json(['message' => $e->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+    }
+
+    public function updateParecerAltaDirecao(
+        UpsertPipelineParecerAltaDirecaoRequest $request,
+        string $uuid
+    ): JsonResponse {
+        try {
+            return response()->json($this->upsertParecerAltaDirecaoAction->execute($uuid, $request->validated()));
         } catch (DomainException $e) {
             return response()->json(['message' => $e->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
@@ -157,6 +173,11 @@ class PipelineController extends Controller
     public function downloadAnotacaoAnexo(string $uuid, string $anotacao, string $anexo)
     {
         return $this->downloadAnotacaoAnexoAction->execute($uuid, $anotacao, $anexo);
+    }
+
+    public function downloadAnaliseCreditoAnexo(string $uuid, string $anexo)
+    {
+        return $this->downloadAnaliseCreditoAnexoAction->execute($uuid, $anexo);
     }
 
     public function downloadDocumento(string $uuid, string $documento)

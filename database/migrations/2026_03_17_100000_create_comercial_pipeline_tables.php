@@ -214,6 +214,7 @@ return new class extends Migration
             $table->uuid('analise_credito_uuid')->unique('comercial_parecer_alta_direcao_credito_uuid_unique');
             $table->string('parecer', 20);
             $table->string('motivo_alterar', 30)->nullable();
+            $table->text('observacoes')->nullable();
             $table->timestamps();
 
             $table->foreign('analise_credito_uuid')

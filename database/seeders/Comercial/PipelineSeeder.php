@@ -209,6 +209,7 @@ class PipelineSeeder extends Seeder
                 'analise_financeira' => 'Cliente com historico positivo e fluxo de caixa compativel com a proposta.',
                 'parecer_juridico' => 'Documentacao societaria sem impedimentos relevantes para a contratacao.',
                 'analise_risco' => 'Risco operacional baixo, com recorrencia de pagamento dentro do esperado.',
+                'analise_contabil' => 'Balanco contabil coerente com o faturamento apresentado e sem inconsistencias relevantes.',
                 'observacoes_finais' => 'Liberado para decisao final da diretoria comercial.',
                 'created_at' => $now->copy()->subHours(6),
                 'updated_at' => $now->copy()->subHours(2),
@@ -223,6 +224,7 @@ class PipelineSeeder extends Seeder
                 'analise_financeira',
                 'parecer_juridico',
                 'analise_risco',
+                'analise_contabil',
                 'observacoes_finais',
                 'updated_at',
             ]
@@ -263,6 +265,7 @@ class PipelineSeeder extends Seeder
                 'analise_credito_uuid' => ComercialSeedHelper::uuid('comercial.pipeline.analise.analise_credito'),
                 'parecer' => 'APROVADO',
                 'motivo_alterar' => null,
+                'observacoes' => 'Analise consolidada e aprovada sem ressalvas adicionais.',
                 'created_at' => $now->copy()->subHours(2),
                 'updated_at' => $now->copy()->subHours(2),
             ],
@@ -271,7 +274,7 @@ class PipelineSeeder extends Seeder
         DB::table('comercial.parecer_alta_direcao')->upsert(
             $pareceres,
             ['uuid'],
-            ['analise_credito_uuid', 'parecer', 'motivo_alterar', 'updated_at']
+            ['analise_credito_uuid', 'parecer', 'motivo_alterar', 'observacoes', 'updated_at']
         );
 
         $anotacoes = [
