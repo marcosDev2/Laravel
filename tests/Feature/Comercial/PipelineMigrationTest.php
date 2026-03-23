@@ -117,5 +117,16 @@ class PipelineMigrationTest extends TestCase
             'updated_at',
             'deleted_at',
         ]));
+
+        $this->assertTrue(Schema::hasTable('faturamento.parametros_fatura'));
+        $this->assertTrue(Schema::hasColumns('faturamento.parametros_fatura', [
+            'uuid',
+            'pessoa_uuid',
+            'plano_pagamento_uuid',
+            'produto_servicos_uuid',
+            'tipo_faturamento_uuid',
+            'taxa',
+            'ativo',
+        ]));
     }
 }

@@ -5,7 +5,9 @@ namespace App\Actions\Comercial\Pipeline;
 use App\Actions\Comercial\Pipeline\Concerns\FormatsPipeline;
 use App\Actions\Comercial\Pipeline\Concerns\ResolvesAuthenticatedUser;
 use App\Models\Comercial\Pipeline\Pipeline;
+use App\Models\Comercial\Pipeline\PipelineProduto;
 use App\Repositories\Comercial\PipelineRepository;
+use App\Repositories\Faturamento\ParametroFaturaRepository;
 use App\Services\Comercial\PipelineAuditLogger;
 use DomainException;
 use Illuminate\Support\Facades\DB;
@@ -17,6 +19,7 @@ class UpsertPipelineParecerAltaDirecaoAction
 
     public function __construct(
         private readonly PipelineRepository $repository,
+        private readonly ParametroFaturaRepository $parametroFaturaRepository,
         private readonly PipelineAuditLogger $auditLogger
     ) {
     }
@@ -25,8 +28,9 @@ class UpsertPipelineParecerAltaDirecaoAction
     {
         $this->authenticatedUser();
 
-        $pipeline = $this->repository->findByUuidOrFail($uuid);
+        $pipeline = $this->repository->findByUuidWithDetailsOrFail($uuid);
         $this->assertPipelineCanReceiveParecer($pipeline);
+        $this->assertApprovalCanBeEffectivated($pipeline, $data['parecer']);
 
         $pipeline = DB::transaction(function () use ($pipeline, $data) {
             $analiseCredito = $this->repository->firstOrCreateAnaliseCredito($pipeline);
@@ -60,6 +64,10 @@ class UpsertPipelineParecerAltaDirecaoAction
                 $parecerChange['after']->toArray()
             );
 
+            if ($payload['parecer'] === 'APROVADO') {
+                $this->effectivateApprovedProdutos($pipeline);
+            }
+
             $pipeline = $this->applyParecerDecision($pipeline, $payload);
 
             return $this->repository->findByUuidWithDetailsOrFail($pipeline->uuid);
@@ -76,6 +84,48 @@ class UpsertPipelineParecerAltaDirecaoAction
             throw new DomainException(
                 'O parecer da alta direcao so pode ser informado para pipeline ativa no funil 4.'
             );
+        }
+    }
+
+    private function assertApprovalCanBeEffectivated(Pipeline $pipeline, string $parecer): void
+    {
+        if ($parecer !== 'APROVADO') {
+            return;
+        }
+
+        $produtos = $pipeline->produtos->values();
+        if ($produtos->isEmpty()) {
+            throw new DomainException(
+                'A aprovacao da analise exige ao menos um produto ativo com detalhe completo na proposta.'
+            );
+        }
+
+        $produtoInvalido = $produtos->first(function (PipelineProduto $produto): bool {
+            return !$produto->detalhe
+                || empty($produto->detalhe->plano_pagamento_uuid)
+                || empty($produto->detalhe->tipo_faturamento_uuid)
+                || $produto->detalhe->taxa === null;
+        });
+
+        if ($produtoInvalido) {
+            throw new DomainException(
+                'Todos os produtos ativos da proposta devem possuir plano de pagamento, tipo de faturamento e taxa para efetivacao.'
+            );
+        }
+    }
+
+    private function effectivateApprovedProdutos(Pipeline $pipeline): void
+    {
+        foreach ($pipeline->produtos as $produto) {
+            $detalhe = $produto->detalhe;
+
+            $this->parametroFaturaRepository->replaceActiveForPessoaProduto([
+                'pessoa_uuid' => $pipeline->pessoa_uuid,
+                'produto_servicos_uuid' => $produto->produto_servicos_uuid,
+                'plano_pagamento_uuid' => $detalhe->plano_pagamento_uuid,
+                'tipo_faturamento_uuid' => $detalhe->tipo_faturamento_uuid,
+                'taxa' => $detalhe->taxa,
+            ]);
         }
     }
 

@@ -2,7 +2,9 @@
 
 namespace Tests\Feature\Comercial;
 
+use App\Models\Faturamento\ParametroFatura;
 use App\Models\User;
+use App\Repositories\Faturamento\ParametroFaturaRepository;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -1007,6 +1009,8 @@ class PipelineCrudTest extends TestCase
             'pipeline_uuid' => $pipelineUuid,
             'funil' => 3,
         ]);
+
+        $this->assertDatabaseCount('faturamento.parametros_fatura', 0);
     }
 
     public function test_funil_4_downloads_analise_credito_anexo(): void
@@ -1082,7 +1086,12 @@ class PipelineCrudTest extends TestCase
     {
         $user = $this->createAuthenticatedUser();
         $pipelineUuid = $this->createPipeline();
+        $empresaUuid = $this->createEmpresa();
+        $planoUuid = $this->createPlanoPagamentoRow('PLANO APROVACAO', 2, 30);
+        $tipoUuid = $this->createTipoFaturamentoWithDias([2, 5]);
+        $produtoUuid = $this->createProdutoServico($empresaUuid, 'FRETE DIGITAL');
         $this->advanceFunil($user, $pipelineUuid, 2);
+        $this->attachProdutoToPipeline($pipelineUuid, $produtoUuid, $planoUuid, $tipoUuid, '2.75');
         $this->advanceFunil($user, $pipelineUuid, 3);
         $this->advanceFunil($user, $pipelineUuid, 4);
 
@@ -1115,6 +1124,17 @@ class PipelineCrudTest extends TestCase
             )
             ->assertJsonPath('data.analise_credito.parecer_alta_direcao.motivo_reprovacao_uuid', null)
             ->assertJsonCount(0, 'data.analise_credito.anexos.analise_contabil');
+
+        $pessoaUuid = DB::table('comercial.pipeline')->where('uuid', $pipelineUuid)->value('pessoa_uuid');
+
+        $this->assertDatabaseHas('faturamento.parametros_fatura', [
+            'pessoa_uuid' => $pessoaUuid,
+            'produto_servicos_uuid' => $produtoUuid,
+            'plano_pagamento_uuid' => $planoUuid,
+            'tipo_faturamento_uuid' => $tipoUuid,
+            'taxa' => '2.75',
+            'ativo' => true,
+        ]);
     }
 
     public function test_update_funil_returns_422_when_pipeline_is_inactive(): void
@@ -1177,6 +1197,8 @@ class PipelineCrudTest extends TestCase
             'funil' => 4,
             'ativo' => false,
         ]);
+
+        $this->assertDatabaseCount('faturamento.parametros_fatura', 0);
     }
 
     public function test_funil_4_parecer_route_rejects_invalid_combinations_and_usage_outside_funil_4(): void
@@ -1225,6 +1247,186 @@ class PipelineCrudTest extends TestCase
                 'message',
                 'O parecer da alta direcao so pode ser informado para pipeline ativa no funil 4.'
             );
+    }
+
+    public function test_funil_4_approved_parecer_effectivates_multiple_produtos_and_deactivates_previous_active_parametro(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline();
+        $empresaUuid = $this->createEmpresa();
+        $planoA = $this->createPlanoPagamentoRow('30/60', 2, 30);
+        $planoB = $this->createPlanoPagamentoRow('30/60/90', 3, 30);
+        $tipoA = $this->createTipoFaturamentoWithDias([2, 5]);
+        $tipoB = $this->createTipoFaturamentoWithDias([3, 6]);
+        $produtoA = $this->createProdutoServico($empresaUuid, 'CIOT');
+        $produtoB = $this->createProdutoServico($empresaUuid, 'FRETE DIGITAL');
+
+        $this->advanceFunil($user, $pipelineUuid, 2);
+        $this->attachProdutoToPipeline($pipelineUuid, $produtoA, $planoA, $tipoA, '4.50');
+        $this->attachProdutoToPipeline($pipelineUuid, $produtoB, $planoB, $tipoB, '6.75');
+        $this->advanceFunil($user, $pipelineUuid, 3);
+        $this->advanceFunil($user, $pipelineUuid, 4);
+
+        $pessoaUuid = DB::table('comercial.pipeline')->where('uuid', $pipelineUuid)->value('pessoa_uuid');
+        $oldParametroUuid = $this->createParametroFaturaRow([
+            'pessoa_uuid' => $pessoaUuid,
+            'produto_servicos_uuid' => $produtoA,
+            'plano_pagamento_uuid' => $planoB,
+            'tipo_faturamento_uuid' => $tipoB,
+            'taxa' => '1.25',
+            'ativo' => true,
+        ]);
+
+        $response = $this->actingAs($user, 'sanctum')->putJson(
+            "/api/comercial/pipelines/{$pipelineUuid}/parecer-alta-direcao",
+            [
+                'parecer' => 'APROVADO',
+                'observacoes' => 'Aprovado com efetivacao de todos os produtos.',
+            ]
+        );
+
+        $response->assertOk()
+            ->assertJsonPath('data.funil', 5)
+            ->assertJsonPath('data.analise_credito.parecer_alta_direcao.parecer', 'APROVADO');
+
+        $this->assertDatabaseHas('faturamento.parametros_fatura', [
+            'uuid' => $oldParametroUuid,
+            'ativo' => false,
+        ]);
+
+        $this->assertDatabaseHas('faturamento.parametros_fatura', [
+            'pessoa_uuid' => $pessoaUuid,
+            'produto_servicos_uuid' => $produtoA,
+            'plano_pagamento_uuid' => $planoA,
+            'tipo_faturamento_uuid' => $tipoA,
+            'taxa' => '4.50',
+            'ativo' => true,
+        ]);
+
+        $this->assertDatabaseHas('faturamento.parametros_fatura', [
+            'pessoa_uuid' => $pessoaUuid,
+            'produto_servicos_uuid' => $produtoB,
+            'plano_pagamento_uuid' => $planoB,
+            'tipo_faturamento_uuid' => $tipoB,
+            'taxa' => '6.75',
+            'ativo' => true,
+        ]);
+
+        $this->assertSame(
+            2,
+            DB::table('faturamento.parametros_fatura')
+                ->where('pessoa_uuid', $pessoaUuid)
+                ->where('ativo', true)
+                ->count()
+        );
+    }
+
+    public function test_funil_4_approved_parecer_returns_422_when_pipeline_has_no_produtos_para_efetivar(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline();
+
+        $this->advanceFunil($user, $pipelineUuid, 2);
+        $this->advanceFunil($user, $pipelineUuid, 3);
+        $this->advanceFunil($user, $pipelineUuid, 4);
+
+        $response = $this->actingAs($user, 'sanctum')->putJson(
+            "/api/comercial/pipelines/{$pipelineUuid}/parecer-alta-direcao",
+            [
+                'parecer' => 'APROVADO',
+            ]
+        );
+
+        $response->assertStatus(422)
+            ->assertJsonPath(
+                'message',
+                'A aprovacao da analise exige ao menos um produto ativo com detalhe completo na proposta.'
+            );
+
+        $this->assertDatabaseCount('faturamento.parametros_fatura', 0);
+        $this->assertDatabaseMissing('comercial.parecer_alta_direcao', [
+            'parecer' => 'APROVADO',
+        ]);
+        $this->assertDatabaseHas('comercial.pipeline', [
+            'uuid' => $pipelineUuid,
+            'funil' => 4,
+        ]);
+    }
+
+    public function test_funil_4_approved_parecer_returns_422_when_active_produto_has_no_detalhe_completo(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline();
+        $empresaUuid = $this->createEmpresa();
+        $produtoUuid = $this->createProdutoServico($empresaUuid, 'DOC FRETE');
+
+        $this->advanceFunil($user, $pipelineUuid, 2);
+        $this->attachProdutoSemDetalheToPipeline($pipelineUuid, $produtoUuid);
+        $this->advanceFunil($user, $pipelineUuid, 3);
+        $this->advanceFunil($user, $pipelineUuid, 4);
+
+        $response = $this->actingAs($user, 'sanctum')->putJson(
+            "/api/comercial/pipelines/{$pipelineUuid}/parecer-alta-direcao",
+            [
+                'parecer' => 'APROVADO',
+            ]
+        );
+
+        $response->assertStatus(422)
+            ->assertJsonPath(
+                'message',
+                'Todos os produtos ativos da proposta devem possuir plano de pagamento, tipo de faturamento e taxa para efetivacao.'
+            );
+
+        $this->assertDatabaseCount('faturamento.parametros_fatura', 0);
+        $this->assertDatabaseMissing('comercial.parecer_alta_direcao', [
+            'parecer' => 'APROVADO',
+        ]);
+    }
+
+    public function test_funil_4_approved_parecer_rolls_back_parecer_and_funil_when_effectivacao_fails(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline();
+        $empresaUuid = $this->createEmpresa();
+        $planoUuid = $this->createPlanoPagamentoRow('PLANO ROLLBACK', 2, 30);
+        $tipoUuid = $this->createTipoFaturamentoWithDias([2, 5]);
+        $produtoUuid = $this->createProdutoServico($empresaUuid, 'PRODUTO ROLLBACK');
+
+        $this->advanceFunil($user, $pipelineUuid, 2);
+        $this->attachProdutoToPipeline($pipelineUuid, $produtoUuid, $planoUuid, $tipoUuid, '5.00');
+        $this->advanceFunil($user, $pipelineUuid, 3);
+        $this->advanceFunil($user, $pipelineUuid, 4);
+
+        $this->app->instance(ParametroFaturaRepository::class, new class extends ParametroFaturaRepository
+        {
+            public function replaceActiveForPessoaProduto(array $data): ParametroFatura
+            {
+                throw new \RuntimeException('Falha simulada na efetivacao.');
+            }
+        });
+
+        $response = $this->actingAs($user, 'sanctum')->putJson(
+            "/api/comercial/pipelines/{$pipelineUuid}/parecer-alta-direcao",
+            [
+                'parecer' => 'APROVADO',
+            ]
+        );
+
+        $response->assertStatus(500);
+
+        $this->assertDatabaseCount('faturamento.parametros_fatura', 0);
+        $this->assertDatabaseMissing('comercial.analise_credito', [
+            'pipeline_uuid' => $pipelineUuid,
+        ]);
+        $this->assertDatabaseMissing('comercial.parecer_alta_direcao', [
+            'parecer' => 'APROVADO',
+        ]);
+        $this->assertDatabaseHas('comercial.pipeline', [
+            'uuid' => $pipelineUuid,
+            'funil' => 4,
+            'ativo' => true,
+        ]);
     }
 
     public function test_anotacao_is_independent_but_linked_to_pipeline_and_allows_download(): void
@@ -1750,6 +1952,24 @@ HTML;
         return $produtoUuid;
     }
 
+    private function attachProdutoSemDetalheToPipeline(
+        string $pipelineUuid,
+        string $produtoServicoUuid
+    ): string {
+        $produtoUuid = (string) Str::uuid();
+        $now = now();
+
+        DB::table('comercial.pipeline_produto')->insert([
+            'uuid' => $produtoUuid,
+            'pipeline_uuid' => $pipelineUuid,
+            'produto_servicos_uuid' => $produtoServicoUuid,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        return $produtoUuid;
+    }
+
     private function createPipelineLog(
         string $pipelineUuid,
         ?string $usuarioUuid,
@@ -1914,6 +2134,26 @@ HTML;
         ]);
 
         return $parecerUuid;
+    }
+
+    private function createParametroFaturaRow(array $overrides = []): string
+    {
+        $uuid = (string) Str::uuid();
+
+        DB::table('faturamento.parametros_fatura')->insert(array_merge([
+            'uuid' => $uuid,
+            'pessoa_uuid' => $this->createPessoaElegivel(),
+            'plano_pagamento_uuid' => $this->createPlanoPagamento(),
+            'produto_servicos_uuid' => $this->createProdutoServico(
+                $this->createEmpresa(),
+                'PARAMETRO ' . Str::upper(Str::random(5))
+            ),
+            'tipo_faturamento_uuid' => $this->createTipoFaturamento(),
+            'taxa' => '1.50',
+            'ativo' => true,
+        ], $overrides));
+
+        return $uuid;
     }
 
     private function createMotivoReprovacaoRow(string $nome, bool $ativo = true): string
