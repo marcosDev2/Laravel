@@ -4,8 +4,8 @@ namespace App\Http\Controllers\Auth;
 
 use App\Actions\Auth\User\CreateUserAction;
 use App\Actions\Auth\User\DeleteUserAction;
-use App\Actions\Auth\User\SyncGruposPermissaoAction;
 use App\Actions\Auth\User\SyncGruposEmpresariaisAction;
+use App\Actions\Auth\User\SyncGruposPermissaoAction;
 use App\Actions\Auth\User\SyncPermissoesNegadasAction;
 use App\Actions\Auth\User\SyncPessoasJuridicasNegadasAction;
 use App\Actions\Auth\User\UpdateUserAction;
@@ -16,12 +16,14 @@ use App\Http\Requests\Auth\User\SyncGruposEmpresariaisRequest;
 use App\Http\Requests\Auth\User\SyncGruposPermissaoRequest;
 use App\Http\Requests\Auth\User\SyncPermissoesNegadasRequest;
 use App\Http\Requests\Auth\User\SyncPessoasJuridicasNegadasRequest;
-use App\Http\Requests\Auth\User\UpdateUserRequest;
 use App\Http\Requests\Auth\User\UpdateUserPasswordRequest;
+use App\Http\Requests\Auth\User\UpdateUserRequest;
 use App\Http\Responses\DataResponse;
 use App\Http\Responses\PaginatedResponse;
 use App\Repositories\Auth\UserRepository;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
 class UserController extends Controller
@@ -36,8 +38,7 @@ class UserController extends Controller
         private readonly SyncPermissoesNegadasAction $syncNegadasAction,
         private readonly SyncGruposEmpresariaisAction $syncGruposEmpresariaisAction,
         private readonly SyncPessoasJuridicasNegadasAction $syncPessoasNegadasAction,
-    ) {
-    }
+    ) {}
 
     public function index(): JsonResponse
     {
@@ -86,30 +87,30 @@ class UserController extends Controller
     public function syncGruposPermissao(string $id, SyncGruposPermissaoRequest $request): JsonResponse
     {
         $result = $this->syncGruposAction->execute($id, $request->validated()['grupo_ids']);
+
         return DataResponse::make($result);
     }
-
 
     public function syncPermissoesNegadas(string $id, SyncPermissoesNegadasRequest $request): JsonResponse
     {
         $result = $this->syncNegadasAction->execute($id, $request->validated()['permissao_ids']);
+
         return DataResponse::make($result);
     }
-
 
     public function syncGruposEmpresariais(string $id, SyncGruposEmpresariaisRequest $request): JsonResponse
     {
         $user = $this->syncGruposEmpresariaisAction->execute($id, $request->validated()['grupo_ids']);
+
         return DataResponse::make($this->repository->makeEmpresarialPayload($user));
     }
-
 
     public function syncPessoasJuridicasNegadas(string $id, SyncPessoasJuridicasNegadasRequest $request): JsonResponse
     {
         $user = $this->syncPessoasNegadasAction->execute($id, $request->validated()['pessoa_uuids']);
+
         return DataResponse::make($this->repository->makeEmpresarialPayload($user));
     }
-
 
     public function empresarial(string $id): JsonResponse
     {
@@ -118,69 +119,112 @@ class UserController extends Controller
         return response()->json($this->repository->makeEmpresarialPayload($user));
     }
 
-
     public function permissoes(string $id): JsonResponse
     {
         $user = $this->repository->findByIdOrFail($id);
 
         $permissoesGrupos = $user->gruposPermissao()
-            ->with('permissoes')
+            ->with('permissoes:uuid,base,metodo')
             ->get()
             ->pluck('permissoes')
-            ->flatten()
-            ->unique('uuid');
+            ->flatten();
 
         $negadas = $user->permissoesNegadas()->get();
-        $negadasIds = $negadas->pluck('uuid')->toArray();
+        $negadasIds = $negadas->pluck('uuid')->all();
 
-        $permissoesEfetivas = $permissoesGrupos
-            ->reject(fn($p) => in_array($p->uuid, $negadasIds))
+        $permissoesRelacionadas = $permissoesGrupos
+            ->merge($negadas)
+            ->unique('uuid')
+            ->filter(fn ($permissao) => ! empty($permissao->base) && ! empty($permissao->metodo))
             ->values()
-            ->map(fn($p) => [
-                'uuid' => $p->uuid,
-                'base' => $p->base,
-                'metodo' => $p->metodo,
-                'campo' => $p->campo,
-            ]);
+            ->all();
 
-        $designsGrupos = $user->gruposPermissao()
-            ->with('permissoesDesign')
-            ->get()
-            ->pluck('permissoesDesign')
-            ->flatten()
-            ->unique('uuid');
+        $areas = collect($permissoesRelacionadas)
+            ->groupBy(fn ($permissao) => $this->areaKey((string) $permissao->base))
+            ->map(fn (Collection $areaPermissoes, string $areaKey) => [
+                'key' => $areaKey,
+                'label' => $this->humanizeKey($areaKey),
+                'children' => $areaPermissoes
+                    ->groupBy(fn ($permissao) => (string) $permissao->base)
+                    ->map(function (Collection $resourcePermissoes, string $resource) use ($negadasIds) {
+                        $resourceKey = $this->resourceKey($resource);
 
-        $designsNegadas = $user->permissoesDesignNegadas()->get();
-        $designsNegadasIds = $designsNegadas->pluck('uuid')->toArray();
-
-        $designsEfetivas = $designsGrupos
-            ->reject(fn($d) => in_array($d->uuid, $designsNegadasIds))
+                        return [
+                            'key' => $resourceKey,
+                            'label' => $this->humanizeKey($resourceKey),
+                            'resource' => Str::of($resource)->lower()->value(),
+                            'actions' => $resourcePermissoes
+                                ->map(fn ($permissao) => [
+                                    'method' => Str::of((string) $permissao->metodo)->lower()->value(),
+                                    'uuid' => $permissao->uuid,
+                                    'negada' => in_array($permissao->uuid, $negadasIds, true),
+                                ])
+                                ->sortBy(fn (array $action) => $this->methodSortOrder($action['method']))
+                                ->values()
+                                ->all(),
+                        ];
+                    })
+                    ->sortBy('resource')
+                    ->values()
+                    ->all(),
+            ])
+            ->sortBy('key')
             ->values()
-            ->map(fn($d) => [
-                'uuid' => $d->uuid,
-                'slug' => $d->slug,
-                'modulo' => $d->modulo,
-            ]);
+            ->all();
+
+        $resourceCount = collect($areas)
+            ->sum(fn (array $area) => count($area['children'] ?? []));
 
         return response()->json([
-            'grupos' => $user->gruposPermissao->map(fn($g) => [
-                'uuid' => $g->uuid,
-                'grupo_nome' => $g->grupo_nome,
-            ])->values(),
-            'permissoes' => $permissoesEfetivas,
-            'negadas' => $negadas->map(fn($p) => [
-                'uuid' => $p->uuid,
-                'base' => $p->base,
-                'metodo' => $p->metodo,
-                'campo' => $p->campo,
-            ])->values(),
-            'designs' => $designsEfetivas,
-            'designs_negadas' => $designsNegadas->map(fn($d) => [
-                'uuid' => $d->uuid,
-                'slug' => $d->slug,
-                'modulo' => $d->modulo,
-            ])->values(),
+            'data' => [
+                'areas' => $areas,
+            ],
+            'meta' => [
+                'total_permissions' => count($permissoesRelacionadas),
+                'total_denied_permissions' => count($negadasIds),
+                'total_areas' => count($areas),
+                'total_resources' => $resourceCount,
+            ],
         ]);
     }
 
+    private function areaKey(string $resource): string
+    {
+        $firstSegment = explode('/', Str::of($resource)->lower()->value())[0] ?? '';
+
+        return Str::of($firstSegment)->replace('_', '-')->value();
+    }
+
+    private function resourceKey(string $resource): string
+    {
+        $resourcePath = Str::of($resource)->lower()->replace('_', '-')->value();
+        $segments = explode('/', $resourcePath);
+
+        if (count($segments) <= 1) {
+            return $segments[0] ?? $resourcePath;
+        }
+
+        return implode('-', array_slice($segments, 1));
+    }
+
+    private function humanizeKey(string $value): string
+    {
+        return Str::of($value)
+            ->replace(['/', '-', '_'], ' ')
+            ->squish()
+            ->title()
+            ->value();
+    }
+
+    private function methodSortOrder(string $method): int
+    {
+        return match ($method) {
+            'get' => 10,
+            'post' => 20,
+            'put' => 30,
+            'patch' => 40,
+            'delete' => 50,
+            default => 100,
+        };
+    }
 }

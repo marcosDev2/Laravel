@@ -1,11 +1,11 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Autorizacao\PermissaoController;
-use App\Http\Controllers\Autorizacao\PermissaoGrupoController;
 use App\Http\Controllers\Autorizacao\GrupoEmpresarialGrupoController;
 use App\Http\Controllers\Autorizacao\GrupoEmpresarialTipoPessoaPermitidoController;
+use App\Http\Controllers\Autorizacao\PermissaoController;
 use App\Http\Controllers\Autorizacao\PermissaoDesignController;
+use App\Http\Controllers\Autorizacao\PermissaoGrupoController;
+use Illuminate\Support\Facades\Route;
 
 Route::middleware('auth:sanctum')->prefix('autorizacao')->group(function () {
 
@@ -26,6 +26,7 @@ Route::middleware('auth:sanctum')->prefix('autorizacao')->group(function () {
     Route::prefix('grupos-permissoes')->group(function () {
         Route::get('/', [PermissaoGrupoController::class, 'index']);
         Route::get('/select', [PermissaoGrupoController::class, 'lista']);
+        Route::post('/permissoes-preview', [PermissaoGrupoController::class, 'previewPermissoes']);
         Route::post('/', [PermissaoGrupoController::class, 'store']);
         Route::get('/{id}', [PermissaoGrupoController::class, 'show']);
         Route::patch('/{id}', [PermissaoGrupoController::class, 'update']);

@@ -3,13 +3,20 @@
 namespace App\Actions\Autorizacao\PermissaoGrupo;
 
 use App\Models\Autorizacao\PermissaoGrupo;
+use Illuminate\Support\Facades\DB;
 
 class CreatePermissaoGrupoAction
 {
     public function execute(array $data): PermissaoGrupo
     {
-        return PermissaoGrupo::create([
-            'grupo_nome' => $data['grupo_nome'],
-        ]);
+        return DB::transaction(function () use ($data): PermissaoGrupo {
+            $grupo = PermissaoGrupo::create([
+                'grupo_nome' => $data['grupo_nome'],
+            ]);
+
+            $grupo->permissoes()->sync(array_values(array_unique($data['permissao_ids'])));
+
+            return $grupo->load(['permissoes', 'permissoesDesign']);
+        });
     }
 }

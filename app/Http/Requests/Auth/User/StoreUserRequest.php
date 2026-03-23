@@ -27,7 +27,7 @@ class StoreUserRequest extends FormRequest
                 'required',
                 'string',
                 'cpf',
-                Rule::unique(config('database.default') . '.auth.usuario', 'cpf')->withoutTrashed(),
+                Rule::unique(config('database.default').'.auth.usuario', 'cpf')->withoutTrashed(),
             ],
             'password' => [
                 'required',
@@ -40,7 +40,7 @@ class StoreUserRequest extends FormRequest
                 'string',
                 'email',
                 'max:255',
-                Rule::unique(config('database.default') . '.auth.usuario', 'email')->withoutTrashed(),
+                Rule::unique(config('database.default').'.auth.usuario', 'email')->withoutTrashed(),
             ],
             'nome' => ['required', 'string', 'max:255'],
             'ativo' => ['nullable', 'boolean'],
@@ -50,15 +50,22 @@ class StoreUserRequest extends FormRequest
                 'required',
                 'uuid',
                 'distinct',
-                Rule::exists(config('database.default') . '.autorizacao.grupo_empresarial_grupo', 'uuid')
-                    ->where(fn($query) => $query->whereNull('deleted_at')),
+                Rule::exists(config('database.default').'.autorizacao.grupo_empresarial_grupo', 'uuid')
+                    ->where(fn ($query) => $query->whereNull('deleted_at')),
             ],
             'usuario_permissao_grupo' => ['sometimes', 'array'],
             'usuario_permissao_grupo.*' => [
                 'required',
                 'uuid',
                 'distinct',
-                'exists:' . config('database.default') . '.autorizacao.permissao_grupo,uuid',
+                'exists:'.config('database.default').'.autorizacao.permissao_grupo,uuid',
+            ],
+            'usuario_permissao_negada' => ['sometimes', 'array'],
+            'usuario_permissao_negada.*' => [
+                'required',
+                'uuid',
+                'distinct',
+                'exists:'.config('database.default').'.autorizacao.permissao,uuid',
             ],
         ];
     }
@@ -84,6 +91,10 @@ class StoreUserRequest extends FormRequest
             'usuario_permissao_grupo.*.uuid' => 'Cada grupo de permissão deve ser um UUID válido.',
             'usuario_permissao_grupo.*.distinct' => 'Não é permitido repetir grupo de permissão.',
             'usuario_permissao_grupo.*.exists' => 'O grupo de permissão informado não existe.',
+            'usuario_permissao_negada.array' => 'As permissões negadas devem ser um array.',
+            'usuario_permissao_negada.*.uuid' => 'Cada permissão negada deve ser um UUID válido.',
+            'usuario_permissao_negada.*.distinct' => 'Não é permitido repetir permissão negada.',
+            'usuario_permissao_negada.*.exists' => 'A permissão negada informada não existe.',
         ];
     }
 }
