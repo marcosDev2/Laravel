@@ -4,6 +4,7 @@ namespace Tests\Feature\Auth;
 
 use App\Models\Autorizacao\GrupoEmpresarial;
 use App\Models\Autorizacao\GrupoEmpresarialGrupo;
+use App\Models\Autorizacao\Permissao;
 use App\Models\Autorizacao\PermissaoGrupo;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -22,7 +23,6 @@ class UserCrudTest extends TestCase
 
         $this->withMiddleware();
     }
-
 
     public function test_index_returns_paginated_list(): void
     {
@@ -82,10 +82,10 @@ class UserCrudTest extends TestCase
                         'ativo',
                         'created_at',
                         'deleted_at',
-                    ]
+                    ],
                 ],
                 'links',
-                'meta'
+                'meta',
             ])
             ->assertJsonCount(4, 'data');
     }
@@ -154,7 +154,6 @@ class UserCrudTest extends TestCase
             ->assertJsonCount(2, 'data');
     }
 
-
     public function test_show_returns_user_details(): void
     {
         $admin = User::create([
@@ -194,7 +193,7 @@ class UserCrudTest extends TestCase
                     'ativo' => true,
                     'created_at' => null,
                     'deleted_at' => null,
-                ]
+                ],
             ]);
     }
 
@@ -217,7 +216,6 @@ class UserCrudTest extends TestCase
         $response->assertStatus(404);
     }
 
-
     public function test_store_creates_user_successfully(): void
     {
         $admin = User::create([
@@ -238,7 +236,7 @@ class UserCrudTest extends TestCase
         ]);
 
         $payload = [
-            'cpf' => '77788899901',
+            'cpf' => '52998224725',
             'password' => 'Senha@123',
             'password_confirmation' => 'Senha@123',
             'email' => 'novo@example.com',
@@ -268,7 +266,7 @@ class UserCrudTest extends TestCase
             ->assertJsonCount(0, 'pessoas_juridicas_negadas');
 
         $this->assertDatabaseHas('auth.usuario', [
-            'cpf' => '77788899901',
+            'cpf' => '52998224725',
             'email' => 'novo@example.com',
             'nome' => 'Novo Usuário',
         ]);
@@ -281,6 +279,49 @@ class UserCrudTest extends TestCase
         $this->assertDatabaseHas('autorizacao.usuario_permissao_grupo', [
             'usuario_uuid' => $response->json('uuid'),
             'grupo_uuid' => $grupoPermissao->uuid,
+        ]);
+    }
+
+    public function test_store_creates_user_with_denied_permissions(): void
+    {
+        $admin = User::create([
+            'uuid' => (string) Str::uuid(),
+            'cpf' => '11144477735',
+            'senha' => Hash::make('Admin@123'),
+            'email' => 'admin@example.com',
+            'nome' => 'Admin',
+            'status' => true,
+        ]);
+
+        $grupoPermissao = PermissaoGrupo::create([
+            'grupo_nome' => 'Grupo Permissao Cadastro',
+        ]);
+
+        $permissaoNegada = Permissao::create([
+            'base' => 'CONFIGURACAO/USUARIOS',
+            'metodo' => 'DELETE',
+            'campo' => null,
+        ]);
+
+        $payload = [
+            'cpf' => '39053344705',
+            'password' => 'Senha@123',
+            'password_confirmation' => 'Senha@123',
+            'email' => 'novo-com-negada@example.com',
+            'nome' => 'Novo Usuário Negada',
+            'ativo' => true,
+            'usuario_permissao_grupo' => [$grupoPermissao->uuid],
+            'usuario_permissao_negada' => [$permissaoNegada->uuid],
+        ];
+
+        $response = $this->actingAs($admin, 'sanctum')
+            ->postJson('/api/usuarios', $payload);
+
+        $response->assertStatus(201);
+
+        $this->assertDatabaseHas('autorizacao.usuario_permissao_negada', [
+            'usuario_uuid' => $response->json('uuid'),
+            'permissao_uuid' => $permissaoNegada->uuid,
         ]);
     }
 
@@ -426,7 +467,6 @@ class UserCrudTest extends TestCase
         $response->assertStatus(422)
             ->assertJsonValidationErrors(['cpf']);
     }
-
 
     public function test_update_modifies_user_partially(): void
     {
@@ -818,7 +858,6 @@ class UserCrudTest extends TestCase
             ->assertJsonPath('pessoas_juridicas_negadas.0', $pessoaUuid)
             ->assertJsonPath('pessoas_juridicas_negadas_resumo.0.uuid', $pessoaUuid);
     }
-
 
     public function test_destroy_soft_deletes_user(): void
     {

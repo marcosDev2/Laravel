@@ -10,8 +10,7 @@ class CreateUserAction
 {
     public function __construct(
         private readonly UserEmpresarialScopeService $userEmpresarialScopeService,
-    ) {
-    }
+    ) {}
 
     public function execute(array $data): User
     {
@@ -40,6 +39,10 @@ class CreateUserAction
 
         if (array_key_exists('usuario_permissao_grupo', $data)) {
             $user->gruposPermissao()->sync($data['usuario_permissao_grupo']);
+        }
+
+        if (array_key_exists('usuario_permissao_negada', $data)) {
+            $user->permissoesNegadas()->sync($data['usuario_permissao_negada']);
         }
     }
 }
