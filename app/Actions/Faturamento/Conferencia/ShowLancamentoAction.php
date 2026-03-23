@@ -11,7 +11,7 @@ class ShowLancamentoAction
     {
         $base = DB::table('faturamento.lancamento_item as li')
             ->join('faturamento.lancamento as l', 'l.uuid', '=', 'li.lancamento_uuid')
-            ->leftJoin('faturamento.produto_servicos as ps', 'ps.uuid', '=', 'l.produto_uuid')
+            ->leftJoin('comercial.produto_servicos as ps', 'ps.uuid', '=', 'l.produto_uuid')
             ->join('crm.empresa as emp', 'emp.uuid', '=', 'li.empresa_uuid')
             ->join('crm.pessoa as beneficiario', 'beneficiario.uuid', '=', 'emp.pessoa_uuid')
             ->where('li.uuid', $uuid)

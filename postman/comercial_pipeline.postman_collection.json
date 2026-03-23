@@ -1,0 +1,780 @@
+{
+  "info": {
+    "name": "Comercial - Pipeline",
+    "_postman_id": "b6de0308-7fa1-48e8-befa-7266fc9dcdcb",
+    "description": "Colecao Postman focada no agregado Pipeline do modulo Comercial.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Pipeline",
+      "item": [
+        {
+          "name": "Listar",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{url_api}}/comercial/pipelines?per_page=15&funil=&ativo=&pessoa_uuid={{pessoa_uuid}}&consultor_venda_uuid={{consultor_venda_uuid}}&canal_origem_uuid={{canal_origem_uuid}}&nome_contato=",
+              "host": ["{{url_api}}"],
+              "path": ["comercial", "pipelines"],
+              "query": [
+                { "key": "per_page", "value": "15" },
+                { "key": "funil", "value": "" },
+                { "key": "ativo", "value": "" },
+                { "key": "pessoa_uuid", "value": "{{pessoa_uuid}}" },
+                { "key": "consultor_venda_uuid", "value": "{{consultor_venda_uuid}}" },
+                { "key": "canal_origem_uuid", "value": "{{canal_origem_uuid}}" },
+                { "key": "nome_contato", "value": "" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Criar",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pessoa_uuid\": \"{{pessoa_uuid}}\",\n  \"nome_contato\": \"Joao Comercial\",\n  \"consultor_venda_uuid\": \"{{consultor_venda_uuid}}\",\n  \"canal_origem_uuid\": \"{{canal_origem_uuid}}\"\n}"
+            },
+            "url": {
+              "raw": "{{url_api}}/comercial/pipelines",
+              "host": ["{{url_api}}"],
+              "path": ["comercial", "pipelines"]
+            }
+          }
+        },
+        {
+          "name": "Detalhar",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{url_api}}/comercial/pipelines/:pipeline_uuid",
+              "host": ["{{url_api}}"],
+              "path": ["comercial", "pipelines", ":pipeline_uuid"],
+              "variable": [
+                { "key": "pipeline_uuid", "value": "{{pipeline_uuid}}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Produtos - Funil 2",
+          "item": [
+            {
+              "name": "Adicionar Produto",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"produto_servicos_uuid\": \"{{produto_servico_uuid}}\",\n  \"plano_pagamento_uuid\": \"{{plano_pagamento_uuid}}\",\n  \"tipo_faturamento_uuid\": \"{{tipo_faturamento_uuid}}\",\n  \"taxa\": 5.25\n}"
+                },
+                "url": {
+                  "raw": "{{url_api}}/comercial/pipelines/:pipeline_uuid/produtos",
+                  "host": ["{{url_api}}"],
+                  "path": ["comercial", "pipelines", ":pipeline_uuid", "produtos"],
+                  "variable": [
+                    { "key": "pipeline_uuid", "value": "{{pipeline_uuid}}" }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Excluir Produto",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "url": {
+                  "raw": "{{url_api}}/comercial/pipelines/:pipeline_uuid/produtos/:pipeline_produto_uuid",
+                  "host": ["{{url_api}}"],
+                  "path": ["comercial", "pipelines", ":pipeline_uuid", "produtos", ":pipeline_produto_uuid"],
+                  "variable": [
+                    { "key": "pipeline_uuid", "value": "{{pipeline_uuid}}" },
+                    { "key": "pipeline_produto_uuid", "value": "{{pipeline_produto_uuid}}" }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Documentos - Funil 3",
+          "item": [
+            {
+              "name": "Listar Documentos",
+              "request": {
+                "method": "GET",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "url": {
+                  "raw": "{{url_api}}/comercial/pipelines/:pipeline_uuid/documentos",
+                  "host": ["{{url_api}}"],
+                  "path": ["comercial", "pipelines", ":pipeline_uuid", "documentos"],
+                  "variable": [
+                    { "key": "pipeline_uuid", "value": "{{pipeline_uuid}}" }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Enviar Documento",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    { "key": "documentos[{{pipeline_documento_tipo_uuid}}]", "type": "file", "src": "" },
+                    { "key": "documentos[{{pipeline_documento_tipo_uuid_2}}]", "type": "file", "src": "" }
+                  ]
+                },
+                "url": {
+                  "raw": "{{url_api}}/comercial/pipelines/:pipeline_uuid/documentos",
+                  "host": ["{{url_api}}"],
+                  "path": ["comercial", "pipelines", ":pipeline_uuid", "documentos"],
+                  "variable": [
+                    { "key": "pipeline_uuid", "value": "{{pipeline_uuid}}" }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Baixar Documento",
+              "request": {
+                "method": "GET",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "url": {
+                  "raw": "{{url_api}}/comercial/pipelines/:pipeline_uuid/documentos/:pipeline_documento_uuid/download",
+                  "host": ["{{url_api}}"],
+                  "path": ["comercial", "pipelines", ":pipeline_uuid", "documentos", ":pipeline_documento_uuid", "download"],
+                  "variable": [
+                    { "key": "pipeline_uuid", "value": "{{pipeline_uuid}}" },
+                    { "key": "pipeline_documento_uuid", "value": "{{pipeline_documento_uuid}}" }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Excluir Documento",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "url": {
+                  "raw": "{{url_api}}/comercial/pipelines/:pipeline_uuid/documentos/:pipeline_documento_uuid",
+                  "host": ["{{url_api}}"],
+                  "path": ["comercial", "pipelines", ":pipeline_uuid", "documentos", ":pipeline_documento_uuid"],
+                  "variable": [
+                    { "key": "pipeline_uuid", "value": "{{pipeline_uuid}}" },
+                    { "key": "pipeline_documento_uuid", "value": "{{pipeline_documento_uuid}}" }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Atualizar Analise - Funil 4 Multipart",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "analise_financeira", "value": "Fluxo de caixa aprovado", "type": "text" },
+                { "key": "parecer_juridico", "value": "Sem restricoes juridicas", "type": "text" },
+                { "key": "analise_risco", "value": "Risco baixo", "type": "text" },
+                { "key": "analise_contabil", "value": "Balanco patrimonial compativel com a operacao", "type": "text" },
+                { "key": "observacoes_finais", "value": "Observacoes finais da analise", "type": "text" },
+                { "key": "referencias_comerciais", "value": "[{\"empresa\":\"Fornecedor X\",\"nome\":\"Maria\",\"telefone\":\"65999999999\",\"funcao\":\"Financeiro\"}]", "type": "text" },
+                { "key": "anexos_analise_financeira[]", "type": "file", "src": "" },
+                { "key": "anexos_parecer_juridico[]", "type": "file", "src": "" },
+                { "key": "anexos_analise_risco[]", "type": "file", "src": "" },
+                { "key": "anexos_analise_contabil[]", "type": "file", "src": "" }
+              ]
+            },
+            "url": {
+              "raw": "{{url_api}}/comercial/pipelines/:pipeline_uuid",
+              "host": ["{{url_api}}"],
+              "path": ["comercial", "pipelines", ":pipeline_uuid"],
+              "variable": [
+                { "key": "pipeline_uuid", "value": "{{pipeline_uuid}}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Download Anexo Analise de Credito",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{url_api}}/comercial/pipelines/:pipeline_uuid/analise-credito/anexos/:analise_credito_anexo_uuid/download",
+              "host": ["{{url_api}}"],
+              "path": ["comercial", "pipelines", ":pipeline_uuid", "analise-credito", "anexos", ":analise_credito_anexo_uuid", "download"],
+              "variable": [
+                { "key": "pipeline_uuid", "value": "{{pipeline_uuid}}" },
+                { "key": "analise_credito_anexo_uuid", "value": "{{analise_credito_anexo_uuid}}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Parecer Alta Direcao - Funil 4",
+          "item": [
+            {
+              "name": "Aprovar",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"parecer\": \"APROVADO\",\n  \"observacoes\": \"Aprovado apos consolidacao final da analise.\"\n}"
+                },
+                "url": {
+                  "raw": "{{url_api}}/comercial/pipelines/:pipeline_uuid/parecer-alta-direcao",
+                  "host": ["{{url_api}}"],
+                  "path": ["comercial", "pipelines", ":pipeline_uuid", "parecer-alta-direcao"],
+                  "variable": [
+                    { "key": "pipeline_uuid", "value": "{{pipeline_uuid}}" }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Alterar Documentacao",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"parecer\": \"ALTERAR\",\n  \"motivo_alterar\": \"ALTERACAO_DOCUMENTACAO\",\n  \"observacoes\": \"Necessario complementar o contrato social antes de seguir.\"\n}"
+                },
+                "url": {
+                  "raw": "{{url_api}}/comercial/pipelines/:pipeline_uuid/parecer-alta-direcao",
+                  "host": ["{{url_api}}"],
+                  "path": ["comercial", "pipelines", ":pipeline_uuid", "parecer-alta-direcao"],
+                  "variable": [
+                    { "key": "pipeline_uuid", "value": "{{pipeline_uuid}}" }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Reprovar",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"parecer\": \"REPROVADO\",\n  \"motivo_reprovacao_uuid\": \"{{motivo_reprovacao_uuid}}\",\n  \"observacoes\": \"Reprovado por ausencia de garantias compativeis.\"\n}"
+                },
+                "url": {
+                  "raw": "{{url_api}}/comercial/pipelines/:pipeline_uuid/parecer-alta-direcao",
+                  "host": ["{{url_api}}"],
+                  "path": ["comercial", "pipelines", ":pipeline_uuid", "parecer-alta-direcao"],
+                  "variable": [
+                    { "key": "pipeline_uuid", "value": "{{pipeline_uuid}}" }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Excluir",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{url_api}}/comercial/pipelines/:pipeline_uuid",
+              "host": ["{{url_api}}"],
+              "path": ["comercial", "pipelines", ":pipeline_uuid"],
+              "variable": [
+                { "key": "pipeline_uuid", "value": "{{pipeline_uuid}}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Funil",
+          "item": [
+            {
+              "name": "Avancar",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"funil\": 2\n}"
+                },
+                "url": {
+                  "raw": "{{url_api}}/comercial/pipelines/:pipeline_uuid/funil",
+                  "host": ["{{url_api}}"],
+                  "path": ["comercial", "pipelines", ":pipeline_uuid", "funil"],
+                  "variable": [
+                    { "key": "pipeline_uuid", "value": "{{pipeline_uuid}}" }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Listar Transacoes",
+              "request": {
+                "method": "GET",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "url": {
+                  "raw": "{{url_api}}/comercial/pipelines/:pipeline_uuid/transacoes-funil",
+                  "host": ["{{url_api}}"],
+                  "path": ["comercial", "pipelines", ":pipeline_uuid", "transacoes-funil"],
+                  "variable": [
+                    { "key": "pipeline_uuid", "value": "{{pipeline_uuid}}" }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Listar Logs",
+              "request": {
+                "method": "GET",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "url": {
+                  "raw": "{{url_api}}/comercial/pipelines/:pipeline_uuid/logs",
+                  "host": ["{{url_api}}"],
+                  "path": ["comercial", "pipelines", ":pipeline_uuid", "logs"],
+                  "variable": [
+                    { "key": "pipeline_uuid", "value": "{{pipeline_uuid}}" }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Anotacoes",
+          "item": [
+            {
+              "name": "Listar",
+              "request": {
+                "method": "GET",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "url": {
+                  "raw": "{{url_api}}/comercial/pipelines/:pipeline_uuid/anotacoes",
+                  "host": ["{{url_api}}"],
+                  "path": ["comercial", "pipelines", ":pipeline_uuid", "anotacoes"],
+                  "variable": [
+                    { "key": "pipeline_uuid", "value": "{{pipeline_uuid}}" }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Criar",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    { "key": "nota", "value": "Observacao do pipeline", "type": "text" },
+                    { "key": "arquivos[]", "type": "file", "src": "" }
+                  ]
+                },
+                "url": {
+                  "raw": "{{url_api}}/comercial/pipelines/:pipeline_uuid/anotacoes",
+                  "host": ["{{url_api}}"],
+                  "path": ["comercial", "pipelines", ":pipeline_uuid", "anotacoes"],
+                  "variable": [
+                    { "key": "pipeline_uuid", "value": "{{pipeline_uuid}}" }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Detalhar",
+              "request": {
+                "method": "GET",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "url": {
+                  "raw": "{{url_api}}/comercial/pipelines/:pipeline_uuid/anotacoes/:pipeline_anotacao_uuid",
+                  "host": ["{{url_api}}"],
+                  "path": ["comercial", "pipelines", ":pipeline_uuid", "anotacoes", ":pipeline_anotacao_uuid"],
+                  "variable": [
+                    { "key": "pipeline_uuid", "value": "{{pipeline_uuid}}" },
+                    { "key": "pipeline_anotacao_uuid", "value": "{{pipeline_anotacao_uuid}}" }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Download Anexo",
+              "request": {
+                "method": "GET",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "url": {
+                  "raw": "{{url_api}}/comercial/pipelines/:pipeline_uuid/anotacoes/:pipeline_anotacao_uuid/anexos/:pipeline_anotacao_anexo_uuid/download",
+                  "host": ["{{url_api}}"],
+                  "path": ["comercial", "pipelines", ":pipeline_uuid", "anotacoes", ":pipeline_anotacao_uuid", "anexos", ":pipeline_anotacao_anexo_uuid", "download"],
+                  "variable": [
+                    { "key": "pipeline_uuid", "value": "{{pipeline_uuid}}" },
+                    { "key": "pipeline_anotacao_uuid", "value": "{{pipeline_anotacao_uuid}}" },
+                    { "key": "pipeline_anotacao_anexo_uuid", "value": "{{pipeline_anotacao_anexo_uuid}}" }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Documento Tipos",
+      "item": [
+        {
+          "name": "Listar",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{url_api}}/comercial/documento-tipos?per_page=15&nome=&ativo=&somente_transportadora=",
+              "host": ["{{url_api}}"],
+              "path": ["comercial", "documento-tipos"],
+              "query": [
+                { "key": "per_page", "value": "15" },
+                { "key": "nome", "value": "" },
+                { "key": "ativo", "value": "" },
+                { "key": "somente_transportadora", "value": "" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Criar",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Contrato Social / Alteração\",\n  \"somente_transportadora\": false,\n  \"ordem\": 1,\n  \"ativo\": true\n}"
+            },
+            "url": {
+              "raw": "{{url_api}}/comercial/documento-tipos",
+              "host": ["{{url_api}}"],
+              "path": ["comercial", "documento-tipos"]
+            }
+          }
+        },
+        {
+          "name": "Detalhar",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{url_api}}/comercial/documento-tipos/:pipeline_documento_tipo_uuid",
+              "host": ["{{url_api}}"],
+              "path": ["comercial", "documento-tipos", ":pipeline_documento_tipo_uuid"],
+              "variable": [
+                { "key": "pipeline_documento_tipo_uuid", "value": "{{pipeline_documento_tipo_uuid}}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Atualizar",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Contrato de Análise\",\n  \"somente_transportadora\": false,\n  \"ordem\": 6,\n  \"ativo\": true\n}"
+            },
+            "url": {
+              "raw": "{{url_api}}/comercial/documento-tipos/:pipeline_documento_tipo_uuid",
+              "host": ["{{url_api}}"],
+              "path": ["comercial", "documento-tipos", ":pipeline_documento_tipo_uuid"],
+              "variable": [
+                { "key": "pipeline_documento_tipo_uuid", "value": "{{pipeline_documento_tipo_uuid}}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Excluir",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{url_api}}/comercial/documento-tipos/:pipeline_documento_tipo_uuid",
+              "host": ["{{url_api}}"],
+              "path": ["comercial", "documento-tipos", ":pipeline_documento_tipo_uuid"],
+              "variable": [
+                { "key": "pipeline_documento_tipo_uuid", "value": "{{pipeline_documento_tipo_uuid}}" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Motivos de Reprovacao",
+      "item": [
+        {
+          "name": "Listar",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{url_api}}/comercial/motivos-reprovacao?per_page=15&nome=&ativo=",
+              "host": ["{{url_api}}"],
+              "path": ["comercial", "motivos-reprovacao"],
+              "query": [
+                { "key": "per_page", "value": "15" },
+                { "key": "nome", "value": "" },
+                { "key": "ativo", "value": "" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Criar",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Documentacao inconsistente\",\n  \"ativo\": true\n}"
+            },
+            "url": {
+              "raw": "{{url_api}}/comercial/motivos-reprovacao",
+              "host": ["{{url_api}}"],
+              "path": ["comercial", "motivos-reprovacao"]
+            }
+          }
+        },
+        {
+          "name": "Detalhar",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{url_api}}/comercial/motivos-reprovacao/:motivo_reprovacao_uuid",
+              "host": ["{{url_api}}"],
+              "path": ["comercial", "motivos-reprovacao", ":motivo_reprovacao_uuid"],
+              "variable": [
+                { "key": "motivo_reprovacao_uuid", "value": "{{motivo_reprovacao_uuid}}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Atualizar",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Documentacao pendente\",\n  \"ativo\": true\n}"
+            },
+            "url": {
+              "raw": "{{url_api}}/comercial/motivos-reprovacao/:motivo_reprovacao_uuid",
+              "host": ["{{url_api}}"],
+              "path": ["comercial", "motivos-reprovacao", ":motivo_reprovacao_uuid"],
+              "variable": [
+                { "key": "motivo_reprovacao_uuid", "value": "{{motivo_reprovacao_uuid}}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Excluir",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{url_api}}/comercial/motivos-reprovacao/:motivo_reprovacao_uuid",
+              "host": ["{{url_api}}"],
+              "path": ["comercial", "motivos-reprovacao", ":motivo_reprovacao_uuid"],
+              "variable": [
+                { "key": "motivo_reprovacao_uuid", "value": "{{motivo_reprovacao_uuid}}" }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "url_api",
+      "value": "http://localhost:8000/api"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "pessoa_uuid",
+      "value": "00000000-0000-0000-0000-000000000000"
+    },
+    {
+      "key": "consultor_venda_uuid",
+      "value": "00000000-0000-0000-0000-000000000000"
+    },
+    {
+      "key": "canal_origem_uuid",
+      "value": "00000000-0000-0000-0000-000000000000"
+    },
+    {
+      "key": "produto_servico_uuid",
+      "value": "00000000-0000-0000-0000-000000000000"
+    },
+    {
+      "key": "plano_pagamento_uuid",
+      "value": "00000000-0000-0000-0000-000000000000"
+    },
+    {
+      "key": "tipo_faturamento_uuid",
+      "value": "00000000-0000-0000-0000-000000000000"
+    },
+    {
+      "key": "pipeline_uuid",
+      "value": "00000000-0000-0000-0000-000000000000"
+    },
+    {
+      "key": "pipeline_anotacao_uuid",
+      "value": "00000000-0000-0000-0000-000000000000"
+    },
+    {
+      "key": "pipeline_anotacao_anexo_uuid",
+      "value": "00000000-0000-0000-0000-000000000000"
+    },
+    {
+      "key": "pipeline_documento_tipo_uuid",
+      "value": "00000000-0000-0000-0000-000000000000"
+    },
+    {
+      "key": "pipeline_documento_tipo_uuid_2",
+      "value": "00000000-0000-0000-0000-000000000000"
+    },
+    {
+      "key": "pipeline_documento_uuid",
+      "value": "00000000-0000-0000-0000-000000000000"
+    },
+    {
+      "key": "analise_credito_anexo_uuid",
+      "value": "00000000-0000-0000-0000-000000000000"
+    },
+    {
+      "key": "motivo_reprovacao_uuid",
+      "value": "00000000-0000-0000-0000-000000000000"
+    }
+  ]
+}

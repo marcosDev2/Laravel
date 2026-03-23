@@ -15,6 +15,7 @@ use Database\Seeders\Controladoria\PlanoDeContas\EmpresaPlanoDeContasSeeder;
 use Database\Seeders\Controladoria\PlanoDeContas\HistoricoSeeder;
 use Database\Seeders\Controladoria\PlanoDeContas\PlanoDeContasSeeder;
 use Database\Seeders\Controladoria\PlanoDeContas\SaldoInicialContaSeeder;
+use Database\Seeders\Comercial\ComercialSeeder;
 use Database\Seeders\Crm\BancoSeeder;
 use Database\Seeders\Crm\BandeiraSeeder;
 use Database\Seeders\Crm\CidadeSeeder;
@@ -60,8 +61,9 @@ class DatabaseSeeder extends Seeder
             PessoaSeeder::class,
             SocioSeeder::class,
 
-                // Empresas e Controladoria
+            // Empresas e Controladoria
             EmpresaSeeder::class,
+            ComercialSeeder::class,
             PlanoDeContasSeeder::class,
             EmpresaPlanoDeContasSeeder::class,
             SaldoInicialContaSeeder::class,
