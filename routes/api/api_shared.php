@@ -1,7 +1,8 @@
 <?php
 
+use App\Http\Controllers\Shared\BancoController;
 use App\Http\Controllers\Shared\CampoPadraoController;
-use App\Http\Controllers\Shared\FinanceiroCategoriaController as SharedFinanceiroCategoriaController;
+use App\Http\Controllers\Shared\FinanceiroCategoriaController;
 use App\Http\Controllers\Shared\PessoaController as SharedPessoaController;
 use Illuminate\Support\Facades\Route;
 
@@ -13,6 +14,9 @@ Route::middleware('auth:sanctum')->prefix('shared')->group(function () {
     Route::get('pessoas', [SharedPessoaController::class, 'index']);
     Route::get('pessoas/{uuid}', [SharedPessoaController::class, 'show']);
 
-    Route::get('financeiro-categorias', [SharedFinanceiroCategoriaController::class, 'index']);
-    Route::get('financeiro-categorias/{uuid}', [SharedFinanceiroCategoriaController::class, 'show']);
+    Route::get('bancos', [BancoController::class, 'index']);
+    Route::get('bancos/{uuid}', [BancoController::class, 'show']);
+
+    Route::get('financeiro-categorias', [FinanceiroCategoriaController::class, 'index']);
+    Route::get('financeiro-categorias/{uuid}', [FinanceiroCategoriaController::class, 'show']);
 });
