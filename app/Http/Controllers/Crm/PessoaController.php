@@ -12,6 +12,7 @@ use App\Http\Responses\PaginatedResponse;
 use App\Repositories\Crm\PessoaRepository;
 use DomainException;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 class PessoaController extends Controller
@@ -22,37 +23,39 @@ class PessoaController extends Controller
         private readonly UpdatePessoaAction $updateAction
     ) {}
 
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        $perPage = (int) request()->query('per_page', 15);
-        
-        // Filtros de busca (múltiplos simultâneos)
+        $perPage = (int) $request->query('per_page', 15);
+
         $searchFilters = [];
-        $searchFields = ['nome', 'cpf_cnpj', 'ruc'];
-        foreach ($searchFields as $field) {
-            $value = request()->query($field);
+        foreach (['nome', 'cpf_cnpj', 'ruc'] as $field) {
+            $value = $request->query($field);
+
             if ($value) {
                 $searchFilters[$field] = $value;
             }
         }
-        
-        // Filtros diretos via query params
-        $possibleFilters = ['cliente', 'fornecedor', 'frota', 'motorista', 'transportadora', 'posto', 'prospect', 'socio', 'pf_pj', 'ativo'];
+
         $filters = [];
-        foreach ($possibleFilters as $filter) {
-            $value = request()->query($filter);
+        foreach (['cliente', 'fornecedor', 'frota', 'motorista', 'transportadora', 'posto', 'prospect', 'socio', 'pf_pj', 'ativo'] as $filter) {
+            $value = $request->query($filter);
+
             if ($value !== null) {
                 $filters[$filter] = $value === 'true' ? true : ($value === 'false' ? false : $value);
             }
         }
-        
-        // Filtros via 'tipo' (para compatibilidade)
-        $tipo = request()->query('tipo');
+
+        $tipo = $request->query('tipo');
         if ($tipo) {
             $filters[$tipo] = true;
         }
 
         return PaginatedResponse::make($this->repository->paginate($searchFilters, $filters, $perPage));
+    }
+
+    public function show(string $uuid): JsonResponse
+    {
+        return DataResponse::make($this->repository->findByUuidOrFail($uuid));
     }
 
     public function listEmpresas(): JsonResponse
@@ -61,7 +64,7 @@ class PessoaController extends Controller
         $limit = max(1, min($limit, 50));
 
         $empresas = $this->repository->listEmpresas($limit)
-            ->map(fn($empresa) => [
+            ->map(fn ($empresa) => [
                 'uuid' => $empresa->empresa_uuid,
                 'empresa_uuid' => $empresa->empresa_uuid,
                 'pessoa_uuid' => $empresa->pessoa_uuid,
@@ -73,16 +76,11 @@ class PessoaController extends Controller
         return response()->json(['data' => $empresas]);
     }
 
-    public function show(string $uuid): JsonResponse
-    {
-        $pessoa = $this->repository->findByUuidOrFail($uuid);
-        return DataResponse::make($pessoa);
-    }
-
     public function store(StorePessoaRequest $request): JsonResponse
     {
         try {
             $pessoa = $this->createAction->execute($request->validated());
+
             return response()->json($pessoa, Response::HTTP_CREATED);
         } catch (DomainException $e) {
             return response()->json(['message' => $e->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
@@ -93,6 +91,7 @@ class PessoaController extends Controller
     {
         try {
             $pessoa = $this->updateAction->execute($uuid, $request->validated());
+
             return response()->json($pessoa);
         } catch (DomainException $e) {
             return response()->json(['message' => $e->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
@@ -103,6 +102,7 @@ class PessoaController extends Controller
     {
         $pessoa = $this->repository->findByUuidOrFail($uuid);
         $pessoa->delete();
+
         return response()->json(null, Response::HTTP_NO_CONTENT);
     }
 }

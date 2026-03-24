@@ -3,9 +3,9 @@
 namespace Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\TestCase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Tests\TestCase;
 
 class PessoaCrudTest extends TestCase
 {
@@ -45,7 +45,7 @@ class PessoaCrudTest extends TestCase
             'updated_at' => $now,
         ]);
 
-        $response = $this->getJson('/api/crm/pessoas');
+        $response = $this->getJson('/api/shared/pessoas');
 
         $response->assertStatus(200)->assertJsonStructure(['data', 'links', 'meta']);
     }
@@ -64,7 +64,7 @@ class PessoaCrudTest extends TestCase
         foreach ($empresas as $index => $empresa) {
             DB::table('crm.pessoa')->insert([
                 'uuid' => $empresa['pessoa_uuid'],
-            'cpf_cnpj' => sprintf('12.345.678/%04d-%02d', $index + 1, $index + 1),
+                'cpf_cnpj' => sprintf('12.345.678/%04d-%02d', $index + 1, $index + 1),
                 'pf_pj' => 'PJ',
                 'nome' => $empresa['name'],
                 'cliente' => false,
@@ -84,7 +84,7 @@ class PessoaCrudTest extends TestCase
         }
 
         $response = $this->getJson('/api/crm/pessoas/empresa?limit=5');
-        $response->assertStatus(200)->assertJson(['data' => array_map(fn($empresa) => [
+        $response->assertStatus(200)->assertJson(['data' => array_map(fn ($empresa) => [
             'uuid' => $empresa['empresa_uuid'],
             'name' => $empresa['name'],
         ], $empresas)]);
@@ -105,7 +105,7 @@ class PessoaCrudTest extends TestCase
             'updated_at' => $now,
         ]);
 
-        $response = $this->getJson("/api/crm/pessoas/{$uuid}");
+        $response = $this->getJson("/api/shared/pessoas/{$uuid}");
 
         $response->assertStatus(200)->assertJsonFragment(['nome' => 'João da Silva']);
     }
@@ -124,7 +124,7 @@ class PessoaCrudTest extends TestCase
 
         $response->assertStatus(201);
 
-        $this->assertDatabaseHas('crm.pessoa', ['nome' => 'Pedro Alves', 'cpf_cnpj' => '11122233344']);
+        $this->assertDatabaseHas('crm.pessoa', ['nome' => 'PEDRO ALVES', 'cpf_cnpj' => '11122233344']);
     }
 
     public function test_store_creates_pessoa_juridica(): void
@@ -141,7 +141,7 @@ class PessoaCrudTest extends TestCase
 
         $response->assertStatus(201);
 
-        $this->assertDatabaseHas('crm.pessoa', ['nome' => 'Nova Empresa LTDA', 'pf_pj' => 'PJ']);
+        $this->assertDatabaseHas('crm.pessoa', ['nome' => 'NOVA EMPRESA LTDA', 'pf_pj' => 'PJ']);
     }
 
     public function test_update_updates_pessoa(): void
@@ -173,7 +173,7 @@ class PessoaCrudTest extends TestCase
 
         $response->assertStatus(200);
 
-        $this->assertDatabaseHas('crm.pessoa', ['nome' => 'Nome Atualizado', 'fornecedor' => true]);
+        $this->assertDatabaseHas('crm.pessoa', ['nome' => 'NOME ATUALIZADO', 'fornecedor' => true]);
     }
 
     public function test_destroy_soft_deletes_pessoa(): void
@@ -226,7 +226,7 @@ class PessoaCrudTest extends TestCase
             ],
         ]);
 
-        $response = $this->getJson('/api/crm/pessoas?tipo=cliente');
+        $response = $this->getJson('/api/shared/pessoas?tipo=cliente');
 
         $response->assertStatus(200)
             ->assertJsonCount(1, 'data')
@@ -260,7 +260,7 @@ class PessoaCrudTest extends TestCase
             ],
         ]);
 
-        $response = $this->getJson('/api/crm/pessoas?tipo=fornecedor');
+        $response = $this->getJson('/api/shared/pessoas?tipo=fornecedor');
 
         $response->assertStatus(200)
             ->assertJsonCount(1, 'data')
@@ -292,7 +292,7 @@ class PessoaCrudTest extends TestCase
             ],
         ]);
 
-        $response = $this->getJson('/api/crm/pessoas?nome=João');
+        $response = $this->getJson('/api/shared/pessoas?nome=João');
 
         $response->assertStatus(200)
             ->assertJsonCount(1, 'data')
@@ -314,7 +314,7 @@ class PessoaCrudTest extends TestCase
         $payload = [
             'cpf_cnpj' => '11222333000155',
             'pf_pj' => 'PJ',
-            'nome' => 'Empresa do Grupo',
+            'nome' => 'EMPRESA DO GRUPO',
             'cliente' => true,
             'grupo_empresarial_uuid' => $grupoUuid,
             'ativo' => true,
@@ -325,7 +325,7 @@ class PessoaCrudTest extends TestCase
         $response->assertStatus(201);
 
         $this->assertDatabaseHas('crm.pessoa', [
-            'nome' => 'Empresa do Grupo',
+            'nome' => 'EMPRESA DO GRUPO',
             'grupo_empresarial_uuid' => $grupoUuid,
         ]);
     }
@@ -345,7 +345,7 @@ class PessoaCrudTest extends TestCase
         $payload = [
             'cpf_cnpj' => '11222333000166',
             'pf_pj' => 'PJ',
-            'nome' => 'Empresa Classificada',
+            'nome' => 'EMPRESA CLASSIFICADA',
             'cliente' => true,
             'classificacao_uuid' => $classificacaoUuid,
             'ativo' => true,
@@ -356,7 +356,7 @@ class PessoaCrudTest extends TestCase
         $response->assertStatus(201);
 
         $this->assertDatabaseHas('crm.pessoa', [
-            'nome' => 'Empresa Classificada',
+            'nome' => 'EMPRESA CLASSIFICADA',
             'classificacao_uuid' => $classificacaoUuid,
         ]);
     }
@@ -376,7 +376,7 @@ class PessoaCrudTest extends TestCase
         $payload = [
             'cpf_cnpj' => '11222333000177',
             'pf_pj' => 'PJ',
-            'nome' => 'Empresa Regional',
+            'nome' => 'EMPRESA REGIONAL',
             'cliente' => true,
             'regiao_uuid' => $regiaoUuid,
             'ativo' => true,
@@ -387,7 +387,7 @@ class PessoaCrudTest extends TestCase
         $response->assertStatus(201);
 
         $this->assertDatabaseHas('crm.pessoa', [
-            'nome' => 'Empresa Regional',
+            'nome' => 'EMPRESA REGIONAL',
             'regiao_uuid' => $regiaoUuid,
         ]);
     }
@@ -398,7 +398,7 @@ class PessoaCrudTest extends TestCase
             'internacional' => true,
             'ruc' => '12345678901234',
             'pf_pj' => 'PJ',
-            'nome' => 'Empresa Internacional',
+            'nome' => 'EMPRESA INTERNACIONAL',
             'fornecedor' => true,
             'ativo' => true,
         ];
@@ -408,7 +408,7 @@ class PessoaCrudTest extends TestCase
         $response->assertStatus(201);
 
         $this->assertDatabaseHas('crm.pessoa', [
-            'nome' => 'Empresa Internacional',
+            'nome' => 'EMPRESA INTERNACIONAL',
             'internacional' => true,
             'ruc' => '12345678901234',
         ]);
@@ -419,7 +419,7 @@ class PessoaCrudTest extends TestCase
         $payload = [
             'cpf_cnpj' => '55666777000188',
             'pf_pj' => 'PJ',
-            'nome' => 'Transportadora Rápida',
+            'nome' => 'TRANSPORTADORA RÁPIDA',
             'transportadora' => true,
             'ativo' => true,
         ];
@@ -429,7 +429,7 @@ class PessoaCrudTest extends TestCase
         $response->assertStatus(201);
 
         $this->assertDatabaseHas('crm.pessoa', [
-            'nome' => 'Transportadora Rápida',
+            'nome' => 'TRANSPORTADORA RÁPIDA',
             'transportadora' => true,
         ]);
     }
@@ -439,7 +439,7 @@ class PessoaCrudTest extends TestCase
         $payload = [
             'cpf_cnpj' => '99988877755',
             'pf_pj' => 'PF',
-            'nome' => 'Carlos Motorista',
+            'nome' => 'CARLOS MOTORISTA',
             'motorista' => true,
             'ativo' => true,
         ];
@@ -449,7 +449,7 @@ class PessoaCrudTest extends TestCase
         $response->assertStatus(201);
 
         $this->assertDatabaseHas('crm.pessoa', [
-            'nome' => 'Carlos Motorista',
+            'nome' => 'CARLOS MOTORISTA',
             'motorista' => true,
         ]);
     }
@@ -459,7 +459,7 @@ class PessoaCrudTest extends TestCase
         $payload = [
             'cpf_cnpj' => '99988877755',
             'pf_pj' => 'PF',
-            'nome' => 'Carlos Motorista',
+            'nome' => 'CARLOS MOTORISTA',
             'socio' => true,
             'ativo' => true,
         ];
@@ -469,7 +469,7 @@ class PessoaCrudTest extends TestCase
         $response->assertStatus(201);
 
         $this->assertDatabaseHas('crm.pessoa', [
-            'nome' => 'Carlos Motorista',
+            'nome' => 'CARLOS MOTORISTA',
             'socio' => true,
         ]);
 
@@ -628,7 +628,7 @@ class PessoaCrudTest extends TestCase
         $socioResponse = $this->postJson('/api/crm/pessoas', [
             'cpf_cnpj' => '12345678903',
             'pf_pj' => 'PF',
-            'nome' => 'Pedro Sócio',
+            'nome' => 'PEDRO SÓCIO',
             'socio' => true,
             'ativo' => true,
         ]);
@@ -647,7 +647,7 @@ class PessoaCrudTest extends TestCase
         $response->assertStatus(200)
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.cota', 75)
-            ->assertJsonPath('data.0.pessoa_socio.nome', 'Pedro Sócio');
+            ->assertJsonPath('data.0.pessoa_socio.nome', 'PEDRO SÓCIO');
     }
 
     public function test_update_vinculo_socio(): void
