@@ -25,7 +25,7 @@ class LancamentoSeeder extends Seeder
             ];
         }
 
-        DB::table('faturamento.lancamento')->upsert(
+        DB::table('lancamento.lancamento')->upsert(
             $rows,
             ['uuid'],
             [

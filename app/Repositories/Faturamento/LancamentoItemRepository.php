@@ -2,19 +2,8 @@
 
 namespace App\Repositories\Faturamento;
 
-use App\Models\Faturamento\LancamentoItem;
+use App\Repositories\Lancamento\LancamentoItemRepository as BaseLancamentoItemRepository;
 
-class LancamentoItemRepository
+class LancamentoItemRepository extends BaseLancamentoItemRepository
 {
-    public function findByUuidOrFail(string $uuid): LancamentoItem
-    {
-        return LancamentoItem::query()->where('uuid', $uuid)->firstOrFail();
-    }
-
-    public function update(LancamentoItem $item, array $data): LancamentoItem
-    {
-        $item->update($data);
-
-        return $item->refresh();
-    }
 }

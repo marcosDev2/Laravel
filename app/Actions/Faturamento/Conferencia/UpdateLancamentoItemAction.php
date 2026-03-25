@@ -3,9 +3,10 @@
 namespace App\Actions\Faturamento\Conferencia;
 
 use App\Enums\LancamentoStatus;
+use App\Repositories\Lancamento\LancamentoRepository;
+use App\Repositories\Lancamento\LancamentoItemRepository;
+use App\Repositories\Lancamento\OperacaoRepository;
 use App\Repositories\Faturamento\ConferenciaLogRepository;
-use App\Repositories\Faturamento\LancamentoItemRepository;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
@@ -13,7 +14,9 @@ class UpdateLancamentoItemAction
 {
     public function __construct(
         private readonly LancamentoItemRepository $repository,
-        private readonly ConferenciaLogRepository $logRepository
+        private readonly ConferenciaLogRepository $logRepository,
+        private readonly OperacaoRepository $operacaoRepository,
+        private readonly LancamentoRepository $lancamentoRepository
     ) {
     }
 
@@ -27,10 +30,7 @@ class UpdateLancamentoItemAction
             throw new HttpException(422, 'Lancamento ja faturado.');
         }
 
-        $hasOperacaoFaturada = DB::table('faturamento.operacoes')
-            ->where('lancamento_item_uuid', $uuid)
-            ->whereNotNull('fatura_uuid')
-            ->exists();
+        $hasOperacaoFaturada = $this->operacaoRepository->hasFaturaVinculadaByLancamentoItemUuid($uuid);
 
         if ($hasOperacaoFaturada) {
             throw new HttpException(422, 'Lancamento ja faturado.');
@@ -57,22 +57,18 @@ class UpdateLancamentoItemAction
         $item = $this->repository->update($item, $itemData);
 
         $lancamentoData = array_intersect_key($payload, array_flip(['numero_doc']));
-        if (!empty($lancamentoData)) {
-            $lancamentoAtual = DB::table('faturamento.lancamento')
-                ->select(['numero_doc'])
-                ->where('uuid', $item->lancamento_uuid)
-                ->first();
-
-            $beforeNumeroDoc = $lancamentoAtual?->numero_doc;
+        if (! empty($lancamentoData)) {
+            $beforeNumeroDoc = $this->lancamentoRepository->findNumeroDocByUuid($item->lancamento_uuid);
             $afterNumeroDoc = $lancamentoData['numero_doc'];
             $changes['numero_doc'] = ['before' => $beforeNumeroDoc, 'after' => $afterNumeroDoc];
 
-            DB::table('faturamento.lancamento')
-                ->where('uuid', $item->lancamento_uuid)
-                ->update(array_merge($lancamentoData, ['updated_at' => now()]));
+            $this->lancamentoRepository->updateByUuid(
+                $item->lancamento_uuid,
+                array_merge($lancamentoData, ['updated_at' => now()])
+            );
         }
 
-        if (!empty($changes)) {
+        if (! empty($changes)) {
             $this->logRepository->create([
                 'lancamento_item_uuid' => $uuid,
                 'usuario_uuid' => $usuarioUuid,

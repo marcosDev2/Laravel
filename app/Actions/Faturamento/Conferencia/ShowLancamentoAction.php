@@ -9,8 +9,8 @@ class ShowLancamentoAction
 {
     public function execute(string $uuid): array
     {
-        $base = DB::table('faturamento.lancamento_item as li')
-            ->join('faturamento.lancamento as l', 'l.uuid', '=', 'li.lancamento_uuid')
+        $base = DB::table('lancamento.lancamento_item as li')
+            ->join('lancamento.lancamento as l', 'l.uuid', '=', 'li.lancamento_uuid')
             ->leftJoin('comercial.produto_servicos as ps', 'ps.uuid', '=', 'l.produto_uuid')
             ->join('crm.empresa as emp', 'emp.uuid', '=', 'li.empresa_uuid')
             ->join('crm.pessoa as beneficiario', 'beneficiario.uuid', '=', 'emp.pessoa_uuid')
@@ -38,7 +38,7 @@ class ShowLancamentoAction
                 'beneficiario.uuid as beneficiario_uuid',
             ])
             ->selectSub(function ($query) {
-                $query->from('faturamento.operacoes as op')
+                $query->from('lancamento.operacoes as op')
                     ->selectRaw('1')
                     ->whereColumn('op.lancamento_item_uuid', 'li.uuid')
                     ->whereNotNull('op.fatura_uuid')
@@ -52,7 +52,7 @@ class ShowLancamentoAction
 
         $docs = [];
         if ($base->numero_doc) {
-            $docs = DB::table('faturamento.lancamento_anexos')
+            $docs = DB::table('lancamento.lancamento_anexos')
                 ->where('parcelamento_serial', $base->numero_doc)
                 ->orderBy('created_at')
                 ->pluck('anexo')

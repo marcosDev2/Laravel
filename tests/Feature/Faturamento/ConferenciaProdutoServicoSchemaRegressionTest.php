@@ -35,7 +35,7 @@ class ConferenciaProdutoServicoSchemaRegressionTest extends TestCase
         $this->seed(ConferenciaSeeder::class);
         $this->seedLegacyProdutoServicosWithWrongNames();
 
-        $uuid = DB::table('faturamento.lancamento_item')->value('uuid');
+        $uuid = DB::table('lancamento.lancamento_item')->value('uuid');
 
         $response = $this->getJson("/api/faturamento/conferencia/lancamentos/{$uuid}");
 
