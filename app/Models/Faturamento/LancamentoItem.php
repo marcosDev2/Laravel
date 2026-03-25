@@ -7,7 +7,7 @@ use Illuminate\Support\Str;
 
 class LancamentoItem extends BaseModel
 {
-    protected $table = 'lancamento_item';
+    protected $table = 'lancamento.lancamento_item';
 
     protected $primaryKey = 'uuid';
     public $incrementing = false;

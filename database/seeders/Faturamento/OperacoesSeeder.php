@@ -50,7 +50,7 @@ class OperacoesSeeder extends Seeder
             }
         }
 
-        DB::table('faturamento.operacoes')->upsert(
+        DB::table('lancamento.operacoes')->upsert(
             $rows,
             ['uuid'],
             [

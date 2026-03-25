@@ -3,8 +3,8 @@
 namespace App\Actions\Faturamento\Conferencia;
 
 use App\Models\Faturamento\Conferencia\ConferenciaAnotacao;
+use App\Repositories\Lancamento\LancamentoItemRepository;
 use App\Repositories\Faturamento\ConferenciaAnotacaoRepository;
-use App\Repositories\Faturamento\LancamentoItemRepository;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpKernel\Exception\HttpException;

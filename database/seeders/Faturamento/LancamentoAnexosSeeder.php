@@ -38,7 +38,7 @@ class LancamentoAnexosSeeder extends Seeder
             }
         }
 
-        DB::table('faturamento.lancamento_anexos')->upsert(
+        DB::table('lancamento.lancamento_anexos')->upsert(
             $rows,
             ['uuid'],
             [

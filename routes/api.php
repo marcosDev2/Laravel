@@ -9,6 +9,7 @@ require __DIR__ . '/api/api_logs.php';
 require __DIR__ . '/api/api_auth.php';
 require __DIR__ . '/api/api_autorizacao.php';
 require __DIR__ . '/api/api_comercial.php';
+require __DIR__ . '/api/api_lancamento.php';
 
 // outras rotas...
 Route::get('/health', function () {

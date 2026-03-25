@@ -70,7 +70,7 @@ class LancamentoItemSeeder extends Seeder
             }
         }
 
-        DB::table('faturamento.lancamento_item')->upsert(
+        DB::table('lancamento.lancamento_item')->upsert(
             $rows,
             ['uuid'],
             [

@@ -3,32 +3,26 @@
 namespace App\Actions\Faturamento\Conferencia;
 
 use App\Enums\LancamentoStatus;
+use App\Repositories\Lancamento\LancamentoItemRepository;
+use App\Repositories\Lancamento\OperacaoRepository;
 use App\Repositories\Faturamento\ConferenciaLogRepository;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class ApproveLancamentoAction
 {
-    public function __construct(private readonly ConferenciaLogRepository $logRepository)
-    {
+    public function __construct(
+        private readonly ConferenciaLogRepository $logRepository,
+        private readonly LancamentoItemRepository $lancamentoItemRepository,
+        private readonly OperacaoRepository $operacaoRepository
+    ) {
     }
 
     public function execute(string $uuid): array
     {
         $usuarioUuid = $this->resolveUsuarioUuid();
 
-        $lancamento = DB::table('faturamento.lancamento_item')
-            ->select([
-                'lancamento_status',
-                'faturado_transportadora',
-                'fatura_transportadora_uuid',
-                'motivo_reprovacao_uuid',
-                'conferido',
-                'data_aprovacao',
-            ])
-            ->where('uuid', $uuid)
-            ->first();
+        $lancamento = $this->lancamentoItemRepository->findConferenciaStateByUuid($uuid);
 
         if (! $lancamento) {
             abort(404, 'Lancamento nao encontrado.');
@@ -38,13 +32,7 @@ class ApproveLancamentoAction
             throw new HttpException(422, 'Lancamento ja faturado.');
         }
 
-        $hasOperacaoFaturada = DB::table('faturamento.operacoes')
-            ->where('lancamento_item_uuid', $uuid)
-            ->where(function ($query) {
-                $query->where('faturado', true)
-                    ->orWhereNotNull('fatura_uuid');
-            })
-            ->exists();
+        $hasOperacaoFaturada = $this->operacaoRepository->hasFaturadaByLancamentoItemUuid($uuid);
 
         if ($hasOperacaoFaturada) {
             throw new HttpException(422, 'Lancamento ja faturado.');
@@ -64,16 +52,13 @@ class ApproveLancamentoAction
             throw new HttpException(422, 'Status atual nao permite conferencia.');
         }
 
-        $updated = DB::table('faturamento.lancamento_item')
-            ->where('uuid', $uuid)
-            ->whereIn('lancamento_status', $allowed)
-            ->update([
-                'lancamento_status' => LancamentoStatus::APROVADO->value,
-                'data_aprovacao' => now(),
-                'motivo_reprovacao_uuid' => null,
-                'conferido' => true,
-                'updated_at' => now(),
-            ]);
+        $updated = $this->lancamentoItemRepository->updateConferenciaByUuidAndStatus($uuid, $allowed, [
+            'lancamento_status' => LancamentoStatus::APROVADO->value,
+            'data_aprovacao' => now(),
+            'motivo_reprovacao_uuid' => null,
+            'conferido' => true,
+            'updated_at' => now(),
+        ]);
 
         if ($updated === 0) {
             throw new HttpException(409, 'Lancamento nao foi atualizado.');

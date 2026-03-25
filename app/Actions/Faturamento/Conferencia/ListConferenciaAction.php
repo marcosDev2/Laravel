@@ -166,8 +166,8 @@ class ListConferenciaAction
         $tipoDocumento = $filters['tipo_documento'] ?? null;
         $status = $filters['status'] ?? null;
 
-        $query = DB::table('faturamento.lancamento_item as li')
-            ->join('faturamento.lancamento as l', 'l.uuid', '=', 'li.lancamento_uuid')
+        $query = DB::table('lancamento.lancamento_item as li')
+            ->join('lancamento.lancamento as l', 'l.uuid', '=', 'li.lancamento_uuid')
             ->leftJoin('comercial.produto_servicos as ps', 'ps.uuid', '=', 'l.produto_uuid')
             ->join('faturamento.tipo_documento as td', 'td.uuid', '=', 'li.tipo_documento_uuid')
             ->join('crm.empresa as emp', 'emp.uuid', '=', 'li.empresa_uuid')
@@ -196,7 +196,7 @@ class ListConferenciaAction
                 'transportadora.cpf_cnpj as cnpj_transportadora',
             ])
             ->selectSub(function ($query) {
-                $query->from('faturamento.operacoes as op')
+                $query->from('lancamento.operacoes as op')
                     ->selectRaw('1')
                     ->whereColumn('op.lancamento_item_uuid', 'li.uuid')
                     ->whereNotNull('op.fatura_uuid')

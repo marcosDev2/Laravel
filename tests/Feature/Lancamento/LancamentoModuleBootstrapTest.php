@@ -1,0 +1,38 @@
+<?php
+
+namespace Tests\Feature\Lancamento;
+
+use Illuminate\Http\Request;
+use Tests\TestCase;
+
+class LancamentoModuleBootstrapTest extends TestCase
+{
+    public function test_pgsql_search_path_includes_lancamento_schema(): void
+    {
+        $searchPath = config('database.connections.pgsql.search_path');
+
+        $this->assertIsString($searchPath);
+        $this->assertContains('lancamento', array_map('trim', explode(',', $searchPath)));
+    }
+
+    public function test_health_route_returns_module_metadata(): void
+    {
+        $response = $this->getJson('/api/lancamento/health');
+
+        $response->assertOk()
+            ->assertJson([
+                'module' => 'Lancamento',
+                'schema' => 'lancamento',
+                'status' => 'ok',
+            ]);
+    }
+
+    public function test_lancamento_routes_are_protected_by_auth_sanctum(): void
+    {
+        $route = app('router')->getRoutes()->match(
+            Request::create('/api/lancamento/health', 'GET')
+        );
+
+        $this->assertContains('auth:sanctum', $route->gatherMiddleware());
+    }
+}

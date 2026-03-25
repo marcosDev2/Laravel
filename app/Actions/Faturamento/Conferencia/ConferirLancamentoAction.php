@@ -3,17 +3,21 @@
 namespace App\Actions\Faturamento\Conferencia;
 
 use App\Enums\LancamentoStatus;
-use Illuminate\Support\Facades\DB;
+use App\Repositories\Lancamento\LancamentoItemRepository;
+use App\Repositories\Lancamento\OperacaoRepository;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class ConferirLancamentoAction
 {
+    public function __construct(
+        private readonly LancamentoItemRepository $lancamentoItemRepository,
+        private readonly OperacaoRepository $operacaoRepository
+    ) {
+    }
+
     public function execute(string $uuid, string $status, ?string $motivoUuid): array
     {
-        $lancamento = DB::table('faturamento.lancamento_item')
-            ->select(['lancamento_status', 'faturado_transportadora', 'fatura_transportadora_uuid'])
-            ->where('uuid', $uuid)
-            ->first();
+        $lancamento = $this->lancamentoItemRepository->findConferenciaStateByUuid($uuid);
 
         if (! $lancamento) {
             abort(404, 'Lancamento nao encontrado.');
@@ -23,13 +27,7 @@ class ConferirLancamentoAction
             throw new HttpException(422, 'Lancamento ja faturado.');
         }
 
-        $hasOperacaoFaturada = DB::table('faturamento.operacoes')
-            ->where('lancamento_item_uuid', $uuid)
-            ->where(function ($query) {
-                $query->where('faturado', true)
-                    ->orWhereNotNull('fatura_uuid');
-            })
-            ->exists();
+        $hasOperacaoFaturada = $this->operacaoRepository->hasFaturadaByLancamentoItemUuid($uuid);
 
         if ($hasOperacaoFaturada) {
             throw new HttpException(422, 'Lancamento ja faturado.');
@@ -49,16 +47,13 @@ class ConferirLancamentoAction
             throw new HttpException(422, 'Status atual nao permite conferencia.');
         }
 
-        $updated = DB::table('faturamento.lancamento_item')
-            ->where('uuid', $uuid)
-            ->whereIn('lancamento_status', $allowed)
-            ->update([
-                'lancamento_status' => $status,
-                'data_aprovacao' => $status === LancamentoStatus::APROVADO->value ? now() : null,
-                'motivo_reprovacao_uuid' => $status === LancamentoStatus::REPROVADO->value ? $motivoUuid : null,
-                'conferido' => true,
-                'updated_at' => now(),
-            ]);
+        $updated = $this->lancamentoItemRepository->updateConferenciaByUuidAndStatus($uuid, $allowed, [
+            'lancamento_status' => $status,
+            'data_aprovacao' => $status === LancamentoStatus::APROVADO->value ? now() : null,
+            'motivo_reprovacao_uuid' => $status === LancamentoStatus::REPROVADO->value ? $motivoUuid : null,
+            'conferido' => true,
+            'updated_at' => now(),
+        ]);
 
         if ($updated === 0) {
             throw new HttpException(409, 'Lancamento nao foi atualizado.');
