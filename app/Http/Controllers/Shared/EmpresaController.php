@@ -1,0 +1,40 @@
+<?php
+
+namespace App\Http\Controllers\Shared;
+
+use App\Http\Controllers\Controller;
+use App\Http\Responses\DataResponse;
+use App\Repositories\Crm\EmpresaRepository;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+class EmpresaController extends Controller
+{
+    public function __construct(
+        private readonly EmpresaRepository $repository,
+    ) {}
+
+    public function index(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        $empresas = ($user
+            ? $this->repository->allForUser($user)
+            : $this->repository->all()
+        )->map(fn ($empresa) => [
+            'uuid' => $empresa->uuid,
+            'name' => $empresa->pessoa->nome ?? $empresa->nome ?? null,
+        ])->filter(fn ($empresa) => ! empty($empresa['uuid']) && ! empty($empresa['name']))->values();
+
+        return response()->json(['data' => $empresas]);
+    }
+
+    public function show(Request $request, string $uuid): JsonResponse
+    {
+        $user = $request->user();
+
+        return DataResponse::make(
+            $user ? $this->repository->findByUuidOrFailForUser($user, $uuid) : $this->repository->findByUuidOrFail($uuid)
+        );
+    }
+}

@@ -3,12 +3,19 @@
 namespace App\Repositories\Crm;
 
 use App\Models\Crm\Empresa;
+use App\Models\User;
+use App\Services\Auth\UserEmpresarialScopeService;
 use DomainException;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
 
 class EmpresaRepository
 {
+    public function __construct(
+        private readonly UserEmpresarialScopeService $scopeService,
+    ) {
+    }
+
     public function all(): Collection
     {
         return Empresa::query()
@@ -16,15 +23,33 @@ class EmpresaRepository
             ->orderBy('created_at')
             ->get();
     }
-    
+
+    public function allForUser(User $user): Collection
+    {
+        return $this->scopedQueryForUser($user)
+            ->orderBy('created_at')
+            ->get();
+    }
+
     public function paginate(?string $q, int $perPage = 15): LengthAwarePaginator
     {
         return Empresa::query()
             ->with('pessoa')
             ->when($q, fn($query) => $query->whereHas(
                 'pessoa',
-                fn($q2) =>
-                $q2->where('nome', 'ilike', "%{$q}%")
+                fn($q2) => $q2->where('nome', 'ilike', "%{$q}%")
+                    ->orWhere('cpf_cnpj', 'ilike', "%{$q}%")
+            ))
+            ->orderBy('id')
+            ->paginate($perPage);
+    }
+
+    public function paginateForUser(User $user, ?string $q, int $perPage = 15): LengthAwarePaginator
+    {
+        return $this->scopedQueryForUser($user)
+            ->when($q, fn($query) => $query->whereHas(
+                'pessoa',
+                fn($q2) => $q2->where('nome', 'ilike', "%{$q}%")
                     ->orWhere('cpf_cnpj', 'ilike', "%{$q}%")
             ))
             ->orderBy('id')
@@ -43,6 +68,13 @@ class EmpresaRepository
     {
         return Empresa::query()
             ->with('pessoa')
+            ->where('uuid', $uuid)
+            ->firstOrFail();
+    }
+
+    public function findByUuidOrFailForUser(User $user, string $uuid): Empresa
+    {
+        return $this->scopedQueryForUser($user)
             ->where('uuid', $uuid)
             ->firstOrFail();
     }
@@ -83,6 +115,7 @@ class EmpresaRepository
     {
         $empresa->fill($data);
         $empresa->save();
+
         return $empresa->refresh()->load('pessoa');
     }
 
@@ -124,5 +157,38 @@ class EmpresaRepository
             ->orderBy('nome')
             ->limit($limit)
             ->get();
+    }
+
+    public function listEmpresasForUser(User $user, int $limit = 5): \Illuminate\Support\Collection
+    {
+        $allowedPessoaUuids = $this->scopeService->allowedPessoaUuids($user);
+
+        if ($allowedPessoaUuids === []) {
+            return collect();
+        }
+
+        return \App\Models\Crm\Pessoa::query()
+            ->with('pessoaEmpresa')
+            ->whereIn('uuid', $allowedPessoaUuids)
+            ->where('pf_pj', 'PJ')
+            ->where('ativo', true)
+            ->whereHas('pessoaEmpresa', fn($query) => $query->where('ativo', true))
+            ->orderBy('nome')
+            ->limit($limit)
+            ->get();
+    }
+
+    private function scopedQueryForUser(User $user)
+    {
+        $allowedPessoaUuids = $this->scopeService->allowedPessoaUuids($user);
+
+        return Empresa::query()
+            ->with('pessoa')
+            ->where('ativo', true)
+            ->when(
+                $allowedPessoaUuids !== [],
+                fn($query) => $query->whereIn('pessoa_uuid', $allowedPessoaUuids),
+                fn($query) => $query->whereRaw('1 = 0')
+            );
     }
 }
