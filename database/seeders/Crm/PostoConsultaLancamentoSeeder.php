@@ -1,0 +1,325 @@
+<?php
+
+namespace Database\Seeders\Crm;
+
+use App\Models\User;
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+
+class PostoConsultaLancamentoSeeder extends Seeder
+{
+    private const USER_UUID = '7b0d5c5f-7d0f-4c93-95fe-2d3c9d7d1e01';
+
+    private const USER_CPF = '52998224725';
+
+    private const USER_EMAIL = 'posto.seed@example.com';
+
+    private const USER_PASSWORD = 'Senha@123';
+
+    private const POSTO_PESSOA_UUID = '8608f1c4-056d-40d6-9c66-dda7ed241407';
+
+    private const POSTO_EMPRESA_UUID = 'b5e7b7c4-9a4a-4a7f-8c3a-1b7b3b7a2b9f';
+
+    private const POSTO_CNPJ = '95711768518386';
+
+    private const TRANSPORTADORA_PESSOA_UUID = '9d23f207-0b16-416b-a400-b470f4967add';
+
+    private const TRANSPORTADORA_UUID = '4fda50f4-3efc-48f0-9a7d-2ac4a0f7a111';
+
+    private const TRANSPORTADORA_CNPJ = '12345678000199';
+
+    private const GRUPO_UUID = 'cfb53fb1-faaa-402e-a061-e29f1c7b7a09';
+
+    private const TIPO_DOCUMENTO_UUID = '8f4cc9cb-c738-4c02-bc7f-2e5fa1ec969d';
+
+    private const PRODUTO_FRETE_UUID = '44dbc15c-819a-4427-ac7c-c90fb652119e';
+
+    private const LANCAMENTO_UUID = '24aca163-2f25-4eb1-a46d-77526c6081ce';
+
+    private const LANCAMENTO_ITEM_UUID = 'b8d38cf0-b7f4-47e3-8de7-9c7d7f764d10';
+
+    public function run(): void
+    {
+        DB::transaction(function (): void {
+            $this->seedUser();
+            $this->seedPeopleAndBusiness();
+            $this->seedAuthContext();
+            $this->seedReferenceData();
+            $this->seedLaunch();
+        });
+    }
+
+    private function seedUser(): void
+    {
+        User::query()->updateOrCreate(
+            ['cpf' => self::USER_CPF],
+            [
+                'uuid' => self::USER_UUID,
+                'email' => self::USER_EMAIL,
+                'nome' => 'Usuario Seed Posto',
+                'senha' => Hash::make(self::USER_PASSWORD),
+                'status' => true,
+                'pessoa_uuid' => null,
+            ]
+        );
+    }
+
+    private function seedPeopleAndBusiness(): void
+    {
+        $now = now();
+
+        DB::table('crm.pessoa')->upsert([
+            [
+                'uuid' => self::POSTO_PESSOA_UUID,
+                'internacional' => false,
+                'ruc' => null,
+                'cpf_cnpj' => self::POSTO_CNPJ,
+                'pf_pj' => 'PJ',
+                'nome' => 'Branco e Quintana Ltda.',
+                'cliente' => false,
+                'fornecedor' => false,
+                'frota' => false,
+                'motorista' => false,
+                'transportadora' => false,
+                'posto' => true,
+                'prospect' => false,
+                'socio' => false,
+                'grupo_empresarial_uuid' => null,
+                'classificacao_uuid' => null,
+                'regiao_uuid' => null,
+                'ativo' => true,
+                'created_at' => $now,
+                'updated_at' => $now,
+                'deleted_at' => null,
+            ],
+            [
+                'uuid' => self::TRANSPORTADORA_PESSOA_UUID,
+                'internacional' => false,
+                'ruc' => null,
+                'cpf_cnpj' => self::TRANSPORTADORA_CNPJ,
+                'pf_pj' => 'PJ',
+                'nome' => 'Transportadora Seed',
+                'cliente' => false,
+                'fornecedor' => false,
+                'frota' => false,
+                'motorista' => false,
+                'transportadora' => true,
+                'posto' => false,
+                'prospect' => false,
+                'socio' => false,
+                'grupo_empresarial_uuid' => null,
+                'classificacao_uuid' => null,
+                'regiao_uuid' => null,
+                'ativo' => true,
+                'created_at' => $now,
+                'updated_at' => $now,
+                'deleted_at' => null,
+            ],
+        ], ['uuid'], ['nome', 'cpf_cnpj', 'pf_pj', 'posto', 'transportadora', 'ativo', 'updated_at']);
+
+        DB::table('crm.empresa')->upsert([
+            [
+                'uuid' => self::POSTO_EMPRESA_UUID,
+                'pessoa_uuid' => self::POSTO_PESSOA_UUID,
+                'ativo' => true,
+                'created_at' => $now,
+                'updated_at' => $now,
+                'deleted_at' => null,
+            ],
+        ], ['uuid'], ['pessoa_uuid', 'ativo', 'updated_at', 'deleted_at']);
+
+        DB::table('crm.posto')->upsert([
+            [
+                'pessoa_uuid' => self::POSTO_PESSOA_UUID,
+                'uuid' => self::uuid('posto-seed'),
+                'rede_uuid' => null,
+                'bandeira_uuid' => null,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ],
+        ], ['pessoa_uuid'], ['uuid', 'rede_uuid', 'bandeira_uuid', 'updated_at']);
+
+        DB::table('crm.transportadora')->upsert([
+            [
+                'pessoa_uuid' => self::TRANSPORTADORA_PESSOA_UUID,
+                'uuid' => self::TRANSPORTADORA_UUID,
+                'tms_uuid' => null,
+                'rntrc' => '12345678',
+                'separar_fatura' => false,
+                'enviar_protocolo' => false,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ],
+        ], ['pessoa_uuid'], ['uuid', 'rntrc', 'updated_at']);
+    }
+
+    private function seedAuthContext(): void
+    {
+        $now = now();
+        $tipoPostoUuid = $this->ensureTipoPessoaPosto();
+
+        DB::table('autorizacao.grupo_empresarial_grupo')->upsert([
+            [
+                'uuid' => self::GRUPO_UUID,
+                'nome' => 'Grupo Seed Posto',
+                'tipo_pessoa_permitido_uuid' => $tipoPostoUuid,
+                'created_at' => $now,
+                'updated_at' => $now,
+                'deleted_at' => null,
+            ],
+        ], ['uuid'], ['nome', 'tipo_pessoa_permitido_uuid', 'updated_at', 'deleted_at']);
+
+        DB::table('autorizacao.grupo_empresarial')->upsert([
+            [
+                'uuid' => self::uuid('grupo-posto-seed'),
+                'grupo_empresarial_uuid' => self::GRUPO_UUID,
+                'pessoa_uuid' => self::POSTO_PESSOA_UUID,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ],
+        ], ['grupo_empresarial_uuid', 'pessoa_uuid'], ['updated_at']);
+
+        DB::table('autorizacao.usuario_empresarial_grupo')->upsert([
+            [
+                'uuid' => self::uuid('usuario-grupo-seed'),
+                'usuario_uuid' => self::USER_UUID,
+                'grupo_empresarial_uuid' => self::GRUPO_UUID,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ],
+        ], ['usuario_uuid', 'grupo_empresarial_uuid'], ['updated_at']);
+    }
+
+    private function seedReferenceData(): void
+    {
+        $now = now();
+
+        DB::table('faturamento.tipo_documento')->upsert([
+            [
+                'uuid' => self::TIPO_DOCUMENTO_UUID,
+                'nome' => 'NOTA FISCAL',
+                'sigla' => 'NF',
+                'created_at' => $now,
+                'updated_at' => $now,
+            ],
+        ], ['uuid'], ['nome', 'sigla', 'updated_at']);
+
+        DB::table('comercial.produto_servicos')->upsert([
+            [
+                'uuid' => self::PRODUTO_FRETE_UUID,
+                'nome' => 'DOCUMENTO DE FRETE',
+                'ativo' => true,
+                'empresa_uuid' => self::POSTO_PESSOA_UUID,
+                'created_at' => $now,
+                'updated_at' => $now,
+                'deleted_at' => null,
+            ],
+        ], ['uuid'], ['nome', 'ativo', 'empresa_uuid', 'updated_at', 'deleted_at']);
+    }
+
+    private function seedLaunch(): void
+    {
+        $now = now();
+
+        DB::table('lancamento.lancamento')->upsert([
+            [
+                'uuid' => self::LANCAMENTO_UUID,
+                'numero_doc' => '00012347',
+                'produto_uuid' => self::PRODUTO_FRETE_UUID,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ],
+        ], ['uuid'], ['numero_doc', 'produto_uuid', 'updated_at']);
+
+        DB::table('lancamento.lancamento_item')->upsert([
+            [
+                'uuid' => self::LANCAMENTO_ITEM_UUID,
+                'valor' => 878.96,
+                'data' => $now->toDateString(),
+                'lancamento_beneficiario_status' => 'A',
+                'lancamento_status' => 'A',
+                'saldo_residual' => 0,
+                'conferido' => false,
+                'valor_taxa_posto_transp' => 0,
+                'valor_taxa_transportadora' => 0,
+                'cnpj_cpf_beneficiario' => self::POSTO_CNPJ,
+                'token' => 'seed-lancamento-posto',
+                'motivo_reprovacao_uuid' => null,
+                'tipo_documento_uuid' => self::TIPO_DOCUMENTO_UUID,
+                'complemento_uuid' => null,
+                'empresa_uuid' => self::POSTO_EMPRESA_UUID,
+                'transportadora_uuid' => self::TRANSPORTADORA_PESSOA_UUID,
+                'faturado_transportadora' => false,
+                'fatura_transportadora_uuid' => null,
+                'lancamento_uuid' => self::LANCAMENTO_UUID,
+                'data_aprovacao' => $now,
+                'peso_chegada' => null,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ],
+        ], ['uuid'], [
+            'valor',
+            'data',
+            'lancamento_beneficiario_status',
+            'lancamento_status',
+            'saldo_residual',
+            'conferido',
+            'valor_taxa_posto_transp',
+            'valor_taxa_transportadora',
+            'cnpj_cpf_beneficiario',
+            'token',
+            'motivo_reprovacao_uuid',
+            'tipo_documento_uuid',
+            'complemento_uuid',
+            'empresa_uuid',
+            'transportadora_uuid',
+            'faturado_transportadora',
+            'fatura_transportadora_uuid',
+            'lancamento_uuid',
+            'data_aprovacao',
+            'peso_chegada',
+            'updated_at',
+        ]);
+    }
+
+    private function ensureTipoPessoaPosto(): string
+    {
+        $row = DB::table('autorizacao.grupo_empresarial_tipo_pessoa_permitido')
+            ->where('tipo', 'posto')
+            ->first();
+
+        if ($row) {
+            return (string) $row->uuid;
+        }
+
+        $now = now();
+        $uuid = self::uuid('tipo-pessoa-posto');
+
+        DB::table('autorizacao.grupo_empresarial_tipo_pessoa_permitido')->insert([
+            'uuid' => $uuid,
+            'tipo' => 'posto',
+            'descricao' => 'Permite vincular pessoas do tipo posto',
+            'coluna_validacao' => 'posto',
+            'ativo' => true,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        return $uuid;
+    }
+
+    private static function uuid(string $seed): string
+    {
+        $hash = md5($seed);
+
+        return sprintf(
+            '%s-%s-%s-%s-%s',
+            substr($hash, 0, 8),
+            substr($hash, 8, 4),
+            substr($hash, 12, 4),
+            substr($hash, 16, 4),
+            substr($hash, 20, 12)
+        );
+    }
+}

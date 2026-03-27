@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Posto;
 use App\Actions\Posto\ConsultaLancamentoAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Posto\ConsultaLancamentoRequest;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class ConsultaLancamentoController extends Controller
 {
@@ -14,6 +15,29 @@ class ConsultaLancamentoController extends Controller
 
     public function index(ConsultaLancamentoRequest $request)
     {
-        return response()->json($this->action->execute($request->validated()));
+        $postoPessoaUuid = $this->resolvePostoContext($request);
+
+        return response()->json($this->action->execute($postoPessoaUuid, $request->validated()));
+    }
+
+    private function resolvePostoContext(ConsultaLancamentoRequest $request): string
+    {
+        $user = $request->user();
+
+        if ($user === null) {
+            throw new HttpException(401, 'Unauthenticated.');
+        }
+
+        $token = $user->currentAccessToken();
+
+        if (
+            $token === null
+            || $token->contexto_tipo_pessoa !== 'posto'
+            || blank($token->contexto_pessoa_uuid)
+        ) {
+            throw new HttpException(403, 'Selecione um contexto de posto antes de continuar.');
+        }
+
+        return (string) $token->contexto_pessoa_uuid;
     }
 }

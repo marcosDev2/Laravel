@@ -10,8 +10,8 @@ class ConsultaLancamentoAction
         private readonly ListLancamentoFreteAction $listAction
     ) {}
 
-    public function execute(array $filters = []): array
+    public function execute(string $postoPessoaUuid, array $filters): array
     {
-        return $this->listAction->execute($filters);
+        return $this->listAction->execute($postoPessoaUuid, $filters);
     }
 }

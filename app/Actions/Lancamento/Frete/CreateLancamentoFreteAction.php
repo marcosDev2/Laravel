@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Actions\Lancamento\DocFrete;
+namespace App\Actions\Lancamento\Frete;
 
 use App\Enums\LancamentoBeneficiarioStatus;
 use App\Enums\LancamentoStatus;
@@ -13,9 +13,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
-class CreateLancamentoDocFreteAction
+class CreateLancamentoFreteAction
 {
-    private const PRODUTO_FRETE_UUID = '44dbc15c-819a-4427-ac7c-c90fb652119e';
+    private const PRODUTO_FRETE_NOMES = ['DOCUMENTO DE FRETE', 'FRETE DIGITAL'];
 
     public function __construct(
         private readonly LancamentoRepository $lancamentoRepository,
@@ -27,10 +27,11 @@ class CreateLancamentoDocFreteAction
     public function execute(array $data): array
     {
         $usuarioUuid = $this->resolveUsuarioUuid();
+        [$empresaUuid, $empresaCpfCnpj] = $this->resolveEmpresaFromContextOrPayload($data);
 
         $empresa = DB::table('crm.empresa as e')
             ->join('crm.pessoa as p', 'p.uuid', '=', 'e.pessoa_uuid')
-            ->where('e.uuid', $data['empresa_uuid'])
+            ->where('e.uuid', $empresaUuid)
             ->where('e.ativo', true)
             ->where('p.ativo', true)
             ->select(['e.pessoa_uuid', 'p.cpf_cnpj'])
@@ -77,7 +78,7 @@ class CreateLancamentoDocFreteAction
 
         $produtoUuid = $this->resolveProdutoFreteUuid();
 
-        return DB::transaction(function () use ($data, $empresa, $produtoUuid, $usuarioUuid, $temArquivos, $status, $token, $valor, $now) {
+        return DB::transaction(function () use ($data, $empresaUuid, $empresaCpfCnpj, $produtoUuid, $usuarioUuid, $temArquivos, $status, $token, $valor, $now) {
             $lancamentoUuid = $this->lancamentoRepository->createLancamento([
                 'numero_doc' => $data['numero_doc'],
                 'produto_uuid' => $produtoUuid,
@@ -90,10 +91,10 @@ class CreateLancamentoDocFreteAction
                 'lancamento_beneficiario_status' => LancamentoBeneficiarioStatus::DISPONIVEL->value,
                 'lancamento_status' => $status,
                 'conferido' => false,
-                'cnpj_cpf_beneficiario' => (string) $empresa->cpf_cnpj,
+                'cnpj_cpf_beneficiario' => $empresaCpfCnpj,
                 'token' => $token,
                 'tipo_documento_uuid' => $data['tipo_documento_uuid'],
-                'empresa_uuid' => $data['empresa_uuid'],
+                'empresa_uuid' => $empresaUuid,
                 'transportadora_uuid' => $data['transportadora_uuid'],
                 'lancamento_uuid' => $lancamentoUuid,
             ]);
@@ -125,7 +126,7 @@ class CreateLancamentoDocFreteAction
                 'mudancas' => [
                     'numero_doc' => $data['numero_doc'],
                     'produto_uuid' => $produtoUuid,
-                    'empresa_uuid' => $data['empresa_uuid'],
+                    'empresa_uuid' => $empresaUuid,
                     'transportadora_uuid' => $data['transportadora_uuid'],
                     'tipo_documento_uuid' => $data['tipo_documento_uuid'],
                     'valor' => $valor,
@@ -157,8 +158,10 @@ class CreateLancamentoDocFreteAction
     private function resolveProdutoFreteUuid(): string
     {
         $produtoUuid = DB::table('comercial.produto_servicos')
-            ->where('uuid', self::PRODUTO_FRETE_UUID)
             ->where('ativo', true)
+            ->whereIn(DB::raw('upper(nome)'), self::PRODUTO_FRETE_NOMES)
+            ->orderByRaw("case when upper(nome) = 'DOCUMENTO DE FRETE' then 0 else 1 end")
+            ->orderBy('nome')
             ->value('uuid');
 
         if (! $produtoUuid) {
@@ -166,5 +169,65 @@ class CreateLancamentoDocFreteAction
         }
 
         return $produtoUuid;
+    }
+
+    /**
+     * @return array{0:string,1:string}
+     */
+    private function resolveEmpresaFromContextOrPayload(array $data): array
+    {
+        $context = $this->currentContext();
+
+        if ($context !== null) {
+            $empresa = DB::table('crm.empresa as e')
+                ->join('crm.pessoa as p', 'p.uuid', '=', 'e.pessoa_uuid')
+                ->where('p.uuid', $context)
+                ->where('e.ativo', true)
+                ->where('p.ativo', true)
+                ->select(['e.uuid as empresa_uuid', 'p.cpf_cnpj'])
+                ->first();
+
+            if ($empresa) {
+                return [(string) $empresa->empresa_uuid, (string) $empresa->cpf_cnpj];
+            }
+
+            throw new HttpException(422, 'Nao foi possivel resolver a empresa do posto a partir do contexto ativo.');
+        }
+
+        $empresaUuid = $data['empresa_uuid'] ?? null;
+
+        if (! is_string($empresaUuid) || $empresaUuid === '') {
+            throw new HttpException(422, 'A empresa e obrigatoria quando nao houver contexto de posto ativo.');
+        }
+
+        $empresa = DB::table('crm.empresa as e')
+            ->join('crm.pessoa as p', 'p.uuid', '=', 'e.pessoa_uuid')
+            ->where('e.uuid', $empresaUuid)
+            ->where('e.ativo', true)
+            ->where('p.ativo', true)
+            ->select(['e.uuid as empresa_uuid', 'p.cpf_cnpj'])
+            ->first();
+
+        if (! $empresa) {
+            throw new HttpException(422, 'Essa empresa nao esta ativa!');
+        }
+
+        return [(string) $empresa->empresa_uuid, (string) $empresa->cpf_cnpj];
+    }
+
+    private function currentContext(): ?string
+    {
+        $authUser = Auth::guard('api')->user() ?? Auth::user();
+        $token = $authUser?->currentAccessToken();
+
+        if ($token === null) {
+            return null;
+        }
+
+        if ($token->contexto_tipo_pessoa !== 'posto' || blank($token->contexto_pessoa_uuid)) {
+            return null;
+        }
+
+        return (string) $token->contexto_pessoa_uuid;
     }
 }

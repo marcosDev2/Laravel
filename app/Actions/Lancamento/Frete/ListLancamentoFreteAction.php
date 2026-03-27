@@ -8,14 +8,14 @@ use Illuminate\Support\Facades\DB;
 
 class ListLancamentoFreteAction
 {
-    private const PRODUTO_FRETE_UUID = '44dbc15c-819a-4427-ac7c-c90fb652119e';
+    private const PRODUTO_FRETE_NOMES = ['DOCUMENTO DE FRETE', 'FRETE DIGITAL'];
 
-    public function execute(array $filters = []): array
+    public function execute(string $postoPessoaUuid, array $filters): array
     {
         $page = max(1, (int) ($filters['page'] ?? 1));
         $perPage = max(1, min(100, (int) ($filters['per_page'] ?? 10)));
 
-        $query = $this->baseQuery($filters);
+        $query = $this->baseQuery($filters, $postoPessoaUuid);
 
         $total = (clone $query)->count();
         $rows = (clone $query)
@@ -96,7 +96,7 @@ class ListLancamentoFreteAction
         ];
     }
 
-    private function baseQuery(array $filters)
+    private function baseQuery(array $filters, string $postoPessoaUuid)
     {
         $query = DB::table('lancamento.lancamento_item as li')
             ->join('lancamento.lancamento as l', 'l.uuid', '=', 'li.lancamento_uuid')
@@ -125,7 +125,8 @@ class ListLancamentoFreteAction
                 'transp.cpf_cnpj as cpf_cnpj_transportadora',
             ])
             ->selectRaw('ROW_NUMBER() OVER (ORDER BY li.created_at DESC, li.uuid DESC) as codigo')
-            ->where('l.produto_uuid', self::PRODUTO_FRETE_UUID);
+            ->where('l.produto_uuid', $this->resolveProdutoFreteUuid())
+            ->where('emp.pessoa_uuid', $postoPessoaUuid);
 
         if (! empty($filters['data_inicial'])) {
             $query->whereDate('li.data', '>=', $filters['data_inicial']);
@@ -183,5 +184,21 @@ class ListLancamentoFreteAction
     private function formatDateTime($date): string
     {
         return Carbon::parse($date)->toDateTimeString();
+    }
+
+    private function resolveProdutoFreteUuid(): string
+    {
+        $produtoUuid = DB::table('comercial.produto_servicos')
+            ->where('ativo', true)
+            ->whereIn(DB::raw('upper(nome)'), self::PRODUTO_FRETE_NOMES)
+            ->orderByRaw("case when upper(nome) = 'DOCUMENTO DE FRETE' then 0 else 1 end")
+            ->orderBy('nome')
+            ->value('uuid');
+
+        if (! $produtoUuid) {
+            throw new \RuntimeException('O produto padrao de frete nao esta disponivel.');
+        }
+
+        return $produtoUuid;
     }
 }

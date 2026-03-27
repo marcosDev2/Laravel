@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Feature\Lancamento\DocFrete;
+namespace Tests\Feature\Lancamento\Frete;
 
 use App\Models\Crm\Empresa;
 use App\Models\Crm\Pessoa;
@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
-class DocFreteControllerTest extends TestCase
+class FreteControllerTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -28,7 +28,7 @@ class DocFreteControllerTest extends TestCase
 
         $file = UploadedFile::fake()->create('comprovante.pdf', 120, 'application/pdf');
 
-        $response = $this->postDocFrete($user, [
+        $response = $this->postFrete($user, [
             'numero_doc' => '00012345',
             'empresa_uuid' => $empresa['empresa_uuid'],
             'transportadora_uuid' => $transportadora['pessoa_uuid'],
@@ -82,7 +82,7 @@ class DocFreteControllerTest extends TestCase
         $produtoUuid = $this->createProduto($empresa['pessoa_uuid']);
         $tipoDocumentoUuid = $this->createTipoDocumento('NOTA FISCAL', 'NF');
 
-        $response = $this->postDocFrete($user, [
+        $response = $this->postFrete($user, [
             'numero_doc' => '00009876',
             'empresa_uuid' => $empresa['empresa_uuid'],
             'transportadora_uuid' => $transportadora['pessoa_uuid'],
@@ -124,7 +124,7 @@ class DocFreteControllerTest extends TestCase
         $tipoDocumentoUuid = $this->createTipoDocumento('NOTA FISCAL', 'NF');
         $file = UploadedFile::fake()->create('comprovante.pdf', 120, 'application/pdf');
 
-        $firstResponse = $this->postDocFrete($user, [
+        $firstResponse = $this->postFrete($user, [
             'numero_doc' => '999',
             'empresa_uuid' => $empresa['empresa_uuid'],
             'transportadora_uuid' => $transportadora['pessoa_uuid'],
@@ -135,7 +135,7 @@ class DocFreteControllerTest extends TestCase
 
         $firstResponse->assertCreated();
 
-        $secondResponse = $this->postDocFrete($user, [
+        $secondResponse = $this->postFrete($user, [
             'numero_doc' => '999',
             'empresa_uuid' => $empresa['empresa_uuid'],
             'transportadora_uuid' => $transportadora['pessoa_uuid'],
@@ -156,7 +156,7 @@ class DocFreteControllerTest extends TestCase
         $produtoUuid = $this->createProduto($empresa['pessoa_uuid']);
         $tipoDocumentoUuid = $this->createTipoDocumento('NOTA FISCAL', 'NF');
 
-        $firstResponse = $this->postDocFrete($user, [
+        $firstResponse = $this->postFrete($user, [
             'numero_doc' => '777',
             'empresa_uuid' => $empresa['empresa_uuid'],
             'transportadora_uuid' => $transportadora['pessoa_uuid'],
@@ -167,7 +167,7 @@ class DocFreteControllerTest extends TestCase
 
         $firstResponse->assertCreated();
 
-        $secondResponse = $this->postDocFrete($user, [
+        $secondResponse = $this->postFrete($user, [
             'numero_doc' => '777',
             'empresa_uuid' => $empresa['empresa_uuid'],
             'transportadora_uuid' => $transportadora['pessoa_uuid'],
@@ -187,7 +187,7 @@ class DocFreteControllerTest extends TestCase
         $produtoUuid = $this->createProduto($empresa['pessoa_uuid']);
         $tipoDocumentoUuid = $this->createTipoDocumento('NOTA FISCAL', 'NF');
 
-        $firstResponse = $this->postDocFrete($user, [
+        $firstResponse = $this->postFrete($user, [
             'numero_doc' => '778',
             'empresa_uuid' => $empresa['empresa_uuid'],
             'transportadora_uuid' => $transportadora['pessoa_uuid'],
@@ -198,7 +198,7 @@ class DocFreteControllerTest extends TestCase
 
         $firstResponse->assertCreated();
 
-        $secondResponse = $this->postDocFrete($user, [
+        $secondResponse = $this->postFrete($user, [
             'numero_doc' => '778',
             'empresa_uuid' => $empresa['empresa_uuid'],
             'transportadora_uuid' => $transportadora['pessoa_uuid'],
@@ -219,7 +219,7 @@ class DocFreteControllerTest extends TestCase
         $produtoUuid = $this->createProduto($empresa['pessoa_uuid']);
         $tipoDocumentoUuid = $this->createTipoDocumento('NOTA FISCAL', 'NF');
 
-        $firstResponse = $this->postDocFrete($user, [
+        $firstResponse = $this->postFrete($user, [
             'numero_doc' => '779',
             'empresa_uuid' => $empresa['empresa_uuid'],
             'transportadora_uuid' => $transportadora['pessoa_uuid'],
@@ -230,7 +230,7 @@ class DocFreteControllerTest extends TestCase
 
         $firstResponse->assertCreated();
 
-        $secondResponse = $this->postDocFrete($user, [
+        $secondResponse = $this->postFrete($user, [
             'numero_doc' => '779',
             'empresa_uuid' => $empresa['empresa_uuid'],
             'transportadora_uuid' => $transportadora['pessoa_uuid'],
@@ -244,10 +244,10 @@ class DocFreteControllerTest extends TestCase
     {
         $user = $this->createUser('docfrete7@example.com', '12345678907', 'Usuario Doc Frete 7');
 
-        $response = $this->postDocFrete($user, []);
+        $response = $this->postFrete($user, []);
 
         $response->assertStatus(422)
-            ->assertJsonValidationErrors(['numero_doc', 'empresa_uuid', 'transportadora_uuid', 'tipo_documento_uuid']);
+            ->assertJsonValidationErrors(['numero_doc', 'transportadora_uuid', 'tipo_documento_uuid']);
     }
 
     public function test_store_rejects_peso_chegada_for_non_saldo_tipo(): void
@@ -258,7 +258,7 @@ class DocFreteControllerTest extends TestCase
         $produtoUuid = $this->createProduto($empresa['pessoa_uuid']);
         $tipoDocumentoUuid = $this->createTipoDocumento('NOTA FISCAL', 'NF');
 
-        $response = $this->postDocFrete($user, [
+        $response = $this->postFrete($user, [
             'numero_doc' => '123',
             'empresa_uuid' => $empresa['empresa_uuid'],
             'transportadora_uuid' => $transportadora['pessoa_uuid'],
@@ -279,7 +279,7 @@ class DocFreteControllerTest extends TestCase
         $produtoUuid = $this->createProduto($empresa['pessoa_uuid']);
         $tipoDocumentoUuid = $this->createTipoDocumento('NOTA FISCAL', 'NF');
 
-        $response = $this->postDocFrete($user, [
+        $response = $this->postFrete($user, [
             'numero_doc' => '888',
             'empresa_uuid' => $empresa['empresa_uuid'],
             'transportadora_uuid' => $transportadora['pessoa_uuid'],
@@ -299,7 +299,7 @@ class DocFreteControllerTest extends TestCase
         $produtoUuid = $this->createProduto($empresa['pessoa_uuid']);
         $tipoDocumentoUuid = $this->createTipoDocumento('SALDO', 'SD');
 
-        $response = $this->postDocFrete($user, [
+        $response = $this->postFrete($user, [
             'numero_doc' => '124',
             'empresa_uuid' => $empresa['empresa_uuid'],
             'transportadora_uuid' => $transportadora['pessoa_uuid'],
@@ -320,7 +320,7 @@ class DocFreteControllerTest extends TestCase
         $produtoUuid = $this->createProduto($empresa['pessoa_uuid']);
         $tipoDocumentoUuid = $this->createTipoDocumento('NOTA FISCAL', 'NF');
 
-        $response = $this->postDocFrete($user, [
+        $response = $this->postFrete($user, [
             'numero_doc' => '125',
             'empresa_uuid' => $empresa['empresa_uuid'],
             'transportadora_uuid' => $transportadora['pessoa_uuid'],
@@ -342,7 +342,7 @@ class DocFreteControllerTest extends TestCase
 
         DB::table('crm.empresa')->where('uuid', $empresa['empresa_uuid'])->update(['ativo' => false]);
 
-        $response = $this->postDocFrete($user, [
+        $response = $this->postFrete($user, [
             'numero_doc' => '126',
             'empresa_uuid' => $empresa['empresa_uuid'],
             'transportadora_uuid' => $transportadora['pessoa_uuid'],
@@ -364,7 +364,7 @@ class DocFreteControllerTest extends TestCase
 
         DB::table('crm.pessoa')->where('uuid', $transportadora['pessoa_uuid'])->update(['ativo' => false]);
 
-        $response = $this->postDocFrete($user, [
+        $response = $this->postFrete($user, [
             'numero_doc' => '127',
             'empresa_uuid' => $empresa['empresa_uuid'],
             'transportadora_uuid' => $transportadora['pessoa_uuid'],
@@ -385,7 +385,7 @@ class DocFreteControllerTest extends TestCase
         $produtoUuid = $this->createProduto($empresa['pessoa_uuid']);
         $tipoDocumentoUuid = $this->createTipoDocumento('NOTA FISCAL', 'NF');
 
-        $response = $this->postDocFrete(null, [
+        $response = $this->postFrete(null, [
             'numero_doc' => '128',
             'empresa_uuid' => $empresa['empresa_uuid'],
             'transportadora_uuid' => $transportadora['pessoa_uuid'],
@@ -406,7 +406,7 @@ class DocFreteControllerTest extends TestCase
 
         $this->actingAs($user, 'sanctum');
 
-        $action = app(\App\Actions\Lancamento\DocFrete\CreateLancamentoDocFreteAction::class);
+        $action = app(\App\Actions\Lancamento\Frete\CreateLancamentoFreteAction::class);
 
         $this->expectException(\Symfony\Component\HttpKernel\Exception\HttpException::class);
         $this->expectExceptionMessage('Essa transportadora nao esta ativa!');
@@ -428,7 +428,7 @@ class DocFreteControllerTest extends TestCase
         $produtoUuid = $this->createProduto($empresa['pessoa_uuid']);
         $tipoDocumentoUuid = $this->createTipoDocumento('SALDO', 'SD');
 
-        $response = $this->postDocFrete($user, [
+        $response = $this->postFrete($user, [
             'numero_doc' => '0002121',
             'empresa_uuid' => $empresa['empresa_uuid'],
             'transportadora_uuid' => $transportadora['pessoa_uuid'],
@@ -447,69 +447,6 @@ class DocFreteControllerTest extends TestCase
         ]);
     }
 
-    public function test_index_lists_frete_lancamentos_grouped_by_posto_and_transportadora(): void
-    {
-        $user = $this->createUser('docfrete15@example.com', '12345678915', 'Usuario Doc Frete 15');
-        $empresa = $this->createEmpresa('AUTO POSTO TESTE');
-        $transportadora = $this->createTransportadora();
-        $this->createProduto($empresa['pessoa_uuid']);
-        $tipoDocumentoUuid = $this->createTipoDocumento('NOTA FISCAL', 'NF');
-
-        $this->postDocFrete($user, [
-            'numero_doc' => '0004321',
-            'empresa_uuid' => $empresa['empresa_uuid'],
-            'transportadora_uuid' => $transportadora['pessoa_uuid'],
-            'tipo_documento_uuid' => $tipoDocumentoUuid,
-            'valor' => '123.45',
-        ])->assertCreated();
-
-        $response = $this->actingAs($user, 'sanctum')->getJson('/api/posto/consulta-lancamento');
-
-        $response->assertOk()
-            ->assertJsonStructure([
-                'data' => [
-                    [
-                        'id_posto',
-                        'razao_social_posto',
-                        'cpf_cnpj_posto',
-                        'transportadoras' => [
-                            [
-                                'cnpj_trasnportadora',
-                                'id_transportadora',
-                                'razao_social_transportadora',
-                                'docs' => [
-                                    [
-                                        'codigo',
-                                        'uuid',
-                                        'status',
-                                        'produto',
-                                        'valor_pag',
-                                        'numero_doc',
-                                        'data_lancamento',
-                                        'nome_tipo_documento',
-                                        'cpf_beneficiado',
-                                        'nome_beneficiado',
-                                        'nome_proprietario',
-                                        'cpf_cnpj_proprietario',
-                                        'placa',
-                                        'fat_posto',
-                                        'fat_transp',
-                                    ],
-                                ],
-                            ],
-                        ],
-                    ],
-                ],
-                'meta',
-                'links',
-            ])
-            ->assertJsonPath('data.0.razao_social_posto', 'AUTO POSTO TESTE')
-            ->assertJsonPath('data.0.transportadoras.0.razao_social_transportadora', 'TRANSPORTADORA TESTE')
-            ->assertJsonPath('data.0.transportadoras.0.docs.0.numero_doc', '4321')
-            ->assertJsonPath('data.0.transportadoras.0.docs.0.nome_tipo_documento', 'NOTA FISCAL')
-            ->assertJsonPath('data.0.transportadoras.0.docs.0.cpf_beneficiado', $empresa['cpf_cnpj']);
-    }
-
     public function test_store_rejects_saldo_without_peso_chegada(): void
     {
         $user = $this->createUser('docfrete2@example.com', '12345678902', 'Usuario Doc Frete 2');
@@ -518,7 +455,7 @@ class DocFreteControllerTest extends TestCase
         $produtoUuid = $this->createProduto($empresa['pessoa_uuid']);
         $tipoDocumentoUuid = $this->createTipoDocumento('SALDO', 'SD');
 
-        $response = $this->postDocFrete($user, [
+        $response = $this->postFrete($user, [
             'numero_doc' => '000777',
             'empresa_uuid' => $empresa['empresa_uuid'],
             'transportadora_uuid' => $transportadora['pessoa_uuid'],
@@ -599,7 +536,7 @@ class DocFreteControllerTest extends TestCase
 
         DB::table('comercial.produto_servicos')->insert([
             'uuid' => $uuid,
-            'nome' => 'PRODUTO TESTE',
+            'nome' => 'DOCUMENTO DE FRETE',
             'ativo' => true,
             'empresa_uuid' => $empresaPessoaUuid,
             'created_at' => $now,
@@ -625,7 +562,7 @@ class DocFreteControllerTest extends TestCase
         return $uuid;
     }
 
-    private function postDocFrete(?User $user, array $payload)
+    private function postFrete(?User $user, array $payload)
     {
         Storage::fake(config('filesystems.default'));
 

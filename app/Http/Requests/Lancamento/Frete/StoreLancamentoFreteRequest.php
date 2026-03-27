@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Requests\Lancamento\DocFrete;
+namespace App\Http\Requests\Lancamento\Frete;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\DB;
@@ -8,7 +8,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
-class StoreLancamentoDocFreteRequest extends FormRequest
+class StoreLancamentoFreteRequest extends FormRequest
 {
     public function authorize(): bool
     {
@@ -55,7 +55,7 @@ class StoreLancamentoDocFreteRequest extends FormRequest
     {
         return [
             'numero_doc' => ['required', 'string', 'max:120'],
-            'empresa_uuid' => ['required', 'uuid', Rule::exists('empresa', 'uuid')],
+            'empresa_uuid' => ['sometimes', 'nullable', 'uuid', Rule::exists('empresa', 'uuid')],
             'transportadora_uuid' => ['required', 'uuid', Rule::exists('transportadora', 'pessoa_uuid')],
             'tipo_documento_uuid' => ['required', 'uuid', Rule::exists('tipo_documento', 'uuid')],
             'valor' => [Rule::requiredIf(fn () => $this->hasFile('arquivos')), 'nullable', 'numeric', 'min:0.01'],
@@ -75,7 +75,6 @@ class StoreLancamentoDocFreteRequest extends FormRequest
             'numero_doc.required' => 'O numero do documento e obrigatorio.',
             'numero_doc.string' => 'O numero do documento deve ser um texto valido.',
             'numero_doc.max' => 'O numero do documento nao pode ter mais de 120 caracteres.',
-            'empresa_uuid.required' => 'A empresa e obrigatoria.',
             'empresa_uuid.uuid' => 'A empresa deve ser um UUID valido.',
             'empresa_uuid.exists' => 'A empresa informada nao existe.',
             'transportadora_uuid.required' => 'A transportadora e obrigatoria.',
