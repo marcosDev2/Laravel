@@ -3,6 +3,7 @@
 namespace App\Repositories\Lancamento;
 
 use App\Enums\LancamentoStatus;
+use App\Models\Lancamento\Lancamento;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -10,32 +11,27 @@ class LancamentoRepository
 {
     public function findNumeroDocByUuid(string $uuid): ?string
     {
-        return DB::table('lancamento.lancamento')
+        return Lancamento::query()
             ->where('uuid', $uuid)
             ->value('numero_doc');
     }
 
     public function updateByUuid(string $uuid, array $data): int
     {
-        return DB::table('lancamento.lancamento')
+        return Lancamento::query()
             ->where('uuid', $uuid)
             ->update($data);
     }
 
     public function createLancamento(array $data): string
     {
-        $uuid = Str::uuid()->toString();
-        $now = now();
-
-        DB::table('lancamento.lancamento')->insert([
-            'uuid' => $uuid,
+        $lancamento = Lancamento::create([
+            'uuid' => $data['uuid'] ?? Str::uuid()->toString(),
             'numero_doc' => $data['numero_doc'],
             'produto_uuid' => $data['produto_uuid'],
-            'created_at' => $now,
-            'updated_at' => $now,
         ]);
 
-        return $uuid;
+        return $lancamento->uuid;
     }
 
     public function existsDuplicate(string $transportadoraUuid, string $numeroDoc, string $tipoDocumentoUuid, ?float $valor = null, bool $isRodobras = false): ?string

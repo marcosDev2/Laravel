@@ -11,6 +11,14 @@ class TransportadoraRepository
         return Transportadora::where('pessoa_uuid', $pessoaUuid)->first();
     }
 
+    public function findByCpfCnpj(string $cpfCnpj): ?Transportadora
+    {
+        return Transportadora::query()
+            ->whereHas('pessoa', fn ($query) => $query->where('cpf_cnpj', $cpfCnpj))
+            ->with('pessoa')
+            ->first();
+    }
+
     public function findByUuid(string $uuid): ?Transportadora
     {
         return Transportadora::where('uuid', $uuid)->first();
@@ -30,6 +38,7 @@ class TransportadoraRepository
     {
         $transportadora->fill($data);
         $transportadora->save();
+
         return $transportadora->refresh();
     }
 
