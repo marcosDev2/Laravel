@@ -9,7 +9,6 @@ use Symfony\Component\HttpFoundation\Response;
 
 class CheckPermissao
 {
-
     protected array $rotasLivres = [
         'auth/*',
         'health',
@@ -19,8 +18,14 @@ class CheckPermissao
     {
         $user = $request->user();
 
-        if (!$user) {
+        if (! $user) {
             return $next($request);
+        }
+
+        if (! $user->ativo && ! $this->isRotaLiberadaParaUsuarioInativo($request)) {
+            return response()->json([
+                'message' => 'Usuário inativo.',
+            ], Response::HTTP_FORBIDDEN);
         }
 
         $base = mb_strtoupper($this->extrairBase($request));
@@ -35,7 +40,7 @@ class CheckPermissao
             ->whereNull('campo')
             ->first();
 
-        if (!$permissao) {
+        if (! $permissao) {
             return $next($request);
         }
 
@@ -45,7 +50,7 @@ class CheckPermissao
             })
             ->exists();
 
-        if (!$temPermissao) {
+        if (! $temPermissao) {
             return response()->json([
                 'message' => 'Você não tem permissão para acessar este recurso.',
                 'base' => $base,
@@ -68,7 +73,6 @@ class CheckPermissao
         return $next($request);
     }
 
-
     protected function extrairBase(Request $request): string
     {
         $path = $request->route()?->uri() ?? $request->path();
@@ -76,7 +80,7 @@ class CheckPermissao
         $path = preg_replace('#^api/#', '', $path);
 
         $segments = collect(explode('/', $path))
-            ->filter(fn($s) => !str_starts_with($s, '{'))
+            ->filter(fn ($s) => ! str_starts_with($s, '{'))
             ->values();
 
         return $segments->implode('/');
@@ -93,5 +97,14 @@ class CheckPermissao
         }
 
         return false;
+    }
+
+    protected function isRotaLiberadaParaUsuarioInativo(Request $request): bool
+    {
+        $path = preg_replace('#^api/#', '', $request->path());
+
+        return in_array($path, [
+            'auth/logout',
+        ], true);
     }
 }

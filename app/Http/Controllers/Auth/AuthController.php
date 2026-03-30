@@ -3,19 +3,22 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Actions\Auth\LoginAction;
-use App\Actions\Auth\MePermissoesAction;
 use App\Actions\Auth\LogoutAction;
-use App\Actions\Auth\ResetPasswordByEmailAction;
+use App\Actions\Auth\MePermissoesAction;
 use App\Actions\Auth\RefreshTokenAction;
+use App\Actions\Auth\ResetPasswordByEmailAction;
 use App\Actions\Auth\SendPasswordResetLinkAction;
 use App\Actions\Auth\SetActiveContextAction;
 use App\Actions\Auth\SyncPermissoesDesignNegadasAction;
+use App\Actions\Auth\User\UpdateUserAction;
+use App\Actions\Auth\User\UpdateUserPasswordAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\EsqueciSenhaRequest;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Auth\RedefinirSenhaRequest;
 use App\Http\Requests\Auth\SetActiveContextRequest;
 use App\Http\Requests\Auth\SyncPermissoesDesignNegadasRequest;
+use App\Http\Requests\Auth\UpdateMeRequest;
 use App\Models\Auth\PersonalAccessToken;
 use App\Repositories\Auth\AuthRepository;
 use App\Services\Auth\AuthTokenService;
@@ -38,8 +41,9 @@ class AuthController extends Controller
         private readonly UserAuthContextService $contextService,
         private readonly SetActiveContextAction $setActiveContextAction,
         private readonly SyncPermissoesDesignNegadasAction $syncDesignNegadasAction,
-    ) {
-    }
+        private readonly UpdateUserAction $updateAction,
+        private readonly UpdateUserPasswordAction $updatePasswordAction,
+    ) {}
 
     public function login(LoginRequest $request): JsonResponse
     {
@@ -52,7 +56,7 @@ class AuthController extends Controller
     {
         $refreshToken = $request->cookie(config('auth.cookie.refresh_name', 'refresh_token'));
 
-        if (!$refreshToken) {
+        if (! $refreshToken) {
             return response()->json(['message' => 'Refresh token não encontrado.'], Response::HTTP_UNAUTHORIZED);
         }
 
@@ -91,6 +95,40 @@ class AuthController extends Controller
         );
     }
 
+    public function updateMe(UpdateMeRequest $request): JsonResponse
+    {
+        $user = $this->currentUser($request);
+        $data = $request->validated();
+        $contextoLogin = $this->contextService->buildContextPayload(
+            $user,
+            $this->currentToken()?->contexto_tipo_pessoa,
+            $this->currentToken()?->contexto_pessoa_uuid,
+        );
+
+        if ($contextoLogin['contexto_pendente']) {
+            return response()->json([
+                'message' => 'Selecione um contexto de acesso antes de continuar.',
+                'contexto_pendente' => true,
+            ], Response::HTTP_FORBIDDEN);
+        }
+
+        $user = $this->updateAction->execute($user->uuid, array_diff_key($data, ['password' => true]));
+
+        if (array_key_exists('password', $data)) {
+            $user = $this->updatePasswordAction->execute($user->uuid, $data['password']);
+        }
+
+        return response()->json(
+            array_merge(
+                $this->repository->getUserData($user),
+                [
+                    'contexto_login' => $contextoLogin,
+                ],
+            ),
+            Response::HTTP_OK
+        );
+    }
+
     public function contextosDisponiveis(Request $request): JsonResponse
     {
         return response()->json(
@@ -123,6 +161,7 @@ class AuthController extends Controller
     public function syncPermissoesDesignNegadas(string $usuarioId, SyncPermissoesDesignNegadasRequest $request): JsonResponse
     {
         $result = $this->syncDesignNegadasAction->execute($usuarioId, $request->validated('permissao_design_uuids'));
+
         return response()->json($result, Response::HTTP_OK);
     }
 
@@ -157,6 +196,27 @@ class AuthController extends Controller
 
     private function currentToken(): ?PersonalAccessToken
     {
-        return PersonalAccessToken::fromAccessToken(request()->user()?->currentAccessToken());
+        $bearerToken = request()->bearerToken();
+
+        if (! $bearerToken) {
+            return null;
+        }
+
+        $token = PersonalAccessToken::findToken($bearerToken);
+
+        return $token instanceof PersonalAccessToken ? $token : null;
+    }
+
+    private function currentUser(Request $request): ?\App\Models\User
+    {
+        $user = $request->user();
+
+        if ($user instanceof \App\Models\User) {
+            return $user;
+        }
+
+        $token = $this->currentToken();
+
+        return $token?->tokenable instanceof \App\Models\User ? $token->tokenable : null;
     }
 }
