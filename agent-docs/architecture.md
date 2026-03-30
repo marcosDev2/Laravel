@@ -21,6 +21,7 @@ Definir e preservar padrões arquiteturais do backend Laravel para manter consis
 - Manter nomenclatura e organização coerentes com o domínio.
 - Rotas de API de domínio (ex.: `crm`, `controladoria`, `faturamento`, `shared`, `logs`, `autorizacao`, `usuarios`) devem ser agrupadas com `Route::middleware('auth:sanctum')`.
 - Exceções públicas devem ser explícitas e restritas ao fluxo de autenticação/saúde (ex.: `auth/login`, `auth/refresh`, recuperação de senha, `health`).
+- Toda rota protegida de negócio deve exigir contexto ativo; exceções explícitas devem ficar restritas a autenticação, renovação de token, logout, consulta do próprio usuário e troca/seleção de contexto.
 
 ## Decisões Antes de Implementar
 
