@@ -22,6 +22,16 @@ Definir e preservar padrões arquiteturais do backend Laravel para manter consis
 - Rotas de API de domínio (ex.: `crm`, `controladoria`, `faturamento`, `shared`, `logs`, `autorizacao`, `usuarios`) devem ser agrupadas com `Route::middleware('auth:sanctum')`.
 - Exceções públicas devem ser explícitas e restritas ao fluxo de autenticação/saúde (ex.: `auth/login`, `auth/refresh`, recuperação de senha, `health`).
 
+## Fluxo Padrao de Lancamento
+
+- O fluxo de lancamento deve ser dividido em duas camadas:
+  - action do produto: valida e aplica regras especificas do dominio do produto.
+  - core comum: persiste lancamento, item, anexos e log.
+- O controller nao deve conhecer regra de negocio do produto.
+- O `FormRequest` deve validar somente o contrato de entrada e validacoes basicas de existencia.
+- A action do produto deve delegar para `GerarLancamentoPadraoAction` apos a validacao especifica.
+- Novos produtos devem seguir o mesmo padrao para evitar duplicacao de persistencia e manter o comportamento uniforme.
+
 ## Decisões Antes de Implementar
 
 1. Qual domínio/schema da funcionalidade?
