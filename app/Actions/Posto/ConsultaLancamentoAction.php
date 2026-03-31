@@ -2,7 +2,7 @@
 
 namespace App\Actions\Posto;
 
-use App\Actions\Lancamento\Frete\ListLancamentoFreteAction;
+use App\Actions\Lancamento\Produtos\Frete\ListLancamentoFreteAction;
 
 class ConsultaLancamentoAction
 {

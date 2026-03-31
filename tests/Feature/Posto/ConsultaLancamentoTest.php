@@ -255,6 +255,7 @@ class ConsultaLancamentoTest extends TestCase
         DB::table('comercial.produto_servicos')->insert([
             'uuid' => self::PRODUTO_FRETE_UUID,
             'nome' => 'FRETE DIGITAL',
+            'codigo' => 'FRETE_DIGITAL',
             'ativo' => true,
             'empresa_uuid' => $pessoaUuid,
             'created_at' => now(),

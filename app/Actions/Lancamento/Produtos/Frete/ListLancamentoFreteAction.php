@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
 
 class ListLancamentoFreteAction
 {
-    private const PRODUTO_FRETE_CODIGO = 'FRETE';
+    private const PRODUTO_FRETE_CODIGOS = ['FRETE', 'FRETE_DIGITAL'];
 
     public function execute(string $postoPessoaUuid, array $filters): array
     {
@@ -190,7 +190,7 @@ class ListLancamentoFreteAction
     {
         $produtoUuid = DB::table('comercial.produto_servicos')
             ->where('ativo', true)
-            ->whereRaw('upper(codigo) = ?', [self::PRODUTO_FRETE_CODIGO])
+            ->whereIn(DB::raw('upper(codigo)'), self::PRODUTO_FRETE_CODIGOS)
             ->value('uuid');
 
         if (! $produtoUuid) {

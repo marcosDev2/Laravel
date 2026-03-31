@@ -2,9 +2,9 @@
 
 namespace App\Actions\Faturamento\Conferencia;
 
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Carbon;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class ListConferenciaAction
@@ -46,7 +46,7 @@ class ListConferenciaAction
             $transportadoraKey = (string) $row->transportadora_uuid;
 
             $valor = (float) $row->valor;
-            if (!isset($beneficiarios[$beneficiarioKey])) {
+            if (! isset($beneficiarios[$beneficiarioKey])) {
                 $beneficiarios[$beneficiarioKey] = [
                     'beneficiario_uuid' => $row->beneficiario_uuid,
                     'razao_social_beneficiario' => $row->razao_social_beneficiario,
@@ -60,7 +60,7 @@ class ListConferenciaAction
                 ];
             }
 
-            if (!isset($beneficiarios[$beneficiarioKey]['transportadoras'][$transportadoraKey])) {
+            if (! isset($beneficiarios[$beneficiarioKey]['transportadoras'][$transportadoraKey])) {
                 $beneficiarios[$beneficiarioKey]['transportadoras'][$transportadoraKey] = [
                     'transportadora_uuid' => $row->transportadora_uuid,
                     'razao_social_transportadora' => $row->razao_social_transportadora,
@@ -93,7 +93,7 @@ class ListConferenciaAction
                 ],
                 'flags_ui' => [
                     'alterar' => true,
-                    'conferir' => !(bool) $row->conferido,
+                    'conferir' => ! (bool) $row->conferido,
                     'tem_anotacao' => (bool) $row->tem_anotacao,
                 ],
             ];
@@ -125,6 +125,7 @@ class ListConferenciaAction
 
         $data = array_values(array_map(function (array $beneficiario) {
             $beneficiario['transportadoras'] = array_values($beneficiario['transportadoras']);
+
             return $beneficiario;
         }, $beneficiarios));
 
@@ -210,13 +211,13 @@ class ListConferenciaAction
             }, 'tem_anotacao')
             ->where(function ($outer) {
                 $outer->where(function ($inner) {
-                    $inner->whereRaw("upper(ps.nome) = 'DOCUMENTO DE FRETE'")
+                    $inner->whereRaw("upper(ps.codigo) = 'FRETE'")
                         ->where(function ($tipo) {
                             $tipo->whereRaw("upper(td.sigla) = 'SD'")
                                 ->orWhereRaw("upper(td.sigla) like 'AD%'");
                         });
                 })->orWhere(function ($inner) {
-                    $inner->whereIn(DB::raw('upper(ps.nome)'), ['CIOT', 'FRETE DIGITAL'])
+                    $inner->whereIn(DB::raw('upper(ps.codigo)'), ['CIOT', 'FRETE_DIGITAL'])
                         ->whereRaw("upper(td.sigla) = 'SD'");
                 });
             });
@@ -238,14 +239,14 @@ class ListConferenciaAction
         }
 
         if ($documento) {
-            $query->where('l.numero_doc', 'ilike', '%' . $documento . '%');
+            $query->where('l.numero_doc', 'ilike', '%'.$documento.'%');
         }
 
         if ($produto) {
             if (Str::isUuid($produto)) {
                 $query->where('l.produto_uuid', $produto);
             } else {
-                $query->where('ps.nome', 'ilike', '%' . $produto . '%');
+                $query->where('ps.nome', 'ilike', '%'.$produto.'%');
             }
         }
 
@@ -254,7 +255,7 @@ class ListConferenciaAction
                 $query->where('td.uuid', $tipoDocumento);
             } else {
                 $query->where(function ($inner) use ($tipoDocumento) {
-                    $inner->where('td.nome', 'ilike', '%' . $tipoDocumento . '%')
+                    $inner->where('td.nome', 'ilike', '%'.$tipoDocumento.'%')
                         ->orWhereRaw('upper(td.sigla) = upper(?)', [$tipoDocumento]);
                 });
             }
