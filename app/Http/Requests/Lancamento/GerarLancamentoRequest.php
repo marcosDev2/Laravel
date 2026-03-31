@@ -1,20 +1,13 @@
 <?php
 
-namespace App\Http\Requests\Lancamento\Frete;
+namespace App\Http\Requests\Lancamento;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Validator;
 
-class StoreLancamentoFreteRequest extends FormRequest
+class GerarLancamentoRequest extends FormRequest
 {
-    public function authorize(): bool
-    {
-        return true;
-    }
-
     protected function prepareForValidation(): void
     {
         $payload = [];
@@ -36,12 +29,8 @@ class StoreLancamentoFreteRequest extends FormRequest
             $payload['numero_doc'] = ltrim($numeroDoc, '0');
         }
 
-        if (array_key_exists('peso_chegada', $payload)) {
-            $pesoChegada = $payload['peso_chegada'];
-
-            if (is_string($pesoChegada) && trim($pesoChegada) === '') {
-                $payload['peso_chegada'] = null;
-            }
+        if (array_key_exists('peso_chegada', $payload) && is_string($payload['peso_chegada']) && trim($payload['peso_chegada']) === '') {
+            $payload['peso_chegada'] = null;
         }
 
         unset($payload['data']);
@@ -51,14 +40,20 @@ class StoreLancamentoFreteRequest extends FormRequest
         }
     }
 
+    public function authorize(): bool
+    {
+        return true;
+    }
+
     public function rules(): array
     {
         return [
+            'produto_uuid' => ['required', 'uuid'],
             'numero_doc' => ['required', 'string', 'max:120'],
             'empresa_uuid' => ['sometimes', 'nullable', 'uuid', Rule::exists('empresa', 'uuid')],
             'transportadora_uuid' => ['required', 'uuid', Rule::exists('transportadora', 'pessoa_uuid')],
             'tipo_documento_uuid' => ['required', 'uuid', Rule::exists('tipo_documento', 'uuid')],
-            'valor' => [Rule::requiredIf(fn () => $this->hasFile('arquivos')), 'nullable', 'numeric', 'min:0.01'],
+            'valor' => ['sometimes', 'nullable', 'numeric', 'min:0.01'],
             'peso_chegada' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:99999'],
             'arquivos' => ['sometimes', 'array', 'max:10'],
             'arquivos.*' => [
@@ -72,6 +67,8 @@ class StoreLancamentoFreteRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'produto_uuid.required' => 'O produto e obrigatorio.',
+            'produto_uuid.uuid' => 'O produto deve ser um UUID valido.',
             'numero_doc.required' => 'O numero do documento e obrigatorio.',
             'numero_doc.string' => 'O numero do documento deve ser um texto valido.',
             'numero_doc.max' => 'O numero do documento nao pode ter mais de 120 caracteres.',
@@ -83,7 +80,6 @@ class StoreLancamentoFreteRequest extends FormRequest
             'tipo_documento_uuid.required' => 'O tipo de documento e obrigatorio.',
             'tipo_documento_uuid.uuid' => 'O tipo de documento deve ser um UUID valido.',
             'tipo_documento_uuid.exists' => 'O tipo de documento informado nao existe.',
-            'valor.required' => 'O valor e obrigatorio quando ha arquivos anexados.',
             'valor.numeric' => 'O valor deve ser um numero valido.',
             'valor.min' => 'O valor deve ser maior que zero.',
             'peso_chegada.numeric' => 'O peso de chegada deve ser um numero valido.',
@@ -99,49 +95,20 @@ class StoreLancamentoFreteRequest extends FormRequest
 
     public function withValidator($validator): void
     {
-        $validator->after(function (Validator $validator) {
-            $this->validatePesoChegadaETipoDocumento($validator);
+        $validator->after(function ($validator): void {
+            $produtoUuid = $this->input('produto_uuid');
+
+            if (! is_string($produtoUuid) || $produtoUuid === '') {
+                return;
+            }
+
+            $exists = DB::table('comercial.produto_servicos')
+                ->where('uuid', $produtoUuid)
+                ->exists();
+
+            if (! $exists) {
+                $validator->errors()->add('produto_uuid', 'O produto informado nao existe.');
+            }
         });
-    }
-
-    private function validatePesoChegadaETipoDocumento(Validator $validator): void
-    {
-        $tipoDocumentoUuid = $this->input('tipo_documento_uuid');
-
-        if (! is_string($tipoDocumentoUuid) || ! Str::isUuid($tipoDocumentoUuid)) {
-            return;
-        }
-
-        $sigla = DB::table('faturamento.tipo_documento')
-            ->where('uuid', $tipoDocumentoUuid)
-            ->value('sigla');
-
-        if (! is_string($sigla) || $sigla === '') {
-            return;
-        }
-
-        $isSaldo = strtoupper($sigla) === 'SD';
-        $pesoChegada = $this->input('peso_chegada');
-        $valor = $this->input('valor');
-
-        if ($isSaldo) {
-            if ($pesoChegada === null) {
-                $validator->errors()->add('peso_chegada', 'O peso de chegada e obrigatorio quando o tipo do documento e saldo.');
-            }
-
-            if (is_numeric($valor) && (float) $valor > 25000) {
-                $validator->errors()->add('valor', 'O valor maximo para documento saldo e R$ 25.000,00.');
-            }
-
-            return;
-        }
-
-        if ($pesoChegada !== null) {
-            $validator->errors()->add('peso_chegada', 'Peso de chegada so e permitido quando o tipo do documento e saldo.');
-        }
-
-        if (is_numeric($valor) && (float) $valor > 35000) {
-            $validator->errors()->add('valor', 'O valor maximo para este tipo de documento e R$ 35.000,00.');
-        }
     }
 }

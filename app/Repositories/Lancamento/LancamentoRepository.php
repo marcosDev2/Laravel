@@ -34,8 +34,20 @@ class LancamentoRepository
         return $lancamento->uuid;
     }
 
+    public function findProdutoServicoByUuid(string $uuid): ?object
+    {
+        return DB::table('comercial.produto_servicos')
+            ->select(['uuid', 'nome', 'codigo', 'ativo'])
+            ->where('uuid', $uuid)
+            ->first();
+    }
+
     public function existsDuplicate(string $transportadoraUuid, string $numeroDoc, string $tipoDocumentoUuid, ?float $valor = null, bool $isRodobras = false): ?string
     {
+        if ($isRodobras && $valor === null) {
+            return null;
+        }
+
         $query = DB::table('lancamento.lancamento_item as li')
             ->join('lancamento.lancamento as l', 'l.uuid', '=', 'li.lancamento_uuid')
             ->where('li.transportadora_uuid', $transportadoraUuid)

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Lancamento\Frete;
 
+use App\Actions\Lancamento\DTOs\LancamentoData;
 use App\Models\Crm\Empresa;
 use App\Models\Crm\Pessoa;
 use App\Models\User;
@@ -113,6 +114,26 @@ class FreteControllerTest extends TestCase
             'lancamento_item_uuid' => $itemUuid,
             'acao' => 'CADASTRAR',
         ]);
+    }
+
+    public function test_store_uses_codigo_to_resolve_the_product_flow(): void
+    {
+        $user = $this->createUser('docfrete9@example.com', '12345678909', 'Usuario Doc Frete 9');
+        $empresa = $this->createEmpresa('EMPRESA CODIGO DIFERENTE');
+        $transportadora = $this->createTransportadora();
+        $produtoUuid = $this->createProduto($empresa['pessoa_uuid'], 'OUTRO NOME', 'FRETE');
+        $tipoDocumentoUuid = $this->createTipoDocumento('NOTA FISCAL', 'NF');
+
+        $response = $this->postFrete($user, [
+            'produto_uuid' => $produtoUuid,
+            'numero_doc' => '00011122',
+            'empresa_uuid' => $empresa['empresa_uuid'],
+            'transportadora_uuid' => $transportadora['pessoa_uuid'],
+            'tipo_documento_uuid' => $tipoDocumentoUuid,
+            'valor' => '50.00',
+        ]);
+
+        $response->assertCreated();
     }
 
     public function test_store_rejects_duplicate_lancamento(): void
@@ -243,6 +264,8 @@ class FreteControllerTest extends TestCase
     public function test_store_validates_required_fields(): void
     {
         $user = $this->createUser('docfrete7@example.com', '12345678907', 'Usuario Doc Frete 7');
+        $empresa = $this->createEmpresa('EMPRESA CAMPOS OBRIGATORIOS');
+        $this->createProduto($empresa['pessoa_uuid']);
 
         $response = $this->postFrete($user, []);
 
@@ -406,18 +429,19 @@ class FreteControllerTest extends TestCase
 
         $this->actingAs($user, 'sanctum');
 
-        $action = app(\App\Actions\Lancamento\Frete\CreateLancamentoFreteAction::class);
+        $action = app(\App\Actions\Lancamento\Produtos\Frete\GerarLancamentoFreteAction::class);
 
         $this->expectException(\Symfony\Component\HttpKernel\Exception\HttpException::class);
         $this->expectExceptionMessage('Essa transportadora nao esta ativa!');
 
-        $action->execute([
-            'numero_doc' => '130',
-            'empresa_uuid' => $empresa['empresa_uuid'],
-            'transportadora_uuid' => $transportadoraPessoa->uuid,
-            'tipo_documento_uuid' => $tipoDocumentoUuid,
-            'valor' => '10.00',
-        ]);
+        $action->execute(new LancamentoData(
+            produtoUuid: $produtoUuid,
+            numeroDoc: '130',
+            empresaUuid: $empresa['empresa_uuid'],
+            transportadoraUuid: $transportadoraPessoa->uuid,
+            tipoDocumentoUuid: $tipoDocumentoUuid,
+            valor: 10.00,
+        ));
     }
 
     public function test_store_creates_saldo_lancamento_with_peso_chegada(): void
@@ -529,14 +553,15 @@ class FreteControllerTest extends TestCase
         ]);
     }
 
-    private function createProduto(string $empresaPessoaUuid): string
+    private function createProduto(string $empresaPessoaUuid, string $nome = 'DOCUMENTO DE FRETE', string $codigo = 'FRETE'): string
     {
-        $uuid = '44dbc15c-819a-4427-ac7c-c90fb652119e';
+        $uuid = (string) Str::uuid();
         $now = now();
 
         DB::table('comercial.produto_servicos')->insert([
             'uuid' => $uuid,
-            'nome' => 'DOCUMENTO DE FRETE',
+            'nome' => $nome,
+            'codigo' => $codigo,
             'ativo' => true,
             'empresa_uuid' => $empresaPessoaUuid,
             'created_at' => $now,
@@ -568,6 +593,13 @@ class FreteControllerTest extends TestCase
 
         $test = $this->withHeader('Accept', 'application/json');
 
+        if (! isset($payload['produto_uuid'])) {
+            $payload['produto_uuid'] = (string) DB::table('comercial.produto_servicos')
+                ->where('ativo', true)
+                ->whereRaw('upper(codigo) = ?', ['FRETE'])
+                ->value('uuid');
+        }
+
         $files = $payload['arquivos'] ?? [];
         unset($payload['arquivos']);
 
@@ -583,6 +615,6 @@ class FreteControllerTest extends TestCase
             $test = $test->actingAs($user, 'sanctum');
         }
 
-        return $test->post('/api/lancamento/frete', $requestPayload);
+        return $test->post('/api/lancamento', $requestPayload);
     }
 }
