@@ -112,7 +112,7 @@ class AuthController extends Controller
             ], Response::HTTP_FORBIDDEN);
         }
 
-        $user = $this->updateAction->execute($user->uuid, array_diff_key($data, ['password' => true]));
+        $user = $this->updateAction->execute($user->uuid, array_diff_key($data, ['password' => true, 'current_password' => true]));
 
         if (array_key_exists('password', $data)) {
             $user = $this->updatePasswordAction->execute($user->uuid, $data['password']);

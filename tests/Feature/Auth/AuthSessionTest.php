@@ -81,6 +81,7 @@ class AuthSessionTest extends TestCase
 
         $response = $this->withHeader('Authorization', 'Bearer '.$tokens['access_token'])
             ->putJson('/api/auth/me', [
+                'current_password' => 'Senha@123',
                 'password' => 'NovaSenha@123',
                 'password_confirmation' => 'NovaSenha@123',
             ]);
@@ -88,6 +89,23 @@ class AuthSessionTest extends TestCase
         $response->assertStatus(200);
 
         $this->assertTrue(Hash::check('NovaSenha@123', $user->fresh()->senha));
+    }
+
+    public function test_me_cannot_update_password_with_wrong_current_password(): void
+    {
+        [$user, $tokens] = $this->createUserWithActiveContext();
+
+        $response = $this->withHeader('Authorization', 'Bearer '.$tokens['access_token'])
+            ->putJson('/api/auth/me', [
+                'current_password' => 'SenhaErrada@123',
+                'password' => 'NovaSenha@123',
+                'password_confirmation' => 'NovaSenha@123',
+            ]);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['current_password']);
+
+        $this->assertTrue(Hash::check('Senha@123', $user->fresh()->senha));
     }
 
     private function createUserWithActiveContext(): array
