@@ -23,6 +23,7 @@ Route::middleware('auth:sanctum')->prefix('usuarios')->group(function () {
     Route::get('/{id}', [UserController::class, 'show']);
     Route::put('/{id}', [UserController::class, 'update']);
     Route::put('/{id}/senha', [UserController::class, 'updatePassword']);
+    Route::get('/{id}/empresarial/{grupoUuid}/empresas', [UserController::class, 'empresarialGrupoEmpresas']);
     Route::delete('/{id}', [UserController::class, 'destroy']);
     Route::put('/{id}/grupos-permissao', [UserController::class, 'syncGruposPermissao']);
     Route::put('/{id}/permissoes-negadas', [UserController::class, 'syncPermissoesNegadas']);

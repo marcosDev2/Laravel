@@ -10,6 +10,9 @@ Este arquivo centraliza os agentes do projeto e quando cada um deve ser usado.
 - Quando o ambiente usar Laravel Sail, validar testes com `./vendor/bin/sail test` (ou `./vendor/bin/sail artisan test`) em vez de `php artisan test` local.
 - Antes de editar comportamento de domínio, revisar `agent-docs/architecture.md`.
 - Antes de definir comportamento de agente/IA, revisar `agent-docs/ai-agent-governance.md`, principalmente em tarefas com autenticacao, permissao, segredos, seeds, migrations, escritas, exclusoes ou integracoes externas.
+- Antes de alterar o fluxo de lancamento, revisar `agent-docs/lancamento-flow.md`.
+- Antes de alterar o vinculo empresarial do usuario, revisar `docs/auth_usuario_empresarial_empresas.md` e os testes em `tests/Feature/Auth/UserCrudTest.php`.
+
 
 ## Agentes Disponíveis
 

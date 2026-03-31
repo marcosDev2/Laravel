@@ -32,6 +32,7 @@ class EmpresaController extends Controller
         )->map(fn ($empresa) => [
             'uuid' => $empresa->uuid,
             'name' => $empresa->pessoa->nome ?? $empresa->nome ?? null,
+            'nome_fantasia' => $empresa->pessoa?->juridica?->nome_fantasia,
         ])->filter(fn ($empresa) => ! empty($empresa['uuid']) && ! empty($empresa['name']))->values();
 
         return response()->json(['data' => $empresas]);
@@ -50,6 +51,7 @@ class EmpresaController extends Controller
         )->map(fn ($pessoa) => [
             'uuid' => $pessoa->pessoaEmpresa?->uuid,
             'name' => $pessoa->nome,
+            'nome_fantasia' => $pessoa->juridica?->nome_fantasia,
         ])->filter(fn ($item) => ! empty($item['uuid']))->all();
 
         return response()->json(['data' => $empresas]);

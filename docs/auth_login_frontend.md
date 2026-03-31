@@ -366,6 +366,44 @@ Esta rota pode ser usada depois do login para montar ACL, menus, botoes e regras
 }
 ```
 
+## 8. Atualizar perfil e senha
+
+`PUT /api/auth/me` ou `PATCH /api/auth/me`
+
+Use esta rota para atualizar dados do proprio usuario.
+
+#### Atualizar senha
+
+Quando o frontend enviar `password`, ele deve enviar junto `current_password`.
+
+```json
+{
+  "current_password": "SenhaAntiga@123",
+  "password": "NovaSenha@123",
+  "password_confirmation": "NovaSenha@123"
+}
+```
+
+Regras importantes:
+
+- `current_password` e obrigatoria quando `password` vier no payload.
+- Se a senha atual nao conferir, a API responde `422` com erro em `current_password`.
+- Se a confirmacao nao bater, a API responde `422` com erro em `password`.
+- O frontend nao deve tentar trocar senha sem pedir a senha atual do usuario.
+
+#### Resposta de erro esperada
+
+```json
+{
+  "message": "The given data was invalid.",
+  "errors": {
+    "current_password": [
+      "A senha atual nao confere."
+    ]
+  }
+}
+```
+
 ## Fluxo completo recomendado
 
 ### Caso 1: login com contexto automatico
@@ -450,3 +488,4 @@ Esses valores podem mudar por configuracao de ambiente, entao o frontend deve co
 - Implementar refresh de sessao.
 - Tratar `401`, `403`, `422` e `429`.
 - Implementar logout limpando o estado local.
+- Ao permitir troca de senha, pedir a senha atual antes de enviar o formulario.

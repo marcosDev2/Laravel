@@ -6,6 +6,7 @@ use App\Models\Autorizacao\GrupoEmpresarial;
 use App\Models\Autorizacao\GrupoEmpresarialGrupo;
 use App\Models\Autorizacao\Permissao;
 use App\Models\Autorizacao\PermissaoGrupo;
+use App\Models\Crm\Empresa;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -859,6 +860,67 @@ class UserCrudTest extends TestCase
             ->assertJsonPath('pessoas_juridicas_negadas_resumo.0.uuid', $pessoaUuid);
     }
 
+    public function test_empresarial_grupo_empresas_returns_only_companies_from_selected_group(): void
+    {
+        $admin = User::create([
+            'uuid' => (string) Str::uuid(),
+            'cpf' => '11144477735',
+            'senha' => Hash::make('Admin@123'),
+            'email' => 'admin@example.com',
+            'nome' => 'Admin',
+            'status' => true,
+        ]);
+
+        $user = User::create([
+            'uuid' => (string) Str::uuid(),
+            'cpf' => '10123456789',
+            'senha' => Hash::make('Senha@123'),
+            'email' => 'user@example.com',
+            'nome' => 'Usuário',
+            'status' => true,
+        ]);
+
+        $grupo = GrupoEmpresarialGrupo::create([
+            'nome' => 'GRUPO A',
+        ]);
+
+        $outroGrupo = GrupoEmpresarialGrupo::create([
+            'nome' => 'GRUPO B',
+        ]);
+
+        $empresaA = $this->createEmpresa('EMPRESA A', 'Fantasia A');
+        $empresaB = $this->createEmpresa('EMPRESA B', 'Fantasia B');
+        $empresaForaDoGrupo = $this->createEmpresa('EMPRESA FORA', 'Fantasia Fora');
+
+        GrupoEmpresarial::query()->create([
+            'pessoa_uuid' => $empresaA['pessoa_uuid'],
+            'grupo_empresarial_uuid' => $grupo->uuid,
+        ]);
+
+        GrupoEmpresarial::query()->create([
+            'pessoa_uuid' => $empresaB['pessoa_uuid'],
+            'grupo_empresarial_uuid' => $grupo->uuid,
+        ]);
+
+        GrupoEmpresarial::query()->create([
+            'pessoa_uuid' => $empresaForaDoGrupo['pessoa_uuid'],
+            'grupo_empresarial_uuid' => $outroGrupo->uuid,
+        ]);
+
+        $response = $this->actingAs($admin, 'sanctum')
+            ->getJson("/api/usuarios/{$user->uuid}/empresarial/{$grupo->uuid}/empresas");
+
+        $response->assertStatus(200)
+            ->assertJsonCount(2, 'data')
+            ->assertJsonPath('data.0.uuid', $empresaA['empresa_uuid'])
+            ->assertJsonPath('data.0.name', 'Fantasia A')
+            ->assertJsonPath('data.0.nome_fantasia', 'Fantasia A')
+            ->assertJsonPath('data.1.uuid', $empresaB['empresa_uuid'])
+            ->assertJsonPath('data.1.name', 'Fantasia B')
+            ->assertJsonPath('data.1.nome_fantasia', 'Fantasia B');
+
+    }
+
     public function test_destroy_soft_deletes_user(): void
     {
         $admin = User::create([
@@ -965,6 +1027,35 @@ class UserCrudTest extends TestCase
             ->postJson('/api/usuarios', $payload);
 
         $response->assertStatus(201);
+    }
+
+    private function createEmpresa(string $nome, ?string $nomeFantasia = null): array
+    {
+        $pessoaUuid = (string) Str::uuid();
+        $empresaUuid = (string) Str::uuid();
+
+        $this->createPessoaJuridica($pessoaUuid, $nome, str_pad((string) random_int(1, 99999999999999), 14, '0', STR_PAD_LEFT));
+
+        if ($nomeFantasia !== null) {
+            DB::table('crm.juridica')->insert([
+                'pessoa_uuid' => $pessoaUuid,
+                'uuid' => (string) Str::uuid(),
+                'nome_fantasia' => $nomeFantasia,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+
+        Empresa::create([
+            'uuid' => $empresaUuid,
+            'pessoa_uuid' => $pessoaUuid,
+            'ativo' => true,
+        ]);
+
+        return [
+            'pessoa_uuid' => $pessoaUuid,
+            'empresa_uuid' => $empresaUuid,
+        ];
     }
 
     private function createPessoaJuridica(string $uuid, string $nome, string $cpfCnpj): void

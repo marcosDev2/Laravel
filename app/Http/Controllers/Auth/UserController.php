@@ -21,6 +21,7 @@ use App\Http\Requests\Auth\User\UpdateUserRequest;
 use App\Http\Responses\DataResponse;
 use App\Http\Responses\PaginatedResponse;
 use App\Repositories\Auth\UserRepository;
+use App\Repositories\Crm\EmpresaRepository;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -30,6 +31,7 @@ class UserController extends Controller
 {
     public function __construct(
         private readonly UserRepository $repository,
+        private readonly EmpresaRepository $empresaRepository,
         private readonly CreateUserAction $createAction,
         private readonly UpdateUserAction $updateAction,
         private readonly UpdateUserPasswordAction $updatePasswordAction,
@@ -117,6 +119,22 @@ class UserController extends Controller
         $user = $this->repository->findByIdOrFail($id);
 
         return response()->json($this->repository->makeEmpresarialPayload($user));
+    }
+
+    public function empresarialGrupoEmpresas(string $id, string $grupoUuid): JsonResponse
+    {
+        $this->repository->findByIdOrFail($id);
+
+        $empresas = $this->empresaRepository->listEmpresasForGrupoEmpresarial($grupoUuid)
+            ->map(fn ($empresa) => [
+                'uuid' => $empresa->uuid,
+                'name' => $empresa->pessoa?->juridica?->nome_fantasia ?? $empresa->pessoa?->nome ?? $empresa->nome ?? null,
+                'nome_fantasia' => $empresa->pessoa?->juridica?->nome_fantasia,
+            ])
+            ->filter(fn ($empresa) => ! empty($empresa['uuid']) && ! empty($empresa['name']))
+            ->values();
+
+        return response()->json(['data' => $empresas]);
     }
 
     public function permissoes(string $id): JsonResponse
