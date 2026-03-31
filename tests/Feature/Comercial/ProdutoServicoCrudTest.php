@@ -23,6 +23,7 @@ class ProdutoServicoCrudTest extends TestCase
             [
                 'uuid' => (string) Str::uuid(),
                 'nome' => 'CIOT',
+                'codigo' => 'CIOT',
                 'ativo' => true,
                 'empresa_uuid' => $empresaPessoaUuidA,
                 'created_at' => $now,
@@ -31,6 +32,7 @@ class ProdutoServicoCrudTest extends TestCase
             [
                 'uuid' => (string) Str::uuid(),
                 'nome' => 'FRETE DIGITAL',
+                'codigo' => 'FRETE',
                 'ativo' => false,
                 'empresa_uuid' => $empresaPessoaUuidB,
                 'created_at' => $now,
@@ -56,6 +58,7 @@ class ProdutoServicoCrudTest extends TestCase
             [
                 'uuid' => (string) Str::uuid(),
                 'nome' => 'CIOT',
+                'codigo' => 'CIOT',
                 'ativo' => true,
                 'empresa_uuid' => $empresaPessoaUuidA,
                 'created_at' => $now,
@@ -64,6 +67,7 @@ class ProdutoServicoCrudTest extends TestCase
             [
                 'uuid' => (string) Str::uuid(),
                 'nome' => 'FRETE DIGITAL',
+                'codigo' => 'FRETE',
                 'ativo' => true,
                 'empresa_uuid' => $empresaPessoaUuidB,
                 'created_at' => $now,
@@ -72,6 +76,7 @@ class ProdutoServicoCrudTest extends TestCase
             [
                 'uuid' => (string) Str::uuid(),
                 'nome' => 'CIOT ANTIGO',
+                'codigo' => 'CIOT_ANTIGO',
                 'ativo' => false,
                 'empresa_uuid' => $empresaPessoaUuidA,
                 'created_at' => $now,
@@ -98,6 +103,7 @@ class ProdutoServicoCrudTest extends TestCase
         DB::table('comercial.produto_servicos')->insert([
             'uuid' => $uuid,
             'nome' => 'DOCUMENTO DE FRETE',
+            'codigo' => 'FRETE',
             'ativo' => true,
             'empresa_uuid' => $empresaPessoaUuid,
             'created_at' => $now,
@@ -108,12 +114,13 @@ class ProdutoServicoCrudTest extends TestCase
 
         $response->assertOk()
             ->assertJsonPath('data.uuid', $uuid)
-            ->assertJsonPath('data.nome', 'DOCUMENTO DE FRETE');
+            ->assertJsonPath('data.nome', 'DOCUMENTO DE FRETE')
+            ->assertJsonPath('data.codigo', 'FRETE');
     }
 
     public function test_show_returns_404_for_nonexistent_produto_servico(): void
     {
-        $response = $this->getJson('/api/comercial/tabela-de-apoio/produto-servicos/' . Str::uuid());
+        $response = $this->getJson('/api/comercial/tabela-de-apoio/produto-servicos/'.Str::uuid());
 
         $response->assertNotFound();
     }
@@ -124,16 +131,19 @@ class ProdutoServicoCrudTest extends TestCase
 
         $response = $this->postJson('/api/comercial/tabela-de-apoio/produto-servicos', [
             'nome' => '  Novo Produto  ',
+            'codigo' => 'novo_produto',
             'empresa_uuid' => $empresaPessoaUuid,
         ]);
 
         $response->assertCreated()
             ->assertJsonPath('data.nome', 'NOVO PRODUTO')
+            ->assertJsonPath('data.codigo', 'NOVO_PRODUTO')
             ->assertJsonPath('data.ativo', true)
             ->assertJsonPath('data.empresa_uuid', $empresaPessoaUuid);
 
         $this->assertDatabaseHas('comercial.produto_servicos', [
             'nome' => 'NOVO PRODUTO',
+            'codigo' => 'NOVO_PRODUTO',
             'ativo' => true,
             'empresa_uuid' => $empresaPessoaUuid,
         ]);
@@ -143,6 +153,7 @@ class ProdutoServicoCrudTest extends TestCase
     {
         $response = $this->postJson('/api/comercial/tabela-de-apoio/produto-servicos', [
             'nome' => 'Produto Inválido',
+            'codigo' => 'PRODUTO_INVALIDO',
             'empresa_uuid' => (string) Str::uuid(),
         ]);
 
@@ -159,6 +170,7 @@ class ProdutoServicoCrudTest extends TestCase
         DB::table('comercial.produto_servicos')->insert([
             'uuid' => (string) Str::uuid(),
             'nome' => 'CIOT',
+            'codigo' => 'CIOT',
             'ativo' => true,
             'empresa_uuid' => $empresaPessoaUuidA,
             'created_at' => $now,
@@ -167,6 +179,7 @@ class ProdutoServicoCrudTest extends TestCase
 
         $response = $this->postJson('/api/comercial/tabela-de-apoio/produto-servicos', [
             'nome' => 'ciot',
+            'codigo' => 'CIOT',
             'empresa_uuid' => $empresaPessoaUuidB,
         ]);
 
@@ -184,6 +197,7 @@ class ProdutoServicoCrudTest extends TestCase
         DB::table('comercial.produto_servicos')->insert([
             'uuid' => $uuid,
             'nome' => 'PRODUTO ANTIGO',
+            'codigo' => 'PRODUTO_ANTIGO',
             'ativo' => true,
             'empresa_uuid' => $empresaPessoaUuidA,
             'created_at' => $now,
@@ -192,18 +206,21 @@ class ProdutoServicoCrudTest extends TestCase
 
         $response = $this->putJson("/api/comercial/tabela-de-apoio/produto-servicos/{$uuid}", [
             'nome' => '  Produto Atualizado  ',
+            'codigo' => 'produto_atualizado',
             'ativo' => false,
             'empresa_uuid' => $empresaPessoaUuidB,
         ]);
 
         $response->assertOk()
             ->assertJsonPath('data.nome', 'PRODUTO ATUALIZADO')
+            ->assertJsonPath('data.codigo', 'PRODUTO_ATUALIZADO')
             ->assertJsonPath('data.ativo', false)
             ->assertJsonPath('data.empresa_uuid', $empresaPessoaUuidB);
 
         $this->assertDatabaseHas('comercial.produto_servicos', [
             'uuid' => $uuid,
             'nome' => 'PRODUTO ATUALIZADO',
+            'codigo' => 'PRODUTO_ATUALIZADO',
             'ativo' => false,
             'empresa_uuid' => $empresaPessoaUuidB,
         ]);
@@ -218,6 +235,7 @@ class ProdutoServicoCrudTest extends TestCase
         DB::table('comercial.produto_servicos')->insert([
             'uuid' => $uuid,
             'nome' => 'PRODUTO REMOVIVEL',
+            'codigo' => 'PRODUTO_REMOVIVEL',
             'ativo' => true,
             'empresa_uuid' => $empresaPessoaUuid,
             'created_at' => $now,
@@ -246,7 +264,7 @@ class ProdutoServicoCrudTest extends TestCase
             'ruc' => null,
             'cpf_cnpj' => $documento,
             'pf_pj' => 'PJ',
-            'nome' => 'EMPRESA TESTE ' . self::$sequence,
+            'nome' => 'EMPRESA TESTE '.self::$sequence,
             'cliente' => false,
             'fornecedor' => false,
             'frota' => false,

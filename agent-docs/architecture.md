@@ -23,6 +23,16 @@ Definir e preservar padrões arquiteturais do backend Laravel para manter consis
 - Exceções públicas devem ser explícitas e restritas ao fluxo de autenticação/saúde (ex.: `auth/login`, `auth/refresh`, recuperação de senha, `health`).
 - Toda rota protegida de negócio deve exigir contexto ativo; exceções explícitas devem ficar restritas a autenticação, renovação de token, logout, consulta do próprio usuário e troca/seleção de contexto.
 
+## Fluxo Padrao de Lancamento
+
+- O fluxo de lancamento deve ser dividido em duas camadas:
+  - action do produto: valida e aplica regras especificas do dominio do produto.
+  - core comum: persiste lancamento, item, anexos e log.
+- O controller nao deve conhecer regra de negocio do produto.
+- O `FormRequest` deve validar somente o contrato de entrada e validacoes basicas de existencia.
+- A action do produto deve delegar para `GerarLancamentoPadraoAction` apos a validacao especifica.
+- Novos produtos devem seguir o mesmo padrao para evitar duplicacao de persistencia e manter o comportamento uniforme.
+
 ## Decisões Antes de Implementar
 
 1. Qual domínio/schema da funcionalidade?

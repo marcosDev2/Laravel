@@ -13,14 +13,21 @@ class ProdutoServicoRepository
 
         $query = ProdutoServico::query();
 
-        if (!empty($params['nome'])) {
+        if (! empty($params['nome'])) {
             $nome = trim((string) $params['nome']);
             if ($nome !== '') {
-                $query->where('nome', 'ilike', '%' . $nome . '%');
+                $query->where('nome', 'ilike', '%'.$nome.'%');
             }
         }
 
-        if (!empty($params['empresa_uuid'])) {
+        if (! empty($params['codigo'])) {
+            $codigo = trim((string) $params['codigo']);
+            if ($codigo !== '') {
+                $query->where('codigo', 'ilike', '%'.$codigo.'%');
+            }
+        }
+
+        if (! empty($params['empresa_uuid'])) {
             $empresaUuid = trim((string) $params['empresa_uuid']);
             if ($empresaUuid !== '') {
                 $query->where('empresa_uuid', $empresaUuid);

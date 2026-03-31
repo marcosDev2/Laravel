@@ -8,6 +8,7 @@ use Database\Seeders\Autorizacao\AdminPermissaoSeeder;
 use Database\Seeders\Autorizacao\GrupoEmpresarialGrupoSeeder;
 use Database\Seeders\Autorizacao\GrupoEmpresarialTipoPessoaPermitidoSeeder;
 use Database\Seeders\Autorizacao\PermissaoGrupoSeeder;
+use Database\Seeders\Comercial\ComercialSeeder;
 use Database\Seeders\Controladoria\Financeiro\FinanceiroCategoriaSeeder;
 use Database\Seeders\Controladoria\Financeiro\StatusFaturaPersonalizadoSeeder;
 use Database\Seeders\Controladoria\OperacaoPadraoSeeder;
@@ -15,7 +16,6 @@ use Database\Seeders\Controladoria\PlanoDeContas\EmpresaPlanoDeContasSeeder;
 use Database\Seeders\Controladoria\PlanoDeContas\HistoricoSeeder;
 use Database\Seeders\Controladoria\PlanoDeContas\PlanoDeContasSeeder;
 use Database\Seeders\Controladoria\PlanoDeContas\SaldoInicialContaSeeder;
-use Database\Seeders\Comercial\ComercialSeeder;
 use Database\Seeders\Crm\BancoSeeder;
 use Database\Seeders\Crm\BandeiraSeeder;
 use Database\Seeders\Crm\CidadeSeeder;
@@ -25,6 +25,7 @@ use Database\Seeders\Crm\EnquadramentoFiscalSeeder;
 use Database\Seeders\Crm\EstadoSeeder;
 use Database\Seeders\Crm\GrupoEmpresarialSeeder;
 use Database\Seeders\Crm\PessoaSeeder;
+use Database\Seeders\Crm\PostoConsultaLancamentoSeeder;
 use Database\Seeders\Crm\QualificacaoSocioSeeder;
 use Database\Seeders\Crm\RedeSeeder;
 use Database\Seeders\Crm\RegiaoSeeder;
@@ -57,7 +58,7 @@ class DatabaseSeeder extends Seeder
             GrupoEmpresarialGrupoSeeder::class,
             PermissaoGrupoSeeder::class,
 
-                // Pessoas (depende de lookups)
+            // Pessoas (depende de lookups)
             PessoaSeeder::class,
             SocioSeeder::class,
 
@@ -74,6 +75,7 @@ class DatabaseSeeder extends Seeder
             StatusFaturaPersonalizadoSeeder::class,
             AdminEmpresarialScopeSeeder::class,
             AdminPermissaoSeeder::class,
+            PostoConsultaLancamentoSeeder::class,
         ]);
     }
 }

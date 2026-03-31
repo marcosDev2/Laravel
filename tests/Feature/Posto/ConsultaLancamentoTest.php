@@ -1,0 +1,362 @@
+<?php
+
+namespace Tests\Feature\Posto;
+
+use App\Models\Crm\Empresa;
+use App\Models\Crm\Pessoa;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
+use Tests\TestCase;
+
+class ConsultaLancamentoTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const PRODUTO_FRETE_UUID = '44dbc15c-819a-4427-ac7c-c90fb652119e';
+
+    public function test_index_lists_grouped_lancamentos_with_filters(): void
+    {
+        $user = $this->createUser();
+        $posto = $this->createPosto('AUTO POSTO TESTE');
+        $outroPosto = $this->createPosto('OUTRO POSTO');
+        $transportadora = $this->createTransportadora('TRANSPORTADORA TESTE');
+        $tipoDocumentoUuid = $this->createTipoDocumento('SALDO', 'SD');
+
+        $this->createProdutoFrete($posto['pessoa_uuid']);
+
+        $this->createLancamentoItem(
+            empresaUuid: $posto['empresa_uuid'],
+            transportadoraUuid: $transportadora['pessoa_uuid'],
+            tipoDocumentoUuid: $tipoDocumentoUuid,
+            postoCnpj: $posto['cpf_cnpj'],
+            numeroDoc: '12345',
+            status: 'A',
+            valor: '1234.56',
+            faturadoTransportadora: true,
+            createdAt: now()->subMinute(),
+        );
+
+        $this->createLancamentoItem(
+            empresaUuid: $posto['empresa_uuid'],
+            transportadoraUuid: $transportadora['pessoa_uuid'],
+            tipoDocumentoUuid: $tipoDocumentoUuid,
+            postoCnpj: $posto['cpf_cnpj'],
+            numeroDoc: '12399',
+            status: 'L',
+            valor: '456.78',
+            faturadoTransportadora: false,
+            createdAt: now(),
+        );
+
+        $this->createLancamentoItem(
+            empresaUuid: $outroPosto['empresa_uuid'],
+            transportadoraUuid: $transportadora['pessoa_uuid'],
+            tipoDocumentoUuid: $tipoDocumentoUuid,
+            postoCnpj: $outroPosto['cpf_cnpj'],
+            numeroDoc: '99999',
+            status: 'A',
+            valor: '999.99',
+            faturadoTransportadora: true,
+            createdAt: now(),
+        );
+
+        $this->createAuthContextForPosto($user->uuid, $posto['pessoa_uuid']);
+
+        $response = $this->actingAs($this->userWithContext($user, [
+            'contexto_tipo_pessoa' => 'posto',
+            'contexto_pessoa_uuid' => $posto['pessoa_uuid'],
+        ]), 'sanctum')->getJson(
+            '/api/posto/consulta-lancamento?numero_doc=123&status=A,L&page=1&per_page=10'
+        );
+
+        $response->assertOk()
+            ->assertJsonStructure([
+                'data' => [
+                    [
+                        'id_posto',
+                        'razao_social_posto',
+                        'cpf_cnpj_posto',
+                        'transportadoras' => [
+                            [
+                                'cnpj_trasnportadora',
+                                'id_transportadora',
+                                'razao_social_transportadora',
+                                'docs' => [
+                                    [
+                                        'codigo',
+                                        'uuid',
+                                        'status',
+                                        'produto',
+                                        'valor_pag',
+                                        'numero_doc',
+                                        'data_lancamento',
+                                        'nome_tipo_documento',
+                                        'cpf_beneficiado',
+                                        'nome_beneficiado',
+                                        'nome_proprietario',
+                                        'cpf_cnpj_proprietario',
+                                        'placa',
+                                        'fat_posto',
+                                        'fat_transp',
+                                    ],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+                'meta',
+                'links',
+            ])
+            ->assertJsonPath('data.0.razao_social_posto', 'AUTO POSTO TESTE')
+            ->assertJsonPath('data.0.transportadoras.0.razao_social_transportadora', 'TRANSPORTADORA TESTE')
+            ->assertJsonCount(2, 'data.0.transportadoras.0.docs')
+            ->assertJsonPath('data.0.transportadoras.0.docs.0.numero_doc', '12399')
+            ->assertJsonPath('data.0.transportadoras.0.docs.0.fat_transp', false)
+            ->assertJsonPath('data.0.transportadoras.0.docs.1.numero_doc', '12345')
+            ->assertJsonPath('data.0.transportadoras.0.docs.1.fat_transp', true);
+    }
+
+    public function test_index_rejects_invalid_filters(): void
+    {
+        $user = $this->createUser();
+
+        $response = $this->actingAs($user, 'sanctum')->getJson(
+            '/api/posto/consulta-lancamento?status=X&per_page=101'
+        );
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['status', 'per_page']);
+    }
+
+    public function test_index_ignores_lancamentos_from_other_postos(): void
+    {
+        $user = $this->createUser();
+        $posto = $this->createPosto('POSTO PRINCIPAL');
+        $outroPosto = $this->createPosto('POSTO SECUNDARIO');
+        $transportadora = $this->createTransportadora('TRANSPORTADORA TESTE');
+        $tipoDocumentoUuid = $this->createTipoDocumento('SALDO', 'SD');
+
+        $this->createProdutoFrete($posto['pessoa_uuid']);
+
+        $this->createLancamentoItem(
+            empresaUuid: $posto['empresa_uuid'],
+            transportadoraUuid: $transportadora['pessoa_uuid'],
+            tipoDocumentoUuid: $tipoDocumentoUuid,
+            postoCnpj: $posto['cpf_cnpj'],
+            numeroDoc: '11111',
+            status: 'A',
+            valor: '100.00',
+            faturadoTransportadora: true,
+            createdAt: now(),
+        );
+
+        $this->createLancamentoItem(
+            empresaUuid: $outroPosto['empresa_uuid'],
+            transportadoraUuid: $transportadora['pessoa_uuid'],
+            tipoDocumentoUuid: $tipoDocumentoUuid,
+            postoCnpj: $outroPosto['cpf_cnpj'],
+            numeroDoc: '22222',
+            status: 'A',
+            valor: '200.00',
+            faturadoTransportadora: true,
+            createdAt: now(),
+        );
+
+        $this->createAuthContextForPosto($user->uuid, $posto['pessoa_uuid']);
+
+        $response = $this->actingAs($this->userWithContext($user, [
+            'contexto_tipo_pessoa' => 'posto',
+            'contexto_pessoa_uuid' => $posto['pessoa_uuid'],
+        ]), 'sanctum')
+            ->getJson('/api/posto/consulta-lancamento');
+
+        $response->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.razao_social_posto', 'POSTO PRINCIPAL');
+    }
+
+    public function test_route_uses_sanctum_middleware(): void
+    {
+        $route = app('router')->getRoutes()->match(
+            Request::create('/api/posto/consulta-lancamento', 'GET')
+        );
+
+        $this->assertContains('auth:sanctum', $route->gatherMiddleware());
+    }
+
+    private function createUser(): User
+    {
+        return User::create([
+            'uuid' => (string) Str::uuid(),
+            'cpf' => preg_replace('/\D/', '', (string) fake()->unique()->numerify('111444777##')),
+            'senha' => Hash::make('Senha@123'),
+            'email' => fake()->unique()->safeEmail(),
+            'nome' => 'Usuario Posto',
+            'status' => true,
+        ]);
+    }
+
+    private function createPosto(string $nome): array
+    {
+        $pessoa = Pessoa::factory()->posto()->create([
+            'nome' => $nome,
+            'ativo' => true,
+        ]);
+
+        $empresaUuid = (string) Str::uuid();
+
+        Empresa::create([
+            'uuid' => $empresaUuid,
+            'pessoa_uuid' => $pessoa->uuid,
+            'ativo' => true,
+        ]);
+
+        return [
+            'empresa_uuid' => $empresaUuid,
+            'pessoa_uuid' => $pessoa->uuid,
+            'cpf_cnpj' => (string) DB::table('crm.pessoa')->where('uuid', $pessoa->uuid)->value('cpf_cnpj'),
+        ];
+    }
+
+    private function createTransportadora(string $nome): array
+    {
+        $pessoa = Pessoa::factory()->pessoaJuridica()->transportadora()->create([
+            'nome' => $nome,
+            'ativo' => true,
+        ]);
+
+        return [
+            'pessoa_uuid' => $pessoa->uuid,
+            'cpf_cnpj' => (string) DB::table('crm.pessoa')->where('uuid', $pessoa->uuid)->value('cpf_cnpj'),
+        ];
+    }
+
+    private function createTipoDocumento(string $nome, string $sigla): string
+    {
+        $uuid = (string) Str::uuid();
+
+        DB::table('faturamento.tipo_documento')->insert([
+            'uuid' => $uuid,
+            'nome' => $nome,
+            'sigla' => $sigla,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return $uuid;
+    }
+
+    private function createProdutoFrete(string $pessoaUuid): void
+    {
+        DB::table('comercial.produto_servicos')->insert([
+            'uuid' => self::PRODUTO_FRETE_UUID,
+            'nome' => 'FRETE DIGITAL',
+            'codigo' => 'FRETE_DIGITAL',
+            'ativo' => true,
+            'empresa_uuid' => $pessoaUuid,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
+    private function createLancamentoItem(
+        string $empresaUuid,
+        string $transportadoraUuid,
+        string $tipoDocumentoUuid,
+        string $postoCnpj,
+        string $numeroDoc,
+        string $status,
+        string $valor,
+        bool $faturadoTransportadora,
+        \Illuminate\Support\Carbon $createdAt,
+    ): string {
+        $lancamentoUuid = (string) Str::uuid();
+        $itemUuid = (string) Str::uuid();
+
+        DB::table('lancamento.lancamento')->insert([
+            'uuid' => $lancamentoUuid,
+            'numero_doc' => $numeroDoc,
+            'produto_uuid' => self::PRODUTO_FRETE_UUID,
+            'created_at' => $createdAt,
+            'updated_at' => $createdAt,
+        ]);
+
+        DB::table('lancamento.lancamento_item')->insert([
+            'uuid' => $itemUuid,
+            'valor' => $valor,
+            'data' => $createdAt->toDateString(),
+            'lancamento_beneficiario_status' => $status,
+            'lancamento_status' => $status,
+            'saldo_residual' => '0',
+            'conferido' => false,
+            'valor_taxa_posto_transp' => '0',
+            'valor_taxa_transportadora' => '0',
+            'cnpj_cpf_beneficiario' => $postoCnpj,
+            'token' => (string) Str::uuid(),
+            'motivo_reprovacao_uuid' => null,
+            'tipo_documento_uuid' => $tipoDocumentoUuid,
+            'complemento_uuid' => null,
+            'empresa_uuid' => $empresaUuid,
+            'transportadora_uuid' => $transportadoraUuid,
+            'faturado_transportadora' => $faturadoTransportadora,
+            'fatura_transportadora_uuid' => null,
+            'lancamento_uuid' => $lancamentoUuid,
+            'data_aprovacao' => $status === 'A' ? $createdAt : null,
+            'peso_chegada' => null,
+            'created_at' => $createdAt,
+            'updated_at' => $createdAt,
+        ]);
+
+        return $itemUuid;
+    }
+
+    private function userWithContext(User $user, array $contexto): User
+    {
+        $token = $user->createToken('access_token', ['access'])->accessToken;
+
+        $token->forceFill([
+            'contexto_tipo_pessoa' => $contexto['contexto_tipo_pessoa'] ?? null,
+            'contexto_pessoa_uuid' => $contexto['contexto_pessoa_uuid'] ?? null,
+        ])->save();
+
+        return $user->withAccessToken($token);
+    }
+
+    private function createAuthContextForPosto(string $userUuid, string $pessoaUuid): void
+    {
+        $grupoTipoUuid = (string) DB::table('autorizacao.grupo_empresarial_tipo_pessoa_permitido')
+            ->where('tipo', 'posto')
+            ->value('uuid');
+
+        $grupoUuid = (string) Str::uuid();
+
+        DB::table('autorizacao.grupo_empresarial_grupo')->insert([
+            'uuid' => $grupoUuid,
+            'nome' => 'Grupo Posto Teste',
+            'tipo_pessoa_permitido_uuid' => $grupoTipoUuid,
+            'created_at' => now(),
+            'updated_at' => now(),
+            'deleted_at' => null,
+        ]);
+
+        DB::table('autorizacao.usuario_empresarial_grupo')->insert([
+            'uuid' => (string) Str::uuid(),
+            'usuario_uuid' => $userUuid,
+            'grupo_empresarial_uuid' => $grupoUuid,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        DB::table('autorizacao.grupo_empresarial')->insert([
+            'uuid' => (string) Str::uuid(),
+            'grupo_empresarial_uuid' => $grupoUuid,
+            'pessoa_uuid' => $pessoaUuid,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+}

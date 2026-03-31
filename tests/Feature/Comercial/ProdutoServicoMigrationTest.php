@@ -4,7 +4,6 @@ namespace Tests\Feature\Comercial;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -21,7 +20,7 @@ class ProdutoServicoMigrationTest extends TestCase
         $createdAt = now()->subDay();
         $updatedAt = now();
 
-        Schema::dropIfExists('comercial.produto_servicos');
+        DB::statement('DROP TABLE IF EXISTS comercial.produto_servicos CASCADE');
 
         DB::table('faturamento.produto_servicos')->insert([
             'uuid' => $legacyUuid,
@@ -31,12 +30,16 @@ class ProdutoServicoMigrationTest extends TestCase
             'updated_at' => $updatedAt,
         ]);
 
-        $migration = require base_path('database/migrations/2026_03_16_110000_create_comercial_produto_servicos_table.php');
-        $migration->up();
+        $createMigration = require base_path('database/migrations/2026_03_16_110000_create_comercial_produto_servicos_table.php');
+        $createMigration->up();
+
+        $codigoMigration = require base_path('database/migrations/2026_03_30_090000_add_codigo_to_comercial_produto_servicos_table.php');
+        $codigoMigration->up();
 
         $this->assertDatabaseHas('comercial.produto_servicos', [
             'uuid' => $legacyUuid,
             'nome' => 'CIOT',
+            'codigo' => 'CIOT',
             'ativo' => true,
             'empresa_uuid' => $empresa['pessoa_uuid'],
         ]);
@@ -57,7 +60,7 @@ class ProdutoServicoMigrationTest extends TestCase
             'ruc' => null,
             'cpf_cnpj' => $documento,
             'pf_pj' => 'PJ',
-            'nome' => 'EMPRESA MIGRACAO ' . self::$sequence,
+            'nome' => 'EMPRESA MIGRACAO '.self::$sequence,
             'cliente' => false,
             'fornecedor' => false,
             'frota' => false,

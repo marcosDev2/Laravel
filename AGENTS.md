@@ -7,7 +7,9 @@ Este arquivo centraliza os agentes do projeto e quando cada um deve ser usado.
 - Sempre manter consistência com padrões existentes em `app/`, `routes/`, `tests/` e `database/`.
 - Evitar criar novo padrão sem necessidade; priorizar convenções já usadas.
 - Sempre que possível, incluir ou atualizar testes no mesmo fluxo da alteração.
+- Quando o ambiente usar Laravel Sail, validar testes com `./vendor/bin/sail test` (ou `./vendor/bin/sail artisan test`) em vez de `php artisan test` local.
 - Antes de editar comportamento de domínio, revisar `agent-docs/architecture.md`.
+- Antes de definir comportamento de agente/IA, revisar `agent-docs/ai-agent-governance.md`, principalmente em tarefas com autenticacao, permissao, segredos, seeds, migrations, escritas, exclusoes ou integracoes externas.
 
 ## Agentes Disponíveis
 
@@ -18,6 +20,7 @@ Este arquivo centraliza os agentes do projeto e quando cada um deve ser usado.
 | `documentation-writer` | Criar e manter documentação técnica de módulos, endpoints, fluxos e mudanças relevantes | `agent-docs/documentation-writer.md` |
 | `architecture` | Decisões de modelagem, organização de camadas, impacto entre domínios e integração entre módulos | `agent-docs/architecture.md` |
 | `comercial-business-rules` | Mudanças no módulo Comercial que exigem contexto de regra de negócio, funis, tabelas de apoio e integração com Faturamento | `agent-docs/comercial-business-rules.md` |
+| `ai-agent-governance` | Definir limites, risco, policies, evals e comportamento seguro de agentes de IA | `agent-docs/ai-agent-governance.md` |
 
 ## Ordem Recomendada de Uso
 
@@ -26,6 +29,12 @@ Este arquivo centraliza os agentes do projeto e quando cada um deve ser usado.
 3. `laravel-crud-module-generator` (gerar base)
 4. `test-suite-generator` (garantir cobertura mínima e regressão)
 5. `documentation-writer` (registrar contrato e decisões)
+
+## Governanca de IA
+
+- Use `ai-agent-governance` antes de criar, revisar ou expandir comportamento de agentes de IA.
+- Priorize esse documento quando a tarefa envolver permissoes, contexto ativo, dados sensiveis, seeds, migrations, escritas persistentes, exclusoes ou integracoes externas.
+- Se houver conflito entre pedido, codigo e seguranca operacional, a governance vem antes da autonomia do agente.
 
 ## Convenções de Entrega dos Agentes
 

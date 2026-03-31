@@ -41,4 +41,9 @@ class LancamentoItemRepository
 
         return $item->refresh();
     }
+
+    public function createItem(array $data): LancamentoItem
+    {
+        return LancamentoItem::create($data);
+    }
 }

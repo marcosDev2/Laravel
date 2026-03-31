@@ -9,9 +9,7 @@ use Illuminate\Support\Str;
 
 class CreateProdutoServicoAction
 {
-    public function __construct(private readonly ProdutoServicoRepository $repository)
-    {
-    }
+    public function __construct(private readonly ProdutoServicoRepository $repository) {}
 
     public function execute(array $data): array
     {
@@ -22,6 +20,7 @@ class CreateProdutoServicoAction
         $payload = [
             'uuid' => $data['uuid'] ?? (string) Str::uuid(),
             'nome' => $data['nome'],
+            'codigo' => $data['codigo'],
             'ativo' => array_key_exists('ativo', $data) ? (bool) $data['ativo'] : true,
             'empresa_uuid' => $data['empresa_uuid'],
         ];

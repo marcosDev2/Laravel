@@ -16,6 +16,7 @@ class StoreProdutoServicoRequest extends FormRequest
     {
         return [
             'nome' => ['required', 'string', 'max:255'],
+            'codigo' => ['required', 'string', 'max:80'],
             'ativo' => ['sometimes', 'boolean'],
             'empresa_uuid' => ['required', 'uuid', Rule::exists('empresa', 'pessoa_uuid')],
         ];
@@ -27,6 +28,9 @@ class StoreProdutoServicoRequest extends FormRequest
             'nome.required' => 'O nome do produto/servico e obrigatorio.',
             'nome.string' => 'O nome do produto/servico deve ser um texto valido.',
             'nome.max' => 'O nome do produto/servico nao pode ter mais de 255 caracteres.',
+            'codigo.required' => 'O codigo do produto/servico e obrigatorio.',
+            'codigo.string' => 'O codigo do produto/servico deve ser um texto valido.',
+            'codigo.max' => 'O codigo do produto/servico nao pode ter mais de 80 caracteres.',
             'ativo.boolean' => 'O campo ativo deve ser verdadeiro ou falso.',
             'empresa_uuid.required' => 'O UUID da empresa e obrigatorio.',
             'empresa_uuid.uuid' => 'O UUID da empresa deve ser um UUID valido.',
@@ -38,6 +42,7 @@ class StoreProdutoServicoRequest extends FormRequest
     {
         $this->merge([
             'nome' => trim((string) $this->input('nome', '')),
+            'codigo' => strtoupper(trim((string) $this->input('codigo', ''))),
         ]);
     }
 }

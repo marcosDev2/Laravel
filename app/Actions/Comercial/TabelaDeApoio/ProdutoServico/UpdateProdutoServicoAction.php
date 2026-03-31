@@ -8,9 +8,7 @@ use Illuminate\Support\Facades\DB;
 
 class UpdateProdutoServicoAction
 {
-    public function __construct(private readonly ProdutoServicoRepository $repository)
-    {
-    }
+    public function __construct(private readonly ProdutoServicoRepository $repository) {}
 
     public function execute(string $uuid, array $data): array
     {
@@ -22,6 +20,7 @@ class UpdateProdutoServicoAction
 
         $payload = [
             'nome' => $data['nome'],
+            'codigo' => $data['codigo'],
             'empresa_uuid' => $data['empresa_uuid'],
         ];
 

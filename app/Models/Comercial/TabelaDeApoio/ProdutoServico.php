@@ -15,12 +15,15 @@ class ProdutoServico extends BaseModel
     protected $table = 'comercial.produto_servicos';
 
     protected $primaryKey = 'uuid';
+
     public $incrementing = false;
+
     protected $keyType = 'string';
 
     protected $fillable = [
         'uuid',
         'nome',
+        'codigo',
         'ativo',
         'empresa_uuid',
     ];

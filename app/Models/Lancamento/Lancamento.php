@@ -1,0 +1,32 @@
+<?php
+
+namespace App\Models\Lancamento;
+
+use App\Models\BaseModel;
+use Illuminate\Support\Str;
+
+class Lancamento extends BaseModel
+{
+    protected $table = 'lancamento.lancamento';
+
+    protected $primaryKey = 'uuid';
+
+    public $incrementing = false;
+
+    protected $keyType = 'string';
+
+    protected $fillable = [
+        'uuid',
+        'numero_doc',
+        'produto_uuid',
+    ];
+
+    protected static function booted(): void
+    {
+        static::creating(function (self $model) {
+            if (empty($model->uuid)) {
+                $model->uuid = Str::uuid()->toString();
+            }
+        });
+    }
+}
