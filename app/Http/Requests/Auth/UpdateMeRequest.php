@@ -17,7 +17,7 @@ class UpdateMeRequest extends FormRequest
     {
         $id = $this->user()?->uuid;
 
-        return [
+        $rules = [
             'email' => [
                 'sometimes',
                 'string',
@@ -33,6 +33,16 @@ class UpdateMeRequest extends FormRequest
                 Password::min(9)->mixedCase()->numbers()->symbols(),
             ],
         ];
+
+        if ($this->filled('password')) {
+            $rules['current_password'] = [
+                'required_with:password',
+                'string',
+                'current_password:api',
+            ];
+        }
+
+        return $rules;
     }
 
     public function messages(): array
@@ -41,6 +51,8 @@ class UpdateMeRequest extends FormRequest
             'email.email' => 'O e-mail informado não é válido.',
             'email.unique' => 'Já existe um usuário cadastrado com esse e-mail.',
             'nome.max' => 'O nome deve ter no máximo 255 caracteres.',
+            'current_password.required_with' => 'A senha atual é obrigatória.',
+            'current_password.current_password' => 'A senha atual não confere.',
             'password.confirmed' => 'A confirmação de senha não confere.',
             'password.min' => 'A senha deve ter no mínimo 9 caracteres.',
         ];
