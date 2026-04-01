@@ -3,7 +3,7 @@
 namespace App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura;
 
 use App\Repositories\Controladoria\Financeiro\FinanceiroFaturaRepository;
-
+use Illuminate\Support\Str;
 
 class ShowFinanceiroFaturaAction
 {
@@ -32,6 +32,8 @@ class ShowFinanceiroFaturaAction
 
     private function transform($fatura): array
     {
+        [$faturaRemanescente, $faturaOrigemUuid] = $this->resolveOrigemRemanescente($fatura->observacao);
+
         return [
             'uuid' => $fatura->uuid,
             'serial' => $fatura->serial !== null ? (int) $fatura->serial : null,
@@ -50,6 +52,8 @@ class ShowFinanceiroFaturaAction
             'updated_at' => $fatura->updated_at,
             'adiantamento' => (bool) $fatura->adiantamento,
             'renegociada' => (bool) $fatura->renegociada,
+            'fatura_remanescente' => $faturaRemanescente,
+            'fatura_origem_uuid' => $faturaOrigemUuid,
             'empresa_uuid' => $fatura->empresa?->uuid,
             'pessoa_uuid' => $fatura->pessoa?->uuid,
             'historico_uuid' => $fatura->historico?->uuid,
@@ -59,5 +63,26 @@ class ShowFinanceiroFaturaAction
             'status_fatura_personalizado_uuid' => $fatura->statusPersonalizado?->uuid,
             'status_fatura_personalizado' => $fatura->statusPersonalizado?->descricao,
         ];
+    }
+
+    /**
+     * @return array{0: bool, 1: ?string}
+     */
+    private function resolveOrigemRemanescente(?string $observacao): array
+    {
+        if (!is_string($observacao) || trim($observacao) === '') {
+            return [false, null];
+        }
+
+        if (!preg_match('/\[REMANESCENTE_BAIXA_ORIGEM:([^\]]+)\]/i', $observacao, $matches)) {
+            return [false, null];
+        }
+
+        $uuidOrigem = trim((string) ($matches[1] ?? ''));
+        if ($uuidOrigem === '' || !Str::isUuid($uuidOrigem)) {
+            return [false, null];
+        }
+
+        return [true, $uuidOrigem];
     }
 }

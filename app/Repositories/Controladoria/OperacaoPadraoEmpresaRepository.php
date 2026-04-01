@@ -3,6 +3,7 @@
 namespace App\Repositories\Controladoria;
 
 use App\Models\Controladoria\OperacaoPadraoEmpresa;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class OperacaoPadraoEmpresaRepository
@@ -41,6 +42,22 @@ class OperacaoPadraoEmpresaRepository
             ->where('empresa_uuid', $empresaUuid)
             ->where('ativo', true)
             ->first();
+    }
+
+    public function listByEmpresaUuid(string $empresaUuid): Collection
+    {
+        return OperacaoPadraoEmpresa::query()
+            ->with([
+                'operacao',
+                'historico',
+                'centroDeCusto',
+                'contaDebito',
+                'contaCredito',
+                'contaFluxo',
+            ])
+            ->where('empresa_uuid', $empresaUuid)
+            ->orderByDesc('created_at')
+            ->get();
     }
 
     public function update(OperacaoPadraoEmpresa $model, array $data): OperacaoPadraoEmpresa

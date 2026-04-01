@@ -8,6 +8,7 @@ use App\Repositories\Controladoria\Financeiro\FinanceiroFaturaRepository;
 use App\Repositories\Controladoria\ParametroPorEmpresaRepository;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
 class ListFinanceiroFaturaAction
 {
@@ -44,6 +45,7 @@ class ListFinanceiroFaturaAction
             $temOutraFaturaComAdiantamento = $totalPessoa > ($adiantamentoDaFaturaAtual ? 1 : 0);
             $isAtrasada = $this->isAtrasada($fatura);
             $status = $this->resolveStatus($fatura, $isAtrasada);
+            [$faturaRemanescente, $faturaOrigemUuid] = $this->resolveOrigemRemanescente($fatura->observacao);
             $parametrosEmpresa = is_string($fatura->empresa_uuid)
                 ? ($taxasPorEmpresa[$fatura->empresa_uuid] ?? null)
                 : null;
@@ -70,6 +72,8 @@ class ListFinanceiroFaturaAction
                 'tipo' => $fatura->tipo,
                 'adiantamento' => (bool) $fatura->adiantamento,
                 'renegociada' => (bool) $fatura->renegociada,
+                'fatura_remanescente' => $faturaRemanescente,
+                'fatura_origem_uuid' => $faturaOrigemUuid,
                 'tem_adiantamento' => $temOutraFaturaComAdiantamento,
                 'valor_juros' => $this->resolveValorJuros($fatura, $isAtrasada, $taxaJuros),
                 'valor_multa' => $this->resolveValorMulta($isAtrasada, $taxaMulta),
@@ -181,5 +185,26 @@ class ListFinanceiroFaturaAction
         }
 
         return $fatura->statusPersonalizado?->descricao;
+    }
+
+    /**
+     * @return array{0: bool, 1: ?string}
+     */
+    private function resolveOrigemRemanescente(?string $observacao): array
+    {
+        if (!is_string($observacao) || trim($observacao) === '') {
+            return [false, null];
+        }
+
+        if (!preg_match('/\[REMANESCENTE_BAIXA_ORIGEM:([^\]]+)\]/i', $observacao, $matches)) {
+            return [false, null];
+        }
+
+        $uuidOrigem = trim((string) ($matches[1] ?? ''));
+        if ($uuidOrigem === '' || !Str::isUuid($uuidOrigem)) {
+            return [false, null];
+        }
+
+        return [true, $uuidOrigem];
     }
 }

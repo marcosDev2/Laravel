@@ -36,6 +36,7 @@ class ListFinanceiroFaturaActionTest extends TestCase
         $fatura->status = FaturaStatus::PAGA;
         $fatura->adiantamento = true;
         $fatura->renegociada = true;
+        $fatura->observacao = null;
         $fatura->status_fatura_personalizado_uuid = 'status-uuid-1';
         $fatura->setRelation('statusPersonalizado', $statusPersonalizado);
 
@@ -64,6 +65,8 @@ class ListFinanceiroFaturaActionTest extends TestCase
         $this->assertSame('pago', $item['status_fatura_personalizado']);
         $this->assertTrue($item['adiantamento']);
         $this->assertTrue($item['renegociada']);
+        $this->assertFalse($item['fatura_remanescente']);
+        $this->assertNull($item['fatura_origem_uuid']);
         $this->assertSame('fluxo-uuid-1', $item['conta_fluxo_uuid']);
     }
 
@@ -81,6 +84,7 @@ class ListFinanceiroFaturaActionTest extends TestCase
         $fatura->status = FaturaStatus::ABERTA;
         $fatura->adiantamento = false;
         $fatura->renegociada = false;
+        $fatura->observacao = 'Texto sem marcador de origem';
         $fatura->status_fatura_personalizado_uuid = 'status-uuid-2';
         $fatura->setRelation('statusPersonalizado', $statusPersonalizado);
 
@@ -109,6 +113,8 @@ class ListFinanceiroFaturaActionTest extends TestCase
         $this->assertSame('Em analise', $item['status_fatura_personalizado']);
         $this->assertFalse($item['adiantamento']);
         $this->assertFalse($item['renegociada']);
+        $this->assertFalse($item['fatura_remanescente']);
+        $this->assertNull($item['fatura_origem_uuid']);
         $this->assertSame('fluxo-uuid-2', $item['conta_fluxo_uuid']);
     }
 
@@ -124,6 +130,7 @@ class ListFinanceiroFaturaActionTest extends TestCase
         $fatura->valor = 1000;
         $fatura->adiantamento = false;
         $fatura->renegociada = false;
+        $fatura->observacao = null;
 
         $repo = $this->createMock(FinanceiroFaturaRepository::class);
         $repo->expects($this->once())
@@ -150,5 +157,46 @@ class ListFinanceiroFaturaActionTest extends TestCase
         $this->assertSame(1.0, $item['valor_multa']);
         $this->assertSame('V', $item['status']);
         $this->assertFalse($item['renegociada']);
+        $this->assertFalse($item['fatura_remanescente']);
+        $this->assertNull($item['fatura_origem_uuid']);
+    }
+
+    public function test_execute_marks_fatura_as_remanescente_when_marker_is_present(): void
+    {
+        $origemUuid = 'e459d8f5-cd58-4d1d-a93f-8f54333d8f56';
+
+        $fatura = new FinanceiroFatura();
+        $fatura->uuid = 'fatura-uuid-4';
+        $fatura->empresa_uuid = 'empresa-uuid-4';
+        $fatura->pessoa_uuid = 'pessoa-uuid-4';
+        $fatura->conta_fluxo_uuid = 'fluxo-uuid-4';
+        $fatura->status = FaturaStatus::ABERTA;
+        $fatura->adiantamento = false;
+        $fatura->renegociada = false;
+        $fatura->observacao = "Baixa parcial" . PHP_EOL . "[REMANESCENTE_BAIXA_ORIGEM:{$origemUuid}]";
+
+        $repo = $this->createMock(FinanceiroFaturaRepository::class);
+        $repo->expects($this->once())
+            ->method('paginate')
+            ->with([])
+            ->willReturn($this->makePaginator([$fatura]));
+        $repo->expects($this->once())
+            ->method('getAdiantamentoCountByPessoa')
+            ->with(['pessoa-uuid-4'])
+            ->willReturn(['pessoa-uuid-4' => 0]);
+
+        $paramRepo = $this->createMock(ParametroPorEmpresaRepository::class);
+        $paramRepo->expects($this->once())
+            ->method('getTaxasByEmpresaUuids')
+            ->with(['empresa-uuid-4'])
+            ->willReturn([]);
+
+        $action = new ListFinanceiroFaturaAction($repo, $paramRepo);
+        $response = $action->execute();
+
+        $item = $response->getCollection()->first();
+
+        $this->assertTrue($item['fatura_remanescente']);
+        $this->assertSame($origemUuid, $item['fatura_origem_uuid']);
     }
 }

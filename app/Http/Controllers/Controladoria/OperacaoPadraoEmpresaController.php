@@ -4,11 +4,14 @@ namespace App\Http\Controllers\Controladoria;
 
 use App\Http\Requests\Controladoria\OperacaoPadrao\StoreOperacaoPadraoEmpresaRequest;
 use App\Http\Requests\Controladoria\OperacaoPadrao\UpdateOperacaoPadraoEmpresaRequest;
+use App\Http\Requests\Controladoria\OperacaoPadrao\ReplicarOperacaoPadraoEmpresaRequest;
 use App\Actions\Controladoria\OperacaoPadraoEmpresa\CreateOperacaoPadraoEmpresaAction;
 use App\Actions\Controladoria\OperacaoPadraoEmpresa\UpdateOperacaoPadraoEmpresaAction;
 use App\Actions\Controladoria\OperacaoPadraoEmpresa\DeleteOperacaoPadraoEmpresaAction;
 use App\Actions\Controladoria\OperacaoPadraoEmpresa\ListOperacaoPadraoEmpresaAction;
 use App\Actions\Controladoria\OperacaoPadraoEmpresa\ShowOperacaoPadraoEmpresaAction;
+use App\Actions\Controladoria\OperacaoPadraoEmpresa\GetResumoOperacaoPadraoEmpresaAction;
+use App\Actions\Controladoria\OperacaoPadraoEmpresa\ReplicarOperacaoPadraoEmpresaAction;
 use DomainException;
 use Illuminate\Http\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -28,6 +31,24 @@ class OperacaoPadraoEmpresaController
     {
         try {
             return response()->json($action->execute($operacao_padrao));
+        } catch (DomainException $e) {
+            return response()->json(['message' => $e->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+    }
+
+    public function resumoPorEmpresa(string $uuid_pessoa, GetResumoOperacaoPadraoEmpresaAction $action): JsonResponse
+    {
+        try {
+            return response()->json($action->execute($uuid_pessoa));
+        } catch (DomainException $e) {
+            return response()->json(['message' => $e->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+    }
+
+    public function replicar(ReplicarOperacaoPadraoEmpresaRequest $request, ReplicarOperacaoPadraoEmpresaAction $action): JsonResponse
+    {
+        try {
+            return response()->json($action->execute($request->validated()));
         } catch (DomainException $e) {
             return response()->json(['message' => $e->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
@@ -68,6 +89,4 @@ class OperacaoPadraoEmpresaController
             return response()->json(['message' => $e->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
     }
-
-
 }

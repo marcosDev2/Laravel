@@ -37,6 +37,7 @@ class ShowOperacaoPadraoActionTest extends TestCase
         $empresa = new Empresa();
         $empresa->uuid = 'emp-uuid';
         $pessoa = new Pessoa();
+        $pessoa->uuid = 'pessoa-uuid';
         $pessoa->nome = 'Empresa Teste';
         $empresa->setRelation('pessoa', $pessoa);
 
@@ -94,6 +95,7 @@ class ShowOperacaoPadraoActionTest extends TestCase
         $pivotPayload = $result['data']['empresas'][0];
         $this->assertSame('pivot-uuid', $pivotPayload['uuid']);
         $this->assertSame('emp-uuid', $pivotPayload['empresa_uuid']);
+        $this->assertSame('pessoa-uuid', $pivotPayload['pessoa_uuid']);
         $this->assertSame('Empresa Teste', $pivotPayload['empresa_nome']);
         $this->assertSame('hist-uuid', $pivotPayload['historico_uuid']);
         $this->assertSame('Historico Fluxo', $pivotPayload['historico_nome']);
