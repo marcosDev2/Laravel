@@ -21,6 +21,7 @@ Route::middleware('auth:sanctum')->prefix('usuarios')->group(function () {
     Route::post('/', [UserController::class, 'store']);
     Route::get('/', [UserController::class, 'index']);
     Route::get('/{id}', [UserController::class, 'show']);
+    Route::post('/{id}/empresarial/empresas', [UserController::class, 'empresarialGruposEmpresas']);
     Route::put('/{id}', [UserController::class, 'update']);
     Route::put('/{id}/senha', [UserController::class, 'updatePassword']);
     Route::get('/{id}/empresarial/{grupoUuid}/empresas', [UserController::class, 'empresarialGrupoEmpresas']);

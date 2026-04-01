@@ -11,6 +11,7 @@ use App\Actions\Auth\User\SyncPessoasJuridicasNegadasAction;
 use App\Actions\Auth\User\UpdateUserAction;
 use App\Actions\Auth\User\UpdateUserPasswordAction;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Auth\User\ListEmpresasPorGruposEmpresariaisRequest;
 use App\Http\Requests\Auth\User\StoreUserRequest;
 use App\Http\Requests\Auth\User\SyncGruposEmpresariaisRequest;
 use App\Http\Requests\Auth\User\SyncGruposPermissaoRequest;
@@ -135,6 +136,17 @@ class UserController extends Controller
             ->values();
 
         return response()->json(['data' => $empresas]);
+    }
+
+    public function empresarialGruposEmpresas(string $id, ListEmpresasPorGruposEmpresariaisRequest $request): JsonResponse
+    {
+        $this->repository->findByIdOrFail($id);
+
+        return response()->json([
+            'data' => $this->empresaRepository->listEmpresasForGruposEmpresariais(
+                $request->validated('grupo_uuids')
+            ),
+        ]);
     }
 
     public function permissoes(string $id): JsonResponse

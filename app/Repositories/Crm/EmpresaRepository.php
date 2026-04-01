@@ -190,6 +190,49 @@ class EmpresaRepository
             ->get();
     }
 
+    public function listEmpresasForGruposEmpresariais(array $grupoUuids): \Illuminate\Support\Collection
+    {
+        $grupoUuids = array_values(array_unique(array_filter($grupoUuids)));
+
+        if ($grupoUuids === []) {
+            return collect();
+        }
+
+        $grupos = \App\Models\Autorizacao\GrupoEmpresarialGrupo::query()
+            ->whereIn('uuid', $grupoUuids)
+            ->get(['uuid', 'nome'])
+            ->keyBy('uuid');
+
+        $empresasPorGrupo = Empresa::query()
+            ->with('pessoa.juridica')
+            ->join('autorizacao.grupo_empresarial as ge', 'ge.pessoa_uuid', '=', 'crm.empresa.pessoa_uuid')
+            ->whereIn('ge.grupo_empresarial_uuid', $grupoUuids)
+            ->where('crm.empresa.ativo', true)
+            ->select('crm.empresa.*', 'ge.grupo_empresarial_uuid as grupo_uuid')
+            ->distinct()
+            ->orderBy('crm.empresa.created_at')
+            ->get()
+            ->groupBy('grupo_uuid');
+
+        return collect($grupoUuids)->map(function (string $grupoUuid) use ($grupos, $empresasPorGrupo): array {
+            $grupo = $grupos->get($grupoUuid);
+
+            return [
+                'grupo_uuid' => $grupoUuid,
+                'grupo_nome' => $grupo?->nome,
+                'empresas' => ($empresasPorGrupo->get($grupoUuid) ?? collect())
+                    ->map(fn (Empresa $empresa) => [
+                        'uuid' => $empresa->uuid,
+                        'name' => $empresa->pessoa?->juridica?->nome_fantasia ?? $empresa->pessoa?->nome ?? $empresa->nome ?? null,
+                        'nome_fantasia' => $empresa->pessoa?->juridica?->nome_fantasia,
+                    ])
+                    ->filter(fn (array $empresa) => ! empty($empresa['uuid']) && ! empty($empresa['name']))
+                    ->values()
+                    ->all(),
+            ];
+        });
+    }
+
     private function scopedQueryForUser(User $user)
     {
         $allowedPessoaUuids = $this->scopeService->allowedPessoaUuids($user);
