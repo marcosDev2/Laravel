@@ -20,11 +20,13 @@ use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\ShowF
 use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\ShowFinanceiroFaturaAnotacaoAction;
 use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\StoreEstornoAdiantamentoAction;
 use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\StoreFinanceiroFaturaAnexosAction;
+use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\RenegociarFinanceiroFaturaAction;
 use App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\UpdateFinanceiroFaturaAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\BaixaFinanceiroFaturaRequest;
 use App\Http\Requests\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\ListAdiantamentosPorPessoaRequest;
 use App\Http\Requests\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\ListCategoriasFinanceirasPorPessoaRequest;
+use App\Http\Requests\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\RenegociarFinanceiroFaturaRequest;
 use App\Http\Requests\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\StoreFinanceiroFaturaAnotacaoRequest;
 use App\Http\Requests\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\StoreEstornoAdiantamentoRequest;
 use App\Http\Requests\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura\StoreFinanceiroFaturaRequest;
@@ -51,7 +53,8 @@ class FinanceiroFaturaController extends Controller
         private AttachFinanceiroFaturaAnexoAction $attachFinanceiroFaturaAnexoAction,
         private DeleteFinanceiroFaturaAnexoAction $deleteFinanceiroFaturaAnexoAction,
         private DeleteFinanceiroFaturaAnotacaoAction $deleteAnotacaoAction,
-        private StoreFinanceiroFaturaAnexosAction $storeFinanceiroFaturaAnexosAction
+        private StoreFinanceiroFaturaAnexosAction $storeFinanceiroFaturaAnexosAction,
+        private RenegociarFinanceiroFaturaAction $renegociarAction
     ) {
     }
 
@@ -155,6 +158,13 @@ class FinanceiroFaturaController extends Controller
     {
         $this->deleteAction->execute($uuid);
         return response()->json(null, 204);
+    }
+
+    public function renegociar(RenegociarFinanceiroFaturaRequest $request)
+    {
+        $payload = $this->renegociarAction->execute($request->validated());
+
+        return response()->json($payload, 201);
     }
 
     public function storeAnexos(Request $request, string $uuid)

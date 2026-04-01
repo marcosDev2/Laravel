@@ -69,6 +69,7 @@ class ListFinanceiroFaturaAction
                 'status_fatura_personalizado' => $this->resolveStatusPersonalizado($fatura, $status),
                 'tipo' => $fatura->tipo,
                 'adiantamento' => (bool) $fatura->adiantamento,
+                'renegociada' => (bool) $fatura->renegociada,
                 'tem_adiantamento' => $temOutraFaturaComAdiantamento,
                 'valor_juros' => $this->resolveValorJuros($fatura, $isAtrasada, $taxaJuros),
                 'valor_multa' => $this->resolveValorMulta($isAtrasada, $taxaMulta),

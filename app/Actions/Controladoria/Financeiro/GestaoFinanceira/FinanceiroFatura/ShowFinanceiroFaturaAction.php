@@ -49,6 +49,7 @@ class ShowFinanceiroFaturaAction
             'created_at' => $fatura->created_at,
             'updated_at' => $fatura->updated_at,
             'adiantamento' => (bool) $fatura->adiantamento,
+            'renegociada' => (bool) $fatura->renegociada,
             'empresa_uuid' => $fatura->empresa?->uuid,
             'pessoa_uuid' => $fatura->pessoa?->uuid,
             'historico_uuid' => $fatura->historico?->uuid,

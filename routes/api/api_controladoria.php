@@ -66,6 +66,9 @@ Route::middleware('auth:sanctum')->prefix('controladoria')->group(function () {
         Route::post('financeiro-faturas/{uuid}/baixas', [FinanceiroFaturaController::class, 'baixar'])
             ->name('financeiro-faturas.baixas.store');
 
+        Route::post('financeiro-faturas/renegociacoes', [FinanceiroFaturaController::class, 'renegociar'])
+            ->name('financeiro-faturas.renegociacoes.store');
+
         Route::post('financeiro-faturas/estornos', [FinanceiroFaturaController::class, 'estornar'])
             ->name('financeiro-faturas.estornos.store');
 

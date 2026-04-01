@@ -53,6 +53,7 @@ class FinanceiroFatura extends BaseModel
         'observacao',
         'status',
         'adiantamento',
+        'renegociada',
         'parcelamento_serial',
     ];
 
@@ -62,6 +63,7 @@ class FinanceiroFatura extends BaseModel
         'total_parcelas' => 'integer',
         'valor' => 'float',
         'adiantamento' => 'boolean',
+        'renegociada' => 'boolean',
         'parcelamento_serial' => 'integer',
         'serial' => 'integer',
         'status' => FaturaStatus::class,

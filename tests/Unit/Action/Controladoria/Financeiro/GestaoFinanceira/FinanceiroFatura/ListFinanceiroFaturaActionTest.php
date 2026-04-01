@@ -35,6 +35,7 @@ class ListFinanceiroFaturaActionTest extends TestCase
         $fatura->conta_fluxo_uuid = 'fluxo-uuid-1';
         $fatura->status = FaturaStatus::PAGA;
         $fatura->adiantamento = true;
+        $fatura->renegociada = true;
         $fatura->status_fatura_personalizado_uuid = 'status-uuid-1';
         $fatura->setRelation('statusPersonalizado', $statusPersonalizado);
 
@@ -62,6 +63,7 @@ class ListFinanceiroFaturaActionTest extends TestCase
         $this->assertSame('P', $item['status']);
         $this->assertSame('pago', $item['status_fatura_personalizado']);
         $this->assertTrue($item['adiantamento']);
+        $this->assertTrue($item['renegociada']);
         $this->assertSame('fluxo-uuid-1', $item['conta_fluxo_uuid']);
     }
 
@@ -78,6 +80,7 @@ class ListFinanceiroFaturaActionTest extends TestCase
         $fatura->conta_fluxo_uuid = 'fluxo-uuid-2';
         $fatura->status = FaturaStatus::ABERTA;
         $fatura->adiantamento = false;
+        $fatura->renegociada = false;
         $fatura->status_fatura_personalizado_uuid = 'status-uuid-2';
         $fatura->setRelation('statusPersonalizado', $statusPersonalizado);
 
@@ -105,6 +108,7 @@ class ListFinanceiroFaturaActionTest extends TestCase
         $this->assertSame('A', $item['status']);
         $this->assertSame('Em analise', $item['status_fatura_personalizado']);
         $this->assertFalse($item['adiantamento']);
+        $this->assertFalse($item['renegociada']);
         $this->assertSame('fluxo-uuid-2', $item['conta_fluxo_uuid']);
     }
 
@@ -119,6 +123,7 @@ class ListFinanceiroFaturaActionTest extends TestCase
         $fatura->vencimento = Carbon::now()->subDay()->toDateString();
         $fatura->valor = 1000;
         $fatura->adiantamento = false;
+        $fatura->renegociada = false;
 
         $repo = $this->createMock(FinanceiroFaturaRepository::class);
         $repo->expects($this->once())
@@ -144,5 +149,6 @@ class ListFinanceiroFaturaActionTest extends TestCase
         $this->assertSame(25.0, $item['valor_juros']);
         $this->assertSame(1.0, $item['valor_multa']);
         $this->assertSame('V', $item['status']);
+        $this->assertFalse($item['renegociada']);
     }
 }

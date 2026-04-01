@@ -96,6 +96,14 @@ class FinanceiroFaturaRepository
             ->firstOrFail();
     }
 
+    public function findByUuidsForUpdate(array $uuids): Collection
+    {
+        return FinanceiroFatura::query()
+            ->whereIn('uuid', $uuids)
+            ->lockForUpdate()
+            ->get();
+    }
+
     public function reserveParcelamentoSerial(): int
     {
         $result = DB::selectOne("SELECT nextval('controladoria.financeiro_fatura_parcelamento_serial_seq') AS serial");
