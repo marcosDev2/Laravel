@@ -13,17 +13,24 @@ class ListOperacaoPadraoAction
     {
     }
 
-    public function execute(int $perPage = 15): LengthAwarePaginator
+    public function execute(array $params = []): LengthAwarePaginator
     {
-        $paginator = $this->repo->paginate($perPage);
-        $collection = $paginator->getCollection()->map(fn (OperacaoPadrao $op) => $this->transform($op));
+        $pessoaUuid = trim((string) ($params['pessoa_uuid'] ?? ''));
+        $paginator = $this->repo->paginate($params);
+        $collection = $paginator->getCollection()->map(
+            fn (OperacaoPadrao $op) => $this->transform($op, $pessoaUuid !== '' ? $pessoaUuid : null)
+        );
         $paginator->setCollection(new Collection($collection->values()->all()));
         return $paginator;
     }
 
-    private function transform(OperacaoPadrao $op): array
+    private function transform(OperacaoPadrao $op, ?string $pessoaUuid = null): array
     {
-        $primeiroVinculo = $op->empresas->first();
+        $primeiroVinculo = $pessoaUuid === null
+            ? $op->empresas->first()
+            : $op->empresas->first(
+                fn ($vinculo) => (string) ($vinculo->empresa?->pessoa_uuid ?? '') === $pessoaUuid
+            );
 
         $data = [
             'id' => $op->id,

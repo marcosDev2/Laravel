@@ -3,6 +3,7 @@
 use App\Http\Controllers\Controladoria\CentroDeCustoController;
 use App\Http\Controllers\Controladoria\Contabilidade\GestaoContabil\LancamentoController;
 use App\Http\Controllers\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFaturaController;
+use App\Http\Controllers\Controladoria\Financeiro\GestaoFinanceira\PrevisaoDespesaController;
 use App\Http\Controllers\Controladoria\Financeiro\Relatorios\FinanceiroRelatorioController;
 use App\Http\Controllers\Controladoria\Financeiro\StatusFaturaPersonalizadoController;
 use App\Http\Controllers\Controladoria\PlanoDeContasController;
@@ -55,6 +56,11 @@ Route::middleware('auth:sanctum')->prefix('controladoria')->group(function () {
 
     Route::prefix('financeiro')->group(function () {
         Route::apiResource('financeiro-faturas', FinanceiroFaturaController::class);
+        Route::apiResource('previsoes-despesas', PrevisaoDespesaController::class);
+        Route::post(
+            'previsoes-despesas/competencias/{competencia_uuid}/efetivacoes',
+            [PrevisaoDespesaController::class, 'efetivarCompetencia']
+        )->name('previsoes-despesas.competencias.efetivacoes.store');
 
         Route::get('financeiro-faturas/pessoas/{uuid_pessoa}/adiantamentos', [FinanceiroFaturaController::class, 'adiantamentosPorPessoa'])
             ->name('financeiro-faturas.pessoas.adiantamentos');
