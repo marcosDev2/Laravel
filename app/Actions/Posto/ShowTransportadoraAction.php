@@ -9,7 +9,8 @@ class ShowTransportadoraAction
 {
     public function __construct(
         private readonly TransportadoraRepository $transportadoraRepository,
-    ) {}
+    ) {
+    }
 
     public function execute(string $cpfCnpj): array
     {
@@ -32,9 +33,10 @@ class ShowTransportadoraAction
             'razao_social_transportadora' => $pessoa->nome,
             'cnpj_transportadora' => $pessoa->cpf_cnpj,
             'status_atividade' => $pessoa->ativo ? 'A' : 'I',
-            'limite' => null,
+            //TODO: validacao quando o limite estiver disponivel
+            'limite' => 0.1,
             'validacao' => null,
-            'saldo_disponivel' => null,
+            'saldo' => null,
         ];
     }
 }
