@@ -5,33 +5,39 @@ namespace App\Repositories\Auth;
 use App\Models\Autorizacao\GrupoEmpresarialGrupo;
 use App\Models\Autorizacao\PessoaJuridicaNegada;
 use App\Models\User;
+use App\Services\Auth\UserEmpresarialScopeService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 
 class UserRepository
 {
+    public function __construct(
+        private readonly UserEmpresarialScopeService $scopeService,
+    ) {}
+
     public function paginate(int $perPage = 15, array $filters = []): LengthAwarePaginator
     {
-        $cpf = $filters['cpf'] ?? null;
-        $email = $filters['email'] ?? null;
-        $ativo = $filters['ativo'] ?? null;
-        $nome = $filters['nome'] ?? null;
-
-        return User::query()
-            ->with([
-                'gruposEmpresariais:uuid,nome,tipo_pessoa_permitido_uuid',
-                'gruposEmpresariais.tipoPessoaPermitido:uuid,tipo,descricao,coluna_validacao,ativo',
-                'gruposPermissao:uuid,grupo_nome',
-                'pessoasJuridicasNegadas:uuid,usuario_uuid,pessoa_uuid',
-                'pessoasJuridicasNegadas.pessoa:uuid,nome,cpf_cnpj',
-            ])
-            ->when($cpf, fn($query) => $query->where('cpf', preg_replace('/\D/', '', $cpf)))
-            ->when($email, fn($query) => $query->whereRaw('lower(email) = lower(?)', [$email]))
-            ->when(!is_null($ativo), fn($query) => $query->where('ativo', (bool) $ativo))
-            ->when($nome, fn($query) => $query->where('nome', 'ilike', "%{$nome}%"))
+        return $this->basePayloadQuery()
+            ->when($filters['cpf'] ?? null, fn($query, $cpf) => $query->where('cpf', preg_replace('/\D/', '', $cpf)))
+            ->when($filters['email'] ?? null, fn($query, $email) => $query->whereRaw('lower(email) = lower(?)', [$email]))
+            ->when(!is_null($filters['ativo'] ?? null), fn($query) => $query->where('ativo', (bool) ($filters['ativo'] ?? null)))
+            ->when($filters['nome'] ?? null, fn($query, $nome) => $query->where('nome', 'ilike', "%{$nome}%"))
             ->orderBy('nome')
             ->paginate($perPage)
             ->through(fn(User $user) => $this->formatPaginatedPayload($user));
+    }
+
+    public function paginateForEmpresarialScope(User $actor, int $perPage = 15, array $filters = []): LengthAwarePaginator
+    {
+        return $this->scopeService
+            ->scopeUsersQuery($this->basePayloadQuery(), $actor)
+            ->when($filters['cpf'] ?? null, fn($query, $cpf) => $query->where('cpf', preg_replace('/\D/', '', $cpf)))
+            ->when($filters['email'] ?? null, fn($query, $email) => $query->whereRaw('lower(email) = lower(?)', [$email]))
+            ->when(!is_null($filters['ativo'] ?? null), fn($query) => $query->where('ativo', (bool) ($filters['ativo'] ?? null)))
+            ->when($filters['nome'] ?? null, fn($query, $nome) => $query->where('nome', 'ilike', "%{$nome}%"))
+            ->orderBy('nome')
+            ->paginate($perPage)
+            ->through(fn(User $user) => $this->formatPaginatedPayload($this->filterUserForEmpresarialScope($actor, $user)));
     }
 
     public function findByIdOrFail(string $id): User
@@ -39,20 +45,31 @@ class UserRepository
         return User::where('uuid', $id)->firstOrFail();
     }
 
+    public function findByIdOrFailForEmpresarialScope(User $actor, string $id): User
+    {
+        return $this->scopeService
+            ->scopeUsersQuery(User::query(), $actor)
+            ->where('uuid', $id)
+            ->firstOrFail();
+    }
+
     public function findShowPayloadByIdOrFail(string $id): array
     {
-        $user = User::query()
-            ->with([
-                'gruposEmpresariais:uuid,nome,tipo_pessoa_permitido_uuid',
-                'gruposEmpresariais.tipoPessoaPermitido:uuid,tipo,descricao,coluna_validacao,ativo',
-                'gruposPermissao:uuid,grupo_nome',
-                'pessoasJuridicasNegadas:uuid,usuario_uuid,pessoa_uuid',
-                'pessoasJuridicasNegadas.pessoa:uuid,nome,cpf_cnpj',
-            ])
+        $user = $this->basePayloadQuery()
             ->where('uuid', $id)
             ->firstOrFail();
 
         return $this->formatShowPayload($user);
+    }
+
+    public function findShowPayloadByIdOrFailForEmpresarialScope(User $actor, string $id): array
+    {
+        $user = $this->scopeService
+            ->scopeUsersQuery($this->basePayloadQuery(), $actor)
+            ->where('uuid', $id)
+            ->firstOrFail();
+
+        return $this->formatShowPayload($this->filterUserForEmpresarialScope($actor, $user));
     }
 
     public function makeMutationPayload(User $user): array
@@ -72,6 +89,16 @@ class UserRepository
             'pessoas_juridicas_negadas' => $this->pessoasJuridicasNegadasUuids($user),
             'pessoas_juridicas_negadas_resumo' => $this->pessoasJuridicasNegadasResumo($user),
         ];
+    }
+
+    public function makeEmpresarialPayloadForScope(User $actor, User $user): array
+    {
+        return $this->makeEmpresarialPayload($this->filterUserForEmpresarialScope($actor, $user));
+    }
+
+    public function makeMutationPayloadForEmpresarialScope(User $actor, User $user): array
+    {
+        return $this->formatMutationPayload($this->filterUserForEmpresarialScope($actor, $user));
     }
 
     private function formatDate(mixed $value): ?string
@@ -102,19 +129,55 @@ class UserRepository
         ]);
     }
 
+    private function basePayloadQuery()
+    {
+        return User::query()
+            ->with([
+                'gruposEmpresariais:uuid,nome,tipo_pessoa_permitido_uuid',
+                'gruposEmpresariais.tipoPessoaPermitido:uuid,tipo,descricao,coluna_validacao,ativo',
+                'gruposPermissao:uuid,grupo_nome',
+                'pessoasJuridicasNegadas:uuid,usuario_uuid,pessoa_uuid',
+                'pessoasJuridicasNegadas.pessoa:uuid,nome,cpf_cnpj',
+            ]);
+    }
+
+    private function filterUserForEmpresarialScope(User $actor, User $user): User
+    {
+        $this->loadPayloadRelations($user);
+
+        $allowedGrupoUuids = $this->scopeService->allowedGrupoEmpresarialUuids($actor);
+        $allowedPessoaUuids = $this->scopeService->allowedPessoaUuids($actor);
+
+        $user->setRelation(
+            'gruposEmpresariais',
+            $user->gruposEmpresariais
+                ->whereIn('uuid', $allowedGrupoUuids)
+                ->values()
+        );
+
+        $user->setRelation(
+            'pessoasJuridicasNegadas',
+            $user->pessoasJuridicasNegadas
+                ->filter(fn (PessoaJuridicaNegada $negada) => in_array($negada->pessoa?->uuid ?? $negada->pessoa_uuid, $allowedPessoaUuids, true))
+                ->values()
+        );
+
+        return $user;
+    }
+
     private function formatPaginatedPayload(User $user): array
     {
         return [
             'uuid' => $user->uuid,
             'pessoa_uuid' => $user->pessoa_uuid,
             'usuario_empresarial_grupo' => $this->usuarioEmpresarialGrupoNomes($user),
-            // 'usuario_empresarial_grupo_resumo' => $this->usuarioEmpresarialGrupoResumo($user),
+            'usuario_empresarial_grupo_resumo' => $this->usuarioEmpresarialGrupoResumo($user),
             'usuario_permissao_grupo' => $user->gruposPermissao
                 ->pluck('grupo_nome')
                 ->values()
                 ->all(),
             'pessoas_juridicas_negadas' => $this->pessoasJuridicasNegadasUuids($user),
-            // 'pessoas_juridicas_negadas_resumo' => $this->pessoasJuridicasNegadasResumo($user),
+            'pessoas_juridicas_negadas_resumo' => $this->pessoasJuridicasNegadasResumo($user),
             'email' => $user->email,
             'nome' => $user->nome,
             'cpf' => $user->cpf,

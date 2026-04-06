@@ -3,11 +3,53 @@
 namespace App\Services\Auth;
 
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
 class UserEmpresarialScopeService
 {
+    public function allowedGrupoEmpresarialUuids(string|User $user): array
+    {
+        $userUuid = $user instanceof User ? $user->uuid : $user;
+
+        return DB::table('autorizacao.usuario_empresarial_grupo')
+            ->where('usuario_uuid', $userUuid)
+            ->pluck('grupo_empresarial_uuid')
+            ->map(fn (mixed $uuid): string => (string) $uuid)
+            ->values()
+            ->all();
+    }
+
+    public function invalidGrupoEmpresarialUuidsForUser(string|User $user, array $grupoUuids): array
+    {
+        $grupoUuids = array_values(array_unique(array_filter($grupoUuids)));
+
+        if ($grupoUuids === []) {
+            return [];
+        }
+
+        $allowed = $this->allowedGrupoEmpresarialUuids($user);
+
+        return array_values(array_diff($grupoUuids, $allowed));
+    }
+
+    public function scopeUsersQuery(EloquentBuilder $query, string|User $user): EloquentBuilder
+    {
+        $allowedGrupoUuids = $this->allowedGrupoEmpresarialUuids($user);
+
+        return $query->when(
+            $allowedGrupoUuids !== [],
+            fn (EloquentBuilder $builder) => $builder->whereExists(function ($subQuery) use ($allowedGrupoUuids) {
+                $subQuery->selectRaw('1')
+                    ->from('autorizacao.usuario_empresarial_grupo as scope_u')
+                    ->whereColumn('scope_u.usuario_uuid', 'auth.usuario.uuid')
+                    ->whereIn('scope_u.grupo_empresarial_uuid', $allowedGrupoUuids);
+            }),
+            fn (EloquentBuilder $builder) => $builder->whereRaw('1 = 0')
+        );
+    }
+
     public function allowedPessoaUuids(string|User $user): array
     {
         return $this->baseAllowedPessoaQuery($user)

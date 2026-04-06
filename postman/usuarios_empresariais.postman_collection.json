@@ -1,0 +1,185 @@
+{
+  "info": {
+    "name": "Usuarios Empresariais",
+    "_postman_id": "9fe7f4f8-40cc-4f87-b718-76a4c9a9e6b8",
+    "description": "Collection para validar o fluxo empresarial de usuarios com escopo pelo grupo empresarial do usuario autenticado.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Listar",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "url": {
+          "raw": "{{url_api}}/usuarios/empresarial?per_page=15&cpf=&email=&ativo=&nome=",
+          "host": ["{{url_api}}"],
+          "path": ["usuarios", "empresarial"],
+          "query": [
+            { "key": "per_page", "value": "15" },
+            { "key": "cpf", "value": "", "disabled": true },
+            { "key": "email", "value": "", "disabled": true },
+            { "key": "ativo", "value": "", "disabled": true },
+            { "key": "nome", "value": "", "disabled": true }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Detalhar",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "url": {
+          "raw": "{{url_api}}/usuarios/empresarial/:user_uuid",
+          "host": ["{{url_api}}"],
+          "path": ["usuarios", "empresarial", ":user_uuid"],
+          "variable": [
+            { "key": "user_uuid", "value": "{{user_uuid}}" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Criar",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"cpf\": \"16899535009\",\n  \"password\": \"Senha@123\",\n  \"password_confirmation\": \"Senha@123\",\n  \"email\": \"novo.empresarial@example.com\",\n  \"nome\": \"Novo Usuario Empresarial\",\n  \"ativo\": true,\n  \"usuario_empresarial_grupo\": [\n    \"{{grupo_empresarial_uuid}}\"\n  ],\n  \"usuario_permissao_grupo\": []\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{url_api}}/usuarios/empresarial",
+          "host": ["{{url_api}}"],
+          "path": ["usuarios", "empresarial"]
+        }
+      }
+    },
+    {
+      "name": "Atualizar",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nome\": \"Usuario Empresarial Atualizado\",\n  \"email\": \"usuario.empresarial.atualizado@example.com\",\n  \"ativo\": true,\n  \"usuario_empresarial_grupo\": [\n    \"{{grupo_empresarial_uuid}}\"\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{url_api}}/usuarios/empresarial/:user_uuid",
+          "host": ["{{url_api}}"],
+          "path": ["usuarios", "empresarial", ":user_uuid"],
+          "variable": [
+            { "key": "user_uuid", "value": "{{user_uuid}}" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Atualizar Senha",
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"password\": \"NovaSenha@123\",\n  \"password_confirmation\": \"NovaSenha@123\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{url_api}}/usuarios/empresarial/:user_uuid/senha",
+          "host": ["{{url_api}}"],
+          "path": ["usuarios", "empresarial", ":user_uuid", "senha"],
+          "variable": [
+            { "key": "user_uuid", "value": "{{user_uuid}}" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Excluir",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "url": {
+          "raw": "{{url_api}}/usuarios/empresarial/:user_uuid",
+          "host": ["{{url_api}}"],
+          "path": ["usuarios", "empresarial", ":user_uuid"],
+          "variable": [
+            { "key": "user_uuid", "value": "{{user_uuid}}" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Empresas do Usuario",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "url": {
+          "raw": "{{url_api}}/usuarios/empresarial/:user_uuid/empresas",
+          "host": ["{{url_api}}"],
+          "path": ["usuarios", "empresarial", ":user_uuid", "empresas"],
+          "variable": [
+            { "key": "user_uuid", "value": "{{user_uuid}}" }
+          ]
+        }
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "url_api",
+      "value": "http://localhost/api"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "user_uuid",
+      "value": ""
+    },
+    {
+      "key": "grupo_empresarial_uuid",
+      "value": ""
+    }
+  ]
+}

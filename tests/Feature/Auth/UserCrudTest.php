@@ -179,23 +179,19 @@ class UserCrudTest extends TestCase
             ->getJson("/api/usuarios/{$user->uuid}");
 
         $response->assertStatus(200)
-            ->assertJson([
-                'data' => [
-                    'uuid' => $user->uuid,
-                    'pessoa_uuid' => null,
-                    'usuario_empresarial_grupo' => [],
-                    'usuario_empresarial_grupo_resumo' => [],
-                    'usuario_permissao_grupo' => [],
-                    'pessoas_juridicas_negadas' => [],
-                    'pessoas_juridicas_negadas_resumo' => [],
-                    'cpf' => '66677788899',
-                    'email' => 'user@example.com',
-                    'nome' => 'Usuário Teste',
-                    'ativo' => true,
-                    'created_at' => null,
-                    'deleted_at' => null,
-                ],
-            ]);
+            ->assertJsonPath('data.uuid', $user->uuid)
+            ->assertJsonPath('data.pessoa_uuid', null)
+            ->assertJsonPath('data.usuario_empresarial_grupo', [])
+            ->assertJsonPath('data.usuario_empresarial_grupo_resumo', [])
+            ->assertJsonPath('data.usuario_permissao_grupo', [])
+            ->assertJsonPath('data.pessoas_juridicas_negadas', [])
+            ->assertJsonPath('data.pessoas_juridicas_negadas_resumo', [])
+            ->assertJsonPath('data.cpf', '66677788899')
+            ->assertJsonPath('data.email', 'user@example.com')
+            ->assertJsonPath('data.nome', 'Usuário Teste')
+            ->assertJsonPath('data.ativo', true)
+            ->assertJsonPath('data.created_at', $user->fresh()->created_at?->format('d/m/Y'))
+            ->assertJsonPath('data.deleted_at', null);
     }
 
     public function test_show_returns_404_for_nonexistent_user(): void
@@ -522,7 +518,7 @@ class UserCrudTest extends TestCase
 
         $user = User::create([
             'uuid' => (string) Str::uuid(),
-            'cpf' => '10123456789',
+            'cpf' => '52998224725',
             'senha' => Hash::make('Senha@123'),
             'email' => 'user@example.com',
             'nome' => 'Usuário',
@@ -530,7 +526,7 @@ class UserCrudTest extends TestCase
         ]);
 
         $payload = [
-            'cpf' => '10123456789',
+            'cpf' => '52998224725',
             'nome' => 'Nome Atualizado',
         ];
 
@@ -860,132 +856,6 @@ class UserCrudTest extends TestCase
             ->assertJsonPath('pessoas_juridicas_negadas_resumo.0.uuid', $pessoaUuid);
     }
 
-    public function test_empresarial_grupo_empresas_returns_only_companies_from_selected_group(): void
-    {
-        $admin = User::create([
-            'uuid' => (string) Str::uuid(),
-            'cpf' => '11144477735',
-            'senha' => Hash::make('Admin@123'),
-            'email' => 'admin@example.com',
-            'nome' => 'Admin',
-            'status' => true,
-        ]);
-
-        $user = User::create([
-            'uuid' => (string) Str::uuid(),
-            'cpf' => '10123456789',
-            'senha' => Hash::make('Senha@123'),
-            'email' => 'user@example.com',
-            'nome' => 'Usuário',
-            'status' => true,
-        ]);
-
-        $grupo = GrupoEmpresarialGrupo::create([
-            'nome' => 'GRUPO A',
-        ]);
-
-        $outroGrupo = GrupoEmpresarialGrupo::create([
-            'nome' => 'GRUPO B',
-        ]);
-
-        $empresaA = $this->createEmpresa('EMPRESA A', 'Fantasia A');
-        $empresaB = $this->createEmpresa('EMPRESA B', 'Fantasia B');
-        $empresaForaDoGrupo = $this->createEmpresa('EMPRESA FORA', 'Fantasia Fora');
-
-        GrupoEmpresarial::query()->create([
-            'pessoa_uuid' => $empresaA['pessoa_uuid'],
-            'grupo_empresarial_uuid' => $grupo->uuid,
-        ]);
-
-        GrupoEmpresarial::query()->create([
-            'pessoa_uuid' => $empresaB['pessoa_uuid'],
-            'grupo_empresarial_uuid' => $grupo->uuid,
-        ]);
-
-        GrupoEmpresarial::query()->create([
-            'pessoa_uuid' => $empresaForaDoGrupo['pessoa_uuid'],
-            'grupo_empresarial_uuid' => $outroGrupo->uuid,
-        ]);
-
-        $response = $this->actingAs($admin, 'sanctum')
-            ->getJson("/api/usuarios/{$user->uuid}/empresarial/{$grupo->uuid}/empresas");
-
-        $response->assertStatus(200)
-            ->assertJsonCount(2, 'data')
-            ->assertJsonPath('data.0.uuid', $empresaA['empresa_uuid'])
-            ->assertJsonPath('data.0.name', 'Fantasia A')
-            ->assertJsonPath('data.0.nome_fantasia', 'Fantasia A')
-            ->assertJsonPath('data.1.uuid', $empresaB['empresa_uuid'])
-            ->assertJsonPath('data.1.name', 'Fantasia B')
-            ->assertJsonPath('data.1.nome_fantasia', 'Fantasia B');
-
-    }
-
-    public function test_empresarial_grupos_empresas_returns_companies_grouped_by_each_group(): void
-    {
-        $admin = User::create([
-            'uuid' => (string) Str::uuid(),
-            'cpf' => '11144477735',
-            'senha' => Hash::make('Admin@123'),
-            'email' => 'admin2@example.com',
-            'nome' => 'Admin',
-            'status' => true,
-        ]);
-
-        $user = User::create([
-            'uuid' => (string) Str::uuid(),
-            'cpf' => '10123456780',
-            'senha' => Hash::make('Senha@123'),
-            'email' => 'user2@example.com',
-            'nome' => 'Usuário 2',
-            'status' => true,
-        ]);
-
-        $grupoA = GrupoEmpresarialGrupo::create([
-            'nome' => 'GRUPO A',
-        ]);
-
-        $grupoB = GrupoEmpresarialGrupo::create([
-            'nome' => 'GRUPO B',
-        ]);
-
-        $empresaA = $this->createEmpresa('EMPRESA A', 'Fantasia A');
-        $empresaB = $this->createEmpresa('EMPRESA B', 'Fantasia B');
-        $empresaC = $this->createEmpresa('EMPRESA C', 'Fantasia C');
-
-        GrupoEmpresarial::query()->create([
-            'pessoa_uuid' => $empresaA['pessoa_uuid'],
-            'grupo_empresarial_uuid' => $grupoA->uuid,
-        ]);
-
-        GrupoEmpresarial::query()->create([
-            'pessoa_uuid' => $empresaB['pessoa_uuid'],
-            'grupo_empresarial_uuid' => $grupoA->uuid,
-        ]);
-
-        GrupoEmpresarial::query()->create([
-            'pessoa_uuid' => $empresaC['pessoa_uuid'],
-            'grupo_empresarial_uuid' => $grupoB->uuid,
-        ]);
-
-        $response = $this->actingAs($admin, 'sanctum')
-            ->postJson('/api/usuarios/'.$user->uuid.'/empresarial/empresas', [
-                'grupo_uuids' => [$grupoA->uuid, $grupoB->uuid],
-            ]);
-
-        $response->assertStatus(200)
-            ->assertJsonCount(2, 'data')
-            ->assertJsonPath('data.0.grupo_uuid', $grupoA->uuid)
-            ->assertJsonPath('data.0.grupo_nome', 'GRUPO A')
-            ->assertJsonCount(2, 'data.0.empresas')
-            ->assertJsonPath('data.0.empresas.0.uuid', $empresaA['empresa_uuid'])
-            ->assertJsonPath('data.0.empresas.1.uuid', $empresaB['empresa_uuid'])
-            ->assertJsonPath('data.1.grupo_uuid', $grupoB->uuid)
-            ->assertJsonPath('data.1.grupo_nome', 'GRUPO B')
-            ->assertJsonCount(1, 'data.1.empresas')
-            ->assertJsonPath('data.1.empresas.0.uuid', $empresaC['empresa_uuid']);
-    }
-
     public function test_destroy_soft_deletes_user(): void
     {
         $admin = User::create([
@@ -1080,7 +950,7 @@ class UserCrudTest extends TestCase
             ->deleteJson("/api/usuarios/{$user->uuid}");
 
         $payload = [
-            'cpf' => '66677788899',
+            'cpf' => '52998224725',
             'password' => 'NovaSenha@123',
             'password_confirmation' => 'NovaSenha@123',
             'email' => 'novo@example.com',

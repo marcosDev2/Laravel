@@ -223,6 +223,7 @@ class EmpresaRepository
                 'empresas' => ($empresasPorGrupo->get($grupoUuid) ?? collect())
                     ->map(fn (Empresa $empresa) => [
                         'uuid' => $empresa->uuid,
+                        'pessoa_uuid' => $empresa->pessoa_uuid,
                         'name' => $empresa->pessoa?->juridica?->nome_fantasia ?? $empresa->pessoa?->nome ?? $empresa->nome ?? null,
                         'nome_fantasia' => $empresa->pessoa?->juridica?->nome_fantasia,
                     ])
@@ -231,6 +232,37 @@ class EmpresaRepository
                     ->all(),
             ];
         });
+    }
+
+    public function listEmpresasForGruposEmpresariaisForUser(User $user, array $grupoUuids): \Illuminate\Support\Collection
+    {
+        $grupoUuids = array_values(array_unique(array_filter($grupoUuids)));
+
+        if ($grupoUuids === []) {
+            return collect();
+        }
+
+        $deniedPessoaUuids = $user->pessoasJuridicasNegadas()
+            ->pluck('pessoa_uuid')
+            ->map(fn (mixed $uuid): string => (string) $uuid)
+            ->values()
+            ->all();
+
+        return $this->listEmpresasForGruposEmpresariais($grupoUuids)
+            ->map(function (array $grupo) use ($deniedPessoaUuids): array {
+                $grupo['empresas'] = collect($grupo['empresas'] ?? [])
+                    ->reject(fn (array $empresa) => in_array((string) ($empresa['pessoa_uuid'] ?? ''), $deniedPessoaUuids, true))
+                    ->map(function (array $empresa): array {
+                        unset($empresa['pessoa_uuid']);
+
+                        return $empresa;
+                    })
+                    ->values()
+                    ->all();
+
+                return $grupo;
+            })
+            ->values();
     }
 
     private function scopedQueryForUser(User $user)
