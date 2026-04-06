@@ -1,0 +1,45 @@
+<?php
+
+namespace App\Http\Requests\Controladoria\Financeiro\GestaoFinanceira\PrevisaoDespesa;
+
+use App\Models\Controladoria\Financeiro\StatusFaturaPersonalizado;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+class UpdatePrevisaoDespesaRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    public function rules(): array
+    {
+        return [
+            'pessoa_uuid' => ['required', 'uuid'],
+            'historico_uuid' => ['required', 'uuid'],
+            'categoria_financeira_uuid' => ['required', 'uuid'],
+            'centro_custo_uuid' => ['required', 'uuid'],
+            'conta_fluxo_uuid' => ['required', 'uuid'],
+            'empresa_uuid' => ['sometimes', 'uuid', Rule::exists('empresa', 'uuid')],
+            'status_fatura_personalizado_uuid' => [
+                'nullable',
+                'uuid',
+                Rule::exists(StatusFaturaPersonalizado::class, 'uuid'),
+            ],
+            'descricao' => ['nullable', 'string'],
+            'documento' => ['nullable', 'string', 'max:255'],
+            'serie' => ['nullable', 'string', 'max:255'],
+            'observacao' => ['nullable', 'string'],
+            'data_inicial_vencimento' => ['required', 'date'],
+            'tempo_indefinido' => ['sometimes', 'boolean'],
+            'quantidade_meses' => [
+                Rule::requiredIf(!$this->boolean('tempo_indefinido')),
+                'nullable',
+                'integer',
+                'min:1',
+            ],
+            'valor_previsto' => ['required', 'numeric', 'gt:0'],
+        ];
+    }
+}

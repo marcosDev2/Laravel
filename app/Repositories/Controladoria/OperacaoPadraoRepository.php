@@ -19,10 +19,31 @@ class OperacaoPadraoRepository
         return OperacaoPadrao::query()->where('uuid', $uuid)->first();
     }
 
-    public function paginate(int $perPage = 15): LengthAwarePaginator
+    public function paginate(array $params = []): LengthAwarePaginator
     {
+        $perPage = (int) ($params['per_page'] ?? 15);
+        $perPage = $perPage > 0 ? min($perPage, 100) : 15;
+
+        $pessoaUuid = trim((string) ($params['pessoa_uuid'] ?? ''));
+        $search = trim((string) ($params['search'] ?? ''));
+
         return OperacaoPadrao::query()
-            ->with(['empresas.empresa.pessoa', 'empresas.historico'])
+            ->with([
+                'empresas' => function ($query) use ($pessoaUuid) {
+                    $query->with(['empresa.pessoa', 'historico'])
+                        ->when(
+                            $pessoaUuid !== '',
+                            fn ($subQuery) => $subQuery->whereHas(
+                                'empresa',
+                                fn ($empresaQuery) => $empresaQuery->where('pessoa_uuid', $pessoaUuid)
+                            )
+                        );
+                },
+            ])
+            ->when(
+                $search !== '',
+                fn ($query) => $query->where('descricao', 'ilike', "%{$search}%")
+            )
             ->orderByDesc('created_at')
             ->paginate($perPage);
     }

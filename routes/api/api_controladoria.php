@@ -3,6 +3,7 @@
 use App\Http\Controllers\Controladoria\CentroDeCustoController;
 use App\Http\Controllers\Controladoria\Contabilidade\GestaoContabil\LancamentoController;
 use App\Http\Controllers\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFaturaController;
+use App\Http\Controllers\Controladoria\Financeiro\GestaoFinanceira\PrevisaoDespesaController;
 use App\Http\Controllers\Controladoria\Financeiro\Relatorios\FinanceiroRelatorioController;
 use App\Http\Controllers\Controladoria\Financeiro\StatusFaturaPersonalizadoController;
 use App\Http\Controllers\Controladoria\PlanoDeContasController;
@@ -28,6 +29,8 @@ Route::middleware('auth:sanctum')->prefix('controladoria')->group(function () {
     Route::get('operacoes-padrao', [OperacaoPadraoController::class, 'index']);
     // Route::get('operacoes-padrao-empresas', [OperacaoPadraoEmpresaController::class, 'indexAll']);
     Route::get('operacoes-padrao/{operacao_padrao}/empresas', [OperacaoPadraoEmpresaController::class, 'index']);
+    Route::get('operacoes-padrao-empresas/resumo/{uuid_pessoa}', [OperacaoPadraoEmpresaController::class, 'resumoPorEmpresa']);
+    Route::post('operacoes-padrao-empresas/replicar', [OperacaoPadraoEmpresaController::class, 'replicar']);
     Route::post('operacoes-padrao-empresas', [OperacaoPadraoEmpresaController::class, 'store']);
     Route::patch('operacoes-padrao-empresas/{operacao_padrao_empresa}', [OperacaoPadraoEmpresaController::class, 'update']);
     Route::delete('operacoes-padrao-empresas/{operacao_padrao_empresa}', [OperacaoPadraoEmpresaController::class, 'destroy']);
@@ -53,6 +56,11 @@ Route::middleware('auth:sanctum')->prefix('controladoria')->group(function () {
 
     Route::prefix('financeiro')->group(function () {
         Route::apiResource('financeiro-faturas', FinanceiroFaturaController::class);
+        Route::apiResource('previsoes-despesas', PrevisaoDespesaController::class);
+        Route::post(
+            'previsoes-despesas/competencias/{competencia_uuid}/efetivacoes',
+            [PrevisaoDespesaController::class, 'efetivarCompetencia']
+        )->name('previsoes-despesas.competencias.efetivacoes.store');
 
         Route::get('financeiro-faturas/pessoas/{uuid_pessoa}/adiantamentos', [FinanceiroFaturaController::class, 'adiantamentosPorPessoa'])
             ->name('financeiro-faturas.pessoas.adiantamentos');
@@ -65,6 +73,9 @@ Route::middleware('auth:sanctum')->prefix('controladoria')->group(function () {
 
         Route::post('financeiro-faturas/{uuid}/baixas', [FinanceiroFaturaController::class, 'baixar'])
             ->name('financeiro-faturas.baixas.store');
+
+        Route::post('financeiro-faturas/renegociacoes', [FinanceiroFaturaController::class, 'renegociar'])
+            ->name('financeiro-faturas.renegociacoes.store');
 
         Route::post('financeiro-faturas/estornos', [FinanceiroFaturaController::class, 'estornar'])
             ->name('financeiro-faturas.estornos.store');

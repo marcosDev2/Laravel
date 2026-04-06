@@ -4,6 +4,7 @@ namespace App\Services\Controladoria;
 
 use App\Models\Controladoria\OperacaoPadrao;
 use App\Models\Controladoria\OperacaoPadraoEmpresa;
+use App\Models\Crm\Empresa;
 use App\Repositories\Controladoria\CentroDeCustoRepository;
 use App\Repositories\Controladoria\HistoricoRepository;
 use App\Repositories\Controladoria\OperacaoPadraoEmpresaRepository;
@@ -13,6 +14,7 @@ use App\Repositories\Controladoria\OperacaoPadraoRepository;
 use App\Repositories\Crm\EmpresaRepository;
 use DomainException;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 class OperacaoPadraoEmpresaService
@@ -120,6 +122,123 @@ class OperacaoPadraoEmpresaService
         return $data->toArray();
     }
 
+    public function getResumoByEmpresaUuid(string $empresaUuid): array
+    {
+        $empresa = $this->resolveEmpresaByIdentifier($empresaUuid);
+        if (!$empresa) {
+            throw new DomainException('Empresa não encontrada.');
+        }
+
+        $pivots = $this->pivotRepo->listByEmpresaUuid($empresa->uuid);
+
+        return [
+            'empresa_uuid' => $empresa->uuid,
+            'empresa_nome' => $this->resolveEmpresaNome($empresa),
+            'total_operacoes' => $pivots->count(),
+            'contas_debito' => $this->extractPlanosUnicos($pivots, 'historico_conta_debito_uuid', 'contaDebito'),
+            'contas_credito' => $this->extractPlanosUnicos($pivots, 'historico_conta_credito_uuid', 'contaCredito'),
+            'contas_fluxo' => $this->extractPlanosUnicos($pivots, 'conta_fluxo_uuid', 'contaFluxo'),
+            'centros_de_custo' => $this->extractCentrosDeCustoUnicos($pivots),
+            'operacoes' => $pivots->map(function (OperacaoPadraoEmpresa $pivot) {
+                return [
+                    'operacao_padrao_empresa_uuid' => $pivot->uuid,
+                    'operacao_padrao_uuid' => $pivot->operacao_padrao_uuid,
+                    'operacao_padrao_descricao' => $pivot->operacao?->descricao,
+                    'historico_uuid' => $pivot->historico_uuid,
+                    'historico_nome' => $pivot->historico?->descricao,
+                    'conta_debito_uuid' => $pivot->historico_conta_debito_uuid,
+                    'conta_debito_nome' => $pivot->contaDebito?->descricao,
+                    'conta_credito_uuid' => $pivot->historico_conta_credito_uuid,
+                    'conta_credito_nome' => $pivot->contaCredito?->descricao,
+                    'conta_fluxo_uuid' => $pivot->conta_fluxo_uuid,
+                    'conta_fluxo_nome' => $pivot->contaFluxo?->descricao,
+                    'centro_de_custo_uuid' => $pivot->centro_de_custo_uuid,
+                    'centro_de_custo_nome' => $pivot->centroDeCusto?->descricao,
+                    'ativo' => (bool) $pivot->ativo,
+                ];
+            })->values()->all(),
+        ];
+    }
+
+    public function replicateFromEmpresaBase(string $empresaBaseUuid, string $empresaDestinoUuid): array
+    {
+        $empresaBase = $this->resolveEmpresaByIdentifier($empresaBaseUuid);
+        if (!$empresaBase) {
+            throw new DomainException('Empresa base não encontrada.');
+        }
+
+        $empresaDestino = $this->resolveEmpresaByIdentifier($empresaDestinoUuid);
+        if (!$empresaDestino) {
+            throw new DomainException('Empresa destino não encontrada.');
+        }
+
+        if ((string) $empresaBase->uuid === (string) $empresaDestino->uuid) {
+            throw new DomainException('Empresa base e empresa destino devem ser diferentes.');
+        }
+
+        $pivotsBase = $this->pivotRepo->listByEmpresaUuid($empresaBase->uuid);
+        if ($pivotsBase->isEmpty()) {
+            throw new DomainException('Empresa base não possui operações para replicação.');
+        }
+
+        $replicadas = [];
+
+        foreach ($pivotsBase as $pivotBase) {
+            $payload = [
+                'historico_uuid' => $pivotBase->historico_uuid,
+                'historico_conta_debito_uuid' => $pivotBase->historico_conta_debito_uuid,
+                'historico_conta_credito_uuid' => $pivotBase->historico_conta_credito_uuid,
+                'conta_fluxo_uuid' => $pivotBase->conta_fluxo_uuid,
+                'centro_de_custo_uuid' => $pivotBase->centro_de_custo_uuid,
+                'ativo' => (bool) $pivotBase->ativo,
+            ];
+
+            $existente = $this->pivotRepo->findByOperacaoAndEmpresa(
+                $pivotBase->operacao_padrao_uuid,
+                $empresaDestino->uuid
+            );
+
+            if ($existente) {
+                $replicado = $this->pivotRepo->update($existente, $payload);
+                $acao = 'atualizado';
+            } else {
+                $replicado = $this->pivotRepo->create(array_merge($payload, [
+                    'uuid' => (string) Str::uuid(),
+                    'operacao_padrao_uuid' => $pivotBase->operacao_padrao_uuid,
+                    'empresa_uuid' => $empresaDestino->uuid,
+                ]));
+                $acao = 'criado';
+            }
+
+            $replicadas[] = [
+                'acao' => $acao,
+                'operacao_padrao_empresa_uuid' => $replicado->uuid,
+                'operacao_padrao_uuid' => $replicado->operacao_padrao_uuid,
+                'operacao_padrao_descricao' => $replicado->operacao?->descricao ?? $pivotBase->operacao?->descricao,
+                'historico_uuid' => $replicado->historico_uuid,
+                'historico_nome' => $replicado->historico?->descricao ?? $pivotBase->historico?->descricao,
+                'conta_debito_uuid' => $replicado->historico_conta_debito_uuid,
+                'conta_debito_nome' => $replicado->contaDebito?->descricao ?? $pivotBase->contaDebito?->descricao,
+                'conta_credito_uuid' => $replicado->historico_conta_credito_uuid,
+                'conta_credito_nome' => $replicado->contaCredito?->descricao ?? $pivotBase->contaCredito?->descricao,
+                'conta_fluxo_uuid' => $replicado->conta_fluxo_uuid,
+                'conta_fluxo_nome' => $replicado->contaFluxo?->descricao ?? $pivotBase->contaFluxo?->descricao,
+                'centro_de_custo_uuid' => $replicado->centro_de_custo_uuid,
+                'centro_de_custo_nome' => $replicado->centroDeCusto?->descricao ?? $pivotBase->centroDeCusto?->descricao,
+                'ativo' => (bool) $replicado->ativo,
+            ];
+        }
+
+        return [
+            'empresa_base_uuid' => $empresaBase->uuid,
+            'empresa_base_nome' => $this->resolveEmpresaNome($empresaBase),
+            'empresa_destino_uuid' => $empresaDestino->uuid,
+            'empresa_destino_nome' => $this->resolveEmpresaNome($empresaDestino),
+            'total_replicadas' => count($replicadas),
+            'operacoes' => $replicadas,
+        ];
+    }
+
     private function formatPivot(OperacaoPadraoEmpresa $pivot): array
     {
         $pivot->loadMissing('empresa.pessoa', 'historico', 'centroDeCusto', 'contaDebito', 'contaCredito', 'contaFluxo');
@@ -130,6 +249,7 @@ class OperacaoPadraoEmpresaService
         return [
             'uuid' => $pivot->uuid,
             'empresa_uuid' => $pivot->empresa?->uuid,
+            'pessoa_uuid' => $pivot->empresa?->pessoa?->uuid,
             'empresa_nome' => $pivot->empresa?->pessoa?->nome,
             'historico_uuid' => $pivot->historico?->uuid,
             'historico_nome' => $pivot->historico?->descricao,
@@ -145,12 +265,68 @@ class OperacaoPadraoEmpresaService
         ];
     }
 
+    private function resolveEmpresaNome($empresa): ?string
+    {
+        return $empresa->pessoa?->nome
+            ?? $empresa->pessoa?->razao_social
+            ?? $empresa->pessoa?->nome_fantasia;
+    }
+
+    /**
+     * @return array<int, array{uuid: string, nome: ?string}>
+     */
+    private function extractPlanosUnicos(Collection $pivots, string $uuidField, string $relation): array
+    {
+        $map = [];
+
+        foreach ($pivots as $pivot) {
+            $uuid = trim((string) ($pivot->{$uuidField} ?? ''));
+            if ($uuid === '') {
+                continue;
+            }
+
+            if (array_key_exists($uuid, $map)) {
+                continue;
+            }
+
+            $map[$uuid] = [
+                'uuid' => $uuid,
+                'nome' => $pivot->{$relation}?->descricao,
+            ];
+        }
+
+        return array_values($map);
+    }
+
+    /**
+     * @return array<int, array{uuid: string, nome: ?string}>
+     */
+    private function extractCentrosDeCustoUnicos(Collection $pivots): array
+    {
+        $map = [];
+
+        foreach ($pivots as $pivot) {
+            $uuid = trim((string) ($pivot->centro_de_custo_uuid ?? ''));
+            if ($uuid === '') {
+                continue;
+            }
+
+            if (array_key_exists($uuid, $map)) {
+                continue;
+            }
+
+            $map[$uuid] = [
+                'uuid' => $uuid,
+                'nome' => $pivot->centroDeCusto?->descricao,
+            ];
+        }
+
+        return array_values($map);
+    }
+
     public function create(OperacaoPadrao $operacao, array $payload): OperacaoPadraoEmpresa
     {
-        $empresa = $this->empresaRepo->findByUuid($payload['empresa_uuid'] ?? '');
-        if (!$empresa) {
-            throw new DomainException('Empresa não encontrada.');
-        }
+        $empresa = $this->resolveEmpresaFromPayload($payload);
 
         $existing = $this->pivotRepo->findByOperacaoAndEmpresa($operacao->uuid, $empresa->uuid);
         if ($existing) {
@@ -208,15 +384,7 @@ class OperacaoPadraoEmpresaService
             return $this->updateExisting($operacao, $pivot, $payload);
         }
 
-        $empresaUuid = $payload['empresa_uuid'] ?? null;
-        if (!$empresaUuid) {
-            throw new DomainException('Empresa obrigatória para novos vínculos.');
-        }
-
-        $empresa = $this->empresaRepo->findByUuid($empresaUuid);
-        if (!$empresa) {
-            throw new DomainException('Empresa não encontrada.');
-        }
+        $empresa = $this->resolveEmpresaFromPayload($payload);
 
         $existing = $this->pivotRepo->findByOperacaoAndEmpresa($operacao->uuid, $empresa->uuid);
         if ($existing) {
@@ -275,5 +443,40 @@ class OperacaoPadraoEmpresaService
             'conta_fluxo_uuid' => $contaFluxoUuid,
             'ativo' => (bool) Arr::get($payload, 'ativo', true),
         ];
+    }
+
+    private function resolveEmpresaFromPayload(array $payload): Empresa
+    {
+        $empresaUuid = trim((string) ($payload['empresa_uuid'] ?? ''));
+        if ($empresaUuid !== '') {
+            $empresa = $this->empresaRepo->findByUuid($empresaUuid);
+            if ($empresa) {
+                return $empresa;
+            }
+
+            throw new DomainException('Empresa não encontrada.');
+        }
+
+        $pessoaUuid = trim((string) ($payload['pessoa_uuid'] ?? ''));
+        if ($pessoaUuid !== '') {
+            $empresa = $this->empresaRepo->findByPessoaUuid($pessoaUuid);
+            if ($empresa) {
+                return $empresa;
+            }
+
+            throw new DomainException('Empresa não encontrada para a pessoa informada.');
+        }
+
+        throw new DomainException('Pessoa ou empresa obrigatória para novos vínculos.');
+    }
+
+    private function resolveEmpresaByIdentifier(string $identifier): ?Empresa
+    {
+        $empresa = $this->empresaRepo->findByUuid($identifier);
+        if ($empresa) {
+            return $empresa;
+        }
+
+        return $this->empresaRepo->findByPessoaUuid($identifier);
     }
 }

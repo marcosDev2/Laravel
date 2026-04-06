@@ -19,9 +19,18 @@ class OperacaoPadraoController
 {
     public function index(Request $request, ListOperacaoPadraoAction $action): JsonResponse
     {
+        $validated = $request->validate([
+            'pessoa_uuid' => ['required', 'uuid'],
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
+            'search' => ['nullable', 'string'],
+        ]);
+
         try {
-            $perPage = (int) $request->query('per_page', 15);
-            $paginator = $action->execute($perPage);
+            $paginator = $action->execute([
+                'per_page' => (int) ($validated['per_page'] ?? 15),
+                'pessoa_uuid' => $validated['pessoa_uuid'],
+                'search' => $validated['search'] ?? null,
+            ]);
             return PaginatedResponse::make($paginator);
         } catch (DomainException $e) {
             return response()->json(['message' => $e->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
