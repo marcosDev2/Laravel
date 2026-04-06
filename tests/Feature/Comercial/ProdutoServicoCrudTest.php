@@ -45,7 +45,10 @@ class ProdutoServicoCrudTest extends TestCase
         $response->assertOk()
             ->assertJsonStructure(['data', 'meta', 'links'])
             ->assertJsonPath('meta.current_page', 1)
-            ->assertJsonCount(2, 'data');
+            ->assertJsonCount(2, 'data')
+            ->assertJsonMissingPath('data.0.created_at')
+            ->assertJsonMissingPath('data.0.updated_at')
+            ->assertJsonMissingPath('data.0.deleted_at');
     }
 
     public function test_index_filters_by_nome_empresa_uuid_and_ativo(): void
@@ -115,7 +118,10 @@ class ProdutoServicoCrudTest extends TestCase
         $response->assertOk()
             ->assertJsonPath('data.uuid', $uuid)
             ->assertJsonPath('data.nome', 'DOCUMENTO DE FRETE')
-            ->assertJsonPath('data.codigo', 'FRETE');
+            ->assertJsonPath('data.codigo', 'FRETE')
+            ->assertJsonMissingPath('data.created_at')
+            ->assertJsonMissingPath('data.updated_at')
+            ->assertJsonMissingPath('data.deleted_at');
     }
 
     public function test_show_returns_404_for_nonexistent_produto_servico(): void

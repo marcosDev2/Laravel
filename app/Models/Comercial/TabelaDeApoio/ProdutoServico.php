@@ -28,6 +28,12 @@ class ProdutoServico extends BaseModel
         'empresa_uuid',
     ];
 
+    protected $hidden = [
+        'created_at',
+        'updated_at',
+        'deleted_at',
+    ];
+
     protected $casts = [
         'ativo' => 'boolean',
     ];
