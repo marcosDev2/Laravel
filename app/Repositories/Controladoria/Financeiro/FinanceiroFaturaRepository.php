@@ -136,7 +136,7 @@ class FinanceiroFaturaRepository
                 continue;
             }
 
-            $result[$row->uuid] = (int) $row->serial;
+            $result[strtolower($row->uuid)] = (int) $row->serial;
         }
 
         return $result;

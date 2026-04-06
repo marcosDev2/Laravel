@@ -46,10 +46,9 @@ class ListFinanceiroFaturaAction
             $temOutraFaturaComAdiantamento = $totalPessoa > ($adiantamentoDaFaturaAtual ? 1 : 0);
             $isAtrasada = $this->isAtrasada($fatura);
             $status = $this->resolveStatus($fatura, $isAtrasada);
-            [$faturaRemanescente, $faturaOrigemUuid] = $this->resolveOrigemRemanescente($fatura->observacao);
-            $faturaOrigemSerial = $faturaOrigemUuid !== null
-                ? ($seriaisOrigemRemanescente[$faturaOrigemUuid] ?? null)
-                : null;
+            [$faturaRemanescente, $faturaOrigemUuid, $faturaOrigemSerial] = $this->resolveOrigemRemanescente($fatura->observacao);
+            $faturaOrigemSerial = $faturaOrigemSerial
+                ?? ($faturaOrigemUuid !== null ? ($seriaisOrigemRemanescente[strtolower($faturaOrigemUuid)] ?? null) : null);
             $parametrosEmpresa = is_string($fatura->empresa_uuid)
                 ? ($taxasPorEmpresa[$fatura->empresa_uuid] ?? null)
                 : null;
@@ -76,8 +75,9 @@ class ListFinanceiroFaturaAction
                 'tipo' => $fatura->tipo,
                 'adiantamento' => (bool) $fatura->adiantamento,
                 'renegociada' => (bool) $fatura->renegociada,
-                'fatura_remanescente' => $faturaRemanescente ? $faturaOrigemSerial : false,
+                'fatura_remanescente' => $faturaRemanescente,
                 'fatura_origem_uuid' => $faturaOrigemUuid,
+                'fatura_origem_serial' => $faturaOrigemSerial,
                 'tem_adiantamento' => $temOutraFaturaComAdiantamento,
                 'valor_juros' => $this->resolveValorJuros($fatura, $isAtrasada, $taxaJuros),
                 'valor_multa' => $this->resolveValorMulta($isAtrasada, $taxaMulta),
@@ -192,24 +192,39 @@ class ListFinanceiroFaturaAction
     }
 
     /**
-     * @return array{0: bool, 1: ?string}
+     * @return array{0: bool, 1: ?string, 2: ?int}
      */
     private function resolveOrigemRemanescente(?string $observacao): array
     {
         if (!is_string($observacao) || trim($observacao) === '') {
-            return [false, null];
+            return [false, null, null];
         }
 
         if (!preg_match('/\[REMANESCENTE_BAIXA_ORIGEM:([^\]]+)\]/i', $observacao, $matches)) {
-            return [false, null];
+            return [false, null, null];
         }
 
         $uuidOrigem = trim((string) ($matches[1] ?? ''));
         if ($uuidOrigem === '' || !Str::isUuid($uuidOrigem)) {
-            return [false, null];
+            return [false, null, null];
         }
 
-        return [true, $uuidOrigem];
+        return [true, $uuidOrigem, $this->resolveOrigemRemanescenteSerial($observacao)];
+    }
+
+    private function resolveOrigemRemanescenteSerial(?string $observacao): ?int
+    {
+        if (!is_string($observacao) || trim($observacao) === '') {
+            return null;
+        }
+
+        if (!preg_match('/\[REMANESCENTE_BAIXA_ORIGEM_SERIAL:(\d+)\]/i', $observacao, $matches)) {
+            return null;
+        }
+
+        $serial = (int) ($matches[1] ?? 0);
+
+        return $serial > 0 ? $serial : null;
     }
 
     /**
@@ -220,9 +235,9 @@ class ListFinanceiroFaturaAction
         $origens = [];
 
         foreach ($paginator->getCollection() as $fatura) {
-            [, $faturaOrigemUuid] = $this->resolveOrigemRemanescente($fatura->observacao);
+            [, $faturaOrigemUuid, $faturaOrigemSerial] = $this->resolveOrigemRemanescente($fatura->observacao);
 
-            if ($faturaOrigemUuid !== null) {
+            if ($faturaOrigemUuid !== null && $faturaOrigemSerial === null) {
                 $origens[] = $faturaOrigemUuid;
             }
         }

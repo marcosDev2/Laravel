@@ -1,0 +1,529 @@
+# PRD: Faturamento Baseado em `parametros_fatura`
+
+## Entradas consideradas
+
+- Dominio principal: `faturamento`
+- Dominios relacionados:
+  - `comercial` para origem dos parametros de faturamento
+  - `lancamento` para documentos elegiveis a faturar
+- Tabelas e estruturas consideradas:
+  - `faturamento.parametros_fatura`
+  - `comercial.tipo_faturamento`
+  - `comercial.tipo_faturamento_origem_documento`
+  - `comercial.tipo_faturamento_dias`
+  - `comercial.tipo_faturamento_execucao_dias`
+  - `lancamento.lancamento`
+  - `lancamento.lancamento_item`
+  - `lancamento.operacoes`
+- Arquivos-base usados:
+  - `database/migrations/2026_03_22_100000_create_faturamento_parametros_fatura_table.php`
+  - `app/Repositories/Faturamento/ParametroFaturaRepository.php`
+  - `app/Actions/Comercial/Pipeline/UpsertPipelineParecerAltaDirecaoAction.php`
+  - `docs/comercial_integracao_frontend.md`
+  - `tests/Feature/Comercial/PipelineCrudTest.php`
+  - `app/Actions/Faturamento/Conferencia/ListConferenciaAction.php`
+
+## Resumo executivo
+
+O modulo de Faturamento deve usar `faturamento.parametros_fatura` como fonte de verdade para decidir **como** cada pessoa/beneficiario deve ser faturada por produto. Esses parametros ja sao efetivados automaticamente quando uma pipeline comercial e aprovada no funil 4 e guardam:
+
+- quem sera faturado (`pessoa_uuid`)
+- qual produto esta habilitado (`produto_servicos_uuid`)
+- qual plano de pagamento sera aplicado (`plano_pagamento_uuid`)
+- qual tipo de faturamento governa a agenda e a origem documental (`tipo_faturamento_uuid`)
+- qual taxa comercial sera usada (`taxa`)
+
+O produto a ser construido agora e a camada de geracao de faturamento que consulta esses parametros ativos, encontra fatos geradores elegiveis no dominio de lancamentos e gera faturas/lotes de faturamento de forma auditavel e idempotente.
+
+## Contexto atual
+
+### 1. Como os parametros nascem hoje
+
+Hoje `parametros_fatura` e criado no fluxo de aprovacao da analise da alta direcao em `comercial.pipeline`.
+
+Regras observadas no codigo:
+
+- somente pipelines ativas no funil 4 podem receber parecer
+- quando o parecer e `APROVADO`, os produtos da proposta sao efetivados
+- cada produto ativo precisa ter:
+  - `plano_pagamento_uuid`
+  - `tipo_faturamento_uuid`
+  - `taxa`
+- para cada combinacao `pessoa_uuid + produto_servicos_uuid`, o sistema:
+  - desativa o parametro ativo anterior
+  - cria um novo parametro ativo com os dados aprovados
+- se a efetivacao falhar, a transacao inteira e revertida
+
+### 2. O que `parametros_fatura` representa
+
+`faturamento.parametros_fatura` e uma configuracao operacional vigente por pessoa e produto. A tabela atual possui:
+
+- `uuid`
+- `pessoa_uuid`
+- `plano_pagamento_uuid`
+- `produto_servicos_uuid`
+- `tipo_faturamento_uuid`
+- `taxa`
+- `ativo`
+
+Existe indice para busca por `pessoa_uuid + produto_servicos_uuid + ativo`, reforcando que a consulta principal do modulo deve partir dessa chave.
+
+### 3. O que `tipo_faturamento` ja entrega
+
+O tipo de faturamento, mantido em `comercial`, ja define duas dimensoes essenciais para a geracao:
+
+- **origem documental**
+  - `EMISSAO` e/ou `CONSUMO`
+  - documentos permitidos por tipo (`documentos_uuid`)
+- **agenda de faturamento**
+  - `dias`: dia principal de faturamento
+  - `execucao_dias`: quais dias da semana disparam aquela regra
+
+Exemplo real existente em seed:
+
+- `SEMANAL EMISSAO`
+  - origem: `EMISSAO`
+  - dias de faturamento: `2` e `5`
+- `SEMANAL CONSUMO`
+  - origem: `CONSUMO`
+  - dias de faturamento: `3` e `6`
+
+### 4. Leitura de negocio para o dominio financeiro
+
+Neste contexto, a instituicao atua em duas pontas:
+
+- antecipa ou disponibiliza recurso para pagamento
+- cobra taxa e precisa receber de quem lanca
+- cobra taxa tambem no uso/consumo desse recurso
+
+Por isso, o faturamento nao deve ser lido como um unico evento. O sistema precisa suportar faturamento em dois momentos distintos do ciclo operacional:
+
+- **momento do lancamento**
+  - representa a cobranca associada a quem lanca
+  - o `lancamento_item` e o fato gerador principal
+- **momento do consumo**
+  - representa a cobranca associada a quem consome/utiliza
+  - a `operacao` e o fato gerador principal
+
+Leitura funcional recomendada:
+
+- `parametros_fatura` define **como faturar**
+- `lancamento_item` define um dos fatos geradores de cobranca
+- `operacao` define outro fato gerador de cobranca
+- `tipo_faturamento` define em qual origem o faturamento deve olhar (`EMISSAO` ou `CONSUMO`)
+
+## Problema
+
+Hoje o projeto ja possui:
+
+- configuracao comercial efetivada em `parametros_fatura`
+- tipos de faturamento com agenda e origem
+- modulo de conferencia de lancamentos
+- fatos geradores em dois momentos:
+  - `lancamento_item` para o momento do lancamento
+  - `operacoes` para o momento do consumo
+- marcacoes de itens faturados e operacoes com `fatura_uuid`
+
+Mas ainda nao existe um fluxo fechado de faturamento que:
+
+1. leia os parametros ativos
+2. descubra quais fatos geradores podem ser faturados
+3. diferencie faturamento por lancamento e por consumo
+4. aplique a agenda do tipo de faturamento
+5. calcule valores e taxa
+6. gere uma fatura/lote rastreavel
+7. marque os itens/operacoes como faturados
+
+## Objetivo do produto
+
+Construir um fluxo de faturamento que gere faturas a partir de fatos geradores elegiveis, usando `parametros_fatura` como configuracao obrigatoria por pessoa e produto.
+
+## Objetivos detalhados
+
+- usar somente parametros ativos como fonte de configuracao
+- respeitar o `tipo_faturamento` para agenda e origem
+- suportar faturamento no momento do lancamento e no momento do consumo
+- gerar faturamento apenas para fatos geradores aptos e ainda nao faturados
+- preservar rastreabilidade entre parametro, documentos de origem e fatura gerada
+- suportar reprocessamento seguro sem duplicidade
+- preparar a base para integracao futura com financeiro/contas a receber, se necessario
+
+## Nao objetivos nesta primeira fase
+
+- refazer o processo comercial de aprovacao
+- alterar o contrato atual de `tipo_faturamento`
+- substituir o modulo de conferencia
+- definir toda a jornada financeira posterior ao faturamento sem validacao do negocio
+
+## Usuarios e atores
+
+- Operacao/Faturamento
+  - deseja gerar faturamento com seguranca e previsibilidade
+- Backoffice/Comercial
+  - deseja que a configuracao aprovada no comercial seja refletida automaticamente no faturamento
+- Financeiro/Controladoria
+  - precisa de rastreabilidade entre origem, taxa aplicada e documentos faturados
+- Engenharia/QA
+  - precisa de regras objetivas para implementar e testar
+
+## Fonte de verdade funcional
+
+### Parametro ativo por pessoa e produto
+
+O sistema deve considerar valido apenas o registro em `faturamento.parametros_fatura` com:
+
+- `ativo = true`
+- correspondente a uma combinacao de `pessoa_uuid + produto_servicos_uuid`
+
+Se houver mais de um registro ativo para a mesma chave, o sistema deve tratar como inconsistencia operacional.
+
+### Agenda de faturamento
+
+A agenda deve ser derivada de `comercial.tipo_faturamento`:
+
+- `dias` informa o dia principal de faturamento
+- `execucao_dias` informa quando aquela regra pode rodar
+
+Interpretacao inicial recomendada para o MVP:
+
+- o job/processo de faturamento roda diariamente
+- no dia corrente, o sistema identifica quais tipos de faturamento possuem `execucao_dias` compativel com o dia da semana atual
+- para esses tipos, o sistema calcula a janela de documentos elegiveis conforme o `dia` de referencia
+
+Observacao:
+o calculo exato da janela temporal ainda precisa de validacao do negocio, porque o codigo atual define a agenda semanal, mas nao materializa ainda a regra de corte em um servico de faturamento.
+
+### Origem documental
+
+Os fatos geradores elegiveis devem respeitar a configuracao de origem do `tipo_faturamento`.
+
+Interpretacao funcional inicial:
+
+- `EMISSAO`: faturar a partir do momento do lancamento
+- `CONSUMO`: faturar a partir do momento do consumo/utilizacao
+- `documentos_uuid` restringe quais tipos documentais entram na geracao
+
+Leitura operacional recomendada:
+
+- `EMISSAO` tende a olhar primeiro para `lancamento_item`
+- `CONSUMO` tende a olhar primeiro para `operacoes`
+- a implementacao deve manter espacos separados para regra de elegibilidade, calculo e agrupamento de cada origem
+
+## Escopo funcional do MVP
+
+### 1. Consulta de parametros aptos
+
+O motor de faturamento deve listar parametros ativos e, para cada um:
+
+- identificar a pessoa/beneficiario
+- identificar o produto
+- carregar o plano de pagamento
+- carregar o tipo de faturamento com origem e dias
+- carregar a taxa comercial
+
+### 2. Descoberta de fatos geradores elegiveis
+
+Para cada parametro ativo, o sistema deve buscar fatos geradores no dominio `lancamento` que:
+
+- pertencam a mesma pessoa/beneficiario do parametro
+- pertencam ao mesmo produto do parametro
+- tenham tipo documental permitido pelo `tipo_faturamento`
+- estejam dentro da janela temporal elegivel
+- estejam aprovados/conferidos quando essa validacao fizer parte do fluxo
+- ainda nao tenham sido faturados
+
+O sistema deve suportar duas trilhas:
+
+- **trilha de lancamento**
+  - usa `lancamento_item` como origem principal
+  - representa a cobranca para quem lanca
+- **trilha de consumo**
+  - usa `operacoes` como origem principal
+  - representa a cobranca para quem consome/utiliza
+
+Sinais existentes hoje no codigo que podem ser usados como filtro:
+
+- `lancamento_item.conferido`
+- `lancamento_item.lancamento_status`
+- `lancamento_item.faturado_transportadora`
+- `lancamento.operacoes.faturado`
+- `lancamento.operacoes.fatura_uuid`
+
+### 3. Geracao da fatura/lote
+
+Para cada conjunto elegivel, o sistema deve gerar uma entidade de faturamento contendo no minimo:
+
+- identificador da fatura/lote
+- pessoa faturada
+- produto
+- parametro de origem utilizado
+- plano de pagamento aplicado
+- tipo de faturamento aplicado
+- taxa aplicada
+- periodo/janela de faturamento
+- itens/documentos consolidados
+- valor bruto
+- valor da taxa
+- valor liquido ou valor final faturado
+- status inicial
+
+### 4. Vinculacao e travamento de duplicidade
+
+Ao concluir a geracao:
+
+- os fatos geradores usados devem ficar vinculados a fatura gerada
+- o sistema deve preencher a referencia de faturamento nas operacoes/itens elegiveis
+- uma nova execucao com os mesmos documentos nao pode gerar duplicidade
+
+### 5. Consulta operacional
+
+O modulo deve disponibilizar, no minimo:
+
+- listagem de faturamentos gerados
+- detalhe de uma fatura com seus documentos de origem
+- filtros por pessoa, produto, periodo, status e tipo de faturamento
+
+## Regras de negocio
+
+### Regras obrigatorias
+
+- faturamento so pode usar `parametros_fatura` com `ativo = true`
+- faturamento sem parametro ativo nao deve ser gerado
+- um produto sem `plano_pagamento_uuid`, `tipo_faturamento_uuid` ou `taxa` nao pode entrar em faturamento
+- quando um novo parametro substituir o anterior, apenas o parametro novo deve valer para geracoes futuras
+- o tipo de faturamento define os tipos documentais, a agenda e a origem do fato gerador
+- o sistema deve suportar cobranca no momento do lancamento e no momento do consumo
+- fatos geradores ja faturados nao podem ser reutilizados
+- a geracao deve ser transacional
+
+### Regras recomendadas para o MVP
+
+- se o parametro ativo mudar, a mudanca afeta apenas documentos ainda nao faturados
+- a taxa usada na fatura deve ser copiada do parametro no momento da geracao, para manter historico
+- a fatura deve guardar snapshot do plano e do tipo de faturamento usados, evitando dependencia de leitura futura do cadastro mutavel
+
+### Regras de erro
+
+- se houver inconsistencia em `parametros_fatura` para a mesma pessoa/produto, bloquear a geracao e registrar erro operacional
+- se o `tipo_faturamento` nao tiver origem ou agenda valida, bloquear a geracao
+- se nao houver documentos elegiveis para um parametro, o processo nao gera fatura e registra resultado vazio
+
+## Fluxo proposto
+
+1. Processo diario/manual inicia geracao de faturamento.
+2. Sistema carrega parametros ativos.
+3. Para cada parametro:
+   - carrega `tipo_faturamento`
+   - valida agenda do dia
+   - resolve origem permitida
+   - escolhe a trilha correta:
+     - `EMISSAO` -> lancamento
+     - `CONSUMO` -> operacao
+   - busca fatos geradores elegiveis
+4. Sistema agrupa fatos geradores conforme a regra do lote/fatura.
+5. Sistema calcula valores e taxa.
+6. Sistema persiste a fatura/lote.
+7. Sistema vincula fatos geradores a `fatura_uuid`.
+8. Sistema retorna resumo de geracao.
+
+## Requisitos funcionais
+
+### RF01. Geracao por parametro ativo
+
+O sistema deve gerar faturamento somente a partir de `parametros_fatura` ativos.
+
+### RF02. Busca por pessoa e produto
+
+O sistema deve usar `pessoa_uuid + produto_servicos_uuid` como eixo de configuracao do faturamento.
+
+### RF03. Respeito ao tipo de faturamento
+
+O sistema deve usar o `tipo_faturamento_uuid` do parametro para:
+
+- determinar origem documental
+- determinar agenda/janela de execucao
+
+### RF04. Suporte a duas pontas de faturamento
+
+O sistema deve suportar geracao de faturamento:
+
+- no momento do lancamento
+- no momento do consumo
+
+com regras independentes de elegibilidade e rastreabilidade.
+
+### RF05. Aplicacao da taxa
+
+O sistema deve aplicar a `taxa` do parametro na composicao da fatura.
+
+### RF06. Respeito ao plano de pagamento
+
+O sistema deve transportar para a fatura o `plano_pagamento_uuid` do parametro, para orientar vencimentos/parcelamento em etapas posteriores.
+
+### RF07. Bloqueio de duplicidade
+
+O sistema deve impedir que um mesmo documento ou operacao seja faturado mais de uma vez.
+
+### RF08. Rastreabilidade
+
+O sistema deve permitir saber:
+
+- qual parametro originou a fatura
+- quais fatos geradores foram usados
+- qual taxa foi aplicada
+- em qual execucao a fatura foi gerada
+
+### RF09. Reprocessamento seguro
+
+O sistema deve suportar reexecucao sem gerar duplicidade quando nenhuma mudanca funcional ocorreu na base elegivel.
+
+## Requisitos nao funcionais
+
+- consultas principais devem usar filtros indexados por pessoa/produto/status
+- geracao deve ser transacional por lote
+- o processo deve registrar logs operacionais e erros por parametro
+- a arquitetura deve seguir o padrao do projeto:
+  - `Controller -> Action -> Repository -> Model`
+- regras de negocio devem ficar nas `Actions/Services`
+
+## Contrato minimo de dados da fatura gerada
+
+Este projeto ainda nao possui a entidade final de faturamento fechada para esse fluxo. Como base para implementacao, o registro de faturamento deve conter pelo menos:
+
+- `uuid`
+- `pessoa_uuid`
+- `produto_servicos_uuid`
+- `parametro_fatura_uuid`
+- `plano_pagamento_uuid`
+- `tipo_faturamento_uuid`
+- `taxa_snapshot`
+- `origem_faturamento` (`EMISSAO` ou `CONSUMO`)
+- `periodo_inicio`
+- `periodo_fim`
+- `valor_bruto`
+- `valor_taxa`
+- `valor_final`
+- `status`
+- `created_at`
+- `updated_at`
+
+Itens vinculados devem conter pelo menos:
+
+- `fatura_uuid`
+- `fato_gerador_tipo` (`LANCAMENTO_ITEM` ou `OPERACAO`)
+- `lancamento_uuid` ou `lancamento_item_uuid` ou `operacao_uuid`
+- `tipo_documento_uuid`
+- `valor_origem`
+- `data_origem`
+
+## API sugerida para o MVP
+
+### Gerar faturamento
+
+- `POST /api/faturamento/faturas/gerar`
+
+Body sugerido:
+
+```json
+{
+  "data_referencia": "2026-04-06",
+  "pessoa_uuid": null,
+  "produto_servicos_uuid": null,
+  "simular": false
+}
+```
+
+### Listar faturamentos
+
+- `GET /api/faturamento/faturas`
+
+Filtros sugeridos:
+
+- `pessoa_uuid`
+- `produto_servicos_uuid`
+- `tipo_faturamento_uuid`
+- `status`
+- `data_inicio`
+- `data_fim`
+- `per_page`
+
+### Detalhar faturamento
+
+- `GET /api/faturamento/faturas/{uuid}`
+
+### Reprocessar ou cancelar
+
+Definir em etapa posterior, conforme fechamento das regras de reversao.
+
+## Criterios de aceite do MVP
+
+- dado um parametro ativo por pessoa/produto, o sistema encontra fatos geradores elegiveis e gera faturamento
+- dado um parametro inativo, o sistema nao gera faturamento
+- dado um parametro substituido, apenas o novo parametro e usado em novas geracoes
+- dado um fato gerador ja faturado, ele nao entra novamente
+- dado um tipo com origem `EMISSAO`, o faturamento olha para o momento do lancamento
+- dado um tipo com origem `CONSUMO`, o faturamento olha para o momento do consumo
+- dado um tipo de faturamento sem agenda/origem valida, a geracao e bloqueada
+- dado um erro na persistencia da fatura, nenhuma vinculacao parcial permanece gravada
+- a consulta do faturamento detalha claramente parametro, taxa e fatos geradores de origem
+
+## Metricas de sucesso
+
+- percentual de fatos geradores elegiveis efetivamente faturados por execucao
+- quantidade de falhas por inconsistencia de parametro
+- tempo medio de geracao por lote
+- quantidade de duplicidades evitadas
+- tempo medio entre aprovacao comercial e primeira geracao de faturamento
+
+## Dependencias
+
+- leitura de `parametros_fatura`
+- leitura de `tipo_faturamento` com `origem` e `dias`
+- leitura do dominio `lancamento`
+- definicao da entidade final de fatura/lote
+- definicao do vinculo definitivo com `lancamento.operacoes.fatura_uuid`
+
+## Riscos e perguntas abertas
+
+- Qual e a entidade final da fatura deste fluxo: tabela propria em `faturamento` ou integracao direta com `controladoria.financeiro_fatura`?
+- A janela do tipo de faturamento deve considerar dia de emissao, dia de consumo ou ambos conforme `nome_origem`?
+- O agrupamento da fatura sera por pessoa, por produto, por transportadora ou por combinacao desses campos?
+- O plano de pagamento gera parcelas automaticamente no faturamento ou apenas referencia contratual?
+- A taxa representa percentual sobre valor bruto, valor liquido do beneficiario ou outra base?
+- E permitido faturamento manual fora da agenda do tipo?
+- Como tratar fatos geradores aprovados antes da troca de parametro, mas ainda nao faturados?
+- O momento de lancamento e o momento de consumo geram faturas separadas ou podem coexistir no mesmo lote?
+- O sistema cobrara atores distintos em cada ponta ou a mesma pessoa com naturezas de cobranca diferentes?
+
+## Recomendacao de implementacao em etapas
+
+### Fase 1. Leitura e simulacao
+
+- criar consulta de parametros ativos
+- resolver agenda e origem
+- separar trilha de `EMISSAO` e trilha de `CONSUMO`
+- listar fatos geradores elegiveis sem persistir fatura
+
+### Fase 2. Persistencia da fatura
+
+- criar entidade de faturamento
+- persistir cabecalho e itens
+- vincular fatos geradores
+
+### Fase 3. Operacao e auditoria
+
+- disponibilizar listagem e detalhe
+- adicionar logs de execucao
+- suportar simulacao, rerun e rastreabilidade
+
+## Resultado esperado
+
+Ao final desse produto, o faturamento passa a ser uma extensao natural da aprovacao comercial:
+
+- Comercial define configuracao
+- `parametros_fatura` efetiva a configuracao
+- Faturamento consulta a configuracao ativa
+- O sistema reconhece as duas pontas de cobranca:
+  - lancamento
+  - consumo
+- O sistema gera faturas de forma previsivel, auditavel e sem duplicidade
