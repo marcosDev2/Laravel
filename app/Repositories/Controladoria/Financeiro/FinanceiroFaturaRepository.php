@@ -104,6 +104,44 @@ class FinanceiroFaturaRepository
             ->get();
     }
 
+    /**
+     * @param  array<int, string>  $uuids
+     * @return array<string, int>
+     */
+    public function getSerialsByUuids(array $uuids): array
+    {
+        $uuids = array_values(array_unique(array_filter(
+            $uuids,
+            static fn ($uuid) => is_string($uuid) && trim($uuid) !== ''
+        )));
+
+        if ($uuids === []) {
+            return [];
+        }
+
+        $rows = FinanceiroFatura::query()
+            ->select(['uuid', 'serial'])
+            ->whereIn('uuid', $uuids)
+            ->whereNotNull('serial')
+            ->get();
+
+        $result = [];
+
+        foreach ($rows as $row) {
+            if (!is_string($row->uuid) || trim($row->uuid) === '') {
+                continue;
+            }
+
+            if (!is_numeric($row->serial)) {
+                continue;
+            }
+
+            $result[$row->uuid] = (int) $row->serial;
+        }
+
+        return $result;
+    }
+
     public function reserveParcelamentoSerial(): int
     {
         $result = DB::selectOne("SELECT nextval('controladoria.financeiro_fatura_parcelamento_serial_seq') AS serial");

@@ -22,6 +22,7 @@ class ListFinanceiroFaturaAction
     public function execute(array $params = []): LengthAwarePaginator
     {
         $paginator = $this->repository->paginate($params);
+        $seriaisOrigemRemanescente = $this->resolveSeriaisOrigemRemanescente($paginator);
 
         $empresaUuids = $paginator->getCollection()
             ->pluck('empresa_uuid')
@@ -37,7 +38,7 @@ class ListFinanceiroFaturaAction
             ->all();
         $adiantamentosPorPessoa = $this->repository->getAdiantamentoCountByPessoa($pessoaUuids);
 
-        $collection = $paginator->getCollection()->map(function (FinanceiroFatura $fatura) use ($adiantamentosPorPessoa, $taxasPorEmpresa) {
+        $collection = $paginator->getCollection()->map(function (FinanceiroFatura $fatura) use ($adiantamentosPorPessoa, $taxasPorEmpresa, $seriaisOrigemRemanescente) {
             $totalPessoa = is_string($fatura->pessoa_uuid)
                 ? (int) ($adiantamentosPorPessoa[$fatura->pessoa_uuid] ?? 0)
                 : 0;
@@ -46,6 +47,9 @@ class ListFinanceiroFaturaAction
             $isAtrasada = $this->isAtrasada($fatura);
             $status = $this->resolveStatus($fatura, $isAtrasada);
             [$faturaRemanescente, $faturaOrigemUuid] = $this->resolveOrigemRemanescente($fatura->observacao);
+            $faturaOrigemSerial = $faturaOrigemUuid !== null
+                ? ($seriaisOrigemRemanescente[$faturaOrigemUuid] ?? null)
+                : null;
             $parametrosEmpresa = is_string($fatura->empresa_uuid)
                 ? ($taxasPorEmpresa[$fatura->empresa_uuid] ?? null)
                 : null;
@@ -72,7 +76,7 @@ class ListFinanceiroFaturaAction
                 'tipo' => $fatura->tipo,
                 'adiantamento' => (bool) $fatura->adiantamento,
                 'renegociada' => (bool) $fatura->renegociada,
-                'fatura_remanescente' => $faturaRemanescente,
+                'fatura_remanescente' => $faturaRemanescente ? $faturaOrigemSerial : false,
                 'fatura_origem_uuid' => $faturaOrigemUuid,
                 'tem_adiantamento' => $temOutraFaturaComAdiantamento,
                 'valor_juros' => $this->resolveValorJuros($fatura, $isAtrasada, $taxaJuros),
@@ -206,5 +210,23 @@ class ListFinanceiroFaturaAction
         }
 
         return [true, $uuidOrigem];
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    private function resolveSeriaisOrigemRemanescente(LengthAwarePaginator $paginator): array
+    {
+        $origens = [];
+
+        foreach ($paginator->getCollection() as $fatura) {
+            [, $faturaOrigemUuid] = $this->resolveOrigemRemanescente($fatura->observacao);
+
+            if ($faturaOrigemUuid !== null) {
+                $origens[] = $faturaOrigemUuid;
+            }
+        }
+
+        return $this->repository->getSerialsByUuids($origens);
     }
 }

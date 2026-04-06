@@ -33,6 +33,7 @@ class ShowFinanceiroFaturaAction
     private function transform($fatura): array
     {
         [$faturaRemanescente, $faturaOrigemUuid] = $this->resolveOrigemRemanescente($fatura->observacao);
+        $faturaOrigemSerial = $this->resolveSerialFaturaOrigem($faturaOrigemUuid);
 
         return [
             'uuid' => $fatura->uuid,
@@ -52,7 +53,7 @@ class ShowFinanceiroFaturaAction
             'updated_at' => $fatura->updated_at,
             'adiantamento' => (bool) $fatura->adiantamento,
             'renegociada' => (bool) $fatura->renegociada,
-            'fatura_remanescente' => $faturaRemanescente,
+            'fatura_remanescente' => $faturaRemanescente ? $faturaOrigemSerial : false,
             'fatura_origem_uuid' => $faturaOrigemUuid,
             'empresa_uuid' => $fatura->empresa?->uuid,
             'pessoa_uuid' => $fatura->pessoa?->uuid,
@@ -84,5 +85,14 @@ class ShowFinanceiroFaturaAction
         }
 
         return [true, $uuidOrigem];
+    }
+
+    private function resolveSerialFaturaOrigem(?string $uuidOrigem): ?int
+    {
+        if ($uuidOrigem === null) {
+            return null;
+        }
+
+        return $this->repository->getSerialsByUuids([$uuidOrigem])[$uuidOrigem] ?? null;
     }
 }

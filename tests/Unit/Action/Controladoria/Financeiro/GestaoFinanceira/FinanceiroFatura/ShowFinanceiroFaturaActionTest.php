@@ -12,6 +12,7 @@ class ShowFinanceiroFaturaActionTest extends TestCase
     public function test_execute_returns_remanescente_fields_when_marker_is_valid(): void
     {
         $origemUuid = 'a47d1f60-6f1c-4e88-8eef-233451938f40';
+        $origemSerial = 12345;
 
         $fatura = new FinanceiroFatura();
         $fatura->uuid = 'fddba992-7d1b-488f-b39b-5f80f8dd4fd9';
@@ -30,11 +31,15 @@ class ShowFinanceiroFaturaActionTest extends TestCase
                 })
             )
             ->willReturn($fatura);
+        $repository->expects($this->once())
+            ->method('getSerialsByUuids')
+            ->with([$origemUuid])
+            ->willReturn([$origemUuid => $origemSerial]);
 
         $action = new ShowFinanceiroFaturaAction($repository);
         $result = $action->execute('fddba992-7d1b-488f-b39b-5f80f8dd4fd9');
 
-        $this->assertTrue($result['data']['fatura_remanescente']);
+        $this->assertSame($origemSerial, $result['data']['fatura_remanescente']);
         $this->assertSame($origemUuid, $result['data']['fatura_origem_uuid']);
     }
 
@@ -57,6 +62,8 @@ class ShowFinanceiroFaturaActionTest extends TestCase
                 })
             )
             ->willReturn($fatura);
+        $repository->expects($this->never())
+            ->method('getSerialsByUuids');
 
         $action = new ShowFinanceiroFaturaAction($repository);
         $result = $action->execute('44d75f34-34f4-4db4-bf0e-b95ec2ef5815');

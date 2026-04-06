@@ -49,6 +49,10 @@ class ListFinanceiroFaturaActionTest extends TestCase
             ->method('getAdiantamentoCountByPessoa')
             ->with(['pessoa-uuid-1'])
             ->willReturn(['pessoa-uuid-1' => 0]);
+        $repo->expects($this->once())
+            ->method('getSerialsByUuids')
+            ->with([])
+            ->willReturn([]);
 
         $paramRepo = $this->createMock(ParametroPorEmpresaRepository::class);
         $paramRepo->expects($this->once())
@@ -97,6 +101,10 @@ class ListFinanceiroFaturaActionTest extends TestCase
             ->method('getAdiantamentoCountByPessoa')
             ->with(['pessoa-uuid-2'])
             ->willReturn(['pessoa-uuid-2' => 0]);
+        $repo->expects($this->once())
+            ->method('getSerialsByUuids')
+            ->with([])
+            ->willReturn([]);
 
         $paramRepo = $this->createMock(ParametroPorEmpresaRepository::class);
         $paramRepo->expects($this->once())
@@ -141,6 +149,10 @@ class ListFinanceiroFaturaActionTest extends TestCase
             ->method('getAdiantamentoCountByPessoa')
             ->with(['pessoa-uuid-3'])
             ->willReturn(['pessoa-uuid-3' => 0]);
+        $repo->expects($this->once())
+            ->method('getSerialsByUuids')
+            ->with([])
+            ->willReturn([]);
 
         $paramRepo = $this->createMock(ParametroPorEmpresaRepository::class);
         $paramRepo->expects($this->once())
@@ -164,6 +176,7 @@ class ListFinanceiroFaturaActionTest extends TestCase
     public function test_execute_marks_fatura_as_remanescente_when_marker_is_present(): void
     {
         $origemUuid = 'e459d8f5-cd58-4d1d-a93f-8f54333d8f56';
+        $origemSerial = 67890;
 
         $fatura = new FinanceiroFatura();
         $fatura->uuid = 'fatura-uuid-4';
@@ -184,6 +197,10 @@ class ListFinanceiroFaturaActionTest extends TestCase
             ->method('getAdiantamentoCountByPessoa')
             ->with(['pessoa-uuid-4'])
             ->willReturn(['pessoa-uuid-4' => 0]);
+        $repo->expects($this->once())
+            ->method('getSerialsByUuids')
+            ->with([$origemUuid])
+            ->willReturn([$origemUuid => $origemSerial]);
 
         $paramRepo = $this->createMock(ParametroPorEmpresaRepository::class);
         $paramRepo->expects($this->once())
@@ -196,7 +213,7 @@ class ListFinanceiroFaturaActionTest extends TestCase
 
         $item = $response->getCollection()->first();
 
-        $this->assertTrue($item['fatura_remanescente']);
+        $this->assertSame($origemSerial, $item['fatura_remanescente']);
         $this->assertSame($origemUuid, $item['fatura_origem_uuid']);
     }
 }
