@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Posto;
 use App\Actions\Posto\ConsultaLancamentoAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Posto\ConsultaLancamentoRequest;
+use Illuminate\Http\JsonResponse;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class ConsultaLancamentoController extends Controller
@@ -13,7 +14,7 @@ class ConsultaLancamentoController extends Controller
         private readonly ConsultaLancamentoAction $action
     ) {}
 
-    public function index(ConsultaLancamentoRequest $request)
+    public function index(ConsultaLancamentoRequest $request): JsonResponse
     {
         $postoPessoaUuid = $this->resolvePostoContext($request);
 
