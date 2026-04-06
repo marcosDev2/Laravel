@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\Auth\EmpresarialUserController;
 use App\Http\Controllers\Auth\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -17,11 +18,21 @@ Route::prefix('auth')->group(function () {
     Route::middleware('auth:sanctum')->get('/me/permissoes', [AuthController::class, 'mePermissoes']);
 });
 
+Route::middleware('auth:sanctum')->prefix('usuarios/empresarial')->group(function () {
+    Route::get('/', [EmpresarialUserController::class, 'index']);
+    Route::post('/', [EmpresarialUserController::class, 'store']);
+    Route::get('/{id}', [EmpresarialUserController::class, 'show']);
+    Route::match(['put', 'patch'], '/{id}', [EmpresarialUserController::class, 'update']);
+    Route::put('/{id}/senha', [EmpresarialUserController::class, 'updatePassword']);
+    Route::delete('/{id}', [EmpresarialUserController::class, 'destroy']);
+    Route::get('/{id}/empresas', [EmpresarialUserController::class, 'empresas']);
+});
+
 Route::middleware('auth:sanctum')->prefix('usuarios')->group(function () {
     Route::post('/', [UserController::class, 'store']);
     Route::get('/', [UserController::class, 'index']);
     Route::get('/{id}', [UserController::class, 'show']);
-    Route::put('/{id}', [UserController::class, 'update']);
+    Route::match(['put', 'patch'], '/{id}', [UserController::class, 'update']);
     Route::put('/{id}/senha', [UserController::class, 'updatePassword']);
     Route::delete('/{id}', [UserController::class, 'destroy']);
     Route::put('/{id}/grupos-permissao', [UserController::class, 'syncGruposPermissao']);

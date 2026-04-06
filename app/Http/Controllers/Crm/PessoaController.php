@@ -69,6 +69,7 @@ class PessoaController extends Controller
                 'empresa_uuid' => $empresa->empresa_uuid,
                 'pessoa_uuid' => $empresa->pessoa_uuid,
                 'name' => $empresa->nome,
+                'nome_fantasia' => $empresa->juridica?->nome_fantasia,
             ])
             // ->filter(fn($item) => !empty($item['uuid']))
             ->all();

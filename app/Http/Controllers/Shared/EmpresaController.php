@@ -24,6 +24,7 @@ class EmpresaController extends Controller
         )->map(fn ($empresa) => [
             'uuid' => $empresa->uuid,
             'name' => $empresa->pessoa->nome ?? $empresa->nome ?? null,
+            'nome_fantasia' => $empresa->pessoa?->juridica?->nome_fantasia,
         ])->filter(fn ($empresa) => ! empty($empresa['uuid']) && ! empty($empresa['name']))->values();
 
         return response()->json(['data' => $empresas]);

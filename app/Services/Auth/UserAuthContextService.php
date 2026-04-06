@@ -69,7 +69,7 @@ class UserAuthContextService
         ?string $contextoTipoPessoa,
         ?string $contextoPessoaUuid,
     ): bool {
-        if (!$this->hasContextValues($contextoTipoPessoa, $contextoPessoaUuid)) {
+        if (! $this->hasContextValues($contextoTipoPessoa, $contextoPessoaUuid)) {
             return false;
         }
 
@@ -100,31 +100,34 @@ class UserAuthContextService
         $this->loadContextRelations($user);
 
         $negadas = $user->pessoasJuridicasNegadas
-            ->mapWithKeys(fn(PessoaJuridicaNegada $negada) => [(string) $negada->pessoa_uuid => true])
+            ->mapWithKeys(fn (PessoaJuridicaNegada $negada) => [(string) $negada->pessoa_uuid => true])
             ->all();
 
         $grupos = [];
         $flat = [];
 
         foreach ($user->gruposEmpresariais->sortBy('nome', SORT_NATURAL | SORT_FLAG_CASE) as $grupo) {
-            if (!$grupo instanceof GrupoEmpresarialGrupo) {
+            if (! $grupo instanceof GrupoEmpresarialGrupo) {
                 continue;
             }
 
             $tipo = $grupo->tipoPessoaPermitido;
 
-            if (!$tipo instanceof GrupoEmpresarialTipoPessoaPermitido || !$tipo->ativo) {
+            if (! $tipo instanceof GrupoEmpresarialTipoPessoaPermitido || ! $tipo->ativo) {
                 continue;
             }
 
             $pessoas = $grupo->empresas
-                ->map(fn($empresa) => $empresa->pessoa)
-                ->filter(fn($pessoa) => $this->isPessoaSelectable($pessoa, $tipo, $negadas))
+                ->map(fn ($empresa) => $empresa->pessoa)
+                ->filter(fn ($pessoa) => $this->isPessoaSelectable($pessoa, $tipo, $negadas))
                 ->sortBy('nome', SORT_NATURAL | SORT_FLAG_CASE)
                 ->map(function ($pessoa) use ($grupo, $tipo, &$flat): array {
+                    $nomeFantasia = data_get($pessoa, 'juridica.nome_fantasia') ?: $pessoa->nome;
+
                     $item = [
                         'pessoa_uuid' => (string) $pessoa->uuid,
-                        'nome' => $pessoa->nome,
+                        'nome' => $nomeFantasia,
+                        'nome_fantasia' => data_get($pessoa, 'juridica.nome_fantasia'),
                         'cpf_cnpj' => $pessoa->cpf_cnpj,
                     ];
 
@@ -135,6 +138,7 @@ class UserAuthContextService
                         'tipo_pessoa_permitido_uuid' => (string) $tipo->uuid,
                         'pessoa_uuid' => $item['pessoa_uuid'],
                         'nome' => $item['nome'],
+                        'nome_fantasia' => $item['nome_fantasia'],
                         'cpf_cnpj' => $item['cpf_cnpj'],
                     ];
 
@@ -169,7 +173,7 @@ class UserAuthContextService
             'gruposEmpresariais' => function ($query): void {
                 $query->with([
                     'tipoPessoaPermitido',
-                    'empresas.pessoa',
+                    'empresas.pessoa.juridica',
                 ]);
             },
             'pessoasJuridicasNegadas',
@@ -181,7 +185,7 @@ class UserAuthContextService
         GrupoEmpresarialTipoPessoaPermitido $tipo,
         array $negadas,
     ): bool {
-        if (!is_object($pessoa)) {
+        if (! is_object($pessoa)) {
             return false;
         }
 
@@ -191,13 +195,13 @@ class UserAuthContextService
             return false;
         }
 
-        if (($pessoa->pf_pj ?? null) !== 'PJ' || !(bool) ($pessoa->ativo ?? false)) {
+        if (($pessoa->pf_pj ?? null) !== 'PJ' || ! (bool) ($pessoa->ativo ?? false)) {
             return false;
         }
 
         $colunaValidacao = $tipo->coluna_validacao;
 
-        if (!is_string($colunaValidacao) || $colunaValidacao === '') {
+        if (! is_string($colunaValidacao) || $colunaValidacao === '') {
             return false;
         }
 
@@ -206,7 +210,7 @@ class UserAuthContextService
 
     private function resolveActiveContext(array $flatOptions, ?string $tipo, ?string $pessoaUuid): ?array
     {
-        if (!$this->hasContextValues($tipo, $pessoaUuid)) {
+        if (! $this->hasContextValues($tipo, $pessoaUuid)) {
             return null;
         }
 
@@ -218,6 +222,7 @@ class UserAuthContextService
                     'contexto_pessoa' => [
                         'pessoa_uuid' => $option['pessoa_uuid'],
                         'nome' => $option['nome'],
+                        'nome_fantasia' => $option['nome_fantasia'],
                         'cpf_cnpj' => $option['cpf_cnpj'],
                     ],
                 ];

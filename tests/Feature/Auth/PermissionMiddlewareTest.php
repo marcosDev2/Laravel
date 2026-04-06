@@ -111,6 +111,21 @@ class PermissionMiddlewareTest extends TestCase
         $response->assertStatus(200);
     }
 
+    public function test_empresarial_routes_reuse_usuarios_permission_base(): void
+    {
+        $user = $this->createUser();
+        $this->createRoutePermission('USUARIOS', 'GET');
+
+        $response = $this->actingAs($user, 'sanctum')->getJson('/api/usuarios/empresarial');
+
+        $response->assertStatus(403)
+            ->assertJson([
+                'message' => 'Você não tem permissão para acessar este recurso.',
+                'base' => 'USUARIOS',
+                'metodo' => 'GET',
+            ]);
+    }
+
     private function createUser(): User
     {
         $uuid = (string) Str::uuid();

@@ -6,6 +6,7 @@ use App\Models\Autorizacao\GrupoEmpresarial;
 use App\Models\Autorizacao\GrupoEmpresarialGrupo;
 use App\Models\Autorizacao\Permissao;
 use App\Models\Autorizacao\PermissaoGrupo;
+use App\Models\Crm\Empresa;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -178,23 +179,19 @@ class UserCrudTest extends TestCase
             ->getJson("/api/usuarios/{$user->uuid}");
 
         $response->assertStatus(200)
-            ->assertJson([
-                'data' => [
-                    'uuid' => $user->uuid,
-                    'pessoa_uuid' => null,
-                    'usuario_empresarial_grupo' => [],
-                    'usuario_empresarial_grupo_resumo' => [],
-                    'usuario_permissao_grupo' => [],
-                    'pessoas_juridicas_negadas' => [],
-                    'pessoas_juridicas_negadas_resumo' => [],
-                    'cpf' => '66677788899',
-                    'email' => 'user@example.com',
-                    'nome' => 'Usuário Teste',
-                    'ativo' => true,
-                    'created_at' => null,
-                    'deleted_at' => null,
-                ],
-            ]);
+            ->assertJsonPath('data.uuid', $user->uuid)
+            ->assertJsonPath('data.pessoa_uuid', null)
+            ->assertJsonPath('data.usuario_empresarial_grupo', [])
+            ->assertJsonPath('data.usuario_empresarial_grupo_resumo', [])
+            ->assertJsonPath('data.usuario_permissao_grupo', [])
+            ->assertJsonPath('data.pessoas_juridicas_negadas', [])
+            ->assertJsonPath('data.pessoas_juridicas_negadas_resumo', [])
+            ->assertJsonPath('data.cpf', '66677788899')
+            ->assertJsonPath('data.email', 'user@example.com')
+            ->assertJsonPath('data.nome', 'Usuário Teste')
+            ->assertJsonPath('data.ativo', true)
+            ->assertJsonPath('data.created_at', $user->fresh()->created_at?->format('d/m/Y'))
+            ->assertJsonPath('data.deleted_at', null);
     }
 
     public function test_show_returns_404_for_nonexistent_user(): void
@@ -521,7 +518,7 @@ class UserCrudTest extends TestCase
 
         $user = User::create([
             'uuid' => (string) Str::uuid(),
-            'cpf' => '10123456789',
+            'cpf' => '52998224725',
             'senha' => Hash::make('Senha@123'),
             'email' => 'user@example.com',
             'nome' => 'Usuário',
@@ -529,7 +526,7 @@ class UserCrudTest extends TestCase
         ]);
 
         $payload = [
-            'cpf' => '10123456789',
+            'cpf' => '52998224725',
             'nome' => 'Nome Atualizado',
         ];
 
@@ -953,7 +950,7 @@ class UserCrudTest extends TestCase
             ->deleteJson("/api/usuarios/{$user->uuid}");
 
         $payload = [
-            'cpf' => '66677788899',
+            'cpf' => '52998224725',
             'password' => 'NovaSenha@123',
             'password_confirmation' => 'NovaSenha@123',
             'email' => 'novo@example.com',
@@ -965,6 +962,35 @@ class UserCrudTest extends TestCase
             ->postJson('/api/usuarios', $payload);
 
         $response->assertStatus(201);
+    }
+
+    private function createEmpresa(string $nome, ?string $nomeFantasia = null): array
+    {
+        $pessoaUuid = (string) Str::uuid();
+        $empresaUuid = (string) Str::uuid();
+
+        $this->createPessoaJuridica($pessoaUuid, $nome, str_pad((string) random_int(1, 99999999999999), 14, '0', STR_PAD_LEFT));
+
+        if ($nomeFantasia !== null) {
+            DB::table('crm.juridica')->insert([
+                'pessoa_uuid' => $pessoaUuid,
+                'uuid' => (string) Str::uuid(),
+                'nome_fantasia' => $nomeFantasia,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+
+        Empresa::create([
+            'uuid' => $empresaUuid,
+            'pessoa_uuid' => $pessoaUuid,
+            'ativo' => true,
+        ]);
+
+        return [
+            'pessoa_uuid' => $pessoaUuid,
+            'empresa_uuid' => $empresaUuid,
+        ];
     }
 
     private function createPessoaJuridica(string $uuid, string $nome, string $cpfCnpj): void

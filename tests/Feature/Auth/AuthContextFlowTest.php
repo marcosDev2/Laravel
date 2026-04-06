@@ -29,6 +29,7 @@ class AuthContextFlowTest extends TestCase
         $pessoaUuid = $this->createPessoa('Cooperativa Azul', [
             'empresa' => true,
             'cpf_cnpj' => '00111222000199',
+            'nome_fantasia' => 'Cooperativa Azul Posto',
         ]);
 
         $this->linkUserToGrupo($user->uuid, $grupoUuid);
@@ -43,6 +44,8 @@ class AuthContextFlowTest extends TestCase
             ->assertJsonPath('contexto_login.contexto_pendente', false)
             ->assertJsonPath('contexto_login.contexto_tipo_pessoa', 'empresa')
             ->assertJsonPath('contexto_login.contexto_pessoa_uuid', $pessoaUuid)
+            ->assertJsonPath('contexto_login.opcoes_disponiveis.grupos.0.pessoas.0.nome', 'Cooperativa Azul Posto')
+            ->assertJsonPath('contexto_login.contexto_pessoa.nome_fantasia', 'Cooperativa Azul Posto')
             ->assertJsonPath('contexto_login.opcoes_disponiveis.total_opcoes', 1)
             ->assertCookie($this->accessCookieName())
             ->assertCookie($this->refreshCookieName());
@@ -259,7 +262,7 @@ class AuthContextFlowTest extends TestCase
     {
         $uuid = (string) Str::uuid();
 
-        DB::table('crm.pessoa')->insert(array_merge([
+        $pessoaData = array_merge([
             'uuid' => $uuid,
             'pf_pj' => 'PJ',
             'nome' => $nome,
@@ -270,7 +273,19 @@ class AuthContextFlowTest extends TestCase
             'ativo' => true,
             'created_at' => now(),
             'updated_at' => now(),
-        ], $attributes));
+        ], array_diff_key($attributes, ['nome_fantasia' => true]));
+
+        DB::table('crm.pessoa')->insert($pessoaData);
+
+        if (isset($attributes['nome_fantasia'])) {
+            DB::table('crm.juridica')->insert([
+                'pessoa_uuid' => $uuid,
+                'uuid' => (string) Str::uuid(),
+                'nome_fantasia' => $attributes['nome_fantasia'],
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
 
         return $uuid;
     }
@@ -315,7 +330,7 @@ class AuthContextFlowTest extends TestCase
     }
 
     /**
-     * @param array<int, Cookie> $cookies
+     * @param  array<int, Cookie>  $cookies
      */
     private function cookieValue(array $cookies, string $cookieName): string
     {

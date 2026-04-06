@@ -79,6 +79,10 @@ class CheckPermissao
 
         $path = preg_replace('#^api/#', '', $path);
 
+        if (str_starts_with($path, 'usuarios/empresarial')) {
+            return 'usuarios';
+        }
+
         $segments = collect(explode('/', $path))
             ->filter(fn ($s) => ! str_starts_with($s, '{'))
             ->values();
