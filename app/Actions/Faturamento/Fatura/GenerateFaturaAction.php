@@ -1,0 +1,376 @@
+<?php
+
+namespace App\Actions\Faturamento\Fatura;
+
+use App\Actions\Faturamento\Fatura\Concerns\FormatsFatura;
+use App\Models\Comercial\TabelaDeApoio\TipoFaturamento;
+use App\Models\Comercial\TabelaDeApoio\TipoFaturamentoDia;
+use App\Models\Faturamento\ParametroFatura;
+use App\Repositories\Faturamento\FaturaItemRepository;
+use App\Repositories\Faturamento\FaturaRepository;
+use App\Repositories\Faturamento\LancamentoItemRepository;
+use App\Repositories\Faturamento\OperacaoRepository;
+use App\Repositories\Faturamento\ParametroFaturaRepository;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
+use Illuminate\Support\Facades\DB;
+use Throwable;
+
+class GenerateFaturaAction
+{
+    use FormatsFatura;
+
+    public function __construct(
+        private readonly ParametroFaturaRepository $parametroFaturaRepository,
+        private readonly LancamentoItemRepository $lancamentoItemRepository,
+        private readonly OperacaoRepository $operacaoRepository,
+        private readonly FaturaRepository $faturaRepository,
+        private readonly FaturaItemRepository $faturaItemRepository,
+    ) {
+    }
+
+    public function execute(array $payload = []): array
+    {
+        $dataReferencia = Carbon::parse($payload['data_referencia'] ?? now()->toDateString())->startOfDay();
+        $simular = (bool) ($payload['simular'] ?? false);
+        $parametros = $this->parametroFaturaRepository->listActiveForGeneration($payload);
+
+        $result = [
+            'data_referencia' => $dataReferencia->toDateString(),
+            'simular' => $simular,
+            'resumo' => [
+                'parametros_considerados' => $parametros->count(),
+                'parametros_agendados' => 0,
+                'parametros_com_erro' => 0,
+                'faturas_geradas' => 0,
+                'itens_gerados' => 0,
+                'valor_bruto_total' => '0.00',
+                'valor_taxa_total' => '0.00',
+                'valor_final_total' => '0.00',
+            ],
+            'faturas' => [],
+            'erros' => [],
+        ];
+
+        $duplicateKeys = $parametros
+            ->groupBy(fn (ParametroFatura $parametro) => $parametro->pessoa_uuid.'|'.$parametro->produto_servicos_uuid)
+            ->filter(fn (Collection $group) => $group->count() > 1)
+            ->keys()
+            ->all();
+
+        foreach ($parametros as $parametro) {
+            $contextKey = $parametro->pessoa_uuid.'|'.$parametro->produto_servicos_uuid;
+
+            if (in_array($contextKey, $duplicateKeys, true)) {
+                $result['resumo']['parametros_com_erro']++;
+                $result['erros'][] = [
+                    'parametro_fatura_uuid' => $parametro->uuid,
+                    'pessoa_uuid' => $parametro->pessoa_uuid,
+                    'produto_servicos_uuid' => $parametro->produto_servicos_uuid,
+                    'erro' => 'Existe mais de um parametro ativo para a mesma combinacao de pessoa e produto.',
+                ];
+
+                continue;
+            }
+
+            $matchedDia = $this->resolveMatchedBillingDay($parametro->tipoFaturamento, $dataReferencia);
+            if ($matchedDia === null) {
+                if ($parametro->tipoFaturamento?->dias?->isEmpty() ?? true) {
+                    $result['resumo']['parametros_com_erro']++;
+                    $result['erros'][] = [
+                        'parametro_fatura_uuid' => $parametro->uuid,
+                        'pessoa_uuid' => $parametro->pessoa_uuid,
+                        'produto_servicos_uuid' => $parametro->produto_servicos_uuid,
+                        'erro' => 'Tipo de faturamento sem agenda valida.',
+                    ];
+                }
+
+                continue;
+            }
+
+            $tipoDocumentoUuids = $parametro->tipoFaturamento->origemDocumentos
+                ->pluck('tipo_documento_uuid')
+                ->filter()
+                ->unique()
+                ->values()
+                ->all();
+
+            if ($tipoDocumentoUuids === []) {
+                $result['resumo']['parametros_com_erro']++;
+                $result['erros'][] = [
+                    'parametro_fatura_uuid' => $parametro->uuid,
+                    'pessoa_uuid' => $parametro->pessoa_uuid,
+                    'produto_servicos_uuid' => $parametro->produto_servicos_uuid,
+                    'erro' => 'Tipo de faturamento sem origem documental valida.',
+                ];
+
+                continue;
+            }
+
+            $result['resumo']['parametros_agendados']++;
+
+            $regras = $this->resolveRulesByParametro($parametro);
+
+            foreach ($regras as $rule) {
+                try {
+                    $preview = $this->buildPreview($parametro, $dataReferencia, $tipoDocumentoUuids, $rule);
+
+                    if ($preview === null) {
+                        continue;
+                    }
+
+                    if ($simular) {
+                        $publicPreview = $this->makePublicPreview($preview);
+                        $result['faturas'][] = $publicPreview;
+                        $result['resumo']['itens_gerados'] += $publicPreview['itens_count'];
+                        $result['resumo']['valor_bruto_total'] = $this->sumMoney($result['resumo']['valor_bruto_total'], $publicPreview['valor_bruto']);
+                        $result['resumo']['valor_taxa_total'] = $this->sumMoney($result['resumo']['valor_taxa_total'], $publicPreview['valor_taxa']);
+                        $result['resumo']['valor_final_total'] = $this->sumMoney($result['resumo']['valor_final_total'], $publicPreview['valor_final']);
+                        $result['resumo']['faturas_geradas']++;
+
+                        continue;
+                    }
+
+                    $persisted = DB::transaction(function () use ($preview, $rule) {
+                        $fatura = $this->faturaRepository->create($preview['attributes']);
+                        $this->faturaItemRepository->insertMany($preview['items']);
+
+                        if ($rule['tipo'] === 'LANCAMENTO') {
+                            $this->lancamentoItemRepository->markAsFaturado($preview['source_uuids'], $fatura->uuid);
+                        } else {
+                            $this->operacaoRepository->markAsFaturado($preview['source_uuids'], $fatura->uuid);
+                        }
+
+                        return $this->faturaRepository->findByUuidOrFail($fatura->uuid, [
+                            'pessoa',
+                            'produtoServico',
+                            'planoPagamento',
+                            'tipoFaturamento',
+                            'itens.tipoDocumento',
+                        ]);
+                    });
+
+                    $formatted = $this->formatFatura($persisted, true);
+                    $result['faturas'][] = $formatted;
+                    $result['resumo']['itens_gerados'] += $preview['itens_count'];
+                    $result['resumo']['valor_bruto_total'] = $this->sumMoney($result['resumo']['valor_bruto_total'], $preview['valor_bruto']);
+                    $result['resumo']['valor_taxa_total'] = $this->sumMoney($result['resumo']['valor_taxa_total'], $preview['valor_taxa']);
+                    $result['resumo']['valor_final_total'] = $this->sumMoney($result['resumo']['valor_final_total'], $preview['valor_final']);
+                    $result['resumo']['faturas_geradas']++;
+                } catch (Throwable $exception) {
+                    $result['resumo']['parametros_com_erro']++;
+                    $result['erros'][] = [
+                        'parametro_fatura_uuid' => $parametro->uuid,
+                        'pessoa_uuid' => $parametro->pessoa_uuid,
+                        'produto_servicos_uuid' => $parametro->produto_servicos_uuid,
+                        'tipo' => $rule['tipo'],
+                        'erro' => $exception->getMessage(),
+                    ];
+                }
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * @param  array<int, string>  $tipoDocumentoUuids
+     * @param  array{tipo: string, regra_origem: string}  $rule
+     * @return array<string, mixed>|null
+     */
+    private function buildPreview(
+        ParametroFatura $parametro,
+        Carbon $dataReferencia,
+        array $tipoDocumentoUuids,
+        array $rule
+    ): ?array {
+        $context = [
+            'pessoa_uuid' => $parametro->pessoa_uuid,
+            'produto_servicos_uuid' => $parametro->produto_servicos_uuid,
+            'data_referencia' => $dataReferencia->toDateString(),
+            'tipo_documento_uuids' => $tipoDocumentoUuids,
+            'regra_origem' => $rule['regra_origem'],
+        ];
+
+        $sources = $rule['tipo'] === 'LANCAMENTO'
+            ? $this->lancamentoItemRepository->listEligibleForFatura($context)
+            : $this->operacaoRepository->listEligibleForFatura($context);
+
+        if ($sources->isEmpty()) {
+            return null;
+        }
+
+        $valorBruto = 0.0;
+        $valorTaxa = 0.0;
+        $valorFinal = 0.0;
+        $items = [];
+        $sourceUuids = [];
+        $periodoInicio = null;
+        $periodoFim = null;
+
+        foreach ($sources as $source) {
+            $valorOrigem = (float) $source->valor_origem;
+            $valorTaxaItem = round($valorOrigem * ((float) $parametro->taxa / 100), 2);
+            $valorTotalItem = round($valorOrigem + $valorTaxaItem, 2);
+            $dataOrigem = Carbon::parse($source->data_origem)->toDateString();
+
+            $periodoInicio = $periodoInicio === null || $dataOrigem < $periodoInicio ? $dataOrigem : $periodoInicio;
+            $periodoFim = $periodoFim === null || $dataOrigem > $periodoFim ? $dataOrigem : $periodoFim;
+
+            $items[] = [
+                'uuid' => null,
+                'fatura_uuid' => null,
+                'fato_gerador_tipo' => $rule['tipo'] === 'LANCAMENTO' ? 'LANCAMENTO_ITEM' : 'OPERACAO',
+                'lancamento_uuid' => $source->lancamento_uuid,
+                'lancamento_item_uuid' => $source->lancamento_item_uuid ?? null,
+                'operacao_uuid' => $source->operacao_uuid ?? null,
+                'tipo_documento_uuid' => $source->tipo_documento_uuid,
+                'data_origem' => $dataOrigem,
+                'valor_origem' => $valorOrigem,
+                'valor_taxa' => $valorTaxaItem,
+                'valor_total' => $valorTotalItem,
+                'metadata' => json_encode([
+                    'regra_origem' => $rule['regra_origem'],
+                    'tipo_faturamento_uuid' => $parametro->tipo_faturamento_uuid,
+                ]),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ];
+
+            $sourceUuids[] = $rule['tipo'] === 'LANCAMENTO'
+                ? $source->lancamento_item_uuid
+                : $source->operacao_uuid;
+
+            $valorBruto += $valorOrigem;
+            $valorTaxa += $valorTaxaItem;
+            $valorFinal += $valorTotalItem;
+        }
+
+        $faturaUuid = (string) Str::uuid();
+
+        $items = array_map(function (array $item) use ($faturaUuid): array {
+            $item['uuid'] = (string) Str::uuid();
+            $item['fatura_uuid'] = $faturaUuid;
+
+            return $item;
+        }, $items);
+
+        $attributes = [
+            'uuid' => $faturaUuid,
+            'pessoa_uuid' => $parametro->pessoa_uuid,
+            'produto_servicos_uuid' => $parametro->produto_servicos_uuid,
+            'parametro_fatura_uuid' => $parametro->uuid,
+            'plano_pagamento_uuid' => $parametro->plano_pagamento_uuid,
+            'tipo_faturamento_uuid' => $parametro->tipo_faturamento_uuid,
+            'data' => $dataReferencia->toDateString(),
+            'regra_origem' => $rule['regra_origem'],
+            'tipo' => $rule['tipo'],
+            'status' => 'ABERTA',
+            'periodo_inicio' => $periodoInicio,
+            'periodo_fim' => $periodoFim,
+            'data_vencimento' => null,
+            'taxa_snapshot' => $parametro->taxa,
+            'valor_bruto' => round($valorBruto, 2),
+            'valor_taxa' => round($valorTaxa, 2),
+            'valor_final' => round($valorFinal, 2),
+            'envio_valor' => round($valorFinal, 2),
+            'financeiro_integrado' => false,
+            'financeiro_fatura_uuid' => null,
+        ];
+
+        return [
+            'uuid' => $faturaUuid,
+            'pessoa_uuid' => $parametro->pessoa_uuid,
+            'pessoa_nome' => $parametro->pessoa?->nome,
+            'produto_servicos_uuid' => $parametro->produto_servicos_uuid,
+            'produto_servicos_nome' => $parametro->produtoServico?->nome,
+            'parametro_fatura_uuid' => $parametro->uuid,
+            'plano_pagamento_uuid' => $parametro->plano_pagamento_uuid,
+            'plano_pagamento_nome' => $parametro->planoPagamento?->nome,
+            'tipo_faturamento_uuid' => $parametro->tipo_faturamento_uuid,
+            'tipo_faturamento_nome' => $parametro->tipoFaturamento?->nome,
+            'data' => $dataReferencia->toDateString(),
+            'regra_origem' => $rule['regra_origem'],
+            'tipo' => $rule['tipo'],
+            'status' => 'ABERTA',
+            'periodo_inicio' => $periodoInicio,
+            'periodo_fim' => $periodoFim,
+            'taxa_snapshot' => $this->formatDecimal($parametro->taxa),
+            'valor_bruto' => $this->formatDecimal($valorBruto),
+            'valor_taxa' => $this->formatDecimal($valorTaxa),
+            'valor_final' => $this->formatDecimal($valorFinal),
+            'envio_valor' => $this->formatDecimal($valorFinal),
+            'itens_count' => count($items),
+            'itens' => array_map(function (array $item): array {
+                return [
+                    'uuid' => $item['uuid'],
+                    'fato_gerador_tipo' => $item['fato_gerador_tipo'],
+                    'lancamento_uuid' => $item['lancamento_uuid'],
+                    'lancamento_item_uuid' => $item['lancamento_item_uuid'],
+                    'operacao_uuid' => $item['operacao_uuid'],
+                    'tipo_documento_uuid' => $item['tipo_documento_uuid'],
+                    'data_origem' => $item['data_origem'],
+                    'valor_origem' => $this->formatDecimal($item['valor_origem']),
+                    'valor_taxa' => $this->formatDecimal($item['valor_taxa']),
+                    'valor_total' => $this->formatDecimal($item['valor_total']),
+                    'metadata' => json_decode($item['metadata'], true),
+                ];
+            }, $items),
+            'attributes' => $attributes,
+            'items' => $items,
+            'source_uuids' => $sourceUuids,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $preview
+     * @return array<string, mixed>
+     */
+    private function makePublicPreview(array $preview): array
+    {
+        unset($preview['attributes'], $preview['items'], $preview['source_uuids']);
+
+        return $preview;
+    }
+
+    /**
+     * @return array<int, array{tipo: string, regra_origem: string}>
+     */
+    private function resolveRulesByParametro(ParametroFatura $parametro): array
+    {
+        $hasEmissao = $parametro->tipoFaturamento->origemDocumentos
+            ->contains(fn ($item) => $item->nome_origem === 'EMISSAO');
+
+        return [
+            [
+                'tipo' => 'LANCAMENTO',
+                'regra_origem' => $hasEmissao ? 'EMISSAO' : 'CONSUMO',
+            ],
+            [
+                'tipo' => 'CONSUMO',
+                'regra_origem' => 'CONSUMO',
+            ],
+        ];
+    }
+
+    private function resolveMatchedBillingDay(?TipoFaturamento $tipoFaturamento, Carbon $dataReferencia): ?TipoFaturamentoDia
+    {
+        if ($tipoFaturamento === null) {
+            return null;
+        }
+
+        $weekday = $dataReferencia->dayOfWeekIso;
+
+        return $tipoFaturamento->dias
+            ->sortBy('dias')
+            ->first(function (TipoFaturamentoDia $dia) use ($weekday) {
+                return $dia->execucaoDias->contains(fn ($execucaoDia) => (int) $execucaoDia->dias === $weekday);
+            });
+    }
+
+    private function sumMoney(string $current, string $addition): string
+    {
+        return number_format((float) $current + (float) $addition, 2, '.', '');
+    }
+}

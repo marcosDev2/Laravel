@@ -3,6 +3,9 @@
 namespace App\Models\Faturamento;
 
 use App\Models\BaseModel;
+use App\Models\Lancamento\Lancamento;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
 class LancamentoItem extends BaseModel
@@ -52,5 +55,25 @@ class LancamentoItem extends BaseModel
                 $model->uuid = Str::uuid()->toString();
             }
         });
+    }
+
+    public function lancamento(): BelongsTo
+    {
+        return $this->belongsTo(Lancamento::class, 'lancamento_uuid', 'uuid');
+    }
+
+    public function faturaTransportadora(): BelongsTo
+    {
+        return $this->belongsTo(Fatura::class, 'fatura_transportadora_uuid', 'uuid');
+    }
+
+    public function faturaItens(): HasMany
+    {
+        return $this->hasMany(FaturaItem::class, 'lancamento_item_uuid', 'uuid');
+    }
+
+    public function operacoes(): HasMany
+    {
+        return $this->hasMany(Operacao::class, 'lancamento_item_uuid', 'uuid');
     }
 }

@@ -1,0 +1,59 @@
+<?php
+
+namespace Tests\Feature\Faturamento;
+
+use Database\Seeders\Faturamento\ConferenciaSeedHelper;
+use Database\Seeders\Faturamento\FaturaOperacionalSeeder;
+use Database\Seeders\Faturamento\FaturaOperacionalSeedHelper;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class FaturaOperacionalSeederTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_fatura_operacional_seeder_creates_manual_test_scenarios(): void
+    {
+        $this->seed(FaturaOperacionalSeeder::class);
+
+        $this->assertDatabaseHas('faturamento.parametros_fatura', [
+            'uuid' => FaturaOperacionalSeedHelper::uuid(FaturaOperacionalSeedHelper::PARAMETRO_EMISSAO),
+            'pessoa_uuid' => ConferenciaSeedHelper::BENEFICIARIO_A,
+            'produto_servicos_uuid' => ConferenciaSeedHelper::PRODUTO_DOC_FRETE,
+            'ativo' => true,
+        ]);
+
+        $this->assertDatabaseHas('faturamento.parametros_fatura', [
+            'uuid' => FaturaOperacionalSeedHelper::uuid(FaturaOperacionalSeedHelper::PARAMETRO_CONSUMO),
+            'pessoa_uuid' => ConferenciaSeedHelper::BENEFICIARIO_B,
+            'produto_servicos_uuid' => ConferenciaSeedHelper::PRODUTO_CIOT,
+            'ativo' => true,
+        ]);
+
+        $this->assertDatabaseHas('lancamento.lancamento_item', [
+            'uuid' => FaturaOperacionalSeedHelper::uuid(FaturaOperacionalSeedHelper::ITEM_EMISSAO_1),
+            'lancamento_status' => 'A',
+            'conferido' => true,
+            'tipo_documento_uuid' => ConferenciaSeedHelper::TIPO_SD,
+        ]);
+
+        $this->assertDatabaseHas('lancamento.lancamento_item', [
+            'uuid' => FaturaOperacionalSeedHelper::uuid(FaturaOperacionalSeedHelper::ITEM_CONSUMO_1),
+            'lancamento_status' => 'A',
+            'conferido' => true,
+            'tipo_documento_uuid' => ConferenciaSeedHelper::TIPO_AD,
+        ]);
+
+        $this->assertDatabaseHas('lancamento.operacoes', [
+            'uuid' => FaturaOperacionalSeedHelper::uuid(FaturaOperacionalSeedHelper::OPERACAO_EMISSAO_1),
+            'beneficiario_uuid' => ConferenciaSeedHelper::BENEFICIARIO_A,
+            'faturado' => false,
+        ]);
+
+        $this->assertDatabaseHas('lancamento.operacoes', [
+            'uuid' => FaturaOperacionalSeedHelper::uuid(FaturaOperacionalSeedHelper::OPERACAO_CONSUMO_1),
+            'beneficiario_uuid' => ConferenciaSeedHelper::BENEFICIARIO_B,
+            'faturado' => false,
+        ]);
+    }
+}

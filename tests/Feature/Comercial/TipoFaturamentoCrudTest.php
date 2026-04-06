@@ -400,7 +400,6 @@ class TipoFaturamentoCrudTest extends TestCase
 
         $response = $this->putJson(self::BASE_URL . "/{$uuid}", [
             'nome' => '  Quinzenal  ',
-            'ativo' => false,
             'origem' => [
                 ['nome_origem' => 'CONSUMO', 'documentos_uuid' => [$documentoC, $documentoB]],
             ],
@@ -413,7 +412,7 @@ class TipoFaturamentoCrudTest extends TestCase
 
         $response->assertOk()
             ->assertJsonPath('data.nome', 'QUINZENAL')
-            ->assertJsonPath('data.ativo', false)
+            ->assertJsonPath('data.ativo', true)
             ->assertJsonCount(1, 'data.origem')
             ->assertJsonPath('data.origem.0.nome_origem', 'CONSUMO')
             ->assertJsonPath('data.origem.0.documentos_uuid.0', $documentosConsumo[0])
@@ -425,7 +424,7 @@ class TipoFaturamentoCrudTest extends TestCase
         $this->assertDatabaseHas('comercial.tipo_faturamento', [
             'uuid' => $uuid,
             'nome' => 'QUINZENAL',
-            'ativo' => false,
+            'ativo' => true,
         ]);
 
         $this->assertDatabaseMissing('comercial.tipo_faturamento_dias', [

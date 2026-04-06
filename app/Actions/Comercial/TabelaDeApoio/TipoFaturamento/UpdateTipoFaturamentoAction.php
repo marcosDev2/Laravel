@@ -27,10 +27,6 @@ class UpdateTipoFaturamentoAction
             'nome' => $data['nome'],
         ];
 
-        if (array_key_exists('ativo', $data)) {
-            $payload['ativo'] = (bool) $data['ativo'];
-        }
-
         $tipoFaturamento = DB::transaction(function () use ($tipoFaturamento, $payload, $data) {
             $tipoFaturamento = $this->repository->update($tipoFaturamento, $payload);
             $tipoFaturamento = $this->repository->replaceDias($tipoFaturamento, $data['dias']);

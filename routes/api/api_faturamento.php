@@ -3,6 +3,7 @@
 use App\Http\Controllers\Faturamento\TabelaDeApoio\MotivoReprovacaoController;
 use App\Http\Controllers\Faturamento\TabelaDeApoio\TipoDocumentoController;
 use App\Http\Controllers\Faturamento\Conferencia\ConferenciaController;
+use App\Http\Controllers\Faturamento\FaturaController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('auth:sanctum')->prefix('faturamento')->group(function () {
@@ -26,4 +27,7 @@ Route::middleware('auth:sanctum')->prefix('faturamento')->group(function () {
     Route::post('conferencia/lancamentos/{uuid}/aprovar', [ConferenciaController::class, 'aprovar']);
     Route::post('conferencia/lancamentos/{uuid}/reprovar', [ConferenciaController::class, 'reprovar']);
 
+    Route::get('faturas', [FaturaController::class, 'index']);
+    Route::get('faturas/{uuid}', [FaturaController::class, 'show']);
+    Route::post('faturas/gerar', [FaturaController::class, 'gerar']);
 });
