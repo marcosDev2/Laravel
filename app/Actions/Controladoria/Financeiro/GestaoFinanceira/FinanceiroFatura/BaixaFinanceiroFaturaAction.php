@@ -205,7 +205,18 @@ class BaixaFinanceiroFaturaAction
 
     private function resolveMarcadorRemanescente(FinanceiroFatura $fatura): string
     {
-        return sprintf('[REMANESCENTE_BAIXA_ORIGEM:%s]', (string) $fatura->uuid);
+        $origemUuid = (string) $fatura->uuid;
+        $origemSerial = $fatura->serial !== null ? (int) $fatura->serial : null;
+
+        if ($origemSerial === null) {
+            return sprintf('[REMANESCENTE_BAIXA_ORIGEM:%s]', $origemUuid);
+        }
+
+        return sprintf(
+            '[REMANESCENTE_BAIXA_ORIGEM:%s][REMANESCENTE_BAIXA_ORIGEM_SERIAL:%d]',
+            $origemUuid,
+            $origemSerial
+        );
     }
 
     private function resolveDataBaixa(?string $dataBaixa): string

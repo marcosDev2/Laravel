@@ -220,4 +220,94 @@ class ListFinanceiroFaturaActionTest extends TestCase
         $this->assertSame($origemUuid, $item['fatura_origem_uuid']);
         $this->assertSame($origemSerial, $item['fatura_origem_serial']);
     }
+
+    public function test_execute_uses_serial_from_marker_without_repository_lookup(): void
+    {
+        $origemUuid = '6762f0dd-4cf7-4a67-a43d-9fc0b4341dbf';
+        $origemSerial = 11223;
+
+        $fatura = new FinanceiroFatura();
+        $fatura->uuid = 'fatura-uuid-5';
+        $fatura->empresa_uuid = 'empresa-uuid-5';
+        $fatura->pessoa_uuid = 'pessoa-uuid-5';
+        $fatura->conta_fluxo_uuid = 'fluxo-uuid-5';
+        $fatura->status = FaturaStatus::ABERTA;
+        $fatura->adiantamento = false;
+        $fatura->renegociada = false;
+        $fatura->observacao = "[REMANESCENTE_BAIXA_ORIGEM:{$origemUuid}][REMANESCENTE_BAIXA_ORIGEM_SERIAL:{$origemSerial}]";
+
+        $repo = $this->createMock(FinanceiroFaturaRepository::class);
+        $repo->expects($this->once())
+            ->method('paginate')
+            ->with([])
+            ->willReturn($this->makePaginator([$fatura]));
+        $repo->expects($this->once())
+            ->method('getAdiantamentoCountByPessoa')
+            ->with(['pessoa-uuid-5'])
+            ->willReturn(['pessoa-uuid-5' => 0]);
+        $repo->expects($this->once())
+            ->method('getSerialsByUuids')
+            ->with([])
+            ->willReturn([]);
+
+        $paramRepo = $this->createMock(ParametroPorEmpresaRepository::class);
+        $paramRepo->expects($this->once())
+            ->method('getTaxasByEmpresaUuids')
+            ->with(['empresa-uuid-5'])
+            ->willReturn([]);
+
+        $action = new ListFinanceiroFaturaAction($repo, $paramRepo);
+        $response = $action->execute();
+
+        $item = $response->getCollection()->first();
+
+        $this->assertTrue($item['fatura_remanescente']);
+        $this->assertSame($origemUuid, $item['fatura_origem_uuid']);
+        $this->assertSame($origemSerial, $item['fatura_origem_serial']);
+    }
+
+    public function test_execute_resolves_serial_when_marker_uuid_is_uppercase(): void
+    {
+        $origemUuid = 'BC728BB4-6622-4164-8204-B1D194E63746';
+        $origemSerial = 99887;
+
+        $fatura = new FinanceiroFatura();
+        $fatura->uuid = 'fatura-uuid-6';
+        $fatura->empresa_uuid = 'empresa-uuid-6';
+        $fatura->pessoa_uuid = 'pessoa-uuid-6';
+        $fatura->conta_fluxo_uuid = 'fluxo-uuid-6';
+        $fatura->status = FaturaStatus::ABERTA;
+        $fatura->adiantamento = false;
+        $fatura->renegociada = false;
+        $fatura->observacao = "Baixa parcial\n[REMANESCENTE_BAIXA_ORIGEM:{$origemUuid}]";
+
+        $repo = $this->createMock(FinanceiroFaturaRepository::class);
+        $repo->expects($this->once())
+            ->method('paginate')
+            ->with([])
+            ->willReturn($this->makePaginator([$fatura]));
+        $repo->expects($this->once())
+            ->method('getAdiantamentoCountByPessoa')
+            ->with(['pessoa-uuid-6'])
+            ->willReturn(['pessoa-uuid-6' => 0]);
+        $repo->expects($this->once())
+            ->method('getSerialsByUuids')
+            ->with([$origemUuid])
+            ->willReturn([strtolower($origemUuid) => $origemSerial]);
+
+        $paramRepo = $this->createMock(ParametroPorEmpresaRepository::class);
+        $paramRepo->expects($this->once())
+            ->method('getTaxasByEmpresaUuids')
+            ->with(['empresa-uuid-6'])
+            ->willReturn([]);
+
+        $action = new ListFinanceiroFaturaAction($repo, $paramRepo);
+        $response = $action->execute();
+
+        $item = $response->getCollection()->first();
+
+        $this->assertTrue($item['fatura_remanescente']);
+        $this->assertSame($origemUuid, $item['fatura_origem_uuid']);
+        $this->assertSame($origemSerial, $item['fatura_origem_serial']);
+    }
 }

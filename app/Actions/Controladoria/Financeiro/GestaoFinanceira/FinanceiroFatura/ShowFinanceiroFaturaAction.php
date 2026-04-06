@@ -32,8 +32,8 @@ class ShowFinanceiroFaturaAction
 
     private function transform($fatura): array
     {
-        [$faturaRemanescente, $faturaOrigemUuid] = $this->resolveOrigemRemanescente($fatura->observacao);
-        $faturaOrigemSerial = $this->resolveSerialFaturaOrigem($faturaOrigemUuid);
+        [$faturaRemanescente, $faturaOrigemUuid, $faturaOrigemSerial] = $this->resolveOrigemRemanescente($fatura->observacao);
+        $faturaOrigemSerial = $faturaOrigemSerial ?? $this->resolveSerialFaturaOrigem($faturaOrigemUuid);
 
         return [
             'uuid' => $fatura->uuid,
@@ -68,24 +68,39 @@ class ShowFinanceiroFaturaAction
     }
 
     /**
-     * @return array{0: bool, 1: ?string}
+     * @return array{0: bool, 1: ?string, 2: ?int}
      */
     private function resolveOrigemRemanescente(?string $observacao): array
     {
         if (!is_string($observacao) || trim($observacao) === '') {
-            return [false, null];
+            return [false, null, null];
         }
 
         if (!preg_match('/\[REMANESCENTE_BAIXA_ORIGEM:([^\]]+)\]/i', $observacao, $matches)) {
-            return [false, null];
+            return [false, null, null];
         }
 
         $uuidOrigem = trim((string) ($matches[1] ?? ''));
         if ($uuidOrigem === '' || !Str::isUuid($uuidOrigem)) {
-            return [false, null];
+            return [false, null, null];
         }
 
-        return [true, $uuidOrigem];
+        return [true, $uuidOrigem, $this->resolveOrigemRemanescenteSerial($observacao)];
+    }
+
+    private function resolveOrigemRemanescenteSerial(?string $observacao): ?int
+    {
+        if (!is_string($observacao) || trim($observacao) === '') {
+            return null;
+        }
+
+        if (!preg_match('/\[REMANESCENTE_BAIXA_ORIGEM_SERIAL:(\d+)\]/i', $observacao, $matches)) {
+            return null;
+        }
+
+        $serial = (int) ($matches[1] ?? 0);
+
+        return $serial > 0 ? $serial : null;
     }
 
     private function resolveSerialFaturaOrigem(?string $uuidOrigem): ?int
@@ -94,6 +109,8 @@ class ShowFinanceiroFaturaAction
             return null;
         }
 
-        return $this->repository->getSerialsByUuids([$uuidOrigem])[$uuidOrigem] ?? null;
+        $serials = $this->repository->getSerialsByUuids([$uuidOrigem]);
+
+        return $serials[strtolower($uuidOrigem)] ?? null;
     }
 }
