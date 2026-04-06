@@ -71,6 +71,7 @@ class ListFinanceiroFaturaActionTest extends TestCase
         $this->assertTrue($item['renegociada']);
         $this->assertFalse($item['fatura_remanescente']);
         $this->assertNull($item['fatura_origem_uuid']);
+        $this->assertNull($item['fatura_origem_serial']);
         $this->assertSame('fluxo-uuid-1', $item['conta_fluxo_uuid']);
     }
 
@@ -123,6 +124,7 @@ class ListFinanceiroFaturaActionTest extends TestCase
         $this->assertFalse($item['renegociada']);
         $this->assertFalse($item['fatura_remanescente']);
         $this->assertNull($item['fatura_origem_uuid']);
+        $this->assertNull($item['fatura_origem_serial']);
         $this->assertSame('fluxo-uuid-2', $item['conta_fluxo_uuid']);
     }
 
@@ -171,6 +173,7 @@ class ListFinanceiroFaturaActionTest extends TestCase
         $this->assertFalse($item['renegociada']);
         $this->assertFalse($item['fatura_remanescente']);
         $this->assertNull($item['fatura_origem_uuid']);
+        $this->assertNull($item['fatura_origem_serial']);
     }
 
     public function test_execute_marks_fatura_as_remanescente_when_marker_is_present(): void
@@ -213,7 +216,8 @@ class ListFinanceiroFaturaActionTest extends TestCase
 
         $item = $response->getCollection()->first();
 
-        $this->assertSame($origemSerial, $item['fatura_remanescente']);
+        $this->assertTrue($item['fatura_remanescente']);
         $this->assertSame($origemUuid, $item['fatura_origem_uuid']);
+        $this->assertSame($origemSerial, $item['fatura_origem_serial']);
     }
 }

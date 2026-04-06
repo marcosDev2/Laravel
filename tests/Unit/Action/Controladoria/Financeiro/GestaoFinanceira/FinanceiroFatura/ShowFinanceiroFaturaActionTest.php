@@ -39,8 +39,9 @@ class ShowFinanceiroFaturaActionTest extends TestCase
         $action = new ShowFinanceiroFaturaAction($repository);
         $result = $action->execute('fddba992-7d1b-488f-b39b-5f80f8dd4fd9');
 
-        $this->assertSame($origemSerial, $result['data']['fatura_remanescente']);
+        $this->assertTrue($result['data']['fatura_remanescente']);
         $this->assertSame($origemUuid, $result['data']['fatura_origem_uuid']);
+        $this->assertSame($origemSerial, $result['data']['fatura_origem_serial']);
     }
 
     public function test_execute_returns_non_remanescente_when_marker_is_missing_or_invalid(): void
@@ -70,5 +71,6 @@ class ShowFinanceiroFaturaActionTest extends TestCase
 
         $this->assertFalse($result['data']['fatura_remanescente']);
         $this->assertNull($result['data']['fatura_origem_uuid']);
+        $this->assertNull($result['data']['fatura_origem_serial']);
     }
 }
