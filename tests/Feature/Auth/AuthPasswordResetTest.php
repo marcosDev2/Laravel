@@ -33,34 +33,34 @@ class AuthPasswordResetTest extends TestCase
         Notification::fake();
 
         $response = $this->postJson('/api/auth/esqueci-senha', [
-            'email' => $user->email,
+            'cpf' => '111.444.777-35',
         ]);
 
         $response->assertStatus(200)
             ->assertJson([
-                'message' => 'Se o e-mail existir e estiver ativo, enviaremos as instruções de redefinição.',
+                'message' => 'Se o CPF existir e estiver ativo, enviaremos as instruções de redefinição.',
             ]);
 
         Notification::assertSentTo($user, ResetPassword::class);
     }
 
-    public function test_esqueci_senha_with_nonexistent_email_returns_generic_message_without_notification(): void
+    public function test_esqueci_senha_with_nonexistent_cpf_returns_generic_message_without_notification(): void
     {
         Notification::fake();
 
         $response = $this->postJson('/api/auth/esqueci-senha', [
-            'email' => 'nao-existe@example.com',
+            'cpf' => '123.456.789-09',
         ]);
 
         $response->assertStatus(200)
             ->assertJson([
-                'message' => 'Se o e-mail existir e estiver ativo, enviaremos as instruções de redefinição.',
+                'message' => 'Se o CPF existir e estiver ativo, enviaremos as instruções de redefinição.',
             ]);
 
         Notification::assertNothingSent();
     }
 
-    public function test_esqueci_senha_with_inactive_user_returns_generic_message_without_notification(): void
+    public function test_esqueci_senha_with_inactive_user_cpf_returns_generic_message_without_notification(): void
     {
         User::create([
             'cpf' => '22178565026',
@@ -73,12 +73,12 @@ class AuthPasswordResetTest extends TestCase
         Notification::fake();
 
         $response = $this->postJson('/api/auth/esqueci-senha', [
-            'email' => 'inativo@example.com',
+            'cpf' => '22178565026',
         ]);
 
         $response->assertStatus(200)
             ->assertJson([
-                'message' => 'Se o e-mail existir e estiver ativo, enviaremos as instruções de redefinição.',
+                'message' => 'Se o CPF existir e estiver ativo, enviaremos as instruções de redefinição.',
             ]);
 
         Notification::assertNothingSent();
@@ -87,7 +87,7 @@ class AuthPasswordResetTest extends TestCase
     public function test_redefinir_senha_with_valid_token_updates_password_and_revokes_tokens(): void
     {
         $user = User::create([
-            'cpf' => '03234724074',
+            'cpf' => '12345678909',
             'senha' => Hash::make('Senha@123'),
             'email' => 'reset@example.com',
             'nome' => 'Usuário Reset',
@@ -100,7 +100,7 @@ class AuthPasswordResetTest extends TestCase
         Notification::fake();
 
         $this->postJson('/api/auth/esqueci-senha', [
-            'email' => $user->email,
+            'cpf' => $user->cpf,
         ])->assertStatus(200);
 
         $token = null;
@@ -187,12 +187,12 @@ class AuthPasswordResetTest extends TestCase
 
         for ($i = 0; $i < 3; $i++) {
             $this->postJson('/api/auth/esqueci-senha', [
-                'email' => 'limite@example.com',
+                'cpf' => '123.456.789-09',
             ])->assertStatus(200);
         }
 
         $response = $this->postJson('/api/auth/esqueci-senha', [
-            'email' => 'limite@example.com',
+            'cpf' => '123.456.789-09',
         ]);
 
         $response->assertStatus(429)

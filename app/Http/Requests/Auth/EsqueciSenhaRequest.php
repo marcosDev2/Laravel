@@ -14,14 +14,14 @@ class EsqueciSenhaRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $this->merge([
-            'email' => mb_strtolower(trim((string) $this->input('email', ''))),
+            'cpf' => preg_replace('/\D/', '', (string) $this->input('cpf', '')),
         ]);
     }
 
     public function rules(): array
     {
         return [
-            'email' => ['required', 'email'],
+            'cpf' => ['required', 'string', 'cpf'],
         ];
     }
 }

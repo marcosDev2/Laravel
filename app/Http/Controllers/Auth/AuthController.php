@@ -173,10 +173,10 @@ class AuthController extends Controller
 
     public function esqueciSenha(EsqueciSenhaRequest $request): JsonResponse
     {
-        $this->sendPasswordResetLinkAction->execute($request->validated('email'));
+        $this->sendPasswordResetLinkAction->execute($request->validated('cpf'));
 
         return response()->json([
-            'message' => 'Se o e-mail existir e estiver ativo, enviaremos as instruções de redefinição.',
+            'message' => 'Se o CPF existir e estiver ativo, enviaremos as instruções de redefinição.',
         ], Response::HTTP_OK);
     }
 
