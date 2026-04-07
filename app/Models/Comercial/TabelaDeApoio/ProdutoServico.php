@@ -26,12 +26,14 @@ class ProdutoServico extends BaseModel
         'codigo',
         'ativo',
         'empresa_uuid',
+        'categoria_produto_servicos_uuid',
     ];
 
     protected $hidden = [
         'created_at',
         'updated_at',
         'deleted_at',
+        'categoria_produto_servicos_uuid',
     ];
 
     protected $casts = [
@@ -55,5 +57,14 @@ class ProdutoServico extends BaseModel
     public function empresa(): BelongsTo
     {
         return $this->belongsTo(Empresa::class, 'empresa_uuid', 'pessoa_uuid');
+    }
+
+    public function categoriaProdutoServico(): BelongsTo
+    {
+        return $this->belongsTo(
+            CategoriaProdutoServico::class,
+            'categoria_produto_servicos_uuid',
+            'uuid'
+        );
     }
 }

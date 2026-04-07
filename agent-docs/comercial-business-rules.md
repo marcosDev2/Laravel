@@ -13,6 +13,17 @@ Centralizar apenas as regras de negócio do módulo `Comercial`, para orientar m
 
 ## Tabelas de Apoio: Regras Centrais
 
+### `CategoriaProdutoServicos`
+
+- E um cadastro simples de apoio com `nome` unico global e flag `ativo`.
+- Categoria inativa nao pode ser usada para cadastrar ou atualizar `ProdutoServico`.
+
+### `ProdutoServico`
+
+- No Comercial, `store` e `update` exigem `categoria_produto_servicos_uuid`.
+- O contrato do Comercial expõe a categoria como objeto `categoria_produto_servicos`.
+- O contrato de `api/shared/produto-servicos` nao deve passar a expor categoria por efeito colateral.
+
 ### `MotivoReprovacao`
 
 - No Comercial, o campo de negócio é `nome`.

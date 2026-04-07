@@ -19,6 +19,7 @@ class StoreProdutoServicoRequest extends FormRequest
             'codigo' => ['required', 'string', 'max:80'],
             'ativo' => ['sometimes', 'boolean'],
             'empresa_uuid' => ['required', 'uuid', Rule::exists('empresa', 'pessoa_uuid')],
+            'categoria_produto_servicos_uuid' => ['required', 'uuid'],
         ];
     }
 
@@ -35,6 +36,8 @@ class StoreProdutoServicoRequest extends FormRequest
             'empresa_uuid.required' => 'O UUID da empresa e obrigatorio.',
             'empresa_uuid.uuid' => 'O UUID da empresa deve ser um UUID valido.',
             'empresa_uuid.exists' => 'A empresa informada nao foi encontrada.',
+            'categoria_produto_servicos_uuid.required' => 'O UUID da categoria do produto/servico e obrigatorio.',
+            'categoria_produto_servicos_uuid.uuid' => 'O UUID da categoria do produto/servico deve ser um UUID valido.',
         ];
     }
 

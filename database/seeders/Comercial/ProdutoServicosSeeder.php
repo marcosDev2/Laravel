@@ -20,6 +20,7 @@ class ProdutoServicosSeeder extends Seeder
                 'codigo' => 'CIOT',
                 'ativo' => true,
                 'empresa_uuid' => $empresaPessoaUuid,
+                'categoria_produto_servicos_uuid' => null,
                 'deleted_at' => null,
             ],
             [
@@ -28,6 +29,7 @@ class ProdutoServicosSeeder extends Seeder
                 'codigo' => 'FRETE',
                 'ativo' => true,
                 'empresa_uuid' => $empresaPessoaUuid,
+                'categoria_produto_servicos_uuid' => null,
                 'deleted_at' => null,
             ],
             [
@@ -36,6 +38,7 @@ class ProdutoServicosSeeder extends Seeder
                 'codigo' => 'FRETE',
                 'ativo' => true,
                 'empresa_uuid' => $empresaPessoaUuid,
+                'categoria_produto_servicos_uuid' => null,
                 'deleted_at' => null,
             ],
         ];
@@ -50,7 +53,15 @@ class ProdutoServicosSeeder extends Seeder
         DB::table('comercial.produto_servicos')->upsert(
             $rows,
             ['uuid'],
-            ['nome', 'codigo', 'ativo', 'empresa_uuid', 'deleted_at', 'updated_at']
+            [
+                'nome',
+                'codigo',
+                'ativo',
+                'empresa_uuid',
+                'categoria_produto_servicos_uuid',
+                'deleted_at',
+                'updated_at',
+            ]
         );
     }
 

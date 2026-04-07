@@ -4,6 +4,7 @@ use App\Http\Controllers\Comercial\ComercialModuleController;
 use App\Http\Controllers\Comercial\PipelineController;
 use App\Http\Controllers\Comercial\PipelineDocumentoTipoController;
 use App\Http\Controllers\Comercial\TabelaDeApoio\CanalOrigemController;
+use App\Http\Controllers\Comercial\TabelaDeApoio\CategoriaProdutoServicoController;
 use App\Http\Controllers\Comercial\TabelaDeApoio\ConsultorVendaController;
 use App\Http\Controllers\Comercial\TabelaDeApoio\MotivoReprovacaoController;
 use App\Http\Controllers\Comercial\TabelaDeApoio\PlanoPagamentoController;
@@ -20,6 +21,8 @@ Route::middleware('auth:sanctum')->prefix('comercial')->group(function () {
         ->parameters(['consultores-venda' => 'uuid']);
     Route::apiResource('planos-pagamento', PlanoPagamentoController::class)
         ->parameters(['planos-pagamento' => 'uuid']);
+    Route::apiResource('categoria-produto-servicos', CategoriaProdutoServicoController::class)
+        ->parameters(['categoria-produto-servicos' => 'uuid']);
     Route::apiResource('produto-servicos', ProdutoServicoController::class)
         ->parameters(['produto-servicos' => 'uuid']);
     Route::apiResource('motivos-reprovacao', MotivoReprovacaoController::class)
