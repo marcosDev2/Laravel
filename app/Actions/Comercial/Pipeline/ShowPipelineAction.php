@@ -18,6 +18,11 @@ class ShowPipelineAction
 
     public function execute(string $uuid): array
     {
+        $pipeline = $this->repository->findByUuidOrFail($uuid);
+        if (!$pipeline->visualizada) {
+            $this->repository->update($pipeline, ['visualizada' => true]);
+        }
+
         $pipeline = $this->repository->findByUuidWithDetailsOrFail($uuid);
         $pipeline->loadMissing('logs.usuario');
         $pipeline->setRelation(

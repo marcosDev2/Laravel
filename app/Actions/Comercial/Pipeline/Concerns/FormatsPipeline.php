@@ -23,6 +23,7 @@ trait FormatsPipeline
             'nome' => $pipeline->pessoa?->nome,
             'cnpj' => $pipeline->pessoa?->cpf_cnpj,
             'tipo_empresa' => $tipoEmpresa,
+            'visualizada' => (bool) $pipeline->visualizada,
             'descricao' => $this->formatKanbanDescricao($pipeline, $tipoEmpresa),
             'previsao_termino' => null,
             'funil' => (int) $pipeline->funil,
@@ -38,6 +39,7 @@ trait FormatsPipeline
             'funil' => (int) $pipeline->funil,
             'funil_titulo' => $this->funilTitulo((int) $pipeline->funil),
             'ativo' => (bool) $pipeline->ativo,
+            'visualizada' => (bool) $pipeline->visualizada,
             'canal_origem' => $pipeline->canalOrigem ? [
                 'uuid' => $pipeline->canalOrigem->uuid,
                 'nome' => $pipeline->canalOrigem->nome,

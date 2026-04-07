@@ -35,6 +35,7 @@ class CreatePipelineAction
                 'nome_contato' => $data['nome_contato'],
                 'funil' => 1,
                 'ativo' => true,
+                'visualizada' => false,
             ]);
 
             $this->repository->createTransacaoFunil($pipeline, 1);

@@ -40,6 +40,7 @@ Centralizar apenas as regras de negócio do módulo `Comercial`, para orientar m
 - O avanço normal de funil é sempre sequencial.
 - O funil `4` não fecha via avanço normal; depende do parecer da alta direção.
 - Não pode ser criado novo card de prospecção para pessoa que já esteja em pipeline ativa nos funis `1` a `4`.
+- Pipeline nova nasce com `visualizada = false` e a consulta detalhada marca `visualizada = true`.
 
 ### Funil `2` - Proposta
 

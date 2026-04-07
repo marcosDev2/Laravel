@@ -36,6 +36,7 @@ class PipelineCrudTest extends TestCase
         $response->assertCreated()
             ->assertJsonPath('data.funil', 1)
             ->assertJsonPath('data.nome_contato', 'JOAO COMERCIAL')
+            ->assertJsonPath('data.visualizada', false)
             ->assertJsonPath('data.total_produtos', 0);
 
         $pipelineUuid = $response->json('data.uuid');
@@ -47,6 +48,7 @@ class PipelineCrudTest extends TestCase
             'pessoa_uuid' => $pessoaUuid,
             'consultor_venda_uuid' => $consultorUuid,
             'canal_origem_uuid' => $canalUuid,
+            'visualizada' => false,
         ]);
 
         $this->assertDatabaseHas('comercial.transacoes_funil', [
@@ -318,6 +320,7 @@ class PipelineCrudTest extends TestCase
             ->assertJsonPath('data.0.nome', 'TRANSPORTADORA ALFA')
             ->assertJsonPath('data.0.cnpj', '05037623000152')
             ->assertJsonPath('data.0.tipo_empresa', 'T')
+            ->assertJsonPath('data.0.visualizada', false)
             ->assertJsonPath('data.0.descricao', 'Contato: 67996756145 E-mail: dev1@aproms.com.br')
             ->assertJsonPath('data.0.previsao_termino', null)
             ->assertJsonPath('data.0.funil', 1)
@@ -572,12 +575,18 @@ class PipelineCrudTest extends TestCase
         $response = $this->actingAs($user, 'sanctum')->getJson("/api/comercial/pipelines/{$pipelineUuid}");
 
         $response->assertOk()
+            ->assertJsonPath('data.visualizada', true)
             ->assertJsonCount(1, 'data.documentos')
             ->assertJsonPath('data.documentos.0.tipo_uuid', $tipoComumUuid)
             ->assertJsonPath('data.documentos.0.nome', 'CONTRATO SOCIAL / ALTERAÇÃO')
             ->assertJsonPath('data.documentos.0.somente_transportadora', false)
             ->assertJsonPath('data.documentos.0.arquivos.0.nome_original', 'contrato.pdf')
             ->assertJsonPath('data.documentos.0.arquivos.0.autor', $user->nome);
+
+        $this->assertDatabaseHas('comercial.pipeline', [
+            'uuid' => $pipelineUuid,
+            'visualizada' => true,
+        ]);
     }
 
     public function test_show_returns_produtos_in_flat_shape_using_latest_log_metadata(): void
@@ -2050,6 +2059,7 @@ HTML;
             'funil' => 1,
             'nome_contato' => 'CARD PIPELINE',
             'ativo' => true,
+            'visualizada' => false,
             'created_at' => $now,
             'updated_at' => $now,
         ], $overrides));
