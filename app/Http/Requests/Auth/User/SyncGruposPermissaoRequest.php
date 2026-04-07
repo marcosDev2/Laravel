@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests\Auth\User;
 
+use App\Rules\Autorizacao\GrupoPermissaoDisponivelParaContexto;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class SyncGruposPermissaoRequest extends FormRequest
 {
@@ -15,7 +17,13 @@ class SyncGruposPermissaoRequest extends FormRequest
     {
         return [
             'grupo_ids' => ['present', 'array'],
-            'grupo_ids.*' => ['required', 'uuid', 'exists:' . config('database.default') . '.autorizacao.permissao_grupo,uuid'],
+            'grupo_ids.*' => [
+                'required',
+                'uuid',
+                Rule::exists(config('database.default') . '.autorizacao.permissao_grupo', 'uuid')
+                    ->where(fn ($query) => $query->whereNull('deleted_at')),
+                new GrupoPermissaoDisponivelParaContexto(),
+            ],
         ];
     }
 

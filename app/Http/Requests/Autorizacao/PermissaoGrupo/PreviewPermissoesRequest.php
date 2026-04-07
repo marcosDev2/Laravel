@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Autorizacao\PermissaoGrupo;
 
+use App\Rules\Autorizacao\GrupoPermissaoDisponivelParaContexto;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -22,6 +23,7 @@ class PreviewPermissoesRequest extends FormRequest
                 'distinct',
                 Rule::exists(config('database.default').'.autorizacao.permissao_grupo', 'uuid')
                     ->where(fn ($query) => $query->whereNull('deleted_at')),
+                new GrupoPermissaoDisponivelParaContexto(),
             ],
         ];
     }

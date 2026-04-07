@@ -152,8 +152,14 @@ class AuthController extends Controller
 
     public function mePermissoes(Request $request): JsonResponse
     {
+        $user = $this->currentUser($request);
+
+        if (! $user) {
+            return response()->json(['message' => 'Unauthenticated.'], Response::HTTP_UNAUTHORIZED);
+        }
+
         return response()->json(
-            $this->mePermissoesAction->execute($request->user()),
+            $this->mePermissoesAction->execute($user),
             Response::HTTP_OK
         );
     }
