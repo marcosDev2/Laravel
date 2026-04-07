@@ -42,6 +42,8 @@ Centralizar apenas as regras de negócio do módulo `Comercial`, para orientar m
 
 - O catálogo do Comercial diferencia tipos comuns e tipos exclusivos de transportadora.
 - Tipos marcados como `somente_transportadora` não podem ser usados em pipeline apenas de posto.
+- A `ordem` relevante do catálogo vale apenas para registros ativos e não deletados.
+- Ao criar, ativar, mover, inativar ou excluir um tipo ativo, a sequência ativa deve ser reordenada para permanecer única e contínua.
 
 ## Pipeline: Regras de Fluxo
 
