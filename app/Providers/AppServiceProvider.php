@@ -67,11 +67,11 @@ class AppServiceProvider extends ServiceProvider
                 });
         });
 
-        RateLimiter::for('auth-password-email', function (Request $request) {
-            $email = mb_strtolower(trim((string) $request->input('email', '')));
+        RateLimiter::for('auth-password-cpf', function (Request $request) {
+            $cpf = preg_replace('/\D/', '', (string) $request->input('cpf', ''));
 
             return Limit::perMinute(3)
-                ->by("password-email|{$request->ip()}|{$email}")
+                ->by("password-cpf|{$request->ip()}|{$cpf}")
                 ->response(function () {
                     return response()->json([
                         'message' => 'Muitas tentativas de envio de redefinição. Tente novamente em instantes.',

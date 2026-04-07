@@ -3,9 +3,11 @@
 namespace App\Repositories\Auth;
 
 use App\Models\Autorizacao\GrupoEmpresarialGrupo;
+use App\Models\Autorizacao\PermissaoGrupo;
 use App\Models\Autorizacao\PessoaJuridicaNegada;
 use App\Models\User;
 use App\Services\Auth\UserEmpresarialScopeService;
+use App\Services\Autorizacao\PermissaoGrupoAccessService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 
@@ -13,6 +15,7 @@ class UserRepository
 {
     public function __construct(
         private readonly UserEmpresarialScopeService $scopeService,
+        private readonly PermissaoGrupoAccessService $permissaoGrupoAccessService,
     ) {}
 
     public function paginate(int $perPage = 15, array $filters = []): LengthAwarePaginator
@@ -24,7 +27,11 @@ class UserRepository
             ->when($filters['nome'] ?? null, fn($query, $nome) => $query->where('nome', 'ilike', "%{$nome}%"))
             ->orderBy('nome')
             ->paginate($perPage)
-            ->through(fn(User $user) => $this->formatPaginatedPayload($user));
+            ->through(function (User $user) {
+                $this->filterPermissionGroupsForCurrentActor($user);
+
+                return $this->formatPaginatedPayload($user);
+            });
     }
 
     public function paginateForEmpresarialScope(User $actor, int $perPage = 15, array $filters = []): LengthAwarePaginator
@@ -37,7 +44,12 @@ class UserRepository
             ->when($filters['nome'] ?? null, fn($query, $nome) => $query->where('nome', 'ilike', "%{$nome}%"))
             ->orderBy('nome')
             ->paginate($perPage)
-            ->through(fn(User $user) => $this->formatPaginatedPayload($this->filterUserForEmpresarialScope($actor, $user)));
+            ->through(function (User $user) use ($actor) {
+                $user = $this->filterUserForEmpresarialScope($actor, $user);
+                $this->filterPermissionGroupsForCurrentActor($user);
+
+                return $this->formatPaginatedPayload($user);
+            });
     }
 
     public function findByIdOrFail(string $id): User
@@ -59,6 +71,8 @@ class UserRepository
             ->where('uuid', $id)
             ->firstOrFail();
 
+        $this->filterPermissionGroupsForCurrentActor($user);
+
         return $this->formatShowPayload($user);
     }
 
@@ -69,12 +83,16 @@ class UserRepository
             ->where('uuid', $id)
             ->firstOrFail();
 
-        return $this->formatShowPayload($this->filterUserForEmpresarialScope($actor, $user));
+        $user = $this->filterUserForEmpresarialScope($actor, $user);
+        $this->filterPermissionGroupsForCurrentActor($user);
+
+        return $this->formatShowPayload($user);
     }
 
     public function makeMutationPayload(User $user): array
     {
         $this->loadPayloadRelations($user);
+        $this->filterPermissionGroupsForCurrentActor($user);
 
         return $this->formatMutationPayload($user);
     }
@@ -98,7 +116,10 @@ class UserRepository
 
     public function makeMutationPayloadForEmpresarialScope(User $actor, User $user): array
     {
-        return $this->formatMutationPayload($this->filterUserForEmpresarialScope($actor, $user));
+        $user = $this->filterUserForEmpresarialScope($actor, $user);
+        $this->filterPermissionGroupsForCurrentActor($user);
+
+        return $this->formatMutationPayload($user);
     }
 
     private function formatDate(mixed $value): ?string
@@ -123,7 +144,7 @@ class UserRepository
         $user->loadMissing([
             'gruposEmpresariais:uuid,nome,tipo_pessoa_permitido_uuid',
             'gruposEmpresariais.tipoPessoaPermitido:uuid,tipo,descricao,coluna_validacao,ativo',
-            'gruposPermissao:uuid,grupo_nome',
+            'gruposPermissao:uuid,grupo_nome,nivel_acesso',
             'pessoasJuridicasNegadas:uuid,usuario_uuid,pessoa_uuid',
             'pessoasJuridicasNegadas.pessoa:uuid,nome,cpf_cnpj',
         ]);
@@ -135,7 +156,7 @@ class UserRepository
             ->with([
                 'gruposEmpresariais:uuid,nome,tipo_pessoa_permitido_uuid',
                 'gruposEmpresariais.tipoPessoaPermitido:uuid,tipo,descricao,coluna_validacao,ativo',
-                'gruposPermissao:uuid,grupo_nome',
+                'gruposPermissao:uuid,grupo_nome,nivel_acesso',
                 'pessoasJuridicasNegadas:uuid,usuario_uuid,pessoa_uuid',
                 'pessoasJuridicasNegadas.pessoa:uuid,nome,cpf_cnpj',
             ]);
@@ -163,6 +184,22 @@ class UserRepository
         );
 
         return $user;
+    }
+
+    private function filterPermissionGroupsForCurrentActor(User $user): void
+    {
+        $allowedGrupoUuids = $this->permissaoGrupoAccessService
+            ->visibleQuery(PermissaoGrupo::query())
+            ->pluck('uuid')
+            ->map(fn (mixed $uuid): string => (string) $uuid)
+            ->all();
+
+        $user->setRelation(
+            'gruposPermissao',
+            $user->gruposPermissao
+                ->filter(fn (PermissaoGrupo $grupo) => in_array($grupo->uuid, $allowedGrupoUuids, true))
+                ->values()
+        );
     }
 
     private function formatPaginatedPayload(User $user): array

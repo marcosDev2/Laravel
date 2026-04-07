@@ -8,19 +8,19 @@ use Illuminate\Support\Str;
 
 class PermissaoGrupoSeeder extends Seeder
 {
+    private const GRUPOS = [
+        'ADMIN' => 5,
+        'DIRETORIA' => 4,
+        'FINANCEIRO' => 3,
+        'FISCAL' => 3,
+        'COMERCIAL' => 2,
+        'RH' => 1,
+        'OPERACIONAL' => 1,
+    ];
+
     public function run(): void
     {
-        $grupos = [
-            'ADMIN',
-            'DIRETORIA',
-            'FINANCEIRO',
-            'FISCAL',
-            'COMERCIAL',
-            'OPERACIONAL',
-            'RH',
-        ];
-
-        foreach ($grupos as $grupoNome) {
+        foreach (self::GRUPOS as $grupoNome => $nivelAcesso) {
             $grupo = PermissaoGrupo::withTrashed()
                 ->whereRaw('upper(grupo_nome) = ?', [mb_strtoupper($grupoNome)])
                 ->first();
@@ -31,7 +31,12 @@ class PermissaoGrupoSeeder extends Seeder
                 }
 
                 if ($grupo->grupo_nome !== $grupoNome) {
-                    $grupo->update(['grupo_nome' => $grupoNome]);
+                    $grupo->update([
+                        'grupo_nome' => $grupoNome,
+                        'nivel_acesso' => $nivelAcesso,
+                    ]);
+                } else {
+                    $grupo->update(['nivel_acesso' => $nivelAcesso]);
                 }
 
                 continue;
@@ -40,6 +45,7 @@ class PermissaoGrupoSeeder extends Seeder
             PermissaoGrupo::create([
                 'uuid' => (string) Str::uuid(),
                 'grupo_nome' => $grupoNome,
+                'nivel_acesso' => $nivelAcesso,
             ]);
         }
 

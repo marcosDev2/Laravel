@@ -19,12 +19,18 @@ class AdminPermissaoSeeder extends Seeder
         if ($grupo) {
             $grupo->restore();
             if ($grupo->grupo_nome !== 'ADMIN') {
-                $grupo->update(['grupo_nome' => 'ADMIN']);
+                $grupo->update([
+                    'grupo_nome' => 'ADMIN',
+                    'nivel_acesso' => 5,
+                ]);
+            } else {
+                $grupo->update(['nivel_acesso' => 5]);
             }
         } else {
             $grupo = PermissaoGrupo::create([
                 'uuid' => (string) Str::uuid(),
                 'grupo_nome' => 'ADMIN',
+                'nivel_acesso' => 5,
             ]);
         }
 
