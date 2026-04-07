@@ -14,22 +14,20 @@ use Illuminate\Support\Facades\Route;
 Route::middleware('auth:sanctum')->prefix('comercial')->group(function () {
     Route::get('health', [ComercialModuleController::class, 'health']);
 
-    Route::prefix('tabela-de-apoio')->group(function () {
-        Route::apiResource('canais-origem', CanalOrigemController::class)
-            ->parameters(['canais-origem' => 'uuid']);
-        Route::apiResource('consultores-venda', ConsultorVendaController::class)
-            ->parameters(['consultores-venda' => 'uuid']);
-        Route::apiResource('planos-pagamento', PlanoPagamentoController::class)
-            ->parameters(['planos-pagamento' => 'uuid']);
-        Route::apiResource('produto-servicos', ProdutoServicoController::class)
-            ->parameters(['produto-servicos' => 'uuid']);
-        Route::apiResource('motivos-reprovacao', MotivoReprovacaoController::class)
-            ->parameters(['motivos-reprovacao' => 'uuid']);
-        Route::apiResource('tipos-faturamento', TipoFaturamentoController::class)
-            ->parameters(['tipos-faturamento' => 'uuid']);
-        Route::apiResource('documento-tipos', PipelineDocumentoTipoController::class)
-            ->parameters(['documento-tipos' => 'uuid']);
-    });
+    Route::apiResource('canais-origem', CanalOrigemController::class)
+        ->parameters(['canais-origem' => 'uuid']);
+    Route::apiResource('consultores-venda', ConsultorVendaController::class)
+        ->parameters(['consultores-venda' => 'uuid']);
+    Route::apiResource('planos-pagamento', PlanoPagamentoController::class)
+        ->parameters(['planos-pagamento' => 'uuid']);
+    Route::apiResource('produto-servicos', ProdutoServicoController::class)
+        ->parameters(['produto-servicos' => 'uuid']);
+    Route::apiResource('motivos-reprovacao', MotivoReprovacaoController::class)
+        ->parameters(['motivos-reprovacao' => 'uuid']);
+    Route::apiResource('tipos-faturamento', TipoFaturamentoController::class)
+        ->parameters(['tipos-faturamento' => 'uuid']);
+    Route::apiResource('documento-tipos', PipelineDocumentoTipoController::class)
+        ->parameters(['documento-tipos' => 'uuid']);
 
     Route::get('pipelines/pessoa', [PipelineController::class, 'pessoas']);
     Route::get('pipelines/{uuid}/transacoes-funil', [PipelineController::class, 'transacoesFunil']);
@@ -49,6 +47,7 @@ Route::middleware('auth:sanctum')->prefix('comercial')->group(function () {
     Route::get('pipelines/{uuid}/anotacoes/{anotacao}', [PipelineController::class, 'showAnotacao']);
     Route::get('pipelines/{uuid}/anotacoes/{anotacao}/anexos/{anexo}/download', [PipelineController::class, 'downloadAnotacaoAnexo']);
     Route::patch('pipelines/{uuid}/funil', [PipelineController::class, 'updateFunil']);
+    Route::patch('pipelines/{uuid}/inativar', [PipelineController::class, 'deactivate']);
     Route::put('pipelines/{uuid}/parecer-alta-direcao', [PipelineController::class, 'updateParecerAltaDirecao']);
     Route::apiResource('pipelines', PipelineController::class)
         ->parameters(['pipelines' => 'uuid']);

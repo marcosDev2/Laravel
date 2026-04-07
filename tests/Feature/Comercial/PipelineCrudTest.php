@@ -80,6 +80,108 @@ class PipelineCrudTest extends TestCase
             ->assertJsonPath('message', 'A pessoa informada precisa estar ativa e ser posto ou transportadora.');
     }
 
+    public function test_deactivate_route_sets_pipeline_as_inactive_without_changing_funil(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline();
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->patchJson("/api/comercial/pipelines/{$pipelineUuid}/inativar");
+
+        $response->assertOk()
+            ->assertJsonPath('data.uuid', $pipelineUuid)
+            ->assertJsonPath('data.ativo', false)
+            ->assertJsonPath('data.funil', 1)
+            ->assertJsonPath('data.total_transacoes_funil', 1);
+
+        $this->assertDatabaseHas('comercial.pipeline', [
+            'uuid' => $pipelineUuid,
+            'ativo' => false,
+            'funil' => 1,
+        ]);
+
+        $this->assertDatabaseHas('comercial.pipeline_log', [
+            'pipeline_uuid' => $pipelineUuid,
+            'usuario_uuid' => $user->uuid,
+            'acao' => 'update',
+            'entidade' => 'pipeline',
+        ]);
+    }
+
+    public function test_deactivate_route_is_idempotent_for_already_inactive_pipeline(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline();
+
+        $this->actingAs($user, 'sanctum')
+            ->patchJson("/api/comercial/pipelines/{$pipelineUuid}/inativar")
+            ->assertOk();
+
+        $logsAfterFirstCall = DB::table('comercial.pipeline_log')
+            ->where('pipeline_uuid', $pipelineUuid)
+            ->count();
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->patchJson("/api/comercial/pipelines/{$pipelineUuid}/inativar");
+
+        $response->assertOk()
+            ->assertJsonPath('data.uuid', $pipelineUuid)
+            ->assertJsonPath('data.ativo', false)
+            ->assertJsonPath('data.funil', 1);
+
+        $this->assertSame(
+            $logsAfterFirstCall,
+            DB::table('comercial.pipeline_log')->where('pipeline_uuid', $pipelineUuid)->count()
+        );
+    }
+
+    public function test_deactivate_route_does_not_create_new_transacao_funil(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline();
+
+        $transacoesBefore = DB::table('comercial.transacoes_funil')
+            ->where('pipeline_uuid', $pipelineUuid)
+            ->count();
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->patchJson("/api/comercial/pipelines/{$pipelineUuid}/inativar");
+
+        $response->assertOk()
+            ->assertJsonPath('data.total_transacoes_funil', $transacoesBefore);
+
+        $this->assertSame(
+            $transacoesBefore,
+            DB::table('comercial.transacoes_funil')->where('pipeline_uuid', $pipelineUuid)->count()
+        );
+    }
+
+    public function test_deactivate_route_coexists_with_delete_soft_delete_contract(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline();
+
+        $this->actingAs($user, 'sanctum')
+            ->patchJson("/api/comercial/pipelines/{$pipelineUuid}/inativar")
+            ->assertOk()
+            ->assertJsonPath('data.ativo', false);
+
+        $this->assertTrue(
+            DB::table('comercial.pipeline')
+                ->where('uuid', $pipelineUuid)
+                ->whereNull('deleted_at')
+                ->exists()
+        );
+
+        $this->actingAs($user, 'sanctum')
+            ->deleteJson("/api/comercial/pipelines/{$pipelineUuid}")
+            ->assertNoContent();
+
+        $this->assertSoftDeleted('comercial.pipeline', [
+            'uuid' => $pipelineUuid,
+        ]);
+    }
+
     public function test_index_returns_kanban_card_shape_for_funil_1_with_contact_fallback_and_tipo_empresa_priority(): void
     {
         $user = $this->createAuthenticatedUser();
