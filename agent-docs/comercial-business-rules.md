@@ -39,6 +39,7 @@ Centralizar apenas as regras de negócio do módulo `Comercial`, para orientar m
 - Pipeline só pode ser alterada ou avançar de funil quando estiver `ativa`.
 - O avanço normal de funil é sempre sequencial.
 - O funil `4` não fecha via avanço normal; depende do parecer da alta direção.
+- Não pode ser criado novo card de prospecção para pessoa que já esteja em pipeline ativa nos funis `1` a `4`.
 
 ### Funil `2` - Proposta
 

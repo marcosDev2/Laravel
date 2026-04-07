@@ -414,6 +414,17 @@ class PipelineRepository
             ->exists();
     }
 
+    public function findBlockingPipelineForPessoa(string $pessoaUuid): ?Pipeline
+    {
+        return Pipeline::query()
+            ->where('pessoa_uuid', $pessoaUuid)
+            ->where('ativo', true)
+            ->whereBetween('funil', [1, 4])
+            ->orderByDesc('funil')
+            ->orderByDesc('created_at')
+            ->first();
+    }
+
     public function listEligiblePessoas(?string $nome = null): Collection
     {
         return Pessoa::query()

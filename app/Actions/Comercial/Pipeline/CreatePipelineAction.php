@@ -25,6 +25,7 @@ class CreatePipelineAction
         $this->authenticatedUser();
 
         $this->assertForeignKeys($data);
+        $this->assertPessoaDoesNotHaveBlockingPipeline($data['pessoa_uuid']);
 
         $pipeline = DB::transaction(function () use ($data) {
             $pipeline = $this->repository->create([
@@ -60,5 +61,19 @@ class CreatePipelineAction
         if (!$this->repository->pessoaElegivelExists($data['pessoa_uuid'])) {
             throw new DomainException('A pessoa informada precisa estar ativa e ser posto ou transportadora.');
         }
+    }
+
+    private function assertPessoaDoesNotHaveBlockingPipeline(string $pessoaUuid): void
+    {
+        $pipeline = $this->repository->findBlockingPipelineForPessoa($pessoaUuid);
+        if (!$pipeline) {
+            return;
+        }
+
+        throw new DomainException(sprintf(
+            'A pessoa informada ja possui pipeline ativa no funil %d - %s.',
+            (int) $pipeline->funil,
+            $this->funilTitulo((int) $pipeline->funil)
+        ));
     }
 }

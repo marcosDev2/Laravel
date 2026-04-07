@@ -80,6 +80,114 @@ class PipelineCrudTest extends TestCase
             ->assertJsonPath('message', 'A pessoa informada precisa estar ativa e ser posto ou transportadora.');
     }
 
+    public function test_store_returns_422_when_pessoa_has_active_pipeline_in_funil_1(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pessoaUuid = $this->createPessoaElegivel();
+        $canalUuid = $this->createCanalOrigem();
+        $consultorUuid = $this->createConsultorVenda();
+
+        $this->createPipelineRow([
+            'pessoa_uuid' => $pessoaUuid,
+            'funil' => 1,
+            'ativo' => true,
+        ]);
+
+        $response = $this->actingAs($user, 'sanctum')->postJson('/api/comercial/pipelines', [
+            'pessoa_uuid' => $pessoaUuid,
+            'nome_contato' => 'Contato duplicado',
+            'consultor_venda_uuid' => $consultorUuid,
+            'canal_origem_uuid' => $canalUuid,
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJsonPath('message', 'A pessoa informada ja possui pipeline ativa no funil 1 - Prospeccao.');
+    }
+
+    public function test_store_returns_422_when_pessoa_has_active_pipeline_in_funil_4(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pessoaUuid = $this->createPessoaElegivel();
+        $canalUuid = $this->createCanalOrigem();
+        $consultorUuid = $this->createConsultorVenda();
+
+        $this->createPipelineRow([
+            'pessoa_uuid' => $pessoaUuid,
+            'funil' => 4,
+            'ativo' => true,
+        ]);
+
+        $response = $this->actingAs($user, 'sanctum')->postJson('/api/comercial/pipelines', [
+            'pessoa_uuid' => $pessoaUuid,
+            'nome_contato' => 'Contato bloqueado analise',
+            'consultor_venda_uuid' => $consultorUuid,
+            'canal_origem_uuid' => $canalUuid,
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJsonPath('message', 'A pessoa informada ja possui pipeline ativa no funil 4 - Analise de Credito.');
+    }
+
+    public function test_store_allows_creation_when_existing_pipeline_is_in_funil_5(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pessoaUuid = $this->createPessoaElegivel();
+        $canalUuid = $this->createCanalOrigem();
+        $consultorUuid = $this->createConsultorVenda();
+
+        $this->createPipelineRow([
+            'pessoa_uuid' => $pessoaUuid,
+            'funil' => 5,
+            'ativo' => true,
+        ]);
+
+        $response = $this->actingAs($user, 'sanctum')->postJson('/api/comercial/pipelines', [
+            'pessoa_uuid' => $pessoaUuid,
+            'nome_contato' => 'Novo contato contrato',
+            'consultor_venda_uuid' => $consultorUuid,
+            'canal_origem_uuid' => $canalUuid,
+        ]);
+
+        $response->assertCreated()
+            ->assertJsonPath('data.funil', 1)
+            ->assertJsonPath('data.pessoa.uuid', $pessoaUuid);
+
+        $this->assertSame(
+            2,
+            DB::table('comercial.pipeline')->where('pessoa_uuid', $pessoaUuid)->count()
+        );
+    }
+
+    public function test_store_allows_creation_when_existing_pipeline_in_funis_1_to_4_is_inactive(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pessoaUuid = $this->createPessoaElegivel();
+        $canalUuid = $this->createCanalOrigem();
+        $consultorUuid = $this->createConsultorVenda();
+
+        $this->createPipelineRow([
+            'pessoa_uuid' => $pessoaUuid,
+            'funil' => 3,
+            'ativo' => false,
+        ]);
+
+        $response = $this->actingAs($user, 'sanctum')->postJson('/api/comercial/pipelines', [
+            'pessoa_uuid' => $pessoaUuid,
+            'nome_contato' => 'Novo contato liberado',
+            'consultor_venda_uuid' => $consultorUuid,
+            'canal_origem_uuid' => $canalUuid,
+        ]);
+
+        $response->assertCreated()
+            ->assertJsonPath('data.funil', 1)
+            ->assertJsonPath('data.pessoa.uuid', $pessoaUuid);
+
+        $this->assertSame(
+            2,
+            DB::table('comercial.pipeline')->where('pessoa_uuid', $pessoaUuid)->count()
+        );
+    }
+
     public function test_deactivate_route_sets_pipeline_as_inactive_without_changing_funil(): void
     {
         $user = $this->createAuthenticatedUser();
