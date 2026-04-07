@@ -2,7 +2,6 @@
 
 namespace Database\Seeders\Comercial;
 
-use Database\Seeders\Faturamento\ConferenciaSeedHelper;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
@@ -11,7 +10,6 @@ class ProdutoServicosSeeder extends Seeder
     public function run(): void
     {
         $now = now();
-        $empresaPessoaUuid = $this->resolveEmpresaPessoaUuid();
 
         $rows = [
             [
@@ -19,7 +17,6 @@ class ProdutoServicosSeeder extends Seeder
                 'nome' => 'CIOT',
                 'codigo' => 'CIOT',
                 'ativo' => true,
-                'empresa_uuid' => $empresaPessoaUuid,
                 'categoria_produto_servicos_uuid' => null,
                 'deleted_at' => null,
             ],
@@ -28,7 +25,6 @@ class ProdutoServicosSeeder extends Seeder
                 'nome' => 'FRETE DIGITAL',
                 'codigo' => 'FRETE',
                 'ativo' => true,
-                'empresa_uuid' => $empresaPessoaUuid,
                 'categoria_produto_servicos_uuid' => null,
                 'deleted_at' => null,
             ],
@@ -37,7 +33,6 @@ class ProdutoServicosSeeder extends Seeder
                 'nome' => 'DOCUMENTO DE FRETE',
                 'codigo' => 'FRETE',
                 'ativo' => true,
-                'empresa_uuid' => $empresaPessoaUuid,
                 'categoria_produto_servicos_uuid' => null,
                 'deleted_at' => null,
             ],
@@ -57,39 +52,10 @@ class ProdutoServicosSeeder extends Seeder
                 'nome',
                 'codigo',
                 'ativo',
-                'empresa_uuid',
                 'categoria_produto_servicos_uuid',
                 'deleted_at',
                 'updated_at',
             ]
         );
-    }
-
-    private function resolveEmpresaPessoaUuid(): string
-    {
-        $preferredEmpresaUuids = [
-            'a4e7b7c4-9a4a-4a7f-8c3a-1b7b3b7a2b9f',
-            ConferenciaSeedHelper::EMPRESA_A,
-        ];
-
-        foreach ($preferredEmpresaUuids as $empresaUuid) {
-            $pessoaUuid = DB::table('crm.empresa')
-                ->where('uuid', $empresaUuid)
-                ->value('pessoa_uuid');
-
-            if ($pessoaUuid) {
-                return $pessoaUuid;
-            }
-        }
-
-        $fallbackPessoaUuid = DB::table('crm.empresa')
-            ->orderBy('created_at')
-            ->value('pessoa_uuid');
-
-        if ($fallbackPessoaUuid) {
-            return $fallbackPessoaUuid;
-        }
-
-        throw new \RuntimeException('Nenhuma empresa disponível para seed de comercial.produto_servicos.');
     }
 }

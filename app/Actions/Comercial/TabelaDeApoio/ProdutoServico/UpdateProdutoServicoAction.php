@@ -37,7 +37,6 @@ class UpdateProdutoServicoAction
         $payload = [
             'nome' => $data['nome'],
             'codigo' => $data['codigo'],
-            'empresa_uuid' => $data['empresa_uuid'],
             'categoria_produto_servicos_uuid' => $categoriaProdutoServico->uuid,
         ];
 

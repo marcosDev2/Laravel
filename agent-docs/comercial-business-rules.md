@@ -21,6 +21,7 @@ Centralizar apenas as regras de negócio do módulo `Comercial`, para orientar m
 ### `ProdutoServico`
 
 - No Comercial, `store` e `update` exigem `categoria_produto_servicos_uuid`.
+- `ProdutoServico` nao deve mais carregar `empresa_uuid` no schema nem no contrato da API.
 - O contrato do Comercial expõe a categoria como objeto `categoria_produto_servicos`.
 - O contrato de `api/shared/produto-servicos` nao deve passar a expor categoria por efeito colateral.
 

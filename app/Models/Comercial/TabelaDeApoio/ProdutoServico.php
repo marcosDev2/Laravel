@@ -3,7 +3,6 @@
 namespace App\Models\Comercial\TabelaDeApoio;
 
 use App\Models\BaseModel;
-use App\Models\Crm\Empresa;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
@@ -25,7 +24,6 @@ class ProdutoServico extends BaseModel
         'nome',
         'codigo',
         'ativo',
-        'empresa_uuid',
         'categoria_produto_servicos_uuid',
     ];
 
@@ -52,11 +50,6 @@ class ProdutoServico extends BaseModel
                 $model->uuid = Str::uuid()->toString();
             }
         });
-    }
-
-    public function empresa(): BelongsTo
-    {
-        return $this->belongsTo(Empresa::class, 'empresa_uuid', 'pessoa_uuid');
     }
 
     public function categoriaProdutoServico(): BelongsTo

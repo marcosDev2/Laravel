@@ -11,12 +11,8 @@ class ProdutoServicoCrudTest extends TestCase
 {
     use RefreshDatabase;
 
-    private static int $sequence = 0;
-
     public function test_index_returns_paginated_list_with_categoria_produto_servicos_object(): void
     {
-        $empresaPessoaUuidA = $this->createEmpresa();
-        $empresaPessoaUuidB = $this->createEmpresa();
         $categoriaUuidA = $this->createCategoriaProdutoServico('SERVICOS DIGITAIS');
         $categoriaUuidB = $this->createCategoriaProdutoServico('DOCUMENTOS');
         $now = now();
@@ -27,7 +23,6 @@ class ProdutoServicoCrudTest extends TestCase
                 'nome' => 'CIOT',
                 'codigo' => 'CIOT',
                 'ativo' => true,
-                'empresa_uuid' => $empresaPessoaUuidA,
                 'categoria_produto_servicos_uuid' => $categoriaUuidA,
                 'created_at' => $now,
                 'updated_at' => $now,
@@ -37,7 +32,6 @@ class ProdutoServicoCrudTest extends TestCase
                 'nome' => 'FRETE DIGITAL',
                 'codigo' => 'FRETE',
                 'ativo' => false,
-                'empresa_uuid' => $empresaPessoaUuidB,
                 'categoria_produto_servicos_uuid' => $categoriaUuidB,
                 'created_at' => $now,
                 'updated_at' => $now,
@@ -55,13 +49,12 @@ class ProdutoServicoCrudTest extends TestCase
             ->assertJsonMissingPath('data.0.created_at')
             ->assertJsonMissingPath('data.0.updated_at')
             ->assertJsonMissingPath('data.0.deleted_at')
+            ->assertJsonMissingPath('data.0.empresa_uuid')
             ->assertJsonMissingPath('data.0.categoria_produto_servicos_uuid');
     }
 
-    public function test_index_filters_by_nome_empresa_uuid_ativo_and_categoria_produto_servicos_uuid(): void
+    public function test_index_filters_by_nome_ativo_and_categoria_produto_servicos_uuid(): void
     {
-        $empresaPessoaUuidA = $this->createEmpresa();
-        $empresaPessoaUuidB = $this->createEmpresa();
         $categoriaUuidA = $this->createCategoriaProdutoServico('SERVICOS DIGITAIS');
         $categoriaUuidB = $this->createCategoriaProdutoServico('DOCUMENTOS');
         $now = now();
@@ -72,7 +65,6 @@ class ProdutoServicoCrudTest extends TestCase
                 'nome' => 'CIOT',
                 'codigo' => 'CIOT',
                 'ativo' => true,
-                'empresa_uuid' => $empresaPessoaUuidA,
                 'categoria_produto_servicos_uuid' => $categoriaUuidA,
                 'created_at' => $now,
                 'updated_at' => $now,
@@ -82,7 +74,6 @@ class ProdutoServicoCrudTest extends TestCase
                 'nome' => 'FRETE DIGITAL',
                 'codigo' => 'FRETE',
                 'ativo' => true,
-                'empresa_uuid' => $empresaPessoaUuidB,
                 'categoria_produto_servicos_uuid' => $categoriaUuidB,
                 'created_at' => $now,
                 'updated_at' => $now,
@@ -92,7 +83,6 @@ class ProdutoServicoCrudTest extends TestCase
                 'nome' => 'CIOT ANTIGO',
                 'codigo' => 'CIOT_ANTIGO',
                 'ativo' => false,
-                'empresa_uuid' => $empresaPessoaUuidA,
                 'categoria_produto_servicos_uuid' => $categoriaUuidA,
                 'created_at' => $now,
                 'updated_at' => $now,
@@ -100,20 +90,19 @@ class ProdutoServicoCrudTest extends TestCase
         ]);
 
         $response = $this->getJson(sprintf(
-            '/api/comercial/produto-servicos?nome=ciot&empresa_uuid=%s&ativo=1&categoria_produto_servicos_uuid=%s',
-            $empresaPessoaUuidA,
+            '/api/comercial/produto-servicos?nome=ciot&ativo=1&categoria_produto_servicos_uuid=%s',
             $categoriaUuidA
         ));
 
         $response->assertOk()
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.nome', 'CIOT')
-            ->assertJsonPath('data.0.categoria_produto_servicos.uuid', $categoriaUuidA);
+            ->assertJsonPath('data.0.categoria_produto_servicos.uuid', $categoriaUuidA)
+            ->assertJsonMissingPath('data.0.empresa_uuid');
     }
 
     public function test_show_returns_produto_servico_with_categoria_produto_servicos(): void
     {
-        $empresaPessoaUuid = $this->createEmpresa();
         $categoriaUuid = $this->createCategoriaProdutoServico('DOCUMENTOS');
         $uuid = (string) Str::uuid();
         $now = now();
@@ -123,7 +112,6 @@ class ProdutoServicoCrudTest extends TestCase
             'nome' => 'DOCUMENTO DE FRETE',
             'codigo' => 'FRETE',
             'ativo' => true,
-            'empresa_uuid' => $empresaPessoaUuid,
             'categoria_produto_servicos_uuid' => $categoriaUuid,
             'created_at' => $now,
             'updated_at' => $now,
@@ -140,6 +128,7 @@ class ProdutoServicoCrudTest extends TestCase
             ->assertJsonMissingPath('data.created_at')
             ->assertJsonMissingPath('data.updated_at')
             ->assertJsonMissingPath('data.deleted_at')
+            ->assertJsonMissingPath('data.empresa_uuid')
             ->assertJsonMissingPath('data.categoria_produto_servicos_uuid');
     }
 
@@ -152,13 +141,11 @@ class ProdutoServicoCrudTest extends TestCase
 
     public function test_store_creates_produto_servico_with_categoria_and_implicit_ativo_true(): void
     {
-        $empresaPessoaUuid = $this->createEmpresa();
         $categoriaUuid = $this->createCategoriaProdutoServico('SERVICOS DIGITAIS');
 
         $response = $this->postJson('/api/comercial/produto-servicos', [
             'nome' => '  Novo Produto  ',
             'codigo' => 'novo_produto',
-            'empresa_uuid' => $empresaPessoaUuid,
             'categoria_produto_servicos_uuid' => $categoriaUuid,
         ]);
 
@@ -166,57 +153,35 @@ class ProdutoServicoCrudTest extends TestCase
             ->assertJsonPath('data.nome', 'NOVO PRODUTO')
             ->assertJsonPath('data.codigo', 'NOVO_PRODUTO')
             ->assertJsonPath('data.ativo', true)
-            ->assertJsonPath('data.empresa_uuid', $empresaPessoaUuid)
             ->assertJsonPath('data.categoria_produto_servicos.uuid', $categoriaUuid)
             ->assertJsonPath('data.categoria_produto_servicos.nome', 'SERVICOS DIGITAIS')
+            ->assertJsonMissingPath('data.empresa_uuid')
             ->assertJsonMissingPath('data.categoria_produto_servicos_uuid');
 
         $this->assertDatabaseHas('comercial.produto_servicos', [
             'nome' => 'NOVO PRODUTO',
             'codigo' => 'NOVO_PRODUTO',
             'ativo' => true,
-            'empresa_uuid' => $empresaPessoaUuid,
             'categoria_produto_servicos_uuid' => $categoriaUuid,
         ]);
     }
 
     public function test_store_returns_422_when_categoria_produto_servicos_uuid_is_missing(): void
     {
-        $empresaPessoaUuid = $this->createEmpresa();
-
         $response = $this->postJson('/api/comercial/produto-servicos', [
             'nome' => 'Produto Sem Categoria',
             'codigo' => 'SEM_CATEGORIA',
-            'empresa_uuid' => $empresaPessoaUuid,
         ]);
 
         $response->assertStatus(422)
             ->assertJsonValidationErrors(['categoria_produto_servicos_uuid']);
     }
 
-    public function test_store_returns_422_for_invalid_empresa_uuid(): void
-    {
-        $categoriaUuid = $this->createCategoriaProdutoServico('SERVICOS DIGITAIS');
-
-        $response = $this->postJson('/api/comercial/produto-servicos', [
-            'nome' => 'Produto Inválido',
-            'codigo' => 'PRODUTO_INVALIDO',
-            'empresa_uuid' => (string) Str::uuid(),
-            'categoria_produto_servicos_uuid' => $categoriaUuid,
-        ]);
-
-        $response->assertStatus(422)
-            ->assertJsonValidationErrors(['empresa_uuid']);
-    }
-
     public function test_store_returns_422_for_nonexistent_categoria_produto_servicos_uuid(): void
     {
-        $empresaPessoaUuid = $this->createEmpresa();
-
         $response = $this->postJson('/api/comercial/produto-servicos', [
             'nome' => 'Produto Invalido',
             'codigo' => 'PRODUTO_INVALIDO',
-            'empresa_uuid' => $empresaPessoaUuid,
             'categoria_produto_servicos_uuid' => (string) Str::uuid(),
         ]);
 
@@ -229,13 +194,11 @@ class ProdutoServicoCrudTest extends TestCase
 
     public function test_store_returns_422_for_inactive_categoria_produto_servicos_uuid(): void
     {
-        $empresaPessoaUuid = $this->createEmpresa();
         $categoriaUuid = $this->createCategoriaProdutoServico('SERVICOS INATIVOS', false);
 
         $response = $this->postJson('/api/comercial/produto-servicos', [
             'nome' => 'Produto Invalido',
             'codigo' => 'PRODUTO_INVALIDO',
-            'empresa_uuid' => $empresaPessoaUuid,
             'categoria_produto_servicos_uuid' => $categoriaUuid,
         ]);
 
@@ -248,8 +211,6 @@ class ProdutoServicoCrudTest extends TestCase
 
     public function test_store_returns_422_for_duplicate_nome_globally(): void
     {
-        $empresaPessoaUuidA = $this->createEmpresa();
-        $empresaPessoaUuidB = $this->createEmpresa();
         $categoriaUuidA = $this->createCategoriaProdutoServico('SERVICOS DIGITAIS');
         $categoriaUuidB = $this->createCategoriaProdutoServico('DOCUMENTOS');
         $now = now();
@@ -259,7 +220,6 @@ class ProdutoServicoCrudTest extends TestCase
             'nome' => 'CIOT',
             'codigo' => 'CIOT',
             'ativo' => true,
-            'empresa_uuid' => $empresaPessoaUuidA,
             'categoria_produto_servicos_uuid' => $categoriaUuidA,
             'created_at' => $now,
             'updated_at' => $now,
@@ -268,7 +228,6 @@ class ProdutoServicoCrudTest extends TestCase
         $response = $this->postJson('/api/comercial/produto-servicos', [
             'nome' => 'ciot',
             'codigo' => 'CIOT',
-            'empresa_uuid' => $empresaPessoaUuidB,
             'categoria_produto_servicos_uuid' => $categoriaUuidB,
         ]);
 
@@ -278,8 +237,6 @@ class ProdutoServicoCrudTest extends TestCase
 
     public function test_update_updates_produto_servico_and_changes_categoria(): void
     {
-        $empresaPessoaUuidA = $this->createEmpresa();
-        $empresaPessoaUuidB = $this->createEmpresa();
         $categoriaUuidA = $this->createCategoriaProdutoServico('SERVICOS DIGITAIS');
         $categoriaUuidB = $this->createCategoriaProdutoServico('DOCUMENTOS');
         $uuid = (string) Str::uuid();
@@ -290,7 +247,6 @@ class ProdutoServicoCrudTest extends TestCase
             'nome' => 'PRODUTO ANTIGO',
             'codigo' => 'PRODUTO_ANTIGO',
             'ativo' => true,
-            'empresa_uuid' => $empresaPessoaUuidA,
             'categoria_produto_servicos_uuid' => $categoriaUuidA,
             'created_at' => $now,
             'updated_at' => $now,
@@ -300,7 +256,6 @@ class ProdutoServicoCrudTest extends TestCase
             'nome' => '  Produto Atualizado  ',
             'codigo' => 'produto_atualizado',
             'ativo' => false,
-            'empresa_uuid' => $empresaPessoaUuidB,
             'categoria_produto_servicos_uuid' => $categoriaUuidB,
         ]);
 
@@ -308,9 +263,9 @@ class ProdutoServicoCrudTest extends TestCase
             ->assertJsonPath('data.nome', 'PRODUTO ATUALIZADO')
             ->assertJsonPath('data.codigo', 'PRODUTO_ATUALIZADO')
             ->assertJsonPath('data.ativo', false)
-            ->assertJsonPath('data.empresa_uuid', $empresaPessoaUuidB)
             ->assertJsonPath('data.categoria_produto_servicos.uuid', $categoriaUuidB)
             ->assertJsonPath('data.categoria_produto_servicos.nome', 'DOCUMENTOS')
+            ->assertJsonMissingPath('data.empresa_uuid')
             ->assertJsonMissingPath('data.categoria_produto_servicos_uuid');
 
         $this->assertDatabaseHas('comercial.produto_servicos', [
@@ -318,14 +273,12 @@ class ProdutoServicoCrudTest extends TestCase
             'nome' => 'PRODUTO ATUALIZADO',
             'codigo' => 'PRODUTO_ATUALIZADO',
             'ativo' => false,
-            'empresa_uuid' => $empresaPessoaUuidB,
             'categoria_produto_servicos_uuid' => $categoriaUuidB,
         ]);
     }
 
     public function test_destroy_soft_deletes_produto_servico(): void
     {
-        $empresaPessoaUuid = $this->createEmpresa();
         $categoriaUuid = $this->createCategoriaProdutoServico('SERVICOS DIGITAIS');
         $uuid = (string) Str::uuid();
         $now = now();
@@ -335,7 +288,6 @@ class ProdutoServicoCrudTest extends TestCase
             'nome' => 'PRODUTO REMOVIVEL',
             'codigo' => 'PRODUTO_REMOVIVEL',
             'ativo' => true,
-            'empresa_uuid' => $empresaPessoaUuid,
             'categoria_produto_servicos_uuid' => $categoriaUuid,
             'created_at' => $now,
             'updated_at' => $now,
@@ -362,48 +314,5 @@ class ProdutoServicoCrudTest extends TestCase
         ]);
 
         return $uuid;
-    }
-
-    private function createEmpresa(): string
-    {
-        self::$sequence++;
-
-        $pessoaUuid = (string) Str::uuid();
-        $empresaUuid = (string) Str::uuid();
-        $documento = str_pad((string) (10000000000000 + self::$sequence), 14, '0', STR_PAD_LEFT);
-        $now = now();
-
-        DB::table('crm.pessoa')->insert([
-            'uuid' => $pessoaUuid,
-            'internacional' => false,
-            'ruc' => null,
-            'cpf_cnpj' => $documento,
-            'pf_pj' => 'PJ',
-            'nome' => 'EMPRESA TESTE '.self::$sequence,
-            'cliente' => false,
-            'fornecedor' => false,
-            'frota' => false,
-            'motorista' => false,
-            'transportadora' => false,
-            'posto' => false,
-            'prospect' => false,
-            'socio' => false,
-            'grupo_empresarial_uuid' => null,
-            'classificacao_uuid' => null,
-            'regiao_uuid' => null,
-            'ativo' => true,
-            'created_at' => $now,
-            'updated_at' => $now,
-        ]);
-
-        DB::table('crm.empresa')->insert([
-            'pessoa_uuid' => $pessoaUuid,
-            'uuid' => $empresaUuid,
-            'ativo' => true,
-            'created_at' => $now,
-            'updated_at' => $now,
-        ]);
-
-        return $pessoaUuid;
     }
 }

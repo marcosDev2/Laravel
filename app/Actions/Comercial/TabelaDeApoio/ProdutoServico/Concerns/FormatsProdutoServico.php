@@ -14,7 +14,6 @@ trait FormatsProdutoServico
             'nome' => $produtoServico->nome,
             'codigo' => $produtoServico->codigo,
             'ativo' => (bool) $produtoServico->ativo,
-            'empresa_uuid' => $produtoServico->empresa_uuid,
             'categoria_produto_servicos' => $this->formatCategoriaProdutoServico(
                 $produtoServico->categoriaProdutoServico
             ),

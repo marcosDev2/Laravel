@@ -85,13 +85,6 @@ class ProdutoServicoRepository
             }
         }
 
-        if (! empty($params['empresa_uuid'])) {
-            $empresaUuid = trim((string) $params['empresa_uuid']);
-            if ($empresaUuid !== '') {
-                $query->where('empresa_uuid', $empresaUuid);
-            }
-        }
-
         if ($includeCategoriaFilter && ! empty($params['categoria_produto_servicos_uuid'])) {
             $categoriaProdutoServicoUuid = trim((string) $params['categoria_produto_servicos_uuid']);
             if ($categoriaProdutoServicoUuid !== '') {

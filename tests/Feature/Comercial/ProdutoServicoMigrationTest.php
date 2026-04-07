@@ -48,17 +48,23 @@ class ProdutoServicoMigrationTest extends TestCase
         );
         $categoriaUuidMigration->up();
 
+        $dropEmpresaUuidMigration = require base_path(
+            'database/migrations/2026_04_07_170000_drop_empresa_uuid_from_comercial_produto_servicos_table.php'
+        );
+        $dropEmpresaUuidMigration->up();
+
         $this->assertDatabaseHas('comercial.produto_servicos', [
             'uuid' => $legacyUuid,
             'nome' => 'CIOT',
             'codigo' => 'CIOT',
             'ativo' => true,
-            'empresa_uuid' => $empresa['pessoa_uuid'],
             'categoria_produto_servicos_uuid' => null,
         ]);
+
+        $this->assertFalse(Schema::hasColumn('comercial.produto_servicos', 'empresa_uuid'));
     }
 
-    public function test_migration_creates_categoria_produto_servicos_table_and_nullable_fk_column(): void
+    public function test_migration_creates_categoria_produto_servicos_table_and_removes_empresa_uuid_column(): void
     {
         $this->assertTrue(Schema::hasTable('comercial.categoria_produto_servicos'));
         $this->assertTrue(
@@ -69,6 +75,9 @@ class ProdutoServicoMigrationTest extends TestCase
         );
         $this->assertTrue(
             Schema::hasColumn('comercial.produto_servicos', 'categoria_produto_servicos_uuid')
+        );
+        $this->assertFalse(
+            Schema::hasColumn('comercial.produto_servicos', 'empresa_uuid')
         );
     }
 

@@ -64,6 +64,35 @@ class PipelineCrudTest extends TestCase
         ]);
     }
 
+    public function test_store_allows_creation_without_nome_contato(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pessoaUuid = $this->createPessoaElegivel();
+        $canalUuid = $this->createCanalOrigem();
+        $consultorUuid = $this->createConsultorVenda();
+
+        $response = $this->actingAs($user, 'sanctum')->postJson('/api/comercial/pipelines', [
+            'pessoa_uuid' => $pessoaUuid,
+            'consultor_venda_uuid' => $consultorUuid,
+            'canal_origem_uuid' => $canalUuid,
+        ]);
+
+        $response->assertCreated()
+            ->assertJsonPath('data.funil', 1)
+            ->assertJsonPath('data.nome_contato', '')
+            ->assertJsonPath('data.visualizada', false);
+
+        $pipelineUuid = $response->json('data.uuid');
+
+        $this->assertDatabaseHas('comercial.pipeline', [
+            'uuid' => $pipelineUuid,
+            'nome_contato' => '',
+            'pessoa_uuid' => $pessoaUuid,
+            'consultor_venda_uuid' => $consultorUuid,
+            'canal_origem_uuid' => $canalUuid,
+        ]);
+    }
+
     public function test_store_returns_422_for_ineligible_pessoa(): void
     {
         $user = $this->createAuthenticatedUser();
@@ -2132,7 +2161,6 @@ HTML;
             'uuid' => $uuid,
             'nome' => $nome,
             'ativo' => true,
-            'empresa_uuid' => $empresaUuid,
             'created_at' => $now,
             'updated_at' => $now,
         ]);

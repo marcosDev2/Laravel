@@ -2,7 +2,6 @@
 
 namespace Database\Seeders\Faturamento;
 
-use Database\Seeders\Comercial\ComercialSeedHelper;
 use Database\Seeders\Comercial\PlanoPagamentoSeeder;
 use Database\Seeders\Comercial\TipoFaturamentoSeeder;
 use Database\Seeders\Crm\EmpresaConferenciaSeeder;
@@ -37,7 +36,6 @@ class FaturaOperacionalSeeder extends Seeder
     private function seedProdutoServicos(): void
     {
         $now = now();
-        $empresaPessoaUuid = ComercialSeedHelper::resolveEmpresaPessoaUuid();
         $hasCodigoColumn = Schema::hasColumn('comercial.produto_servicos', 'codigo');
         $hasDeletedAtColumn = Schema::hasColumn('comercial.produto_servicos', 'deleted_at');
 
@@ -46,7 +44,6 @@ class FaturaOperacionalSeeder extends Seeder
                 'uuid' => ConferenciaSeedHelper::PRODUTO_CIOT,
                 'nome' => 'CIOT',
                 'ativo' => true,
-                'empresa_uuid' => $empresaPessoaUuid,
                 'created_at' => $now,
                 'updated_at' => $now,
             ],
@@ -54,7 +51,6 @@ class FaturaOperacionalSeeder extends Seeder
                 'uuid' => ConferenciaSeedHelper::PRODUTO_FRETE_DIGITAL,
                 'nome' => 'FRETE DIGITAL',
                 'ativo' => true,
-                'empresa_uuid' => $empresaPessoaUuid,
                 'created_at' => $now,
                 'updated_at' => $now,
             ],
@@ -62,7 +58,6 @@ class FaturaOperacionalSeeder extends Seeder
                 'uuid' => ConferenciaSeedHelper::PRODUTO_DOC_FRETE,
                 'nome' => 'DOCUMENTO DE FRETE',
                 'ativo' => true,
-                'empresa_uuid' => $empresaPessoaUuid,
                 'created_at' => $now,
                 'updated_at' => $now,
             ],
@@ -81,7 +76,7 @@ class FaturaOperacionalSeeder extends Seeder
             unset($row);
         }
 
-        $updateColumns = ['nome', 'ativo', 'empresa_uuid', 'updated_at'];
+        $updateColumns = ['nome', 'ativo', 'updated_at'];
 
         if ($hasCodigoColumn) {
             $updateColumns[] = 'codigo';

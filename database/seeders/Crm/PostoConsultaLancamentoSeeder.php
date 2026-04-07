@@ -211,12 +211,11 @@ class PostoConsultaLancamentoSeeder extends Seeder
                 'nome' => 'DOCUMENTO DE FRETE',
                 'codigo' => 'FRETE',
                 'ativo' => true,
-                'empresa_uuid' => self::POSTO_PESSOA_UUID,
                 'created_at' => $now,
                 'updated_at' => $now,
                 'deleted_at' => null,
             ],
-        ], ['uuid'], ['nome', 'codigo', 'ativo', 'empresa_uuid', 'updated_at', 'deleted_at']);
+        ], ['uuid'], ['nome', 'codigo', 'ativo', 'updated_at', 'deleted_at']);
     }
 
     private function seedLaunch(): void

@@ -32,7 +32,7 @@ class CreatePipelineAction
                 'canal_origem_uuid' => $data['canal_origem_uuid'],
                 'pessoa_uuid' => $data['pessoa_uuid'],
                 'consultor_venda_uuid' => $data['consultor_venda_uuid'],
-                'nome_contato' => $data['nome_contato'],
+                'nome_contato' => $data['nome_contato'] ?? '',
                 'funil' => 1,
                 'ativo' => true,
                 'visualizada' => false,

@@ -38,7 +38,6 @@ class CreateProdutoServicoAction
             'nome' => $data['nome'],
             'codigo' => $data['codigo'],
             'ativo' => array_key_exists('ativo', $data) ? (bool) $data['ativo'] : true,
-            'empresa_uuid' => $data['empresa_uuid'],
             'categoria_produto_servicos_uuid' => $categoriaProdutoServico->uuid,
         ];
 
