@@ -9,7 +9,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
 class FaturaRepository
 {
     private const DEFAULT_RELATIONS = [
-        'pessoa',
+        'pessoa.juridica',
         'produtoServico',
         'parametroFatura',
         'planoPagamento',

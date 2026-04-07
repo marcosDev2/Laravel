@@ -151,7 +151,8 @@ class FaturaGenerationTest extends TestCase
         );
 
         $this->createParametroFatura($pessoaUuid, $planoUuid, $produtoUuid, $tipoFaturamentoUuid, '3.00');
-        $lancamentoUuid = $this->createLancamento($produtoUuid);
+        $numeroDocumento = 'DOC-SIM-001';
+        $lancamentoUuid = $this->createLancamento($produtoUuid, $numeroDocumento);
         $this->createLancamentoItem($lancamentoUuid, $empresaUuid, $tipoDocumentoUuid, '2026-04-06', '90.00');
 
         $response = $this->postJson(self::BASE_URL.'/gerar', [
@@ -163,7 +164,10 @@ class FaturaGenerationTest extends TestCase
 
         $response->assertOk()
             ->assertJsonPath('data.simular', true)
-            ->assertJsonPath('data.resumo.faturas_geradas', 1);
+            ->assertJsonPath('data.resumo.faturas_geradas', 1)
+            ->assertJsonPath('data.faturas.0.serial', null)
+            ->assertJsonPath('data.faturas.0.itens.0.tipo_documento_nome', 'SALDO SIM')
+            ->assertJsonPath('data.faturas.0.itens.0.numero_documento', $numeroDocumento);
 
         $this->assertDatabaseCount('faturamento.fatura', 0);
         $this->assertDatabaseHas('lancamento.lancamento_item', [
@@ -173,7 +177,7 @@ class FaturaGenerationTest extends TestCase
 
     public function test_generate_endpoint_is_idempotent_and_list_show_expose_generated_faturas(): void
     {
-        $pessoaUuid = $this->createPessoa('PESSOA LISTAGEM');
+        $pessoaUuid = $this->createPessoa('PESSOA LISTAGEM', 'FANTASIA LISTAGEM');
         $empresaUuid = $this->createEmpresaForPessoa($pessoaUuid);
         $produtoUuid = $this->createProdutoServico($pessoaUuid, 'PRODUTO LISTAGEM');
         $planoUuid = $this->createPlanoPagamento();
@@ -185,7 +189,8 @@ class FaturaGenerationTest extends TestCase
         );
 
         $this->createParametroFatura($pessoaUuid, $planoUuid, $produtoUuid, $tipoFaturamentoUuid, '2.00');
-        $lancamentoUuid = $this->createLancamento($produtoUuid);
+        $numeroDocumento = 'DOC-LIST-001';
+        $lancamentoUuid = $this->createLancamento($produtoUuid, $numeroDocumento);
         $this->createLancamentoItem($lancamentoUuid, $empresaUuid, $tipoDocumentoUuid, '2026-04-06', '80.00');
 
         $firstResponse = $this->postJson(self::BASE_URL.'/gerar', [
@@ -193,8 +198,14 @@ class FaturaGenerationTest extends TestCase
             'pessoa_uuid' => $pessoaUuid,
             'produto_servicos_uuid' => $produtoUuid,
         ]);
+        $serialGerado = $firstResponse->json('data.faturas.0.serial');
+
         $firstResponse->assertOk()
-            ->assertJsonPath('data.resumo.faturas_geradas', 1);
+            ->assertJsonPath('data.resumo.faturas_geradas', 1)
+            ->assertJsonPath('data.faturas.0.pessoa_nome', 'FANTASIA LISTAGEM');
+
+        $this->assertIsInt($serialGerado);
+        $this->assertGreaterThan(0, $serialGerado);
 
         $secondResponse = $this->postJson(self::BASE_URL.'/gerar', [
             'data_referencia' => '2026-04-06',
@@ -207,7 +218,9 @@ class FaturaGenerationTest extends TestCase
         $listResponse = $this->getJson(self::BASE_URL.'?pessoa_uuid='.$pessoaUuid.'&tipo_faturamento_uuid='.$tipoFaturamentoUuid);
         $listResponse->assertOk()
             ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.serial', $serialGerado)
             ->assertJsonPath('data.0.pessoa_uuid', $pessoaUuid)
+            ->assertJsonPath('data.0.pessoa_nome', 'FANTASIA LISTAGEM')
             ->assertJsonPath('data.0.tipo_faturamento_uuid', $tipoFaturamentoUuid)
             ->assertJsonPath('data.0.tipo', 'LANCAMENTO');
 
@@ -216,11 +229,14 @@ class FaturaGenerationTest extends TestCase
         $showResponse = $this->getJson(self::BASE_URL.'/'.$faturaUuid);
         $showResponse->assertOk()
             ->assertJsonPath('data.uuid', $faturaUuid)
+            ->assertJsonPath('data.serial', $serialGerado)
+            ->assertJsonPath('data.pessoa_nome', 'FANTASIA LISTAGEM')
             ->assertJsonPath('data.itens.0.fato_gerador_tipo', 'LANCAMENTO_ITEM')
+            ->assertJsonPath('data.itens.0.numero_documento', $numeroDocumento)
             ->assertJsonPath('data.itens.0.valor_total', '81.60');
     }
 
-    private function createPessoa(string $nome): string
+    private function createPessoa(string $nome, ?string $nomeFantasia = null): string
     {
         $this->sequence++;
 
@@ -249,6 +265,16 @@ class FaturaGenerationTest extends TestCase
             'created_at' => $now,
             'updated_at' => $now,
         ]);
+
+        if ($nomeFantasia !== null) {
+            DB::table('crm.juridica')->insert([
+                'pessoa_uuid' => $uuid,
+                'uuid' => (string) Str::uuid(),
+                'nome_fantasia' => $nomeFantasia,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+        }
 
         return $uuid;
     }
@@ -392,14 +418,14 @@ class FaturaGenerationTest extends TestCase
         return $uuid;
     }
 
-    private function createLancamento(string $produtoUuid): string
+    private function createLancamento(string $produtoUuid, ?string $numeroDoc = null): string
     {
         $uuid = (string) Str::uuid();
         $now = now();
 
         DB::table('lancamento.lancamento')->insert([
             'uuid' => $uuid,
-            'numero_doc' => 'DOC-'.Str::upper(Str::random(6)),
+            'numero_doc' => $numeroDoc ?? 'DOC-'.Str::upper(Str::random(6)),
             'produto_uuid' => $produtoUuid,
             'created_at' => $now,
             'updated_at' => $now,

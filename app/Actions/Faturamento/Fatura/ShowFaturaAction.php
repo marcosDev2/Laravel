@@ -16,11 +16,12 @@ class ShowFaturaAction
     public function execute(string $uuid): array
     {
         $fatura = $this->repository->findByUuidOrFail($uuid, [
-            'pessoa',
+            'pessoa.juridica',
             'produtoServico',
             'parametroFatura',
             'planoPagamento',
             'tipoFaturamento',
+            'itens.lancamento',
             'itens.tipoDocumento',
         ]);
 

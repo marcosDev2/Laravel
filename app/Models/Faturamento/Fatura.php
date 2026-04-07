@@ -22,6 +22,7 @@ class Fatura extends BaseModel
 
     protected $fillable = [
         'uuid',
+        'serial',
         'pessoa_uuid',
         'produto_servicos_uuid',
         'parametro_fatura_uuid',
@@ -44,6 +45,7 @@ class Fatura extends BaseModel
     ];
 
     protected $casts = [
+        'serial' => 'integer',
         'data' => 'date',
         'periodo_inicio' => 'date',
         'periodo_fim' => 'date',

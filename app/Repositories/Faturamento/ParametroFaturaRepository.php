@@ -8,7 +8,7 @@ use Illuminate\Support\Collection;
 class ParametroFaturaRepository
 {
     private const GENERATION_RELATIONS = [
-        'pessoa',
+        'pessoa.juridica',
         'planoPagamento',
         'produtoServico',
         'tipoFaturamento.dias.execucaoDias',
