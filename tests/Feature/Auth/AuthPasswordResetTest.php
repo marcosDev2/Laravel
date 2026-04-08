@@ -44,6 +44,63 @@ class AuthPasswordResetTest extends TestCase
         Notification::assertSentTo($user, ResetPassword::class);
     }
 
+    public function test_password_reset_notification_uses_token_only_in_url_and_custom_portuguese_template(): void
+    {
+        $user = User::create([
+            'cpf' => '11144477735',
+            'senha' => Hash::make('Senha@123'),
+            'email' => 'teste@example.com',
+            'nome' => 'Usuário Teste',
+            'ativo' => true,
+        ]);
+
+        Notification::fake();
+
+        $this->postJson('/api/auth/esqueci-senha', [
+            'cpf' => '111.444.777-35',
+        ])->assertStatus(200);
+
+        $actionUrl = null;
+        $renderedHtml = null;
+        $subject = null;
+        $token = null;
+
+        Notification::assertSentTo($user, ResetPassword::class, function (ResetPassword $notification) use ($user, &$actionUrl, &$renderedHtml, &$subject, &$token): bool {
+            $token = $notification->token;
+
+            $mailMessage = $notification->toMail($user);
+            $actionUrl = $mailMessage->viewData['resetUrl'] ?? $mailMessage->actionUrl;
+            $renderedHtml = (string) $mailMessage->render();
+            $subject = $mailMessage->subject;
+
+            return true;
+        });
+
+        $this->assertNotNull($token);
+        $this->assertIsString($actionUrl);
+        $this->assertStringContainsString('/redefinir-senha?token=', $actionUrl);
+        $this->assertStringContainsString('token='.$token, $actionUrl);
+        $this->assertStringNotContainsString('email=', $actionUrl);
+
+        parse_str((string) parse_url($actionUrl, PHP_URL_QUERY), $query);
+        $this->assertSame(['token' => $token], $query);
+
+        $this->assertIsString($renderedHtml);
+        $expectedBrand = trim((string) config('mail.from.name', ''));
+
+        if ($expectedBrand === '' || $expectedBrand === 'Example') {
+            $expectedBrand = 'Aproms Net';
+        }
+
+        $this->assertSame('Redefinição de senha | '.$expectedBrand, $subject);
+        $this->assertStringContainsString('Redefina sua senha com segurança', $renderedHtml);
+        $this->assertStringContainsString('Redefinir senha', $renderedHtml);
+        $this->assertStringContainsString('E-mail automático de segurança', $renderedHtml);
+        $this->assertStringContainsString('Usuário Teste', $renderedHtml);
+        $this->assertStringContainsString($expectedBrand, $renderedHtml);
+        $this->assertStringContainsString('src="data:image/', $renderedHtml);
+    }
+
     public function test_esqueci_senha_with_nonexistent_cpf_returns_generic_message_without_notification(): void
     {
         Notification::fake();
@@ -106,13 +163,13 @@ class AuthPasswordResetTest extends TestCase
         $token = null;
         Notification::assertSentTo($user, ResetPassword::class, function (ResetPassword $notification) use (&$token): bool {
             $token = $notification->token;
+
             return true;
         });
 
         $this->assertNotNull($token);
 
         $response = $this->postJson('/api/auth/redefinir-senha', [
-            'email' => $user->email,
             'token' => $token,
             'password' => 'NovaSenha@123',
             'password_confirmation' => 'NovaSenha@123',
@@ -141,15 +198,14 @@ class AuthPasswordResetTest extends TestCase
         $user->createToken('token-1', ['access']);
 
         $response = $this->postJson('/api/auth/redefinir-senha', [
-            'email' => $user->email,
             'token' => 'token-invalido',
             'password' => 'NovaSenha@123',
             'password_confirmation' => 'NovaSenha@123',
         ]);
 
         $response->assertStatus(422)
-            ->assertJsonValidationErrors(['email'])
-            ->assertJsonPath('errors.email.0', 'Não foi possível redefinir a senha com os dados informados.');
+            ->assertJsonValidationErrors(['token'])
+            ->assertJsonPath('errors.token.0', 'Não foi possível redefinir a senha com os dados informados.');
 
         $freshUser = $user->fresh();
         $this->assertTrue(Hash::check('Senha@123', (string) $freshUser->senha));
@@ -159,23 +215,41 @@ class AuthPasswordResetTest extends TestCase
     public function test_redefinir_senha_for_inactive_user_returns_validation_error(): void
     {
         $user = User::create([
-            'cpf' => '00480392000',
+            'cpf' => '11144477735',
             'senha' => Hash::make('Senha@123'),
             'email' => 'inativo-reset@example.com',
             'nome' => 'Usuário Inativo',
+            'ativo' => true,
+        ]);
+
+        Notification::fake();
+
+        $this->postJson('/api/auth/esqueci-senha', [
+            'cpf' => $user->cpf,
+        ])->assertStatus(200);
+
+        $token = null;
+        Notification::assertSentTo($user, ResetPassword::class, function (ResetPassword $notification) use (&$token): bool {
+            $token = $notification->token;
+
+            return true;
+        });
+
+        $this->assertNotNull($token);
+
+        $user->update([
             'ativo' => false,
         ]);
 
         $response = $this->postJson('/api/auth/redefinir-senha', [
-            'email' => $user->email,
-            'token' => 'token-qualquer',
+            'token' => $token,
             'password' => 'NovaSenha@123',
             'password_confirmation' => 'NovaSenha@123',
         ]);
 
         $response->assertStatus(422)
-            ->assertJsonValidationErrors(['email'])
-            ->assertJsonPath('errors.email.0', 'Não foi possível redefinir a senha com os dados informados.');
+            ->assertJsonValidationErrors(['token'])
+            ->assertJsonPath('errors.token.0', 'Não foi possível redefinir a senha com os dados informados.');
 
         $freshUser = $user->fresh();
         $this->assertTrue(Hash::check('Senha@123', (string) $freshUser->senha));
@@ -204,7 +278,6 @@ class AuthPasswordResetTest extends TestCase
     public function test_redefinir_senha_respects_rate_limiting(): void
     {
         $payload = [
-            'email' => 'limite-reset@example.com',
             'token' => 'token-invalido',
             'password' => 'NovaSenha@123',
             'password_confirmation' => 'NovaSenha@123',

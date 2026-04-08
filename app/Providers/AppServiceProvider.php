@@ -6,6 +6,7 @@ use App\Models\Auth\PersonalAccessToken;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\ServiceProvider;
@@ -22,7 +23,7 @@ class AppServiceProvider extends ServiceProvider
     {
         Sanctum::usePersonalAccessTokenModel(PersonalAccessToken::class);
         $this->registerValidationRules();
-        $this->configurePasswordResetUrl();
+        $this->configurePasswordResetNotification();
         $this->registerAuthRateLimiters();
     }
 
@@ -80,10 +81,14 @@ class AppServiceProvider extends ServiceProvider
         });
 
         RateLimiter::for('auth-password-reset', function (Request $request) {
-            $email = mb_strtolower(trim((string) $request->input('email', '')));
+            $identifier = mb_strtolower(trim((string) $request->input('email', '')));
+
+            if ($identifier === '') {
+                $identifier = hash('sha256', (string) $request->input('token', ''));
+            }
 
             return Limit::perMinute(5)
-                ->by("password-reset|{$request->ip()}|{$email}")
+                ->by("password-reset|{$request->ip()}|{$identifier}")
                 ->response(function () {
                     return response()->json([
                         'message' => 'Muitas tentativas de redefinição de senha. Tente novamente em instantes.',
@@ -92,9 +97,9 @@ class AppServiceProvider extends ServiceProvider
         });
     }
 
-    private function configurePasswordResetUrl(): void
+    private function configurePasswordResetNotification(): void
     {
-        ResetPassword::createUrlUsing(function (mixed $notifiable, string $token): string {
+        $buildResetUrl = static function (mixed $notifiable, string $token): string {
             $frontendUrl = (string) (
                 config('auth.password_reset.frontend_url')
                 ?: rtrim((string) config('app.url'), '/').'/redefinir-senha'
@@ -104,8 +109,31 @@ class AppServiceProvider extends ServiceProvider
 
             return $frontendUrl.$separator.http_build_query([
                 'token' => $token,
-                'email' => $notifiable->getEmailForPasswordReset(),
             ]);
+        };
+
+        ResetPassword::createUrlUsing($buildResetUrl);
+
+        ResetPassword::toMailUsing(function (mixed $notifiable, string $token) use ($buildResetUrl): MailMessage {
+            $resetUrl = $buildResetUrl($notifiable, $token);
+            $expireInMinutes = (int) config('auth.passwords.'.config('auth.defaults.passwords').'.expire', 60);
+            $appName = trim((string) config('mail.from.name', ''));
+
+            if ($appName === '' || $appName === 'Example') {
+                $appName = 'Aproms Net';
+            }
+
+            return (new MailMessage)
+                ->subject('Redefinição de senha | '.$appName)
+                ->view([
+                    'html' => 'emails.auth.reset-password',
+                    'text' => 'emails.auth.reset-password-text',
+                ], [
+                    'appName' => $appName,
+                    'expireInMinutes' => $expireInMinutes,
+                    'resetUrl' => $resetUrl,
+                    'userName' => trim((string) ($notifiable->nome ?? '')),
+                ]);
         });
     }
 }
