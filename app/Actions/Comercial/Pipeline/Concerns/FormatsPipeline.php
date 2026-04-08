@@ -24,7 +24,7 @@ trait FormatsPipeline
             'cnpj' => $pipeline->pessoa?->cpf_cnpj,
             'tipo_empresa' => $tipoEmpresa,
             'visualizada' => (bool) $pipeline->visualizada,
-            'descricao' => $this->formatKanbanDescricao($pipeline, $tipoEmpresa),
+            'descricao' => $this->formatKanbanDescricao($pipeline),
             'previsao_termino' => null,
             'funil' => (int) $pipeline->funil,
             'pronto' => false,
@@ -371,14 +371,14 @@ trait FormatsPipeline
         ][$funil] ?? 'Desconhecido';
     }
 
-    private function formatKanbanDescricao(Pipeline $pipeline, ?string $tipoEmpresa): string
+    private function formatKanbanDescricao(Pipeline $pipeline): string
     {
         return match ((int) $pipeline->funil) {
             1 => $this->formatFunilContatoDescricao($pipeline),
             2 => $this->formatFunilPropostaDescricao($pipeline),
-            3 => 'Aguardando documentos.',
+            3 => $this->formatFunilDocumentacaoDescricao($pipeline),
             4 => $this->formatFunilAnaliseDescricao($pipeline),
-            5 => $this->formatFunilContratoDescricao($pipeline, $tipoEmpresa),
+            5 => $this->formatFunilContratoDescricao($pipeline),
             6 => 'Ativacao em andamento.',
             7 => 'Treinamento em andamento.',
             8 => 'Pos-venda em andamento.',
@@ -388,24 +388,29 @@ trait FormatsPipeline
 
     private function formatFunilContatoDescricao(Pipeline $pipeline): string
     {
-        $telefone = $this->resolvePessoaTelefone($pipeline);
+        $telefone = $this->formatTelefoneResumo($this->resolvePessoaTelefone($pipeline));
         $email = $this->resolvePessoaEmail($pipeline);
+        $origem = $pipeline->canalOrigem?->nome;
 
-        $partes = [];
+        $linhas = [];
+
+        if ($origem !== null) {
+            $linhas[] = 'Origem: ' . $origem;
+        }
 
         if ($telefone !== null) {
-            $partes[] = 'Contato: ' . $telefone;
+            $linhas[] = 'Contato: ' . $telefone;
         }
 
         if ($email !== null) {
-            $partes[] = 'E-mail: ' . $email;
+            $linhas[] = 'E-mail: ' . $email;
         }
 
-        if ($partes === []) {
+        if ($linhas === []) {
             return 'Contato nao informado.';
         }
 
-        return implode(' ', $partes);
+        return implode("\n", $linhas);
     }
 
     private function formatFunilPropostaDescricao(Pipeline $pipeline): string
@@ -433,7 +438,12 @@ trait FormatsPipeline
             return 'Proposta sem produtos configurados.';
         }
 
-        return $blocos->implode(' || ');
+        return $blocos->implode("\n");
+    }
+
+    private function formatFunilDocumentacaoDescricao(Pipeline $pipeline): string
+    {
+        return 'Documentos upados: ' . (int) ($pipeline->total_documentos ?? 0);
     }
 
     private function formatFunilAnaliseDescricao(Pipeline $pipeline): string
@@ -443,38 +453,17 @@ trait FormatsPipeline
         return match ($parecer) {
             'APROVADO' => 'Analise aprovada.',
             'REPROVADO' => 'Analise reprovada.',
-            'ALTERAR' => 'Analise em ajuste.',
             default => 'Analise em andamento.',
         };
     }
 
-    private function formatFunilContratoDescricao(Pipeline $pipeline, ?string $tipoEmpresa): string
+    private function formatFunilContratoDescricao(Pipeline $pipeline): string
     {
-        $tipoEmpresaExtenso = $tipoEmpresa === 'T' ? 'Transportadora' : 'Posto';
-
-        $blocos = $this->activeProdutos($pipeline)
-            ->sortBy('created_at')
-            ->values()
-            ->map(function (PipelineProduto $produto) use ($tipoEmpresaExtenso): ?string {
-                $detalhe = $produto->detalhe;
-                if (!$produto->produtoServico || !$detalhe) {
-                    return null;
-                }
-
-                return implode(' | ', array_filter([
-                    $tipoEmpresaExtenso . ' com ' . $produto->produtoServico->nome,
-                    'Taxa: ' . $this->formatTaxa($detalhe->taxa),
-                    $this->countTipoFaturamentoDias($detalhe) . 'x na semana',
-                ]));
-            })
-            ->filter()
-            ->values();
-
-        if ($blocos->isEmpty()) {
-            return 'Contrato em preparacao.';
-        }
-
-        return $blocos->implode(' || ');
+        return match ($pipeline->analiseCredito?->parecerAltaDirecao?->parecer) {
+            'APROVADO' => 'Contrato aprovado.',
+            'REPROVADO' => 'Contrato reprovado.',
+            default => 'Contrato em andamento.',
+        };
     }
 
     private function resolveTipoEmpresa(Pipeline $pipeline): ?string
@@ -588,6 +577,39 @@ trait FormatsPipeline
         $valor = rtrim(rtrim((string) $taxa, '0'), '.');
 
         return $valor . '%';
+    }
+
+    private function formatTelefoneResumo(?string $telefone): ?string
+    {
+        if ($telefone === null) {
+            return null;
+        }
+
+        $telefone = trim($telefone);
+        if ($telefone === '') {
+            return null;
+        }
+
+        $digitos = preg_replace('/\D+/', '', $telefone);
+        if (!is_string($digitos) || $digitos === '') {
+            return $telefone;
+        }
+
+        return match (strlen($digitos)) {
+            10 => sprintf(
+                '(%s) %s-%s',
+                substr($digitos, 0, 2),
+                substr($digitos, 2, 4),
+                substr($digitos, 6, 4)
+            ),
+            11 => sprintf(
+                '(%s) %s-%s',
+                substr($digitos, 0, 2),
+                substr($digitos, 2, 5),
+                substr($digitos, 7, 4)
+            ),
+            default => $telefone,
+        };
     }
 
     /**

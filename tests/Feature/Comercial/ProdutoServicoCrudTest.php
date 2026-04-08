@@ -166,6 +166,29 @@ class ProdutoServicoCrudTest extends TestCase
         ]);
     }
 
+    public function test_store_creates_produto_servico_without_codigo(): void
+    {
+        $categoriaUuid = $this->createCategoriaProdutoServico('SERVICOS DIGITAIS');
+
+        $response = $this->postJson('/api/comercial/produto-servicos', [
+            'nome' => 'Produto Sem Codigo',
+            'categoria_produto_servicos_uuid' => $categoriaUuid,
+        ]);
+
+        $response->assertCreated()
+            ->assertJsonPath('data.nome', 'PRODUTO SEM CODIGO')
+            ->assertJsonPath('data.codigo', null)
+            ->assertJsonPath('data.ativo', true)
+            ->assertJsonPath('data.categoria_produto_servicos.uuid', $categoriaUuid);
+
+        $this->assertDatabaseHas('comercial.produto_servicos', [
+            'nome' => 'PRODUTO SEM CODIGO',
+            'codigo' => null,
+            'ativo' => true,
+            'categoria_produto_servicos_uuid' => $categoriaUuid,
+        ]);
+    }
+
     public function test_store_returns_422_when_categoria_produto_servicos_uuid_is_missing(): void
     {
         $response = $this->postJson('/api/comercial/produto-servicos', [
@@ -272,6 +295,44 @@ class ProdutoServicoCrudTest extends TestCase
             'uuid' => $uuid,
             'nome' => 'PRODUTO ATUALIZADO',
             'codigo' => 'PRODUTO_ATUALIZADO',
+            'ativo' => false,
+            'categoria_produto_servicos_uuid' => $categoriaUuidB,
+        ]);
+    }
+
+    public function test_update_allows_omitting_codigo_and_preserves_current_value(): void
+    {
+        $categoriaUuidA = $this->createCategoriaProdutoServico('SERVICOS DIGITAIS');
+        $categoriaUuidB = $this->createCategoriaProdutoServico('DOCUMENTOS');
+        $uuid = (string) Str::uuid();
+        $now = now();
+
+        DB::table('comercial.produto_servicos')->insert([
+            'uuid' => $uuid,
+            'nome' => 'PRODUTO BASE',
+            'codigo' => 'CODIGO_BASE',
+            'ativo' => true,
+            'categoria_produto_servicos_uuid' => $categoriaUuidA,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        $response = $this->putJson("/api/comercial/produto-servicos/{$uuid}", [
+            'nome' => 'Produto Sem Codigo No Update',
+            'ativo' => false,
+            'categoria_produto_servicos_uuid' => $categoriaUuidB,
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('data.nome', 'PRODUTO SEM CODIGO NO UPDATE')
+            ->assertJsonPath('data.codigo', 'CODIGO_BASE')
+            ->assertJsonPath('data.ativo', false)
+            ->assertJsonPath('data.categoria_produto_servicos.uuid', $categoriaUuidB);
+
+        $this->assertDatabaseHas('comercial.produto_servicos', [
+            'uuid' => $uuid,
+            'nome' => 'PRODUTO SEM CODIGO NO UPDATE',
+            'codigo' => 'CODIGO_BASE',
             'ativo' => false,
             'categoria_produto_servicos_uuid' => $categoriaUuidB,
         ]);

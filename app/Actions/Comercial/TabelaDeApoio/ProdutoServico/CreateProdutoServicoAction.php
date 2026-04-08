@@ -36,7 +36,7 @@ class CreateProdutoServicoAction
         $payload = [
             'uuid' => $data['uuid'] ?? (string) Str::uuid(),
             'nome' => $data['nome'],
-            'codigo' => $data['codigo'],
+            'codigo' => $data['codigo'] ?? null,
             'ativo' => array_key_exists('ativo', $data) ? (bool) $data['ativo'] : true,
             'categoria_produto_servicos_uuid' => $categoriaProdutoServico->uuid,
         ];

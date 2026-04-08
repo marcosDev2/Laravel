@@ -32,6 +32,7 @@ class PipelineRepository
             ->select('comercial.pipeline.*')
             ->leftJoin('crm.pessoa as pessoa_pipeline', 'pessoa_pipeline.uuid', '=', 'comercial.pipeline.pessoa_uuid')
             ->with([
+                'canalOrigem',
                 'pessoa.contatos',
                 'pessoa.telefones',
                 'pessoa.emails',
@@ -39,6 +40,9 @@ class PipelineRepository
                 'produtos.detalhe.planoPagamento',
                 'produtos.detalhe.tipoFaturamento.dias',
                 'analiseCredito.parecerAltaDirecao',
+            ])
+            ->withCount([
+                'documentos as total_documentos',
             ]);
 
         if (!empty($params['nome_contato'])) {

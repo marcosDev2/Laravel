@@ -3,6 +3,7 @@
 use App\Http\Controllers\Comercial\ComercialModuleController;
 use App\Http\Controllers\Comercial\PipelineController;
 use App\Http\Controllers\Comercial\PipelineDocumentoTipoController;
+use App\Http\Controllers\Comercial\PessoaSocioController;
 use App\Http\Controllers\Comercial\TabelaDeApoio\CanalOrigemController;
 use App\Http\Controllers\Comercial\TabelaDeApoio\CategoriaProdutoServicoController;
 use App\Http\Controllers\Comercial\TabelaDeApoio\ConsultorVendaController;
@@ -31,6 +32,7 @@ Route::middleware('auth:sanctum')->prefix('comercial')->group(function () {
         ->parameters(['tipos-faturamento' => 'uuid']);
     Route::apiResource('documento-tipos', PipelineDocumentoTipoController::class)
         ->parameters(['documento-tipos' => 'uuid']);
+    Route::put('pessoas/{pessoa_uuid}/socios', [PessoaSocioController::class, 'upsert']);
 
     Route::get('pipelines/pessoa', [PipelineController::class, 'pessoas']);
     Route::get('pipelines/{uuid}/transacoes-funil', [PipelineController::class, 'transacoesFunil']);

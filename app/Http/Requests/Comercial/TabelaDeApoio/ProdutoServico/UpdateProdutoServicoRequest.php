@@ -15,7 +15,7 @@ class UpdateProdutoServicoRequest extends FormRequest
     {
         return [
             'nome' => ['required', 'string', 'max:255'],
-            'codigo' => ['required', 'string', 'max:80'],
+            'codigo' => ['sometimes', 'nullable', 'string', 'max:80'],
             'ativo' => ['sometimes', 'boolean'],
             'categoria_produto_servicos_uuid' => ['required', 'uuid'],
         ];
@@ -27,7 +27,6 @@ class UpdateProdutoServicoRequest extends FormRequest
             'nome.required' => 'O nome do produto/servico e obrigatorio.',
             'nome.string' => 'O nome do produto/servico deve ser um texto valido.',
             'nome.max' => 'O nome do produto/servico nao pode ter mais de 255 caracteres.',
-            'codigo.required' => 'O codigo do produto/servico e obrigatorio.',
             'codigo.string' => 'O codigo do produto/servico deve ser um texto valido.',
             'codigo.max' => 'O codigo do produto/servico nao pode ter mais de 80 caracteres.',
             'ativo.boolean' => 'O campo ativo deve ser verdadeiro ou falso.',
@@ -38,9 +37,15 @@ class UpdateProdutoServicoRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $this->merge([
+        $payload = [
             'nome' => trim((string) $this->input('nome', '')),
-            'codigo' => strtoupper(trim((string) $this->input('codigo', ''))),
-        ]);
+        ];
+
+        if ($this->has('codigo')) {
+            $codigo = strtoupper(trim((string) $this->input('codigo', '')));
+            $payload['codigo'] = $codigo !== '' ? $codigo : null;
+        }
+
+        $this->merge($payload);
     }
 }

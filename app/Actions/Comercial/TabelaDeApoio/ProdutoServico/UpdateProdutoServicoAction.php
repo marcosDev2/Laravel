@@ -36,9 +36,12 @@ class UpdateProdutoServicoAction
 
         $payload = [
             'nome' => $data['nome'],
-            'codigo' => $data['codigo'],
             'categoria_produto_servicos_uuid' => $categoriaProdutoServico->uuid,
         ];
+
+        if (array_key_exists('codigo', $data)) {
+            $payload['codigo'] = $data['codigo'];
+        }
 
         if (array_key_exists('ativo', $data)) {
             $payload['ativo'] = (bool) $data['ativo'];
