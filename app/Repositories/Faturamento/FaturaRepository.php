@@ -49,8 +49,26 @@ class FaturaRepository
             $query->where('pessoa_uuid', $filters['pessoa_uuid']);
         }
 
+        if (!empty($filters['pessoa'])) {
+            $pessoa = trim((string) $filters['pessoa']);
+
+            $query->where(function (Builder $builder) use ($pessoa) {
+                $builder->where('pessoa_uuid', $pessoa)
+                    ->orWhereHas('pessoa', function (Builder $pessoaQuery) use ($pessoa) {
+                        $pessoaQuery->where('nome', 'ilike', '%'.$pessoa.'%')
+                            ->orWhereHas('juridica', function (Builder $juridicaQuery) use ($pessoa) {
+                                $juridicaQuery->where('nome_fantasia', 'ilike', '%'.$pessoa.'%');
+                            });
+                    });
+            });
+        }
+
         if (!empty($filters['produto_servicos_uuid'])) {
             $query->where('produto_servicos_uuid', $filters['produto_servicos_uuid']);
+        }
+
+        if (!empty($filters['serial'])) {
+            $query->where('serial', (int) $filters['serial']);
         }
 
         if (!empty($filters['tipo'])) {
@@ -71,6 +89,10 @@ class FaturaRepository
 
         if (array_key_exists('financeiro_integrado', $filters) && $filters['financeiro_integrado'] !== null) {
             $query->where('financeiro_integrado', filter_var($filters['financeiro_integrado'], FILTER_VALIDATE_BOOL));
+        }
+
+        if (!empty($filters['data'])) {
+            $query->whereDate('data', $filters['data']);
         }
 
         if (!empty($filters['data_inicio'])) {

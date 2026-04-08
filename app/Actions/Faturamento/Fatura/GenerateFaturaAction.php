@@ -212,6 +212,10 @@ class GenerateFaturaAction
         $periodoFim = null;
 
         foreach ($sources as $source) {
+            $isLancamentoRule = $rule['tipo'] === 'LANCAMENTO';
+            $fatoGeradorTipo = $isLancamentoRule ? 'LANCAMENTO_ITEM' : 'OPERACAO';
+            $lancamentoItemUuid = $isLancamentoRule ? ($source->lancamento_item_uuid ?? null) : null;
+            $operacaoUuid = $isLancamentoRule ? null : ($source->operacao_uuid ?? null);
             $valorOrigem = (float) $source->valor_origem;
             $valorTaxaItem = round($valorOrigem * ((float) $parametro->taxa / 100), 2);
             $valorTotalItem = round($valorOrigem + $valorTaxaItem, 2);
@@ -223,10 +227,10 @@ class GenerateFaturaAction
             $items[] = [
                 'uuid' => null,
                 'fatura_uuid' => null,
-                'fato_gerador_tipo' => $rule['tipo'] === 'LANCAMENTO' ? 'LANCAMENTO_ITEM' : 'OPERACAO',
+                'fato_gerador_tipo' => $fatoGeradorTipo,
                 'lancamento_uuid' => $source->lancamento_uuid,
-                'lancamento_item_uuid' => $source->lancamento_item_uuid ?? null,
-                'operacao_uuid' => $source->operacao_uuid ?? null,
+                'lancamento_item_uuid' => $lancamentoItemUuid,
+                'operacao_uuid' => $operacaoUuid,
                 'tipo_documento_uuid' => $source->tipo_documento_uuid,
                 'data_origem' => $dataOrigem,
                 'valor_origem' => $valorOrigem,
@@ -241,10 +245,10 @@ class GenerateFaturaAction
             ];
 
             $publicItems[] = [
-                'fato_gerador_tipo' => $rule['tipo'] === 'LANCAMENTO' ? 'LANCAMENTO_ITEM' : 'OPERACAO',
+                'fato_gerador_tipo' => $fatoGeradorTipo,
                 'lancamento_uuid' => $source->lancamento_uuid,
-                'lancamento_item_uuid' => $source->lancamento_item_uuid ?? null,
-                'operacao_uuid' => $source->operacao_uuid ?? null,
+                'lancamento_item_uuid' => $lancamentoItemUuid,
+                'operacao_uuid' => $operacaoUuid,
                 'tipo_documento_uuid' => $source->tipo_documento_uuid,
                 'tipo_documento_nome' => $source->tipo_documento_nome ?? null,
                 'numero_documento' => $source->numero_documento ?? null,
