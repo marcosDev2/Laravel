@@ -14,12 +14,11 @@ class StoreQualificacaoSocioRequest extends FormRequest
     public function rules(): array
     {
         return [
-            // 'codigo' => [
-            //     'required',
-            //     'string',
-            //     'max:10',
-            //     'unique:qualificacao_socio,codigo'
-            // ],
+            'codigo' => [
+                'required',
+                'string',
+                'max:10',
+            ],
             'nome' => [
                 'required',
                 'string',
@@ -36,6 +35,8 @@ class StoreQualificacaoSocioRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'codigo.required' => 'O codigo e obrigatorio.',
+            'codigo.max'      => 'O codigo deve ter no maximo 10 caracteres.',
             'nome.required' => 'O nome é obrigatório.',
             'nome.max'      => 'O nome deve ter no máximo 100 caracteres.',
             'nome.unique'   => 'Já existe um registro com esse nome.',
@@ -46,6 +47,9 @@ class StoreQualificacaoSocioRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $this->merge(['nome' => trim($this->nome)]);
+        $this->merge([
+            'codigo' => trim((string) $this->codigo),
+            'nome' => trim((string) $this->nome),
+        ]);
     }
 }

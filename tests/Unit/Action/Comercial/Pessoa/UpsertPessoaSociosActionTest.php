@@ -27,9 +27,10 @@ class UpsertPessoaSociosActionTest extends TestCase
     public function test_execute_creates_missing_pessoa_and_vinculo(): void
     {
         $pessoaJuridicaUuid = $this->createPessoa('12345678000111', 'PJ', 'Empresa Unit LTDA');
+        $pipelineUuid = $this->createPipeline($pessoaJuridicaUuid, 3);
         $qualificacaoUuid = $this->createQualificacaoSocio('SOCIO UNIT');
 
-        $result = $this->action->execute($pessoaJuridicaUuid, [
+        $result = $this->action->execute($pipelineUuid, [
             'socios' => [
                 [
                     'cpf_cnpj' => '12345678901',
@@ -40,6 +41,7 @@ class UpsertPessoaSociosActionTest extends TestCase
             ],
         ]);
 
+        $this->assertSame($pipelineUuid, $result['data']['pipeline_uuid']);
         $this->assertSame($pessoaJuridicaUuid, $result['data']['pessoa_uuid']);
         $this->assertCount(1, $result['data']['socios']);
         $this->assertSame('SOCIO UNITARIO', $result['data']['socios'][0]['pessoa']['nome']);
@@ -66,13 +68,14 @@ class UpsertPessoaSociosActionTest extends TestCase
     public function test_execute_rolls_back_when_any_socio_fails(): void
     {
         $pessoaJuridicaUuid = $this->createPessoa('12345678000122', 'PJ', 'Empresa Rollback Unit LTDA');
+        $pipelineUuid = $this->createPipeline($pessoaJuridicaUuid, 3);
         $qualificacaoUuid = $this->createQualificacaoSocio('SOCIO ROLLBACK');
 
         $this->expectException(DomainException::class);
         $this->expectExceptionMessage('Uma pessoa juridica nao pode ser socia de si mesma.');
 
         try {
-            $this->action->execute($pessoaJuridicaUuid, [
+            $this->action->execute($pipelineUuid, [
                 'socios' => [
                     [
                         'cpf_cnpj' => '12345678902',
@@ -98,6 +101,27 @@ class UpsertPessoaSociosActionTest extends TestCase
                 DB::table('crm.socio_vinculo')->where('pessoa_juridica_uuid', $pessoaJuridicaUuid)->count()
             );
         }
+    }
+
+    public function test_execute_throws_when_pipeline_is_not_in_funil_3(): void
+    {
+        $pessoaJuridicaUuid = $this->createPessoa('12345678000133', 'PJ', 'Empresa Funil Unit LTDA');
+        $pipelineUuid = $this->createPipeline($pessoaJuridicaUuid, 2);
+        $qualificacaoUuid = $this->createQualificacaoSocio('SOCIO FUNIL');
+
+        $this->expectException(DomainException::class);
+        $this->expectExceptionMessage('Os socios so podem ser gerenciados quando a pipeline estiver no funil 3.');
+
+        $this->action->execute($pipelineUuid, [
+            'socios' => [
+                [
+                    'cpf_cnpj' => '12345678903',
+                    'nome' => 'Socio Fora Do Funil',
+                    'qualificacao' => $qualificacaoUuid,
+                    'cota' => 100,
+                ],
+            ],
+        ]);
     }
 
     private function createPessoa(string $cpfCnpj, string $pfPj, string $nome): string
@@ -127,6 +151,58 @@ class UpsertPessoaSociosActionTest extends TestCase
             'uuid' => $uuid,
             'codigo' => sprintf('U%04d', self::$sequence),
             'nome' => $nome,
+            'ativo' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return $uuid;
+    }
+
+    private function createPipeline(string $pessoaUuid, int $funil): string
+    {
+        $uuid = (string) Str::uuid();
+
+        DB::table('comercial.pipeline')->insert([
+            'uuid' => $uuid,
+            'pessoa_uuid' => $pessoaUuid,
+            'canal_origem_uuid' => $this->createCanalOrigem(),
+            'consultor_venda_uuid' => $this->createConsultorVenda(),
+            'funil' => $funil,
+            'nome_contato' => 'CONTATO UNIT',
+            'ativo' => true,
+            'visualizada' => false,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return $uuid;
+    }
+
+    private function createCanalOrigem(): string
+    {
+        $uuid = (string) Str::uuid();
+
+        DB::table('comercial.canal_origem')->insert([
+            'uuid' => $uuid,
+            'nome' => 'CANAL UNIT ' . self::$sequence,
+            'ativo' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return $uuid;
+    }
+
+    private function createConsultorVenda(): string
+    {
+        $uuid = (string) Str::uuid();
+
+        DB::table('comercial.consultor_venda')->insert([
+            'uuid' => $uuid,
+            'nome' => 'CONSULTOR UNIT ' . self::$sequence,
+            'email' => 'consultor.unit.' . self::$sequence . '@example.com',
+            'telefone' => '67999999999',
             'ativo' => true,
             'created_at' => now(),
             'updated_at' => now(),

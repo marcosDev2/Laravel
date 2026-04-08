@@ -19,11 +19,12 @@ class PessoaSocioCrudTest extends TestCase
     {
         $user = $this->createAuthenticatedUser();
         $pessoaJuridicaUuid = $this->createPessoa('12345678000199', 'PJ', 'Empresa Comercial LTDA');
+        $pipelineUuid = $this->createPipeline($pessoaJuridicaUuid, 3);
         $pessoaSocioUuid = $this->createPessoa('12345678901', 'PF', 'Socio Existente', false);
         $qualificacaoUuid = $this->createQualificacaoSocio('SOCIO-ADMINISTRADOR');
 
         $response = $this->actingAs($user, 'sanctum')
-            ->putJson("/api/comercial/pessoas/{$pessoaJuridicaUuid}/socios", [
+            ->putJson("/api/comercial/pipelines/{$pipelineUuid}/socios", [
                 'socios' => [
                     [
                         'cpf_cnpj' => '123.456.789-01',
@@ -35,6 +36,7 @@ class PessoaSocioCrudTest extends TestCase
             ]);
 
         $response->assertOk()
+            ->assertJsonPath('data.pipeline_uuid', $pipelineUuid)
             ->assertJsonPath('data.pessoa_uuid', $pessoaJuridicaUuid)
             ->assertJsonPath('data.socios.0.pessoa.uuid', $pessoaSocioUuid)
             ->assertJsonPath('data.socios.0.pessoa.nome', 'SOCIO EXISTENTE')
@@ -63,10 +65,11 @@ class PessoaSocioCrudTest extends TestCase
     {
         $user = $this->createAuthenticatedUser();
         $pessoaJuridicaUuid = $this->createPessoa('12345678000188', 'PJ', 'Empresa Nova LTDA');
+        $pipelineUuid = $this->createPipeline($pessoaJuridicaUuid, 3);
         $qualificacaoUuid = $this->createQualificacaoSocio('SOCIO');
 
         $response = $this->actingAs($user, 'sanctum')
-            ->putJson("/api/comercial/pessoas/{$pessoaJuridicaUuid}/socios", [
+            ->putJson("/api/comercial/pipelines/{$pipelineUuid}/socios", [
                 'socios' => [
                     [
                         'cpf_cnpj' => '98765432100',
@@ -95,6 +98,7 @@ class PessoaSocioCrudTest extends TestCase
     {
         $user = $this->createAuthenticatedUser();
         $pessoaJuridicaUuid = $this->createPessoa('12345678000177', 'PJ', 'Empresa Update LTDA');
+        $pipelineUuid = $this->createPipeline($pessoaJuridicaUuid, 3);
         $pessoaSocioUuid = $this->createPessoa('12345678902', 'PF', 'Socio Update', true);
         $qualificacaoInicialUuid = $this->createQualificacaoSocio('ADMINISTRADOR');
         $qualificacaoFinalUuid = $this->createQualificacaoSocio('DIRETOR');
@@ -111,7 +115,7 @@ class PessoaSocioCrudTest extends TestCase
         ]);
 
         $response = $this->actingAs($user, 'sanctum')
-            ->putJson("/api/comercial/pessoas/{$pessoaJuridicaUuid}/socios", [
+            ->putJson("/api/comercial/pipelines/{$pipelineUuid}/socios", [
                 'socios' => [
                     [
                         'cpf_cnpj' => '12345678902',
@@ -146,6 +150,7 @@ class PessoaSocioCrudTest extends TestCase
     {
         $user = $this->createAuthenticatedUser();
         $pessoaJuridicaUuid = $this->createPessoa('12345678000166', 'PJ', 'Empresa Parcial LTDA');
+        $pipelineUuid = $this->createPipeline($pessoaJuridicaUuid, 3);
         $qualificacaoAUuid = $this->createQualificacaoSocio('SOCIO A');
         $qualificacaoBUuid = $this->createQualificacaoSocio('SOCIO B');
         $socio1Uuid = $this->createPessoa('12345678903', 'PF', 'Socio Um', true);
@@ -175,7 +180,7 @@ class PessoaSocioCrudTest extends TestCase
         ]);
 
         $response = $this->actingAs($user, 'sanctum')
-            ->putJson("/api/comercial/pessoas/{$pessoaJuridicaUuid}/socios", [
+            ->putJson("/api/comercial/pipelines/{$pipelineUuid}/socios", [
                 'socios' => [
                     [
                         'cpf_cnpj' => '12345678903',
@@ -202,13 +207,13 @@ class PessoaSocioCrudTest extends TestCase
         ]);
     }
 
-    public function test_upsert_returns_422_for_nonexistent_pessoa_juridica(): void
+    public function test_upsert_returns_422_for_nonexistent_pipeline(): void
     {
         $user = $this->createAuthenticatedUser();
         $qualificacaoUuid = $this->createQualificacaoSocio('SOCIO');
 
         $response = $this->actingAs($user, 'sanctum')
-            ->putJson('/api/comercial/pessoas/'.Str::uuid().'/socios', [
+            ->putJson('/api/comercial/pipelines/'.Str::uuid().'/socios', [
                 'socios' => [
                     [
                         'cpf_cnpj' => '12345678905',
@@ -220,17 +225,41 @@ class PessoaSocioCrudTest extends TestCase
             ]);
 
         $response->assertStatus(422)
-            ->assertJsonPath('message', 'Pessoa juridica nao encontrada.');
+            ->assertJsonPath('message', 'Pipeline nao encontrada.');
     }
 
-    public function test_upsert_returns_422_when_target_pessoa_is_pf(): void
+    public function test_upsert_returns_422_when_pipeline_funil_is_not_3(): void
     {
         $user = $this->createAuthenticatedUser();
-        $pessoaFisicaUuid = $this->createPessoa('12345678906', 'PF', 'Pessoa Fisica');
+        $pessoaJuridicaUuid = $this->createPessoa('12345678000154', 'PJ', 'Empresa Fora Do Funil');
+        $pipelineUuid = $this->createPipeline($pessoaJuridicaUuid, 2);
         $qualificacaoUuid = $this->createQualificacaoSocio('SOCIO');
 
         $response = $this->actingAs($user, 'sanctum')
-            ->putJson("/api/comercial/pessoas/{$pessoaFisicaUuid}/socios", [
+            ->putJson("/api/comercial/pipelines/{$pipelineUuid}/socios", [
+                'socios' => [
+                    [
+                        'cpf_cnpj' => '12345678907',
+                        'nome' => 'Socio PF',
+                        'qualificacao' => $qualificacaoUuid,
+                        'cota' => 20,
+                    ],
+                ],
+            ]);
+
+        $response->assertStatus(422)
+            ->assertJsonPath('message', 'Os socios so podem ser gerenciados quando a pipeline estiver no funil 3.');
+    }
+
+    public function test_upsert_returns_422_when_pipeline_pessoa_is_pf(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pessoaFisicaUuid = $this->createPessoa('12345678906', 'PF', 'Pessoa Fisica');
+        $pipelineUuid = $this->createPipeline($pessoaFisicaUuid, 3);
+        $qualificacaoUuid = $this->createQualificacaoSocio('SOCIO');
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->putJson("/api/comercial/pipelines/{$pipelineUuid}/socios", [
                 'socios' => [
                     [
                         'cpf_cnpj' => '12345678907',
@@ -249,9 +278,10 @@ class PessoaSocioCrudTest extends TestCase
     {
         $user = $this->createAuthenticatedUser();
         $pessoaJuridicaUuid = $this->createPessoa('12345678000155', 'PJ', 'Empresa Qualificacao LTDA');
+        $pipelineUuid = $this->createPipeline($pessoaJuridicaUuid, 3);
 
         $response = $this->actingAs($user, 'sanctum')
-            ->putJson("/api/comercial/pessoas/{$pessoaJuridicaUuid}/socios", [
+            ->putJson("/api/comercial/pipelines/{$pipelineUuid}/socios", [
                 'socios' => [
                     [
                         'cpf_cnpj' => '12345678908',
@@ -270,9 +300,10 @@ class PessoaSocioCrudTest extends TestCase
     {
         $user = $this->createAuthenticatedUser();
         $pessoaJuridicaUuid = $this->createPessoa('12345678000144', 'PJ', 'Empresa Sem Socios LTDA');
+        $pipelineUuid = $this->createPipeline($pessoaJuridicaUuid, 3);
 
         $response = $this->actingAs($user, 'sanctum')
-            ->putJson("/api/comercial/pessoas/{$pessoaJuridicaUuid}/socios", [
+            ->putJson("/api/comercial/pipelines/{$pipelineUuid}/socios", [
                 'socios' => [],
             ]);
 
@@ -284,10 +315,11 @@ class PessoaSocioCrudTest extends TestCase
     {
         $user = $this->createAuthenticatedUser();
         $pessoaJuridicaUuid = $this->createPessoa('12345678000133', 'PJ', 'Empresa Cota LTDA');
+        $pipelineUuid = $this->createPipeline($pessoaJuridicaUuid, 3);
         $qualificacaoUuid = $this->createQualificacaoSocio('SOCIO');
 
         $response = $this->actingAs($user, 'sanctum')
-            ->putJson("/api/comercial/pessoas/{$pessoaJuridicaUuid}/socios", [
+            ->putJson("/api/comercial/pipelines/{$pipelineUuid}/socios", [
                 'socios' => [
                     [
                         'cpf_cnpj' => '12345678909',
@@ -306,10 +338,11 @@ class PessoaSocioCrudTest extends TestCase
     {
         $user = $this->createAuthenticatedUser();
         $pessoaJuridicaUuid = $this->createPessoa('12345678000122', 'PJ', 'Empresa Rollback LTDA');
+        $pipelineUuid = $this->createPipeline($pessoaJuridicaUuid, 3);
         $qualificacaoUuid = $this->createQualificacaoSocio('SOCIO');
 
         $response = $this->actingAs($user, 'sanctum')
-            ->putJson("/api/comercial/pessoas/{$pessoaJuridicaUuid}/socios", [
+            ->putJson("/api/comercial/pipelines/{$pipelineUuid}/socios", [
                 'socios' => [
                     [
                         'cpf_cnpj' => '12345678910',
@@ -334,6 +367,35 @@ class PessoaSocioCrudTest extends TestCase
         ]);
 
         $this->assertSame(0, DB::table('crm.socio_vinculo')->where('pessoa_juridica_uuid', $pessoaJuridicaUuid)->count());
+    }
+
+    public function test_pipeline_show_returns_socios_vinculados(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pessoaJuridicaUuid = $this->createPessoa('12345678000121', 'PJ', 'Empresa Show LTDA');
+        $pipelineUuid = $this->createPipeline($pessoaJuridicaUuid, 3);
+        $pessoaSocioUuid = $this->createPessoa('12345678911', 'PF', 'Socio Show', true);
+        $qualificacaoUuid = $this->createQualificacaoSocio('SOCIO SHOW');
+        $this->createSocioEspecializacao($pessoaSocioUuid);
+
+        DB::table('crm.socio_vinculo')->insert([
+            'uuid' => (string) Str::uuid(),
+            'pessoa_juridica_uuid' => $pessoaJuridicaUuid,
+            'pessoa_socio_uuid' => $pessoaSocioUuid,
+            'qualificacao_socio_uuid' => $qualificacaoUuid,
+            'cota' => 33.33,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->getJson("/api/comercial/pipelines/{$pipelineUuid}");
+
+        $response->assertOk()
+            ->assertJsonPath('data.socios.0.pessoa.uuid', $pessoaSocioUuid)
+            ->assertJsonPath('data.socios.0.pessoa.nome', 'SOCIO SHOW')
+            ->assertJsonPath('data.socios.0.qualificacao.uuid', $qualificacaoUuid)
+            ->assertJsonPath('data.socios.0.cota', 33.33);
     }
 
     private function createPessoa(string $cpfCnpj, string $pfPj, string $nome, bool $socio = false): string
@@ -362,6 +424,58 @@ class PessoaSocioCrudTest extends TestCase
             'created_at' => now(),
             'updated_at' => now(),
         ]);
+    }
+
+    private function createPipeline(string $pessoaUuid, int $funil): string
+    {
+        $uuid = (string) Str::uuid();
+
+        DB::table('comercial.pipeline')->insert([
+            'uuid' => $uuid,
+            'pessoa_uuid' => $pessoaUuid,
+            'canal_origem_uuid' => $this->createCanalOrigem(),
+            'consultor_venda_uuid' => $this->createConsultorVenda(),
+            'funil' => $funil,
+            'nome_contato' => 'CONTATO SOCIO',
+            'ativo' => true,
+            'visualizada' => false,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return $uuid;
+    }
+
+    private function createCanalOrigem(): string
+    {
+        $uuid = (string) Str::uuid();
+
+        DB::table('comercial.canal_origem')->insert([
+            'uuid' => $uuid,
+            'nome' => 'CANAL TESTE ' . Str::upper(Str::random(4)),
+            'ativo' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return $uuid;
+    }
+
+    private function createConsultorVenda(): string
+    {
+        $uuid = (string) Str::uuid();
+
+        DB::table('comercial.consultor_venda')->insert([
+            'uuid' => $uuid,
+            'nome' => 'CONSULTOR TESTE ' . Str::upper(Str::random(4)),
+            'email' => 'consultor.' . Str::lower(Str::random(6)) . '@example.com',
+            'telefone' => '67999999999',
+            'ativo' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return $uuid;
     }
 
     private function createQualificacaoSocio(string $nome): string

@@ -32,7 +32,7 @@ Route::middleware('auth:sanctum')->prefix('comercial')->group(function () {
         ->parameters(['tipos-faturamento' => 'uuid']);
     Route::apiResource('documento-tipos', PipelineDocumentoTipoController::class)
         ->parameters(['documento-tipos' => 'uuid']);
-    Route::put('pessoas/{pessoa_uuid}/socios', [PessoaSocioController::class, 'upsert']);
+    Route::put('pipelines/{uuid}/socios', [PessoaSocioController::class, 'upsert']);
 
     Route::get('pipelines/pessoa', [PipelineController::class, 'pessoas']);
     Route::get('pipelines/{uuid}/transacoes-funil', [PipelineController::class, 'transacoesFunil']);

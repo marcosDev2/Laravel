@@ -10,6 +10,8 @@ use App\Models\Comercial\Pipeline\PipelineDocumentoTipo;
 use App\Models\Comercial\Pipeline\PipelineLog;
 use App\Models\Comercial\Pipeline\PipelineProduto;
 use App\Models\Comercial\Pipeline\TransacaoFunil;
+use App\Models\Crm\Pessoa;
+use App\Models\Crm\SocioVinculo;
 use Illuminate\Support\Collection;
 
 trait FormatsPipeline
@@ -91,6 +93,7 @@ trait FormatsPipeline
                     ->map(fn (PipelineProduto $produto) => $this->formatPipelineShowProduto($pipeline, $produto))
                     ->all(),
                 'documentos' => $this->formatPipelineDocumentos($pipeline),
+                'socios' => $this->formatPipelineSocios($pipeline->pessoa),
                 'analise_credito' => $pipeline->analiseCredito
                     ? $this->formatAnaliseCredito($pipeline->analiseCredito)
                     : null,
@@ -118,6 +121,34 @@ trait FormatsPipeline
                 'taxa' => $produto->detalhe->taxa !== null ? (string) $produto->detalhe->taxa : null,
             ] : null,
         ];
+    }
+
+    protected function formatPipelineSocios(?Pessoa $pessoa): array
+    {
+        if ($pessoa === null) {
+            return [];
+        }
+
+        return $pessoa->sociosVinculos
+            ->sortBy(fn (SocioVinculo $vinculo) => $vinculo->pessoaSocio?->nome ?? '')
+            ->values()
+            ->map(function (SocioVinculo $vinculo): array {
+                return [
+                    'uuid' => $vinculo->uuid,
+                    'cota' => $vinculo->cota,
+                    'pessoa' => [
+                        'uuid' => $vinculo->pessoaSocio?->uuid,
+                        'nome' => $vinculo->pessoaSocio?->nome,
+                        'cpf_cnpj' => $vinculo->pessoaSocio?->cpf_cnpj,
+                        'pf_pj' => $vinculo->pessoaSocio?->pf_pj,
+                    ],
+                    'qualificacao' => [
+                        'uuid' => $vinculo->qualificacaoSocio?->uuid,
+                        'nome' => $vinculo->qualificacaoSocio?->nome,
+                    ],
+                ];
+            })
+            ->all();
     }
 
     protected function formatPipelineShowProduto(Pipeline $pipeline, PipelineProduto $produto): array

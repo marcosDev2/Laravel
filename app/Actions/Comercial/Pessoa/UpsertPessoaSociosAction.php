@@ -2,6 +2,7 @@
 
 namespace App\Actions\Comercial\Pessoa;
 
+use App\Repositories\Comercial\PipelineRepository;
 use App\Models\Crm\Pessoa;
 use App\Models\Crm\SocioVinculo;
 use App\Repositories\Crm\PessoaRepository;
@@ -14,17 +15,28 @@ use Illuminate\Support\Str;
 class UpsertPessoaSociosAction
 {
     public function __construct(
+        private readonly PipelineRepository $pipelineRepository,
         private readonly PessoaRepository $pessoaRepository,
         private readonly SocioRepository $socioRepository
     ) {
     }
 
-    public function execute(string $pessoaUuid, array $data): array
+    public function execute(string $pipelineUuid, array $data): array
     {
-        $pessoaJuridica = $this->pessoaRepository->findByUuid($pessoaUuid);
+        $pipeline = $this->pipelineRepository->findByUuid($pipelineUuid);
+
+        if ($pipeline === null) {
+            throw new DomainException('Pipeline nao encontrada.');
+        }
+
+        if ((int) $pipeline->funil !== 3) {
+            throw new DomainException('Os socios so podem ser gerenciados quando a pipeline estiver no funil 3.');
+        }
+
+        $pessoaJuridica = $this->pessoaRepository->findByUuid($pipeline->pessoa_uuid);
 
         if ($pessoaJuridica === null) {
-            throw new DomainException('Pessoa juridica nao encontrada.');
+            throw new DomainException('A pessoa vinculada a pipeline nao foi encontrada.');
         }
 
         if ($pessoaJuridica->pf_pj !== 'PJ') {
@@ -54,6 +66,7 @@ class UpsertPessoaSociosAction
 
         return [
             'data' => [
+                'pipeline_uuid' => $pipeline->uuid,
                 'pessoa_uuid' => $pessoaJuridica->uuid,
                 'socios' => $this->formatSocios($pessoaJuridica->uuid)->all(),
             ],

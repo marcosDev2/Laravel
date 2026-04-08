@@ -19,7 +19,7 @@ class QualificacaoSocioRepository
     return QualificacaoSocio::query()
       ->where('ativo', true)
       ->orderBy('nome')
-      ->get(['uuid', 'nome']);
+      ->get(['uuid', 'codigo', 'nome']);
   }
 
   public function findByUuidOrFail(string $uuid): QualificacaoSocio

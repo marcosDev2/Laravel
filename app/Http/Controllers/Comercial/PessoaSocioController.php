@@ -15,10 +15,10 @@ class PessoaSocioController extends Controller
     {
     }
 
-    public function upsert(UpsertPessoaSociosRequest $request, string $pessoa_uuid): JsonResponse
+    public function upsert(UpsertPessoaSociosRequest $request, string $uuid): JsonResponse
     {
         try {
-            return response()->json($this->action->execute($pessoa_uuid, $request->validated()));
+            return response()->json($this->action->execute($uuid, $request->validated()));
         } catch (DomainException $e) {
             return response()->json(['message' => $e->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
         }

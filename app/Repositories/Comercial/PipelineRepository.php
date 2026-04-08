@@ -80,6 +80,11 @@ class PipelineRepository
         return Pipeline::query()->where('uuid', $uuid)->firstOrFail();
     }
 
+    public function findByUuid(string $uuid): ?Pipeline
+    {
+        return Pipeline::query()->where('uuid', $uuid)->first();
+    }
+
     public function findByUuidWithDetailsOrFail(string $uuid): Pipeline
     {
         return Pipeline::query()
@@ -477,6 +482,8 @@ class PipelineRepository
         return [
             'canalOrigem',
             'pessoa',
+            'pessoa.sociosVinculos.pessoaSocio',
+            'pessoa.sociosVinculos.qualificacaoSocio',
             'consultorVenda',
             'produtos.produtoServico',
             'produtos.detalhe.planoPagamento',
