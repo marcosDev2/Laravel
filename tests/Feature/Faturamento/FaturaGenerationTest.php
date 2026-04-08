@@ -2,8 +2,10 @@
 
 namespace Tests\Feature\Faturamento;
 
+use App\Jobs\Email\SendEmailJob;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -109,7 +111,7 @@ class FaturaGenerationTest extends TestCase
             ->assertJsonPath('data.resumo.faturas_geradas', 0);
 
         $lancamentoItemUuid = DB::table('lancamento.lancamento_item')->value('uuid');
-        $this->createOperacao($lancamentoItemUuid, $pessoaUuid, '2026-04-06', '50.00');
+        $operacaoUuid = $this->createOperacao($lancamentoItemUuid, $pessoaUuid, '2026-04-06', '50.00');
 
         $afterConsumptionResponse = $this->postJson(self::BASE_URL.'/gerar', [
             'data_referencia' => '2026-04-06',
@@ -118,7 +120,8 @@ class FaturaGenerationTest extends TestCase
         ]);
 
         $afterConsumptionResponse->assertOk()
-            ->assertJsonPath('data.resumo.faturas_geradas', 2);
+            ->assertJsonPath('data.resumo.faturas_geradas', 2)
+            ->assertJsonPath('data.resumo.parametros_com_erro', 0);
 
         $this->assertDatabaseHas('faturamento.fatura', [
             'tipo' => 'LANCAMENTO',
@@ -134,6 +137,20 @@ class FaturaGenerationTest extends TestCase
             'valor_bruto' => '50.00',
             'valor_taxa' => '2.50',
             'valor_final' => '52.50',
+        ]);
+
+        $this->assertDatabaseHas('faturamento.fatura_item', [
+            'fato_gerador_tipo' => 'OPERACAO',
+            'operacao_uuid' => $operacaoUuid,
+            'lancamento_item_uuid' => null,
+            'valor_origem' => '50.00',
+            'valor_total' => '52.50',
+        ]);
+
+        $this->assertDatabaseMissing('faturamento.fatura_item', [
+            'fato_gerador_tipo' => 'OPERACAO',
+            'operacao_uuid' => $operacaoUuid,
+            'lancamento_item_uuid' => $lancamentoItemUuid,
         ]);
     }
 
@@ -151,7 +168,8 @@ class FaturaGenerationTest extends TestCase
         );
 
         $this->createParametroFatura($pessoaUuid, $planoUuid, $produtoUuid, $tipoFaturamentoUuid, '3.00');
-        $lancamentoUuid = $this->createLancamento($produtoUuid);
+        $numeroDocumento = 'DOC-SIM-001';
+        $lancamentoUuid = $this->createLancamento($produtoUuid, $numeroDocumento);
         $this->createLancamentoItem($lancamentoUuid, $empresaUuid, $tipoDocumentoUuid, '2026-04-06', '90.00');
 
         $response = $this->postJson(self::BASE_URL.'/gerar', [
@@ -163,7 +181,10 @@ class FaturaGenerationTest extends TestCase
 
         $response->assertOk()
             ->assertJsonPath('data.simular', true)
-            ->assertJsonPath('data.resumo.faturas_geradas', 1);
+            ->assertJsonPath('data.resumo.faturas_geradas', 1)
+            ->assertJsonPath('data.faturas.0.serial', null)
+            ->assertJsonPath('data.faturas.0.itens.0.tipo_documento_nome', 'SALDO SIM')
+            ->assertJsonPath('data.faturas.0.itens.0.numero_documento', $numeroDocumento);
 
         $this->assertDatabaseCount('faturamento.fatura', 0);
         $this->assertDatabaseHas('lancamento.lancamento_item', [
@@ -173,7 +194,7 @@ class FaturaGenerationTest extends TestCase
 
     public function test_generate_endpoint_is_idempotent_and_list_show_expose_generated_faturas(): void
     {
-        $pessoaUuid = $this->createPessoa('PESSOA LISTAGEM');
+        $pessoaUuid = $this->createPessoa('PESSOA LISTAGEM', 'FANTASIA LISTAGEM');
         $empresaUuid = $this->createEmpresaForPessoa($pessoaUuid);
         $produtoUuid = $this->createProdutoServico($pessoaUuid, 'PRODUTO LISTAGEM');
         $planoUuid = $this->createPlanoPagamento();
@@ -185,7 +206,8 @@ class FaturaGenerationTest extends TestCase
         );
 
         $this->createParametroFatura($pessoaUuid, $planoUuid, $produtoUuid, $tipoFaturamentoUuid, '2.00');
-        $lancamentoUuid = $this->createLancamento($produtoUuid);
+        $numeroDocumento = 'DOC-LIST-001';
+        $lancamentoUuid = $this->createLancamento($produtoUuid, $numeroDocumento);
         $this->createLancamentoItem($lancamentoUuid, $empresaUuid, $tipoDocumentoUuid, '2026-04-06', '80.00');
 
         $firstResponse = $this->postJson(self::BASE_URL.'/gerar', [
@@ -193,8 +215,14 @@ class FaturaGenerationTest extends TestCase
             'pessoa_uuid' => $pessoaUuid,
             'produto_servicos_uuid' => $produtoUuid,
         ]);
+        $serialGerado = $firstResponse->json('data.faturas.0.serial');
+
         $firstResponse->assertOk()
-            ->assertJsonPath('data.resumo.faturas_geradas', 1);
+            ->assertJsonPath('data.resumo.faturas_geradas', 1)
+            ->assertJsonPath('data.faturas.0.pessoa_nome', 'FANTASIA LISTAGEM');
+
+        $this->assertIsInt($serialGerado);
+        $this->assertGreaterThan(0, $serialGerado);
 
         $secondResponse = $this->postJson(self::BASE_URL.'/gerar', [
             'data_referencia' => '2026-04-06',
@@ -207,7 +235,9 @@ class FaturaGenerationTest extends TestCase
         $listResponse = $this->getJson(self::BASE_URL.'?pessoa_uuid='.$pessoaUuid.'&tipo_faturamento_uuid='.$tipoFaturamentoUuid);
         $listResponse->assertOk()
             ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.serial', $serialGerado)
             ->assertJsonPath('data.0.pessoa_uuid', $pessoaUuid)
+            ->assertJsonPath('data.0.pessoa_nome', 'FANTASIA LISTAGEM')
             ->assertJsonPath('data.0.tipo_faturamento_uuid', $tipoFaturamentoUuid)
             ->assertJsonPath('data.0.tipo', 'LANCAMENTO');
 
@@ -216,11 +246,141 @@ class FaturaGenerationTest extends TestCase
         $showResponse = $this->getJson(self::BASE_URL.'/'.$faturaUuid);
         $showResponse->assertOk()
             ->assertJsonPath('data.uuid', $faturaUuid)
+            ->assertJsonPath('data.serial', $serialGerado)
+            ->assertJsonPath('data.pessoa_nome', 'FANTASIA LISTAGEM')
             ->assertJsonPath('data.itens.0.fato_gerador_tipo', 'LANCAMENTO_ITEM')
+            ->assertJsonPath('data.itens.0.numero_documento', $numeroDocumento)
             ->assertJsonPath('data.itens.0.valor_total', '81.60');
     }
 
-    private function createPessoa(string $nome): string
+    public function test_index_supports_filters_by_status_pessoa_data_and_serial(): void
+    {
+        $tipoDocumentoUuid = $this->createTipoDocumento('FILTRO FATURA', 'FF');
+        $tipoFaturamentoUuid = $this->createTipoFaturamentoComAgenda(
+            'FILTRO FATURA',
+            [['dia' => 1, 'execucao_dias' => [1, 2, 3, 4, 5, 6, 7]]],
+            [['nome_origem' => 'EMISSAO', 'documentos_uuid' => [$tipoDocumentoUuid]]]
+        );
+        $planoUuid = $this->createPlanoPagamento();
+
+        $pessoaAlfaUuid = $this->createPessoa('TRANSPORTADORA ALFA', 'ALFA LOG');
+        $produtoAlfaUuid = $this->createProdutoServico($pessoaAlfaUuid, 'PRODUTO ALFA');
+        $parametroAlfaUuid = $this->createParametroFatura(
+            $pessoaAlfaUuid,
+            $planoUuid,
+            $produtoAlfaUuid,
+            $tipoFaturamentoUuid,
+            '2.50'
+        );
+
+        $pessoaBetaUuid = $this->createPessoa('TRANSPORTADORA BETA', 'BETA LOG');
+        $produtoBetaUuid = $this->createProdutoServico($pessoaBetaUuid, 'PRODUTO BETA');
+        $parametroBetaUuid = $this->createParametroFatura(
+            $pessoaBetaUuid,
+            $planoUuid,
+            $produtoBetaUuid,
+            $tipoFaturamentoUuid,
+            '2.50'
+        );
+
+        $this->createPersistedFatura(
+            serial: 321,
+            pessoaUuid: $pessoaAlfaUuid,
+            produtoServicoUuid: $produtoAlfaUuid,
+            parametroFaturaUuid: $parametroAlfaUuid,
+            planoPagamentoUuid: $planoUuid,
+            tipoFaturamentoUuid: $tipoFaturamentoUuid,
+            data: '2026-04-08',
+            status: 'ABERTA'
+        );
+
+        $this->createPersistedFatura(
+            serial: 654,
+            pessoaUuid: $pessoaAlfaUuid,
+            produtoServicoUuid: $produtoAlfaUuid,
+            parametroFaturaUuid: $parametroAlfaUuid,
+            planoPagamentoUuid: $planoUuid,
+            tipoFaturamentoUuid: $tipoFaturamentoUuid,
+            data: '2026-04-07',
+            status: 'FECHADA'
+        );
+
+        $this->createPersistedFatura(
+            serial: 987,
+            pessoaUuid: $pessoaBetaUuid,
+            produtoServicoUuid: $produtoBetaUuid,
+            parametroFaturaUuid: $parametroBetaUuid,
+            planoPagamentoUuid: $planoUuid,
+            tipoFaturamentoUuid: $tipoFaturamentoUuid,
+            data: '2026-04-08',
+            status: 'ABERTA'
+        );
+
+        $response = $this->getJson(self::BASE_URL.'?status=aberta&pessoa=ALFA&data=2026-04-08&serial=321');
+
+        $response->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.serial', 321)
+            ->assertJsonPath('data.0.status', 'ABERTA')
+            ->assertJsonPath('data.0.pessoa_uuid', $pessoaAlfaUuid)
+            ->assertJsonPath('data.0.pessoa_nome', 'ALFA LOG')
+            ->assertJsonPath('data.0.data', '2026-04-08');
+
+        $uuidResponse = $this->getJson(self::BASE_URL.'?pessoa='.$pessoaBetaUuid);
+
+        $uuidResponse->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.serial', 987)
+            ->assertJsonPath('data.0.pessoa_uuid', $pessoaBetaUuid)
+            ->assertJsonPath('data.0.pessoa_nome', 'BETA LOG');
+    }
+
+    public function test_send_email_endpoint_dispatches_transactional_jobs_for_fatura_recipients(): void
+    {
+        Queue::fake();
+
+        $pessoaUuid = $this->createPessoa('PESSOA EMAIL', 'FANTASIA EMAIL');
+        $this->createPessoaEmail($pessoaUuid, 'financeiro@example.test', true, true, 'FINANCEIRO');
+        $empresaUuid = $this->createEmpresaForPessoa($pessoaUuid);
+        $produtoUuid = $this->createProdutoServico($pessoaUuid, 'PRODUTO EMAIL');
+        $planoUuid = $this->createPlanoPagamento();
+        $tipoDocumentoUuid = $this->createTipoDocumento('EMAIL', 'EM');
+        $tipoFaturamentoUuid = $this->createTipoFaturamentoComAgenda(
+            'ENVIO EMAIL',
+            [['dia' => 1, 'execucao_dias' => [1, 2, 3, 4, 5, 6, 7]]],
+            [['nome_origem' => 'EMISSAO', 'documentos_uuid' => [$tipoDocumentoUuid]]]
+        );
+
+        $this->createParametroFatura($pessoaUuid, $planoUuid, $produtoUuid, $tipoFaturamentoUuid, '2.00');
+        $lancamentoUuid = $this->createLancamento($produtoUuid, 'DOC-EMAIL-001');
+        $this->createLancamentoItem($lancamentoUuid, $empresaUuid, $tipoDocumentoUuid, '2026-04-06', '80.00');
+
+        $generateResponse = $this->postJson(self::BASE_URL.'/gerar', [
+            'data_referencia' => '2026-04-06',
+            'pessoa_uuid' => $pessoaUuid,
+            'produto_servicos_uuid' => $produtoUuid,
+        ]);
+
+        $faturaUuid = $generateResponse->json('data.faturas.0.uuid');
+
+        $response = $this->postJson(self::BASE_URL.'/'.$faturaUuid.'/enviar-email', [
+            'mensagem' => 'Segue a fatura para conferência.',
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('data.fatura_uuid', $faturaUuid)
+            ->assertJsonPath('data.destinatarios.0.email', 'financeiro@example.test')
+            ->assertJsonPath('data.fila', config('queue.email_queues.transactional', 'mail-transactional'))
+            ->assertJsonPath('data.envio.queued', 1);
+
+        Queue::assertPushed(SendEmailJob::class, function (SendEmailJob $job) use ($faturaUuid) {
+            return $job->queue === config('queue.email_queues.transactional', 'mail-transactional')
+                && ($job->payload['campaign_uuid'] ?? null) !== null
+                && ($job->payload['recipient']['email'] ?? null) === 'financeiro@example.test';
+        });
+    }
+
+    private function createPessoa(string $nome, ?string $nomeFantasia = null): string
     {
         $this->sequence++;
 
@@ -250,6 +410,16 @@ class FaturaGenerationTest extends TestCase
             'updated_at' => $now,
         ]);
 
+        if ($nomeFantasia !== null) {
+            DB::table('crm.juridica')->insert([
+                'pessoa_uuid' => $uuid,
+                'uuid' => (string) Str::uuid(),
+                'nome_fantasia' => $nomeFantasia,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+        }
+
         return $uuid;
     }
 
@@ -262,6 +432,30 @@ class FaturaGenerationTest extends TestCase
             'uuid' => $uuid,
             'pessoa_uuid' => $pessoaUuid,
             'ativo' => true,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        return $uuid;
+    }
+
+    private function createPessoaEmail(
+        string $pessoaUuid,
+        string $email,
+        bool $principal = false,
+        bool $ativo = true,
+        ?string $tipo = null
+    ): string {
+        $uuid = (string) Str::uuid();
+        $now = now();
+
+        DB::table('crm.email')->insert([
+            'uuid' => $uuid,
+            'pessoa_uuid' => $pessoaUuid,
+            'tipo' => $tipo,
+            'email' => $email,
+            'principal' => $principal,
+            'ativo' => $ativo,
             'created_at' => $now,
             'updated_at' => $now,
         ]);
@@ -392,15 +586,63 @@ class FaturaGenerationTest extends TestCase
         return $uuid;
     }
 
-    private function createLancamento(string $produtoUuid): string
+    private function createLancamento(string $produtoUuid, ?string $numeroDoc = null): string
     {
         $uuid = (string) Str::uuid();
         $now = now();
 
         DB::table('lancamento.lancamento')->insert([
             'uuid' => $uuid,
-            'numero_doc' => 'DOC-'.Str::upper(Str::random(6)),
+            'numero_doc' => $numeroDoc ?? 'DOC-'.Str::upper(Str::random(6)),
             'produto_uuid' => $produtoUuid,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        return $uuid;
+    }
+
+    private function createPersistedFatura(
+        int $serial,
+        string $pessoaUuid,
+        string $produtoServicoUuid,
+        string $parametroFaturaUuid,
+        string $planoPagamentoUuid,
+        string $tipoFaturamentoUuid,
+        string $data,
+        string $status,
+        string $tipo = 'LANCAMENTO',
+        string $regraOrigem = 'EMISSAO',
+        string $taxaSnapshot = '2.50',
+        string $valorBruto = '100.00',
+        string $valorTaxa = '2.50',
+        string $valorFinal = '102.50'
+    ): string {
+        $uuid = (string) Str::uuid();
+        $now = now();
+
+        DB::table('faturamento.fatura')->insert([
+            'uuid' => $uuid,
+            'serial' => $serial,
+            'pessoa_uuid' => $pessoaUuid,
+            'produto_servicos_uuid' => $produtoServicoUuid,
+            'parametro_fatura_uuid' => $parametroFaturaUuid,
+            'plano_pagamento_uuid' => $planoPagamentoUuid,
+            'tipo_faturamento_uuid' => $tipoFaturamentoUuid,
+            'data' => $data,
+            'regra_origem' => $regraOrigem,
+            'tipo' => $tipo,
+            'status' => $status,
+            'periodo_inicio' => $data,
+            'periodo_fim' => $data,
+            'data_vencimento' => null,
+            'taxa_snapshot' => $taxaSnapshot,
+            'valor_bruto' => $valorBruto,
+            'valor_taxa' => $valorTaxa,
+            'valor_final' => $valorFinal,
+            'envio_valor' => $valorFinal,
+            'financeiro_integrado' => false,
+            'financeiro_fatura_uuid' => null,
             'created_at' => $now,
             'updated_at' => $now,
         ]);

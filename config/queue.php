@@ -13,7 +13,7 @@ return [
     |
     */
 
-    'default' => env('QUEUE_CONNECTION', 'database'),
+    'default' => env('QUEUE_CONNECTION', 'redis'),
 
     /*
     |--------------------------------------------------------------------------
@@ -85,6 +85,24 @@ return [
             ],
         ],
 
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Email Queues
+    |--------------------------------------------------------------------------
+    |
+    | Filas dedicadas do módulo de e-mail. Mantidas separadas para permitir
+    | prioridade e escalabilidade independentes entre tráfego transacional
+    | e campanhas.
+    |
+    */
+
+    'email_queues' => [
+        'transactional' => env('QUEUE_MAIL_TRANSACTIONAL', 'mail-transactional'),
+        'campaign_dispatch' => env('QUEUE_MAIL_CAMPAIGN_DISPATCH', 'mail-campaign-dispatch'),
+        'campaign_send' => env('QUEUE_MAIL_CAMPAIGN_SEND', 'mail-campaign-send'),
+        'campaign_retry' => env('QUEUE_MAIL_CAMPAIGN_RETRY', 'mail-campaign-retry'),
     ],
 
     /*

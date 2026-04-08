@@ -19,11 +19,14 @@ class OperacaoRepository extends BaseOperacaoRepository
         return DB::table('lancamento.operacoes as op')
             ->join('lancamento.lancamento_item as li', 'li.uuid', '=', 'op.lancamento_item_uuid')
             ->join('lancamento.lancamento as l', 'l.uuid', '=', 'li.lancamento_uuid')
+            ->join('faturamento.tipo_documento as td', 'td.uuid', '=', 'li.tipo_documento_uuid')
             ->select([
                 'op.uuid as operacao_uuid',
                 'li.lancamento_uuid',
                 'li.uuid as lancamento_item_uuid',
                 'li.tipo_documento_uuid',
+                'td.nome as tipo_documento_nome',
+                'l.numero_doc as numero_documento',
                 'op.data_utilizacao as data_origem',
                 'op.valor_utilizado as valor_origem',
                 'op.beneficiario_uuid',
