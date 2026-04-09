@@ -7,7 +7,7 @@ use Tests\TestCase;
 
 class BladeDocumentRendererTest extends TestCase
 {
-    public function test_render_outputs_recursive_html_for_sections_tables_and_lists(): void
+    public function test_render_outputs_recursive_html_for_sections_tables_lists_and_details(): void
     {
         $renderer = new BladeDocumentRenderer();
 
@@ -17,45 +17,61 @@ class BladeDocumentRendererTest extends TestCase
             'generated_at' => '09/04/2026 10:30:00',
             'blocks' => [
                 [
-                    'component' => 'section',
-                    'key' => 'cliente',
-                    'label' => 'Cliente',
+                    'component' => 'details',
+                    'key' => 'dados_basicos',
+                    'label' => 'Dados Básicos',
                     'depth' => 1,
-                    'children' => [
+                    'fields' => [
                         [
-                            'component' => 'field',
                             'key' => 'nome',
                             'label' => 'Nome',
-                            'depth' => 2,
                             'value' => 'Empresa XPTO',
                             'raw_value' => 'Empresa XPTO',
-                            'meta' => [],
+                            'component' => 'field',
                         ],
                     ],
                     'meta' => [],
                 ],
                 [
-                    'component' => 'table',
-                    'key' => 'usuarios',
-                    'label' => 'Usuários',
+                    'component' => 'section',
+                    'key' => 'financeiro',
+                    'label' => 'Financeiro',
                     'depth' => 1,
-                    'headers' => [
-                        ['key' => 'nome', 'label' => 'Nome'],
-                        ['key' => 'perfil', 'label' => 'Perfil'],
-                    ],
-                    'rows' => [
+                    'summary_fields' => [
                         [
-                            'key' => '0',
-                            'label' => 'Item 1',
-                            'depth' => 2,
-                            'cells' => [
-                                ['key' => 'nome', 'label' => 'Nome', 'value' => 'Maria', 'raw_value' => 'Maria', 'component' => 'field'],
-                                ['key' => 'perfil', 'label' => 'Perfil', 'value' => 'Admin', 'raw_value' => 'Admin', 'component' => 'field'],
-                            ],
-                            'meta' => [],
+                            'key' => 'saldo',
+                            'label' => 'Saldo',
+                            'value' => '45890.55',
+                            'raw_value' => 45890.55,
+                            'component' => 'field',
                         ],
                     ],
-                    'meta' => ['fallback' => false],
+                    'children' => [
+                        [
+                            'component' => 'table',
+                            'key' => 'faturas',
+                            'label' => 'Faturas',
+                            'depth' => 2,
+                            'headers' => [
+                                ['key' => 'numero', 'label' => 'Número'],
+                                ['key' => 'valor', 'label' => 'Valor'],
+                            ],
+                            'rows' => [
+                                [
+                                    'key' => '0',
+                                    'label' => 'Item 1',
+                                    'depth' => 3,
+                                    'cells' => [
+                                        ['key' => 'numero', 'label' => 'Número', 'value' => 'FAT-001', 'raw_value' => 'FAT-001', 'component' => 'field'],
+                                        ['key' => 'valor', 'label' => 'Valor', 'value' => '15000', 'raw_value' => 15000, 'component' => 'field'],
+                                    ],
+                                    'meta' => [],
+                                ],
+                            ],
+                            'meta' => ['fallback' => false],
+                        ],
+                    ],
+                    'meta' => ['presentation' => 'summary'],
                 ],
                 [
                     'component' => 'list',
@@ -73,7 +89,7 @@ class BladeDocumentRendererTest extends TestCase
                             'meta' => [],
                         ],
                     ],
-                    'meta' => ['fallback' => false],
+                    'meta' => ['fallback' => false, 'presentation' => 'badges'],
                 ],
             ],
             'meta' => [
@@ -84,10 +100,13 @@ class BladeDocumentRendererTest extends TestCase
         $this->assertStringContainsString('Resumo Consolidado', $html);
         $this->assertStringContainsString('Cliente e Operações', $html);
         $this->assertStringContainsString('Empresa XPTO', $html);
-        $this->assertStringContainsString('Usuários', $html);
-        $this->assertStringContainsString('Maria', $html);
+        $this->assertStringContainsString('Dados Básicos', $html);
+        $this->assertStringContainsString('Financeiro', $html);
+        $this->assertStringContainsString('FAT-001', $html);
         $this->assertStringContainsString('Premium', $html);
         $this->assertStringContainsString('table-wrapper', $html);
-        $this->assertStringContainsString('list-items', $html);
+        $this->assertStringContainsString('details-grid', $html);
+        $this->assertStringContainsString('section-summary', $html);
+        $this->assertStringContainsString('list-badges', $html);
     }
 }

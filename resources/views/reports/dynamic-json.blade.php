@@ -70,9 +70,9 @@
 
         .section-block,
         .table-block,
-        .list-block {
+        .list-block,
+        .details-block {
             margin-bottom: 16px;
-            page-break-inside: avoid;
         }
 
         .section-block {
@@ -80,6 +80,7 @@
             border: 1px solid var(--line);
             border-radius: 8px;
             background: var(--panel);
+            page-break-inside: auto;
         }
 
         .section-block[data-depth="0"] {
@@ -88,7 +89,24 @@
             background: transparent;
         }
 
+        .section-block--summary {
+            background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
+        }
+
+        .section-block--nested-light,
+        .section-block[data-depth="3"],
+        .section-block[data-depth="4"],
+        .section-block[data-depth="5"],
+        .section-block[data-depth="6"] {
+            padding: 8px 0 0 12px;
+            border: 0;
+            border-left: 2px solid #bfdbfe;
+            border-radius: 0;
+            background: transparent;
+        }
+
         .section-title,
+        .details-title,
         .table-title,
         .list-title {
             margin: 0 0 10px;
@@ -111,8 +129,54 @@
             font-size: 12px;
         }
 
+        .details-title {
+            font-size: 13px;
+        }
+
         .section-children {
             display: block;
+        }
+
+        .section-summary,
+        .details-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px 12px;
+            margin-bottom: 12px;
+        }
+
+        .detail-item {
+            min-width: 0;
+            padding: 10px 12px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: #ffffff;
+        }
+
+        .detail-item.empty .detail-value {
+            color: var(--empty);
+            font-style: italic;
+        }
+
+        .detail-label {
+            margin-bottom: 4px;
+            color: var(--accent);
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .03em;
+        }
+
+        .detail-value {
+            word-break: break-word;
+        }
+
+        .details-block {
+            padding: 12px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
+            page-break-inside: avoid;
         }
 
         .field-grid {
@@ -201,15 +265,57 @@
             padding-left: 18px;
         }
 
+        .list-items--mixed {
+            padding-left: 20px;
+        }
+
         .list-item {
             margin-bottom: 8px;
         }
 
         .list-item > .field-grid,
         .list-item > .section-block,
+        .list-item > .details-block,
         .list-item > .table-block,
         .list-item > .list-block {
             margin-top: 6px;
+        }
+
+        .list-item-simple {
+            display: inline;
+            line-height: 1.6;
+        }
+
+        .list-item-simple.empty .list-item-value {
+            color: var(--empty);
+            font-style: italic;
+        }
+
+        .list-item-label {
+            margin-right: 6px;
+            color: var(--accent);
+            font-weight: 700;
+        }
+
+        .list-item-value {
+            word-break: break-word;
+        }
+
+        .list-badges {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .list-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border: 1px solid #bfdbfe;
+            border-radius: 999px;
+            background: #eff6ff;
+            color: #1e3a8a;
+            font-size: 10px;
+            font-weight: 700;
         }
 
         .fallback-note {
@@ -223,6 +329,13 @@
             font-weight: 700;
             text-transform: uppercase;
             letter-spacing: .02em;
+        }
+
+        @media print {
+            .section-summary,
+            .details-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
         }
     </style>
 </head>

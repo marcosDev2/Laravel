@@ -1,5 +1,7 @@
 @if (($node['component'] ?? null) === 'section')
     @include('reports.partials.section', ['section' => $node, 'hideEmpty' => $hideEmpty])
+@elseif (($node['component'] ?? null) === 'details')
+    @include('reports.partials.details', ['details' => $node, 'hideEmpty' => $hideEmpty])
 @elseif (($node['component'] ?? null) === 'table')
     @include('reports.partials.table', ['table' => $node, 'hideEmpty' => $hideEmpty])
 @elseif (($node['component'] ?? null) === 'list')

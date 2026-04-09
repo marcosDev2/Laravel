@@ -9,7 +9,7 @@ class JsonDocumentNormalizer
 {
     private const DEFAULT_MAX_DEPTH = 10;
 
-    private const DEFAULT_MAX_NODES = 10000;
+    private const DEFAULT_MAX_NODES = 1000000;
 
     public function __construct(
         private readonly JsonNodeClassifier $nodeClassifier = new JsonNodeClassifier(),

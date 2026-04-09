@@ -8,7 +8,7 @@ use Illuminate\Support\Str;
 
 class DynamicPdfRequest extends FormRequest
 {
-    private const MAX_PAYLOAD_BYTES = 1048576;
+    private const MAX_PAYLOAD_BYTES = 104857600; // 100MB
 
     public function authorize(): bool
     {
@@ -29,8 +29,11 @@ class DynamicPdfRequest extends FormRequest
             $document['filename'] = $this->sanitizeFilename($filename);
         }
 
+        // O módulo está operando temporariamente apenas em modo síncrono.
+        // Mantemos a normalização aqui para que consumidores sem `document.mode`
+        // continuem funcionando sem precisar mudar o payload agora.
         if (! isset($document['mode']) || $document['mode'] === null || $document['mode'] === '') {
-            $document['mode'] = 'auto';
+            $document['mode'] = 'sync';
         }
 
         $this->merge([
@@ -42,7 +45,7 @@ class DynamicPdfRequest extends FormRequest
     {
         return [
             'document' => ['nullable', 'array'],
-            'document.mode' => ['nullable', 'string', 'in:sync,async,auto'],
+            'document.mode' => ['nullable', 'string', 'in:sync'],
             'document.filename' => ['nullable', 'string', 'max:255', 'regex:/^[A-Za-z0-9._-]+$/'],
             'document.title' => ['nullable', 'string', 'max:150'],
             'document.subtitle' => ['nullable', 'string', 'max:255'],
@@ -61,7 +64,7 @@ class DynamicPdfRequest extends FormRequest
     {
         return [
             'document.array' => 'O campo document deve ser um objeto JSON válido.',
-            'document.mode.in' => 'O modo do documento deve ser sync, async ou auto.',
+            'document.mode.in' => 'O modo do documento deve ser sync.',
             'document.filename.max' => 'O nome do arquivo não pode ter mais que 255 caracteres.',
             'document.filename.regex' => 'O nome do arquivo contém caracteres inválidos após sanitização.',
             'document.title.max' => 'O título do documento não pode ter mais que 150 caracteres.',

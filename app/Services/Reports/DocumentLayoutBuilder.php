@@ -49,14 +49,41 @@ class DocumentLayoutBuilder
             $this->children($node),
         );
 
+        if ($this->isMixedArraySection($node, $children)) {
+            return $this->buildMixedList($node, $children);
+        }
+
+        [$simpleChildren, $complexChildren] = $this->partitionChildren($children);
+        $summaryFields = array_map(
+            fn (array $child): array => $this->toDetailItem($child),
+            $simpleChildren,
+        );
+
+        if ($complexChildren === [] && $summaryFields !== []) {
+            return [
+                'component' => 'details',
+                'key' => $this->key($node),
+                'label' => $this->label($node),
+                'depth' => $this->depth($node),
+                'fields' => $summaryFields,
+                'meta' => array_merge($this->meta($node), [
+                    'field_count' => count($summaryFields),
+                    'presentation' => 'details',
+                ]),
+            ];
+        }
+
         return [
             'component' => 'section',
             'key' => $this->key($node),
             'label' => $this->label($node),
             'depth' => $this->depth($node),
-            'children' => $children,
+            'children' => $complexChildren,
+            'summary_fields' => $summaryFields,
             'meta' => array_merge($this->meta($node), [
-                'child_count' => count($children),
+                'child_count' => count($complexChildren),
+                'summary_field_count' => count($summaryFields),
+                'presentation' => $this->sectionPresentation($node, $complexChildren, $summaryFields),
             ]),
         ];
     }
@@ -125,18 +152,21 @@ class DocumentLayoutBuilder
             fn (array $child): array => $this->buildNode($child),
             $this->children($node),
         );
+        $items = array_map(
+            fn (array $child): array => $this->toListItem($child),
+            $children,
+        );
+        $presentation = $this->listPresentation($items);
 
         return [
             'component' => 'list',
             'key' => $this->key($node),
             'label' => $this->label($node),
             'depth' => $this->depth($node),
-            'items' => array_map(
-                fn (array $child): array => $this->toListItem($child),
-                $children,
-            ),
+            'items' => $items,
             'meta' => array_merge($this->meta($node), [
                 'item_count' => count($children),
+                'presentation' => $presentation,
             ]),
         ];
     }
@@ -189,6 +219,67 @@ class DocumentLayoutBuilder
                 'fallback' => true,
                 'fallback_from' => 'table',
                 'fallback_reason' => $reason,
+                'presentation' => 'mixed',
+            ]),
+        ];
+    }
+
+    /**
+     * @param  array<int, array>  $children
+     * @return array{0: array<int, array>, 1: array<int, array>}
+     */
+    private function partitionChildren(array $children): array
+    {
+        $simpleChildren = [];
+        $complexChildren = [];
+
+        foreach ($children as $child) {
+            if ($this->isSimpleComponent($child)) {
+                $simpleChildren[] = $child;
+
+                continue;
+            }
+
+            $complexChildren[] = $child;
+        }
+
+        return [$simpleChildren, $complexChildren];
+    }
+
+    /**
+     * @param  array<int, array>  $children
+     * @param  array<int, array{key: string, label: string, value: string, raw_value: mixed, component: string}>  $summaryFields
+     */
+    private function sectionPresentation(array $node, array $children, array $summaryFields): string
+    {
+        if ($this->depth($node) >= 3) {
+            return 'nested-light';
+        }
+
+        if ($summaryFields !== [] && $children !== []) {
+            return 'summary';
+        }
+
+        return 'default';
+    }
+
+    /**
+     * @param  array<int, array>  $children
+     */
+    private function buildMixedList(array $node, array $children): array
+    {
+        return [
+            'component' => 'list',
+            'key' => $this->key($node),
+            'label' => $this->label($node),
+            'depth' => $this->depth($node),
+            'items' => array_map(
+                fn (array $child): array => $this->toListItem($child),
+                $children,
+            ),
+            'meta' => array_merge($this->meta($node), [
+                'item_count' => count($children),
+                'presentation' => 'mixed',
             ]),
         ];
     }
@@ -273,11 +364,15 @@ class DocumentLayoutBuilder
 
     private function toListItem(array $node): array
     {
+        $displayLabel = ! $this->isNumericLikeKey($node['key'] ?? null)
+            && ! preg_match('/^Item\s+\d+$/', (string) ($node['label'] ?? ''));
+
         $item = [
             'component' => $node['component'],
             'key' => $node['key'],
             'label' => $node['label'],
             'depth' => $node['depth'],
+            'display_label' => $displayLabel,
             'meta' => $node['meta'] ?? [],
         ];
 
@@ -306,6 +401,78 @@ class DocumentLayoutBuilder
         }
 
         return $item;
+    }
+
+    /**
+     * @param  array<int, array>  $items
+     */
+    private function listPresentation(array $items): string
+    {
+        if ($items === []) {
+            return 'bullets';
+        }
+
+        $allSimple = true;
+        $allShort = true;
+
+        foreach ($items as $item) {
+            if (! in_array($item['component'] ?? null, ['field', 'empty'], true)) {
+                $allSimple = false;
+                break;
+            }
+
+            $value = (string) ($item['value'] ?? '');
+
+            if (mb_strlen($value) > 24) {
+                $allShort = false;
+            }
+        }
+
+        if (! $allSimple) {
+            return 'structured';
+        }
+
+        return $allShort ? 'badges' : 'bullets';
+    }
+
+    private function toDetailItem(array $node): array
+    {
+        return [
+            'key' => $node['key'],
+            'label' => $node['label'],
+            'value' => $node['value'] ?? '',
+            'raw_value' => $node['raw_value'] ?? null,
+            'component' => $node['component'] ?? 'field',
+        ];
+    }
+
+    private function isMixedArraySection(array $node, array $children): bool
+    {
+        if (($this->meta($node)['classification'] ?? null) !== 'mixed_array') {
+            return false;
+        }
+
+        if ($children === []) {
+            return false;
+        }
+
+        foreach ($children as $child) {
+            if (! $this->isNumericLikeKey($child['key'] ?? null)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private function isSimpleComponent(array $node): bool
+    {
+        return in_array($node['component'] ?? null, ['field', 'empty'], true);
+    }
+
+    private function isNumericLikeKey(mixed $key): bool
+    {
+        return is_int($key) || (is_string($key) && preg_match('/^\d+$/', $key) === 1);
     }
 
     /**

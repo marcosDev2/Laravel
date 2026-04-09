@@ -117,6 +117,8 @@ class DynamicPdfEndpointsTest extends TestCase
 
     public function test_render_async_flow_completes_and_exposes_status_and_download(): void
     {
+        $this->markTestSkipped('Fluxo assíncrono temporariamente desativado no contrato HTTP.');
+
         $generator = $this->fakePdfGenerator('%PDF-simulado-async%');
         $dispatcher = $this->fakeAsyncDispatcher();
 

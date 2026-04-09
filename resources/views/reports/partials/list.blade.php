@@ -6,11 +6,30 @@
         @endif
     </h2>
 
-    <ul class="list-items">
-        @foreach (($list['items'] ?? []) as $item)
-            <li class="list-item">
-                @include('reports.partials.node', ['node' => $item, 'hideEmpty' => $hideEmpty])
-            </li>
-        @endforeach
-    </ul>
+    @if (($list['meta']['presentation'] ?? 'structured') === 'badges')
+        <div class="list-badges">
+            @foreach (($list['items'] ?? []) as $item)
+                <span class="list-badge">{{ $item['value'] ?? '' }}</span>
+            @endforeach
+        </div>
+    @else
+        <ul class="list-items list-items--{{ $list['meta']['presentation'] ?? 'structured' }}">
+            @foreach (($list['items'] ?? []) as $item)
+                <li class="list-item">
+                    @if (in_array(($item['component'] ?? null), ['field', 'empty'], true))
+                        <div class="list-item-simple {{ ($item['component'] ?? 'field') === 'empty' ? 'empty' : '' }}">
+                            @if (($item['display_label'] ?? false) === true)
+                                <span class="list-item-label">{{ $item['label'] ?? 'Item' }}</span>
+                            @endif
+                            <span class="list-item-value">{{ $item['value'] ?? '' }}</span>
+                        </div>
+                    @else
+                        <div class="list-item-complex">
+                            @include('reports.partials.node', ['node' => $item, 'hideEmpty' => $hideEmpty])
+                        </div>
+                    @endif
+                </li>
+            @endforeach
+        </ul>
+    @endif
 </section>
