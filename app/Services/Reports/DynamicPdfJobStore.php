@@ -2,10 +2,8 @@
 
 namespace App\Services\Reports;
 
+use App\Repositories\Reports\StoredPdfRepository;
 use Illuminate\Contracts\Cache\Factory as CacheFactory;
-use Illuminate\Contracts\Filesystem\Factory as FilesystemFactory;
-use Illuminate\Filesystem\FilesystemAdapter;
-use Illuminate\Support\Str;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -13,11 +11,9 @@ class DynamicPdfJobStore
 {
     private const CACHE_TTL_HOURS = 24;
 
-    private const STORAGE_DIRECTORY = 'reports/dynamic-json/jobs';
-
     public function __construct(
         private readonly CacheFactory $cacheFactory,
-        private readonly FilesystemFactory $filesystemFactory,
+        private readonly StoredPdfRepository $storedPdfRepository,
     ) {}
 
     public function createQueued(string $jobUuid, array $input): array
@@ -75,31 +71,28 @@ class DynamicPdfJobStore
             return false;
         }
 
-        return $this->disk($file['disk'])->exists($file['path']);
+        return $this->storedPdfRepository->exists($file);
     }
 
     /**
-     * @return array{disk: string, path: string, filename: string, size_bytes: int, mime: string}
+     * @return array{
+     *     disk: string,
+     *     path: string,
+     *     filename: string,
+     *     size_bytes: int,
+     *     mime: string,
+     *     url: ?string,
+     *     expires_at: string
+     * }
      */
     public function storePdf(string $jobUuid, string $binary, string $filename): array
     {
-        $disk = (string) config('filesystems.default');
-        $safeFilename = $this->sanitizeFilename($filename);
-        $path = sprintf('%s/%s/%s', self::STORAGE_DIRECTORY, $jobUuid, $safeFilename);
-
-        $stored = $this->disk($disk)->put($path, $binary);
-
-        if ($stored === false) {
-            throw new RuntimeException('Não foi possível armazenar o PDF gerado para o job informado.');
-        }
-
-        return [
-            'disk' => $disk,
-            'path' => $path,
-            'filename' => $safeFilename,
-            'size_bytes' => strlen($binary),
-            'mime' => 'application/pdf',
-        ];
+        return $this->storedPdfRepository->store(
+            $jobUuid,
+            $binary,
+            $filename,
+            now()->addHours(self::CACHE_TTL_HOURS),
+        );
     }
 
     public function download(string $jobUuid): StreamedResponse
@@ -111,7 +104,7 @@ class DynamicPdfJobStore
             throw new RuntimeException('Arquivo PDF não encontrado para o job informado.');
         }
 
-        return $this->disk($file['disk'])->download($file['path'], $file['filename']);
+        return $this->storedPdfRepository->download($file);
     }
 
     private function write(string $jobUuid, array $attributes): array
@@ -148,31 +141,4 @@ class DynamicPdfJobStore
         return $this->cacheFactory->store();
     }
 
-    private function disk(string $disk): FilesystemAdapter
-    {
-        $filesystem = $this->filesystemFactory->disk($disk);
-
-        if (! $filesystem instanceof FilesystemAdapter) {
-            throw new RuntimeException('O disco configurado não suporta operações avançadas de download.');
-        }
-
-        return $filesystem;
-    }
-
-    private function sanitizeFilename(string $filename): string
-    {
-        $extension = Str::endsWith(Str::lower($filename), '.pdf') ? '.pdf' : '';
-        $name = $extension === '.pdf' ? substr($filename, 0, -4) : $filename;
-        $sanitized = Str::of($name)
-            ->ascii()
-            ->replaceMatches('/[^A-Za-z0-9._-]+/', '-')
-            ->trim('.-_')
-            ->value();
-
-        if ($sanitized === '') {
-            $sanitized = 'documento';
-        }
-
-        return $sanitized.$extension;
-    }
 }

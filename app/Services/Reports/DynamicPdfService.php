@@ -4,6 +4,7 @@ namespace App\Services\Reports;
 
 use App\Jobs\GenerateDynamicPdfJob;
 use Illuminate\Contracts\Bus\Dispatcher;
+use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Str;
@@ -22,6 +23,7 @@ class DynamicPdfService
         private readonly PdfGenerator $pdfGenerator,
         private readonly DynamicPdfJobStore $jobStore,
         private readonly Dispatcher $dispatcher,
+        private readonly UrlGenerator $urlGenerator,
     ) {}
 
     public function handle(array $input): Response
@@ -57,13 +59,8 @@ class DynamicPdfService
 
         $normalizedDocument = $this->normalizer->normalize($payload, $document);
         $layout = $this->layoutBuilder->build($normalizedDocument, $document);
-        $html = $this->renderer->render($layout, [
-            'document' => $document,
-            'payload' => $payload,
-        ]);
-        $pdfBinary = $this->pdfGenerator->generateFromHtml($html, [
-            'filename' => $filename,
-        ]);
+        $html = $this->renderer->render($layout);
+        $pdfBinary = $this->pdfGenerator->generate($html);
 
         return [
             'binary' => $pdfBinary,
@@ -75,11 +72,13 @@ class DynamicPdfService
     public function dispatchAsync(array $input): JsonResponse
     {
         $jobUuid = (string) Str::uuid();
+        $document = $input['document'] ?? [];
 
         $payload = [
             ...$input,
             'document' => [
-                ...($input['document'] ?? []),
+                ...$document,
+                'mode' => 'async',
                 'job_uuid' => $jobUuid,
             ],
         ];
@@ -116,10 +115,14 @@ class DynamicPdfService
             ], Response::HTTP_NOT_FOUND);
         }
 
+        $downloadAvailable = ($status['status'] ?? null) === 'completed'
+            && $this->jobStore->hasStoredFile($jobUuid);
+
         return new JsonResponse([
             'success' => true,
             ...$status,
-            'download_url' => $status['status'] === 'completed'
+            'download_available' => $downloadAvailable,
+            'download_url' => $downloadAvailable
                 ? $this->downloadUrl($jobUuid)
                 : null,
         ], Response::HTTP_OK);
@@ -137,13 +140,22 @@ class DynamicPdfService
             ], Response::HTTP_NOT_FOUND);
         }
 
-        if (($status['status'] ?? null) !== 'completed' || ! $this->jobStore->hasStoredFile($jobUuid)) {
+        if (($status['status'] ?? null) !== 'completed') {
             return new JsonResponse([
                 'success' => false,
                 'message' => 'O PDF ainda não está disponível para download.',
                 'job_uuid' => $jobUuid,
                 'status' => $status['status'] ?? 'unknown',
             ], Response::HTTP_CONFLICT);
+        }
+
+        if (! $this->jobStore->hasStoredFile($jobUuid)) {
+            return new JsonResponse([
+                'success' => false,
+                'message' => 'O PDF gerado não está mais disponível para download.',
+                'job_uuid' => $jobUuid,
+                'status' => $status['status'] ?? 'unknown',
+            ], Response::HTTP_GONE);
         }
 
         return $this->jobStore->download($jobUuid);
@@ -189,11 +201,15 @@ class DynamicPdfService
 
     private function statusUrl(string $jobUuid): string
     {
-        return sprintf('/api/reports/dynamic-json/jobs/%s', $jobUuid);
+        return $this->urlGenerator->route('reports.dynamic-json.status', [
+            'job_uuid' => $jobUuid,
+        ]);
     }
 
     private function downloadUrl(string $jobUuid): string
     {
-        return sprintf('/api/reports/dynamic-json/jobs/%s/download', $jobUuid);
+        return $this->urlGenerator->route('reports.dynamic-json.download', [
+            'job_uuid' => $jobUuid,
+        ]);
     }
 }

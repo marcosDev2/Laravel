@@ -44,6 +44,11 @@ class DynamicPdfRequest extends FormRequest
             'document' => ['nullable', 'array'],
             'document.mode' => ['nullable', 'string', 'in:sync,async,auto'],
             'document.filename' => ['nullable', 'string', 'max:255', 'regex:/^[A-Za-z0-9._-]+$/'],
+            'document.title' => ['nullable', 'string', 'max:150'],
+            'document.subtitle' => ['nullable', 'string', 'max:255'],
+            'document.hide_empty' => ['nullable', 'boolean'],
+            'document.max_depth' => ['nullable', 'integer', 'min:1', 'max:50'],
+            'document.max_nodes' => ['nullable', 'integer', 'min:1', 'max:50000'],
             'payload' => [
                 'required',
                 $this->validJsonPayloadRule(),
@@ -59,6 +64,12 @@ class DynamicPdfRequest extends FormRequest
             'document.mode.in' => 'O modo do documento deve ser sync, async ou auto.',
             'document.filename.max' => 'O nome do arquivo não pode ter mais que 255 caracteres.',
             'document.filename.regex' => 'O nome do arquivo contém caracteres inválidos após sanitização.',
+            'document.title.max' => 'O título do documento não pode ter mais que 150 caracteres.',
+            'document.subtitle.max' => 'O subtítulo do documento não pode ter mais que 255 caracteres.',
+            'document.max_depth.min' => 'A profundidade máxima deve ser maior que zero.',
+            'document.max_depth.max' => 'A profundidade máxima não pode ser maior que 50.',
+            'document.max_nodes.min' => 'A quantidade máxima de nós deve ser maior que zero.',
+            'document.max_nodes.max' => 'A quantidade máxima de nós não pode ser maior que 50000.',
             'payload.required' => 'O campo payload é obrigatório.',
         ];
     }

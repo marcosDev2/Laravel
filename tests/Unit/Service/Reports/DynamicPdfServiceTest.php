@@ -10,6 +10,7 @@ use App\Services\Reports\DynamicPdfService;
 use App\Services\Reports\JsonDocumentNormalizer;
 use App\Services\Reports\PdfGenerator;
 use Illuminate\Contracts\Bus\Dispatcher;
+use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response as HttpResponse;
 use PHPUnit\Framework\TestCase;
@@ -24,6 +25,7 @@ class DynamicPdfServiceTest extends TestCase
         $pdfGenerator = $this->createMock(PdfGenerator::class);
         $jobStore = $this->createMock(DynamicPdfJobStore::class);
         $dispatcher = $this->createMock(Dispatcher::class);
+        $urlGenerator = $this->createMock(UrlGenerator::class);
 
         $input = [
             'document' => [
@@ -49,16 +51,17 @@ class DynamicPdfServiceTest extends TestCase
 
         $renderer->expects($this->once())
             ->method('render')
-            ->with(['title' => 'Relatório'], $this->isType('array'))
+            ->with(['title' => 'Relatório'])
             ->willReturn('<html><body>Relatório</body></html>');
 
         $pdfGenerator->expects($this->once())
-            ->method('generateFromHtml')
-            ->with('<html><body>Relatório</body></html>', ['filename' => 'relatorio.pdf'])
+            ->method('generate')
+            ->with('<html><body>Relatório</body></html>')
             ->willReturn('%PDF-simulado%');
 
         $jobStore->expects($this->never())->method('createQueued');
         $dispatcher->expects($this->never())->method('dispatch');
+        $urlGenerator->expects($this->never())->method('route');
 
         $service = new DynamicPdfService(
             $normalizer,
@@ -67,6 +70,7 @@ class DynamicPdfServiceTest extends TestCase
             $pdfGenerator,
             $jobStore,
             $dispatcher,
+            $urlGenerator,
         );
 
         $response = $service->handle($input);
@@ -86,6 +90,7 @@ class DynamicPdfServiceTest extends TestCase
         $pdfGenerator = $this->createMock(PdfGenerator::class);
         $jobStore = $this->createMock(DynamicPdfJobStore::class);
         $dispatcher = $this->createMock(Dispatcher::class);
+        $urlGenerator = $this->createMock(UrlGenerator::class);
 
         $input = [
             'document' => [
@@ -102,7 +107,7 @@ class DynamicPdfServiceTest extends TestCase
         $normalizer->expects($this->never())->method('normalize');
         $layoutBuilder->expects($this->never())->method('build');
         $renderer->expects($this->never())->method('render');
-        $pdfGenerator->expects($this->never())->method('generateFromHtml');
+        $pdfGenerator->expects($this->never())->method('generate');
         $jobStore->expects($this->once())
             ->method('createQueued')
             ->with($this->isType('string'), $this->callback(function (array $payload): bool {
@@ -116,6 +121,16 @@ class DynamicPdfServiceTest extends TestCase
                     && is_string($job->jobUuid)
                     && $job->jobUuid !== '';
             }));
+        $urlGenerator->expects($this->exactly(1))
+            ->method('route')
+            ->with(
+                'reports.dynamic-json.status',
+                $this->arrayHasKey('job_uuid')
+            )
+            ->willReturnCallback(fn (string $name, array $parameters): string => sprintf(
+                'http://localhost/api/reports/dynamic-json/jobs/%s',
+                $parameters['job_uuid'],
+            ));
 
         $service = new DynamicPdfService(
             $normalizer,
@@ -124,6 +139,7 @@ class DynamicPdfServiceTest extends TestCase
             $pdfGenerator,
             $jobStore,
             $dispatcher,
+            $urlGenerator,
         );
 
         $response = $service->handle($input);

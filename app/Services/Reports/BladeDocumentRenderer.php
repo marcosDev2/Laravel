@@ -4,11 +4,10 @@ namespace App\Services\Reports;
 
 class BladeDocumentRenderer
 {
-    public function render(array $layout, array $context = []): string
+    public function render(array $document): string
     {
         return view('reports.dynamic-json', [
-            'layout' => $layout,
-            'context' => $context,
+            'document' => $document,
         ])->render();
     }
 }
