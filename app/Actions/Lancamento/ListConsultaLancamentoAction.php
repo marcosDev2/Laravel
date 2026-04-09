@@ -37,6 +37,7 @@ class ListConsultaLancamentoAction
 
             if (! isset($groups[$postoKey]['transportadoras'][$transportadoraKey])) {
                 $groups[$postoKey]['transportadoras'][$transportadoraKey] = [
+                    'cpf_cnpj_transportadora' => $row->cpf_cnpj_transportadora,
                     'cnpj_trasnportadora' => $row->cpf_cnpj_transportadora,
                     'id_transportadora' => $row->transportadora_id,
                     'razao_social_transportadora' => $row->razao_social_transportadora,
