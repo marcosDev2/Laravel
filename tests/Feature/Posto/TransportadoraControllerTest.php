@@ -79,7 +79,7 @@ class TransportadoraControllerTest extends TestCase
             ->assertJsonPath('data.transportadora_uuid', $transportadora['pessoa_uuid'])
             ->assertJsonPath('data.razao_social_transportadora', 'TRANSPORTADORA TESTE')
             ->assertJsonPath('data.nome_fantasia_transportadora', 'TESTE LTDA')
-            ->assertJsonPath('data.cnpj_transportadora', $transportadora['cpf_cnpj'])
+            ->assertJsonPath('data.cpf_cnpj_transportadora', $transportadora['cpf_cnpj'])
             ->assertJsonPath('data.internacional', true)
             ->assertJsonPath('data.status_atividade', 'A')
             ->assertJsonPath('data.limite', null)

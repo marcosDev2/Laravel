@@ -95,7 +95,6 @@ class ConsultaLancamentoTest extends TestCase
                         'transportadoras' => [
                             [
                                 'cpf_cnpj_transportadora',
-                                'cnpj_trasnportadora',
                                 'id_transportadora',
                                 'razao_social_transportadora',
                                 'docs' => [

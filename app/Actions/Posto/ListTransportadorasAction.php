@@ -25,7 +25,7 @@ class ListTransportadorasAction
                     'transportadora_uuid' => $transportadora->pessoa_uuid,
                     'razao_social_transportadora' => $pessoa?->nome,
                     'nome_fantasia_transportadora' => $pessoa?->juridica?->nome_fantasia,
-                    'cnpj_transportadora' => $pessoa?->cpf_cnpj,
+                    'cpf_cnpj_transportadora' => $pessoa?->cpf_cnpj,
                     'internacional' => (bool) ($pessoa?->internacional ?? false),
                     'status_atividade' => ($pessoa?->ativo ?? false) ? 'A' : 'I',
                 ];
