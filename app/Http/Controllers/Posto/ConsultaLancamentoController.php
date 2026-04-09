@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Posto;
 
 use App\Actions\Posto\ConsultaLancamentoAction;
+use App\Actions\Shared\Lancamento\ListLancamentoLogsAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Posto\ConsultaLancamentoRequest;
 use Illuminate\Http\JsonResponse;
@@ -11,7 +12,8 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 class ConsultaLancamentoController extends Controller
 {
     public function __construct(
-        private readonly ConsultaLancamentoAction $action
+        private readonly ConsultaLancamentoAction $action,
+        private readonly ListLancamentoLogsAction $listLogsAction
     ) {}
 
     public function index(ConsultaLancamentoRequest $request): JsonResponse
@@ -19,6 +21,13 @@ class ConsultaLancamentoController extends Controller
         $postoPessoaUuid = $this->resolvePostoContext($request);
 
         return response()->json($this->action->execute($postoPessoaUuid, $request->validated()));
+    }
+
+    public function logs(ConsultaLancamentoRequest $request, string $uuid): JsonResponse
+    {
+        $postoPessoaUuid = $this->resolvePostoContext($request);
+
+        return response()->json($this->listLogsAction->execute($uuid, $postoPessoaUuid));
     }
 
     private function resolvePostoContext(ConsultaLancamentoRequest $request): string

@@ -36,7 +36,7 @@ class GerarLancamentoPadraoAction
 
             $item = $this->lancamentoItemRepository->createItem([
                 'valor' => $data->valor ?? 0,
-                'data' => $now->toDateString(),
+                'data' => $now,
                 'peso_chegada' => $data->pesoChegada,
                 'lancamento_beneficiario_status' => LancamentoBeneficiarioStatus::DISPONIVEL->value,
                 'lancamento_status' => $status,

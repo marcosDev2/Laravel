@@ -41,7 +41,7 @@ class LancamentoItem extends BaseModel
     ];
 
     protected $casts = [
-        'data' => 'date',
+        'data' => 'datetime',
         'peso_chegada' => 'decimal:3',
         'conferido' => 'boolean',
         'faturado_transportadora' => 'boolean',

@@ -6,5 +6,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware('auth:sanctum')->prefix('posto')->group(function () {
     Route::get('consulta-lancamento', [ConsultaLancamentoController::class, 'index']);
+    Route::get('consulta-lancamento/{uuid}/logs', [ConsultaLancamentoController::class, 'logs']);
+    Route::get('transportadoras', [TransportadoraController::class, 'index']);
     Route::get('transportadoras/{cpfCnpj}', [TransportadoraController::class, 'show']);
 });

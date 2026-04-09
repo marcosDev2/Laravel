@@ -8,6 +8,7 @@ use App\Models\Crm\Pessoa;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -17,9 +18,17 @@ class FreteControllerTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+
+        parent::tearDown();
+    }
+
     public function test_store_creates_lancamento_with_anexos(): void
     {
         Storage::fake(config('filesystems.default'));
+        Carbon::setTestNow('2026-04-08 14:15:16');
 
         $user = $this->createUser('docfrete1@example.com', '12345678901', 'Usuario Doc Frete 1');
         $empresa = $this->createEmpresa('EMPRESA DOC FRETE');
@@ -56,6 +65,7 @@ class FreteControllerTest extends TestCase
             'empresa_uuid' => $empresa['empresa_uuid'],
             'transportadora_uuid' => $transportadora['pessoa_uuid'],
             'tipo_documento_uuid' => $tipoDocumentoUuid,
+            'data' => '2026-04-08 14:15:16',
         ]);
 
         $this->assertDatabaseHas('lancamento.lancamento_anexos', [

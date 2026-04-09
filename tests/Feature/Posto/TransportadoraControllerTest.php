@@ -16,11 +16,57 @@ class TransportadoraControllerTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_index_lists_transportadoras(): void
+    {
+        $user = $this->createUser();
+        $posto = $this->createPosto('POSTO TESTE');
+        $nacional = $this->createTransportadora('TRANSPORTADORA NACIONAL', 'NACIONAL LTDA', true, false);
+        $internacional = $this->createTransportadora('TRANSPORTADORA INTERNACIONAL', 'INTERNACIONAL LTDA', true, true);
+
+        $this->createAuthContextForPosto($user->uuid, $posto['pessoa_uuid']);
+
+        $response = $this->actingAs($this->userWithContext($user, [
+            'contexto_tipo_pessoa' => 'posto',
+            'contexto_pessoa_uuid' => $posto['pessoa_uuid'],
+        ]), 'sanctum')->getJson('/api/posto/transportadoras?per_page=15');
+
+        $response->assertOk()
+            ->assertJsonPath('meta.total', 2)
+            ->assertJsonPath('data.0.razao_social_transportadora', 'TRANSPORTADORA INTERNACIONAL')
+            ->assertJsonPath('data.0.nome_fantasia_transportadora', 'INTERNACIONAL LTDA')
+            ->assertJsonPath('data.0.internacional', true)
+            ->assertJsonPath('data.1.razao_social_transportadora', 'TRANSPORTADORA NACIONAL')
+            ->assertJsonPath('data.1.nome_fantasia_transportadora', 'NACIONAL LTDA')
+            ->assertJsonPath('data.1.internacional', false);
+    }
+
+    public function test_index_filters_only_internacional_transportadoras(): void
+    {
+        $user = $this->createUser();
+        $posto = $this->createPosto('POSTO TESTE');
+        $this->createTransportadora('TRANSPORTADORA NACIONAL', 'NACIONAL LTDA', true, false);
+        $internacional = $this->createTransportadora('TRANSPORTADORA INTERNACIONAL', 'INTERNACIONAL LTDA', true, true);
+
+        $this->createAuthContextForPosto($user->uuid, $posto['pessoa_uuid']);
+
+        $response = $this->actingAs($this->userWithContext($user, [
+            'contexto_tipo_pessoa' => 'posto',
+            'contexto_pessoa_uuid' => $posto['pessoa_uuid'],
+        ]), 'sanctum')->getJson('/api/posto/transportadoras?internacional=1&per_page=15');
+
+        $response->assertOk()
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.transportadora_uuid', $internacional['pessoa_uuid'])
+            ->assertJsonPath('data.0.razao_social_transportadora', 'TRANSPORTADORA INTERNACIONAL')
+            ->assertJsonPath('data.0.nome_fantasia_transportadora', 'INTERNACIONAL LTDA')
+            ->assertJsonPath('data.0.internacional', true);
+    }
+
     public function test_show_returns_transportadora_summary(): void
     {
         $user = $this->createUser();
         $posto = $this->createPosto('POSTO TESTE');
-        $transportadora = $this->createTransportadora('TRANSPORTADORA TESTE', true);
+        $transportadora = $this->createTransportadora('TRANSPORTADORA TESTE', 'TESTE LTDA', true, true);
 
         $this->createAuthContextForPosto($user->uuid, $posto['pessoa_uuid']);
 
@@ -32,11 +78,30 @@ class TransportadoraControllerTest extends TestCase
         $response->assertOk()
             ->assertJsonPath('data.transportadora_uuid', $transportadora['pessoa_uuid'])
             ->assertJsonPath('data.razao_social_transportadora', 'TRANSPORTADORA TESTE')
+            ->assertJsonPath('data.nome_fantasia_transportadora', 'TESTE LTDA')
             ->assertJsonPath('data.cnpj_transportadora', $transportadora['cpf_cnpj'])
+            ->assertJsonPath('data.internacional', true)
             ->assertJsonPath('data.status_atividade', 'A')
             ->assertJsonPath('data.limite', null)
             ->assertJsonPath('data.validacao', null)
-            ->assertJsonPath('data.saldo_disponivel', null);
+            ->assertJsonPath('data.saldo', null);
+    }
+
+    public function test_show_filters_only_internacional_transportadoras(): void
+    {
+        $user = $this->createUser();
+        $posto = $this->createPosto('POSTO TESTE');
+        $transportadora = $this->createTransportadora('TRANSPORTADORA NACIONAL', 'NACIONAL LTDA', true, false);
+
+        $this->createAuthContextForPosto($user->uuid, $posto['pessoa_uuid']);
+
+        $response = $this->actingAs($this->userWithContext($user, [
+            'contexto_tipo_pessoa' => 'posto',
+            'contexto_pessoa_uuid' => $posto['pessoa_uuid'],
+        ]), 'sanctum')->getJson('/api/posto/transportadoras/'.$transportadora['cpf_cnpj'].'?internacional=1');
+
+        $response->assertStatus(404)
+            ->assertJsonPath('message', 'Transportadora nao encontrada.');
     }
 
     public function test_show_returns_not_found_when_transportadora_does_not_exist(): void
@@ -98,12 +163,19 @@ class TransportadoraControllerTest extends TestCase
         ];
     }
 
-    private function createTransportadora(string $nome, bool $ativo = true): array
+    private function createTransportadora(string $nome, ?string $nomeFantasia = null, bool $ativo = true, bool $internacional = false): array
     {
         $pessoa = Pessoa::factory()->pessoaJuridica()->transportadora()->create([
             'nome' => $nome,
             'ativo' => $ativo,
+            'internacional' => $internacional,
         ]);
+
+        if ($nomeFantasia !== null) {
+            DB::table('crm.juridica')->where('pessoa_uuid', $pessoa->uuid)->update([
+                'nome_fantasia' => $nomeFantasia,
+            ]);
+        }
 
         return [
             'uuid' => (string) DB::table('crm.transportadora')->where('pessoa_uuid', $pessoa->uuid)->value('uuid'),

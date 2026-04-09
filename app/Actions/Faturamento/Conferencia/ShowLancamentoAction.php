@@ -65,7 +65,7 @@ class ShowLancamentoAction
             'data' => [
                 'uuid' => $base->uuid,
                 'valor' => $this->formatMoney($base->valor),
-                'data' => $this->formatDate($base->data),
+                'data' => $this->formatDateTime($base->data),
                 'peso_chegada' => $this->formatNumberNullable($base->peso_chegada, 3),
                 'numero_doc' => $base->numero_doc,
                 'produto_uuid' => $base->produto_uuid,
@@ -112,8 +112,8 @@ class ShowLancamentoAction
         return number_format((float) $value, $decimals, '.', '');
     }
 
-    private function formatDate($date): string
+    private function formatDateTime($date): string
     {
-        return Carbon::parse($date)->toDateString();
+        return Carbon::parse($date)->toDateTimeString();
     }
 }
