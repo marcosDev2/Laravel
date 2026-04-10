@@ -32,6 +32,7 @@ class PipelineRepository
             ->select('comercial.pipeline.*')
             ->leftJoin('crm.pessoa as pessoa_pipeline', 'pessoa_pipeline.uuid', '=', 'comercial.pipeline.pessoa_uuid')
             ->with([
+                'canalOrigem',
                 'pessoa.contatos',
                 'pessoa.telefones',
                 'pessoa.emails',
@@ -39,6 +40,9 @@ class PipelineRepository
                 'produtos.detalhe.planoPagamento',
                 'produtos.detalhe.tipoFaturamento.dias',
                 'analiseCredito.parecerAltaDirecao',
+            ])
+            ->withCount([
+                'documentos as total_documentos',
             ]);
 
         if (!empty($params['nome_contato'])) {
@@ -74,6 +78,11 @@ class PipelineRepository
     public function findByUuidOrFail(string $uuid): Pipeline
     {
         return Pipeline::query()->where('uuid', $uuid)->firstOrFail();
+    }
+
+    public function findByUuid(string $uuid): ?Pipeline
+    {
+        return Pipeline::query()->where('uuid', $uuid)->first();
     }
 
     public function findByUuidWithDetailsOrFail(string $uuid): Pipeline
@@ -202,6 +211,14 @@ class PipelineRepository
             ->where('pipeline_uuid', $pipelineUuid)
             ->where('pipeline_documento_tipo_uuid', $tipoUuid)
             ->exists();
+    }
+
+    public function findActivePipelineDocumentoByTipo(string $pipelineUuid, string $tipoUuid): ?PipelineDocumento
+    {
+        return PipelineDocumento::query()
+            ->where('pipeline_uuid', $pipelineUuid)
+            ->where('pipeline_documento_tipo_uuid', $tipoUuid)
+            ->first();
     }
 
     public function deleteDocumento(PipelineDocumento $documento): void
@@ -422,6 +439,17 @@ class PipelineRepository
             ->exists();
     }
 
+    public function findBlockingPipelineForPessoa(string $pessoaUuid): ?Pipeline
+    {
+        return Pipeline::query()
+            ->where('pessoa_uuid', $pessoaUuid)
+            ->where('ativo', true)
+            ->whereBetween('funil', [1, 4])
+            ->orderByDesc('funil')
+            ->orderByDesc('created_at')
+            ->first();
+    }
+
     public function listEligiblePessoas(?string $nome = null): Collection
     {
         return Pessoa::query()
@@ -470,6 +498,8 @@ class PipelineRepository
         return [
             'canalOrigem',
             'pessoa',
+            'pessoa.sociosVinculos.pessoaSocio',
+            'pessoa.sociosVinculos.qualificacaoSocio',
             'consultorVenda',
             'produtos.produtoServico',
             'produtos.detalhe.planoPagamento',

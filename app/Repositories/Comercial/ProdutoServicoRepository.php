@@ -3,6 +3,7 @@
 namespace App\Repositories\Comercial;
 
 use App\Models\Comercial\TabelaDeApoio\ProdutoServico;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 class ProdutoServicoRepository
@@ -12,32 +13,19 @@ class ProdutoServicoRepository
         $perPage = $perPage > 0 ? min($perPage, 100) : 15;
 
         $query = ProdutoServico::query();
+        $this->applyCommonFilters($query, $params);
 
-        if (! empty($params['nome'])) {
-            $nome = trim((string) $params['nome']);
-            if ($nome !== '') {
-                $query->where('nome', 'ilike', '%'.$nome.'%');
-            }
-        }
+        return $query->orderBy('nome')->paginate($perPage);
+    }
 
-        if (! empty($params['codigo'])) {
-            $codigo = trim((string) $params['codigo']);
-            if ($codigo !== '') {
-                $query->where('codigo', 'ilike', '%'.$codigo.'%');
-            }
-        }
+    public function paginateForComercial(array $params, int $perPage = 15): LengthAwarePaginator
+    {
+        $perPage = $perPage > 0 ? min($perPage, 100) : 15;
 
-        if (! empty($params['empresa_uuid'])) {
-            $empresaUuid = trim((string) $params['empresa_uuid']);
-            if ($empresaUuid !== '') {
-                $query->where('empresa_uuid', $empresaUuid);
-            }
-        }
+        $query = ProdutoServico::query()
+            ->with('categoriaProdutoServico');
 
-        $ativoFilter = $this->normalizeBooleanFilter($params['ativo'] ?? null);
-        if ($ativoFilter === true || $ativoFilter === false) {
-            $query->where('ativo', $ativoFilter);
-        }
+        $this->applyCommonFilters($query, $params, true);
 
         return $query->orderBy('nome')->paginate($perPage);
     }
@@ -45,6 +33,14 @@ class ProdutoServicoRepository
     public function findByUuidOrFail(string $uuid): ProdutoServico
     {
         return ProdutoServico::query()->where('uuid', $uuid)->firstOrFail();
+    }
+
+    public function findByUuidForComercialOrFail(string $uuid): ProdutoServico
+    {
+        return ProdutoServico::query()
+            ->with('categoriaProdutoServico')
+            ->where('uuid', $uuid)
+            ->firstOrFail();
     }
 
     public function existsByNome(string $nome, ?string $ignoreUuid = null): bool
@@ -71,6 +67,35 @@ class ProdutoServicoRepository
     public function delete(ProdutoServico $produtoServico): void
     {
         $produtoServico->delete();
+    }
+
+    private function applyCommonFilters(Builder $query, array $params, bool $includeCategoriaFilter = false): void
+    {
+        if (! empty($params['nome'])) {
+            $nome = trim((string) $params['nome']);
+            if ($nome !== '') {
+                $query->where('nome', 'ilike', '%'.$nome.'%');
+            }
+        }
+
+        if (! empty($params['codigo'])) {
+            $codigo = trim((string) $params['codigo']);
+            if ($codigo !== '') {
+                $query->where('codigo', 'ilike', '%'.$codigo.'%');
+            }
+        }
+
+        if ($includeCategoriaFilter && ! empty($params['categoria_produto_servicos_uuid'])) {
+            $categoriaProdutoServicoUuid = trim((string) $params['categoria_produto_servicos_uuid']);
+            if ($categoriaProdutoServicoUuid !== '') {
+                $query->where('categoria_produto_servicos_uuid', $categoriaProdutoServicoUuid);
+            }
+        }
+
+        $ativoFilter = $this->normalizeBooleanFilter($params['ativo'] ?? null);
+        if ($ativoFilter === true || $ativoFilter === false) {
+            $query->where('ativo', $ativoFilter);
+        }
     }
 
     private function normalizeBooleanFilter($raw)

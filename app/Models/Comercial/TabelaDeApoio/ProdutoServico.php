@@ -3,7 +3,6 @@
 namespace App\Models\Comercial\TabelaDeApoio;
 
 use App\Models\BaseModel;
-use App\Models\Crm\Empresa;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
@@ -25,13 +24,14 @@ class ProdutoServico extends BaseModel
         'nome',
         'codigo',
         'ativo',
-        'empresa_uuid',
+        'categoria_produto_servicos_uuid',
     ];
 
     protected $hidden = [
         'created_at',
         'updated_at',
         'deleted_at',
+        'categoria_produto_servicos_uuid',
     ];
 
     protected $casts = [
@@ -52,8 +52,12 @@ class ProdutoServico extends BaseModel
         });
     }
 
-    public function empresa(): BelongsTo
+    public function categoriaProdutoServico(): BelongsTo
     {
-        return $this->belongsTo(Empresa::class, 'empresa_uuid', 'pessoa_uuid');
+        return $this->belongsTo(
+            CategoriaProdutoServico::class,
+            'categoria_produto_servicos_uuid',
+            'uuid'
+        );
     }
 }

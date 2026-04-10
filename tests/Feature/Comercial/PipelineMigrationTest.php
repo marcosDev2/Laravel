@@ -21,6 +21,7 @@ class PipelineMigrationTest extends TestCase
             'funil',
             'nome_contato',
             'ativo',
+            'visualizada',
             'created_at',
             'updated_at',
             'deleted_at',

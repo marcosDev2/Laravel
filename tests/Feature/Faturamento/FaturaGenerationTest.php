@@ -667,7 +667,6 @@ class FaturaGenerationTest extends TestCase
             'uuid' => $uuid,
             'nome' => $nome,
             'ativo' => true,
-            'empresa_uuid' => $empresaPessoaUuid,
             'created_at' => $now,
             'updated_at' => $now,
         ]);

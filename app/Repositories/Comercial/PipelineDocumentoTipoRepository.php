@@ -35,6 +35,7 @@ class PipelineDocumentoTipoRepository
         return $query
             ->orderBy('ordem')
             ->orderBy('nome')
+            ->orderBy('uuid')
             ->paginate($perPage);
     }
 
@@ -85,6 +86,21 @@ class PipelineDocumentoTipoRepository
         $tipo->delete();
     }
 
+    public function insertIntoActiveOrder(PipelineDocumentoTipo $tipo, int $desiredOrder): PipelineDocumentoTipo
+    {
+        $orderedActive = $this->listActiveOrderedForUpdate($tipo->uuid);
+        $orderedActive = $this->insertAtDesiredPosition($orderedActive, $tipo, $desiredOrder);
+
+        $this->syncActiveOrder($orderedActive);
+
+        return $tipo->refresh();
+    }
+
+    public function compactActiveOrder(): void
+    {
+        $this->syncActiveOrder($this->listActiveOrderedForUpdate());
+    }
+
     /**
      * @return Collection<int, PipelineDocumentoTipo>
      */
@@ -106,7 +122,60 @@ class PipelineDocumentoTipoRepository
             })
             ->orderBy('ordem')
             ->orderBy('nome')
+            ->orderBy('uuid')
             ->get();
+    }
+
+    /**
+     * @return Collection<int, PipelineDocumentoTipo>
+     */
+    private function listActiveOrderedForUpdate(?string $ignoreUuid = null): Collection
+    {
+        return PipelineDocumentoTipo::query()
+            ->where('ativo', true)
+            ->when($ignoreUuid, fn ($query) => $query->where('uuid', '!=', $ignoreUuid))
+            ->orderBy('ordem')
+            ->orderBy('nome')
+            ->orderBy('uuid')
+            ->lockForUpdate()
+            ->get()
+            ->values();
+    }
+
+    /**
+     * @param Collection<int, PipelineDocumentoTipo> $orderedActive
+     * @return Collection<int, PipelineDocumentoTipo>
+     */
+    private function insertAtDesiredPosition(
+        Collection $orderedActive,
+        PipelineDocumentoTipo $tipo,
+        int $desiredOrder
+    ): Collection {
+        $orderedActive = $orderedActive->values();
+
+        $position = max(1, min($desiredOrder, $orderedActive->count() + 1)) - 1;
+        $orderedActive->splice($position, 0, [$tipo]);
+
+        return $orderedActive->values();
+    }
+
+    /**
+     * @param Collection<int, PipelineDocumentoTipo> $orderedActive
+     */
+    private function syncActiveOrder(Collection $orderedActive): void
+    {
+        $orderedActive
+            ->values()
+            ->each(function (PipelineDocumentoTipo $tipo, int $index): void {
+                $newOrder = $index + 1;
+
+                if ((int) $tipo->ordem === $newOrder && $tipo->exists) {
+                    return;
+                }
+
+                $tipo->ordem = $newOrder;
+                $tipo->save();
+            });
     }
 
     private function normalizeBooleanFilter($raw): ?bool
