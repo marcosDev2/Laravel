@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\DynamicExcelController;
 use App\Http\Controllers\DynamicPdfController;
 use Illuminate\Support\Facades\Route;
 
@@ -21,4 +22,17 @@ Route::middleware('auth:sanctum')
         // Route::get('jobs/{job_uuid}/download', 'download')
         //     ->whereUuid('job_uuid')
         //     ->name('reports.dynamic-json.download');
+    });
+
+Route::middleware('auth:sanctum')
+    ->prefix('reports/dynamic-json/excel')
+    ->controller(DynamicExcelController::class)
+    ->group(function () {
+        Route::post('export', 'export')->name('reports.dynamic-json.excel.export');
+        Route::get('jobs/{job_uuid}', 'status')
+            ->whereUuid('job_uuid')
+            ->name('reports.dynamic-json.excel.status');
+        Route::get('jobs/{job_uuid}/download', 'download')
+            ->whereUuid('job_uuid')
+            ->name('reports.dynamic-json.excel.download');
     });
