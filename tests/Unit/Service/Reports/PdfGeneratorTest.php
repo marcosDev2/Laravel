@@ -24,30 +24,7 @@ class PdfGeneratorTest extends TestCase
         putenv('BROWSERSHOT_PROTOCOL_TIMEOUT');
         putenv('BROWSERSHOT_PROCESS_TIMEOUT');
 
-        $generator = new class () extends PdfGenerator
-        {
-            public function inspectConfiguration(): array
-            {
-                $browsershot = $this->configuredBrowsershot('<html><body>Relatorio</body></html>');
-
-                return [
-                    'command' => $browsershot->createPdfCommand(),
-                    'process_timeout' => $this->processTimeoutValue($browsershot),
-                ];
-            }
-
-            protected function chromePath(): ?string
-            {
-                return '/custom/chrome';
-            }
-
-            private function processTimeoutValue(Browsershot $browsershot): int
-            {
-                $property = new ReflectionProperty(Browsershot::class, 'timeout');
-
-                return $property->getValue($browsershot);
-            }
-        };
+        $generator = new InspectablePdfGenerator('/custom/chrome');
 
         $configuration = $generator->inspectConfiguration();
         $command = $configuration['command'];
@@ -65,30 +42,7 @@ class PdfGeneratorTest extends TestCase
         putenv('BROWSERSHOT_PROTOCOL_TIMEOUT=300');
         putenv('BROWSERSHOT_PROCESS_TIMEOUT=360');
 
-        $generator = new class () extends PdfGenerator
-        {
-            public function inspectConfiguration(): array
-            {
-                $browsershot = $this->configuredBrowsershot('<html><body>Relatorio</body></html>');
-
-                return [
-                    'command' => $browsershot->createPdfCommand(),
-                    'process_timeout' => $this->processTimeoutValue($browsershot),
-                ];
-            }
-
-            protected function chromePath(): ?string
-            {
-                return null;
-            }
-
-            private function processTimeoutValue(Browsershot $browsershot): int
-            {
-                $property = new ReflectionProperty(Browsershot::class, 'timeout');
-
-                return $property->getValue($browsershot);
-            }
-        };
+        $generator = new InspectablePdfGenerator();
 
         $configuration = $generator->inspectConfiguration();
         $command = $configuration['command'];
@@ -97,5 +51,35 @@ class PdfGeneratorTest extends TestCase
         $this->assertSame(300000, $command['options']['protocolTimeout']);
         $this->assertSame(360, $configuration['process_timeout']);
         $this->assertArrayNotHasKey('executablePath', $command['options']);
+    }
+}
+
+final class InspectablePdfGenerator extends PdfGenerator
+{
+    public function __construct(
+        private readonly ?string $customChromePath = null,
+    ) {
+    }
+
+    public function inspectConfiguration(): array
+    {
+        $browsershot = $this->configuredBrowsershot('<html><body>Relatorio</body></html>');
+
+        return [
+            'command' => $browsershot->createPdfCommand(),
+            'process_timeout' => $this->processTimeoutValue($browsershot),
+        ];
+    }
+
+    protected function chromePath(): ?string
+    {
+        return $this->customChromePath;
+    }
+
+    private function processTimeoutValue(Browsershot $browsershot): int
+    {
+        $property = new ReflectionProperty(Browsershot::class, 'timeout');
+
+        return (int) $property->getValue($browsershot);
     }
 }

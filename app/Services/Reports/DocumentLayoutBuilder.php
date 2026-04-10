@@ -21,6 +21,7 @@ class DocumentLayoutBuilder
             'title' => $document['title'] ?? 'Documento dinâmico',
             'subtitle' => $document['subtitle'] ?? null,
             'generated_at' => now()->format('d/m/Y H:i:s'),
+            'header' => is_array($document['header'] ?? null) ? $document['header'] : [],
             'document' => $documentNode,
             'blocks' => $blocks,
             'meta' => [
@@ -50,6 +51,12 @@ class DocumentLayoutBuilder
         );
 
         if ($this->isMixedArraySection($node, $children)) {
+            $structuredObjectList = $this->buildStructuredObjectListFromMixedArray($node, $children);
+
+            if ($structuredObjectList !== null) {
+                return $structuredObjectList;
+            }
+
             return $this->buildMixedList($node, $children);
         }
 
@@ -68,7 +75,7 @@ class DocumentLayoutBuilder
                 'fields' => $summaryFields,
                 'meta' => array_merge($this->meta($node), [
                     'field_count' => count($summaryFields),
-                    'presentation' => 'details',
+                    'presentation' => $this->detailsPresentation($node, $summaryFields),
                 ]),
             ];
         }
@@ -92,6 +99,7 @@ class DocumentLayoutBuilder
     {
         $columns = $this->normalizeColumns($node);
         $rows = [];
+        $preparedRows = [];
 
         foreach ($this->children($node) as $rowNode) {
             if (! $this->isRenderableTableRow($rowNode, $columns)) {
@@ -100,6 +108,8 @@ class DocumentLayoutBuilder
 
             $rowChildrenByKey = $this->indexChildrenByKey($rowNode);
             $cells = [];
+            $fieldLayouts = [];
+            $complexChildren = [];
 
             foreach ($columns as $column) {
                 if (! array_key_exists($column, $rowChildrenByKey)) {
@@ -110,9 +120,12 @@ class DocumentLayoutBuilder
                 $cellLayout = $this->buildNode($cellNode);
 
                 if (! in_array($cellLayout['component'], ['field', 'empty'], true)) {
-                    return $this->buildTableFallback($node, 'complex_cell');
+                    $complexChildren[] = $cellLayout;
+
+                    continue;
                 }
 
+                $fieldLayouts[] = $cellLayout;
                 $cells[] = [
                     'key' => $column,
                     'label' => $cellLayout['label'],
@@ -122,6 +135,18 @@ class DocumentLayoutBuilder
                 ];
             }
 
+            $preparedRows[] = [
+                'row' => [
+                    'key' => $this->key($rowNode),
+                    'label' => $this->label($rowNode),
+                    'depth' => $this->depth($rowNode),
+                    'cells' => $cells,
+                    'meta' => $this->meta($rowNode),
+                ],
+                'field_layouts' => $fieldLayouts,
+                'complex_children' => $complexChildren,
+            ];
+
             $rows[] = [
                 'key' => $this->key($rowNode),
                 'label' => $this->label($rowNode),
@@ -129,6 +154,10 @@ class DocumentLayoutBuilder
                 'cells' => $cells,
                 'meta' => $this->meta($rowNode),
             ];
+        }
+
+        if ($this->shouldRenderComplexTableAsGroupedRecords($preparedRows)) {
+            return $this->buildComplexTableGroupedRecords($node, $preparedRows);
         }
 
         return [
@@ -144,6 +173,129 @@ class DocumentLayoutBuilder
                 'fallback' => false,
             ]),
         ];
+    }
+
+    /**
+     * @param  array<int, array{row: array, field_layouts: array<int, array>, complex_children: array<int, array>}>  $preparedRows
+     */
+    private function shouldRenderComplexTableAsGroupedRecords(array $preparedRows): bool
+    {
+        $hasComplexChildren = false;
+
+        foreach ($preparedRows as $preparedRow) {
+            if ($preparedRow['complex_children'] === []) {
+                continue;
+            }
+
+            if ($preparedRow['field_layouts'] === []) {
+                return false;
+            }
+
+            $hasComplexChildren = true;
+        }
+
+        return $hasComplexChildren;
+    }
+
+    /**
+     * @param  array<int, array{row: array, field_layouts: array<int, array>, complex_children: array<int, array>}>  $preparedRows
+     */
+    private function buildComplexTableGroupedRecords(array $node, array $preparedRows): array
+    {
+        $items = array_map(
+            fn (array $preparedRow): array => $this->toListItem(
+                $this->buildGroupedRecordSection($preparedRow)
+            ),
+            $preparedRows,
+        );
+
+        return [
+            'component' => 'list',
+            'key' => $this->key($node),
+            'label' => $this->label($node),
+            'depth' => $this->depth($node),
+            'items' => $items,
+            'meta' => array_merge($this->meta($node), [
+                'item_count' => count($items),
+                'fallback' => false,
+                'derived_from' => 'table',
+                'presentation' => 'grouped-records',
+            ]),
+        ];
+    }
+
+    /**
+     * @param  array{row: array, field_layouts: array<int, array>, complex_children: array<int, array>}  $preparedRow
+     */
+    private function buildGroupedRecordSection(array $preparedRow): array
+    {
+        [$label, $summaryFields] = $this->extractGroupedRecordHeader(
+            $preparedRow['row'],
+            $preparedRow['field_layouts'],
+        );
+        $complexChildren = $preparedRow['complex_children'];
+        $rowMeta = $preparedRow['row']['meta'] ?? [];
+
+        return [
+            'component' => 'section',
+            'key' => $preparedRow['row']['key'],
+            'label' => $label,
+            'depth' => $preparedRow['row']['depth'],
+            'children' => $complexChildren,
+            'summary_fields' => $summaryFields,
+            'meta' => array_merge($rowMeta, [
+                'child_count' => count($complexChildren),
+                'summary_field_count' => count($summaryFields),
+                'page_break_before' => (($rowMeta['row_index'] ?? 0) > 0),
+                'presentation' => $this->sectionPresentation(
+                    [
+                        'depth' => $preparedRow['row']['depth'],
+                    ],
+                    $complexChildren,
+                    $summaryFields,
+                ),
+            ]),
+        ];
+    }
+
+    /**
+     * @param  array{key: string, label: string, depth: int, cells: array<int, array>, meta: array}  $row
+     * @param  array<int, array>  $fieldLayouts
+     * @return array{0: string, 1: array<int, array{key: string, label: string, value: string, raw_value: mixed, component: string}>}
+     */
+    private function extractGroupedRecordHeader(array $row, array $fieldLayouts): array
+    {
+        $preferredKeys = [
+            'razao_social',
+            'nome',
+            'empresa',
+            'transportadora',
+            'cliente',
+            'fornecedor',
+            'posto',
+        ];
+        $label = '';
+        $summaryFields = [];
+
+        foreach ($fieldLayouts as $fieldLayout) {
+            $fieldKey = $fieldLayout['key'] ?? '';
+
+            if ($label === ''
+                && in_array($fieldKey, $preferredKeys, true)
+                && trim((string) ($fieldLayout['value'] ?? '')) !== '') {
+                $label = (string) $fieldLayout['value'];
+
+                continue;
+            }
+
+            $summaryFields[] = $this->toDetailItem($fieldLayout);
+        }
+
+        if ($label === '' && ! preg_match('/^Item\s+\d+$/', $row['label'])) {
+            $label = $row['label'];
+        }
+
+        return [$label, $summaryFields];
     }
 
     private function buildList(array $node): array
@@ -180,7 +332,7 @@ class DocumentLayoutBuilder
             'key' => $this->key($node),
             'label' => $this->label($node),
             'depth' => $this->depth($node),
-            'value' => (string) (($node['meta']['formatted_value'] ?? null) ?: $this->valueFormatter->format($rawValue)),
+            'value' => (string) (($node['meta']['formatted_value'] ?? null) ?: $this->valueFormatter->format($rawValue, $this->key($node))),
             'raw_value' => $rawValue,
             'meta' => $this->meta($node),
         ];
@@ -195,7 +347,7 @@ class DocumentLayoutBuilder
             'key' => $this->key($node),
             'label' => $this->label($node),
             'depth' => $this->depth($node),
-            'value' => (string) (($node['meta']['formatted_value'] ?? null) ?: $this->valueFormatter->format($rawValue)),
+            'value' => (string) (($node['meta']['formatted_value'] ?? null) ?: $this->valueFormatter->format($rawValue, $this->key($node))),
             'raw_value' => $rawValue,
             'meta' => $this->meta($node),
         ];
@@ -285,6 +437,196 @@ class DocumentLayoutBuilder
     }
 
     /**
+     * @param  array<int, array>  $children
+     */
+    private function buildStructuredObjectListFromMixedArray(array $node, array $children): ?array
+    {
+        if ($children === []) {
+            return null;
+        }
+
+        $detailsChildren = [];
+
+        foreach ($children as $child) {
+            if (($child['component'] ?? null) !== 'details') {
+                return null;
+            }
+
+            $detailsChildren[] = $child;
+        }
+
+        $groupedDetails = [];
+
+        foreach ($detailsChildren as $detail) {
+            $signature = $this->detailFieldSignature($detail);
+
+            if ($signature === '') {
+                return null;
+            }
+
+            if (! isset($groupedDetails[$signature])) {
+                $groupedDetails[$signature] = [
+                    'count' => 0,
+                    'details' => [],
+                    'field_count' => count($detail['fields'] ?? []),
+                ];
+            }
+
+            $groupedDetails[$signature]['count']++;
+            $groupedDetails[$signature]['details'][] = $detail;
+        }
+
+        uasort($groupedDetails, function (array $left, array $right): int {
+            $countComparison = $right['count'] <=> $left['count'];
+
+            if ($countComparison !== 0) {
+                return $countComparison;
+            }
+
+            return $right['field_count'] <=> $left['field_count'];
+        });
+
+        $dominantGroup = reset($groupedDetails);
+
+        if (! is_array($dominantGroup) || ($dominantGroup['count'] ?? 0) < 2 || ($dominantGroup['field_count'] ?? 0) < 2) {
+            return null;
+        }
+
+        $dominantDetails = $dominantGroup['details'] ?? [];
+        $remainingDetails = [];
+        $dominantSignature = $this->detailFieldSignature($dominantDetails[0]);
+
+        foreach ($detailsChildren as $detail) {
+            if ($this->detailFieldSignature($detail) === $dominantSignature) {
+                continue;
+            }
+
+            if (count($detail['fields'] ?? []) !== 1) {
+                return null;
+            }
+
+            $remainingDetails[] = $detail;
+        }
+
+        $childrenBlocks = [
+            $this->buildTableFromDetailCollection($node, $dominantDetails),
+        ];
+
+        if ($remainingDetails !== []) {
+            $childrenBlocks[] = $this->buildDetailsSummaryFromDetailCollection($node, $remainingDetails);
+        }
+
+        return [
+            'component' => 'section',
+            'key' => $this->key($node),
+            'label' => $this->label($node),
+            'depth' => $this->depth($node),
+            'children' => $childrenBlocks,
+            'summary_fields' => [],
+            'meta' => array_merge($this->meta($node), [
+                'child_count' => count($childrenBlocks),
+                'summary_field_count' => 0,
+                'presentation' => 'default',
+                'derived_from' => 'mixed_array',
+            ]),
+        ];
+    }
+
+    private function buildTableFromDetailCollection(array $node, array $details): array
+    {
+        $firstFields = $details[0]['fields'] ?? [];
+        $headers = array_map(
+            fn (array $field): array => [
+                'key' => (string) ($field['key'] ?? ''),
+                'label' => (string) ($field['label'] ?? 'Campo'),
+            ],
+            $firstFields,
+        );
+        $rows = [];
+
+        foreach ($details as $index => $detail) {
+            $fields = $detail['fields'] ?? [];
+            $cells = array_map(
+                fn (array $field): array => [
+                    'key' => (string) ($field['key'] ?? ''),
+                    'label' => (string) ($field['label'] ?? 'Campo'),
+                    'value' => (string) ($field['value'] ?? ''),
+                    'raw_value' => $field['raw_value'] ?? null,
+                    'component' => (string) ($field['component'] ?? 'field'),
+                ],
+                $fields,
+            );
+
+            $rows[] = [
+                'key' => (string) ($detail['key'] ?? $index),
+                'label' => (string) ($detail['label'] ?? ''),
+                'depth' => (int) ($detail['depth'] ?? ($this->depth($node) + 2)),
+                'cells' => $cells,
+                'meta' => $detail['meta'] ?? [],
+            ];
+        }
+
+        return [
+            'component' => 'table',
+            'key' => $this->key($node),
+            'label' => $this->depth($node) === 0 ? '' : $this->label($node),
+            'depth' => $this->depth($node) + 1,
+            'headers' => $headers,
+            'rows' => $rows,
+            'meta' => array_merge($this->meta($node), [
+                'row_count' => count($rows),
+                'column_count' => count($headers),
+                'fallback' => false,
+                'derived_from' => 'mixed_array',
+            ]),
+        ];
+    }
+
+    private function buildDetailsSummaryFromDetailCollection(array $node, array $details): array
+    {
+        $fields = [];
+
+        foreach ($details as $detail) {
+            foreach (($detail['fields'] ?? []) as $field) {
+                $fields[] = [
+                    'key' => (string) ($field['key'] ?? ''),
+                    'label' => (string) ($field['label'] ?? 'Campo'),
+                    'value' => (string) ($field['value'] ?? ''),
+                    'raw_value' => $field['raw_value'] ?? null,
+                    'component' => (string) ($field['component'] ?? 'field'),
+                ];
+            }
+        }
+
+        return [
+            'component' => 'details',
+            'key' => $this->key($node).'_summary',
+            'label' => 'Resumo',
+            'depth' => $this->depth($node) + 1,
+            'fields' => $fields,
+            'meta' => [
+                'field_count' => count($fields),
+                'presentation' => 'details',
+                'derived_from' => 'mixed_array',
+            ],
+        ];
+    }
+
+    private function detailFieldSignature(array $detail): string
+    {
+        $fields = $detail['fields'] ?? [];
+
+        if (! is_array($fields) || $fields === []) {
+            return '';
+        }
+
+        return implode('|', array_map(
+            static fn (array $field): string => (string) ($field['key'] ?? ''),
+            $fields,
+        ));
+    }
+
+    /**
      * @param  array<int, string>  $columns
      * @param  array<int, array{cells: array<int, array{key: string, label: string, value: string, raw_value: mixed, component: string}>}>  $rows
      * @return array<int, array{key: string, label: string}>
@@ -364,7 +706,7 @@ class DocumentLayoutBuilder
 
     private function toListItem(array $node): array
     {
-        $displayLabel = ! $this->isNumericLikeKey($node['key'] ?? null)
+        $displayLabel = trim((string) ($node['label'] ?? '')) !== ''
             && ! preg_match('/^Item\s+\d+$/', (string) ($node['label'] ?? ''));
 
         $item = [
@@ -386,6 +728,14 @@ class DocumentLayoutBuilder
 
         if (isset($node['children']) && is_array($node['children'])) {
             $item['children'] = $node['children'];
+        }
+
+        if (isset($node['summary_fields']) && is_array($node['summary_fields'])) {
+            $item['summary_fields'] = $node['summary_fields'];
+        }
+
+        if (isset($node['fields']) && is_array($node['fields'])) {
+            $item['fields'] = $node['fields'];
         }
 
         if (isset($node['items']) && is_array($node['items'])) {
@@ -444,6 +794,28 @@ class DocumentLayoutBuilder
             'raw_value' => $node['raw_value'] ?? null,
             'component' => $node['component'] ?? 'field',
         ];
+    }
+
+    /**
+     * @param  array<int, array{key: string, label: string, value: string, raw_value: mixed, component: string}>  $fields
+     */
+    private function detailsPresentation(array $node, array $fields): string
+    {
+        $normalizedKey = Str::snake($this->key($node));
+
+        if (in_array($normalizedKey, ['totals', 'total', 'resumo', 'summary'], true)) {
+            return 'totals';
+        }
+
+        foreach ($fields as $field) {
+            $fieldKey = Str::snake((string) ($field['key'] ?? ''));
+
+            if (preg_match('/(^total|_total$|count$|_count$|quantidade_total|valor_total|extenso)/', $fieldKey) === 1) {
+                return 'totals';
+            }
+        }
+
+        return 'details';
     }
 
     private function isMixedArraySection(array $node, array $children): bool

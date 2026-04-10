@@ -1,5 +1,5 @@
 <section
-    class="section-block section-block--{{ $section['meta']['presentation'] ?? 'default' }}"
+    class="section-block section-block--{{ $section['meta']['presentation'] ?? 'default' }} {{ ($section['meta']['page_break_before'] ?? false) === true ? 'section-block--page-break' : '' }}"
     data-depth="{{ $section['depth'] ?? 0 }}"
 >
     @if (($section['label'] ?? '') !== '' && ($section['depth'] ?? 0) > 0)

@@ -1,4 +1,8 @@
-<section class="details-block" data-depth="{{ $details['depth'] ?? 0 }}">
+<section
+    class="details-block details-block--{{ $details['meta']['presentation'] ?? 'details' }}"
+    data-depth="{{ $details['depth'] ?? 0 }}"
+    data-key="{{ $details['key'] ?? '' }}"
+>
     @if (($details['label'] ?? '') !== '')
         <h2 class="details-title">{{ $details['label'] }}</h2>
     @endif

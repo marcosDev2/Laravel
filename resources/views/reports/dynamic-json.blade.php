@@ -6,15 +6,13 @@
     <title>{{ $document['title'] ?? 'Documento dinâmico' }}</title>
     <style>
         :root {
-            --text: #1f2937;
-            --muted: #6b7280;
-            --line: #d1d5db;
-            --panel: #f8fafc;
-            --panel-strong: #eef2ff;
-            --accent: #1d4ed8;
-            --accent-soft: #dbeafe;
-            --warning: #fef3c7;
-            --empty: #9ca3af;
+            --ink: #111111;
+            --muted: #5f5f5f;
+            --line: #222222;
+            --line-soft: #c9c9c9;
+            --panel: #f6f6f6;
+            --panel-strong: #ececec;
+            --empty: #7a7a7a;
         }
 
         * {
@@ -23,45 +21,122 @@
 
         @page {
             size: A4;
-            margin: 14mm;
+            margin: 12mm 10mm 22mm;
         }
 
         body {
             margin: 0;
-            color: var(--text);
+            color: var(--ink);
             font-family: Arial, Helvetica, sans-serif;
-            font-size: 11px;
-            line-height: 1.5;
+            font-size: 10px;
+            line-height: 1.38;
             background: #ffffff;
         }
 
         .document-shell {
             width: 100%;
+            padding-bottom: 62px;
         }
 
-        .document-header {
-            margin-bottom: 18px;
-            padding-bottom: 14px;
-            border-bottom: 2px solid var(--accent);
+        .document-letterhead {
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--line);
+        }
+
+        .brand-row {
+            display: table;
+            width: 100%;
+        }
+
+        .brand-logo-cell,
+        .brand-copy-cell {
+            display: table-cell;
+            vertical-align: top;
+        }
+
+        .brand-logo-cell {
+            width: 118px;
+            padding-right: 10px;
+        }
+
+        .brand-logo {
+            max-width: 108px;
+            max-height: 48px;
+            display: block;
+        }
+
+        .brand-copy {
+            text-align: center;
+        }
+
+        .brand-name {
+            font-size: 15px;
+            font-weight: 700;
+            line-height: 1.05;
+            text-transform: uppercase;
+        }
+
+        .brand-subname {
+            font-size: 15px;
+            font-weight: 700;
+            line-height: 1.05;
+            text-transform: uppercase;
+        }
+
+        .brand-registration,
+        .brand-address {
+            margin-top: 2px;
+            font-size: 10px;
+            font-style: italic;
+        }
+
+        .document-summary {
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--line);
+        }
+
+        .document-kicker {
+            margin-bottom: 4px;
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
         }
 
         .document-title {
             margin: 0;
-            font-size: 22px;
-            line-height: 1.2;
-            color: var(--accent);
+            font-size: 15px;
+            line-height: 1.1;
+            text-transform: uppercase;
         }
 
         .document-subtitle {
-            margin-top: 6px;
-            color: var(--muted);
-            font-size: 12px;
-        }
-
-        .document-meta {
-            margin-top: 8px;
+            margin-top: 4px;
             color: var(--muted);
             font-size: 10px;
+        }
+
+        .document-issued-at {
+            margin-top: 6px;
+            font-size: 10px;
+            font-weight: 700;
+        }
+
+        .document-meta-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px 12px;
+            margin-top: 6px;
+        }
+
+        .document-meta-item {
+            font-size: 10px;
+            font-weight: 700;
+        }
+
+        .document-meta-item strong {
+            margin-right: 4px;
         }
 
         .document-content {
@@ -71,26 +146,30 @@
         .section-block,
         .table-block,
         .list-block,
-        .details-block {
-            margin-bottom: 16px;
+        .details-block,
+        .field-grid {
+            margin-bottom: 10px;
         }
 
-        .section-block {
-            padding: 12px;
-            border: 1px solid var(--line);
-            border-radius: 8px;
-            background: var(--panel);
+        .section-block,
+        .details-block,
+        .list-block,
+        .table-block {
             page-break-inside: auto;
         }
 
+        .section-block {
+            padding-top: 8px;
+            border-top: 1px solid var(--line);
+        }
+
         .section-block[data-depth="0"] {
-            padding: 0;
-            border: 0;
-            background: transparent;
+            padding-top: 0;
+            border-top: 0;
         }
 
         .section-block--summary {
-            background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
+            padding-top: 6px;
         }
 
         .section-block--nested-light,
@@ -98,59 +177,53 @@
         .section-block[data-depth="4"],
         .section-block[data-depth="5"],
         .section-block[data-depth="6"] {
-            padding: 8px 0 0 12px;
-            border: 0;
-            border-left: 2px solid #bfdbfe;
-            border-radius: 0;
-            background: transparent;
+            padding-left: 10px;
+            border-left: 1px solid var(--line-soft);
+            border-top: 0;
+        }
+
+        .section-block--page-break {
+            break-before: page;
+            page-break-before: always;
         }
 
         .section-title,
         .details-title,
         .table-title,
         .list-title {
-            margin: 0 0 10px;
-            color: var(--accent);
+            margin: 0 0 6px;
+            font-size: 11px;
             font-weight: 700;
+            text-transform: uppercase;
         }
 
         .section-title[data-depth="1"] {
-            font-size: 16px;
-        }
-
-        .section-title[data-depth="2"],
-        .table-title,
-        .list-title {
-            font-size: 13px;
-        }
-
-        .section-title[data-depth="3"],
-        .section-title[data-depth="4"] {
             font-size: 12px;
         }
 
-        .details-title {
-            font-size: 13px;
-        }
-
-        .section-children {
-            display: block;
+        .section-title[data-depth="2"] {
+            font-size: 11px;
         }
 
         .section-summary,
         .details-grid {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 10px 12px;
-            margin-bottom: 12px;
+            gap: 4px 12px;
         }
 
         .detail-item {
             min-width: 0;
-            padding: 10px 12px;
-            border: 1px solid var(--line);
-            border-radius: 8px;
-            background: #ffffff;
+            padding: 4px 0;
+            border-bottom: 1px solid var(--line-soft);
+        }
+
+        .details-block--totals .details-grid {
+            display: block;
+        }
+
+        .details-block--totals .detail-item {
+            width: 100%;
         }
 
         .detail-item.empty .detail-value {
@@ -159,31 +232,20 @@
         }
 
         .detail-label {
-            margin-bottom: 4px;
-            color: var(--accent);
-            font-size: 10px;
+            margin-bottom: 2px;
+            font-size: 9px;
             font-weight: 700;
             text-transform: uppercase;
-            letter-spacing: .03em;
         }
 
         .detail-value {
             word-break: break-word;
         }
 
-        .details-block {
-            padding: 12px;
-            border: 1px solid var(--line);
-            border-radius: 8px;
-            background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
-            page-break-inside: avoid;
-        }
-
         .field-grid {
             display: table;
             width: 100%;
-            border-collapse: separate;
-            border-spacing: 0 6px;
+            border-collapse: collapse;
         }
 
         .field-row {
@@ -193,25 +255,15 @@
         .field-label,
         .field-value {
             display: table-cell;
+            padding: 5px 6px;
             vertical-align: top;
-            padding: 8px 10px;
-            border-top: 1px solid var(--line);
-            border-bottom: 1px solid var(--line);
-            background: #ffffff;
+            border-top: 1px solid var(--line-soft);
         }
 
         .field-label {
             width: 28%;
-            color: var(--accent);
             font-weight: 700;
-            border-left: 3px solid var(--accent);
-            border-radius: 6px 0 0 6px;
-        }
-
-        .field-value {
-            border-right: 1px solid var(--line);
-            border-radius: 0 6px 6px 0;
-            word-break: break-word;
+            text-transform: uppercase;
         }
 
         .field-row.empty .field-value {
@@ -221,8 +273,8 @@
 
         .table-wrapper {
             overflow: hidden;
-            border: 1px solid var(--line);
-            border-radius: 8px;
+            border-top: 1px solid var(--line);
+            border-bottom: 1px solid var(--line);
             background: #ffffff;
         }
 
@@ -236,23 +288,28 @@
         }
 
         th {
-            padding: 10px;
+            padding: 5px 6px;
             text-align: left;
-            font-size: 10px;
-            color: var(--accent);
-            background: var(--accent-soft);
+            font-size: 9px;
+            font-weight: 700;
+            text-transform: uppercase;
+            background: var(--panel);
             border-bottom: 1px solid var(--line);
         }
 
         td {
-            padding: 9px 10px;
-            border-bottom: 1px solid #e5e7eb;
+            padding: 4px 6px;
+            border-bottom: 1px solid #dddddd;
             vertical-align: top;
             word-break: break-word;
         }
 
         tbody tr:nth-child(even) td {
-            background: #fafafa;
+            background: #fbfbfb;
+        }
+
+        tbody tr:last-child td {
+            border-bottom: 0;
         }
 
         .table-empty {
@@ -262,15 +319,45 @@
 
         .list-items {
             margin: 0;
-            padding-left: 18px;
+            padding-left: 16px;
+        }
+
+        .list-items--structured,
+        .list-items--mixed {
+            margin: 0;
+            padding-left: 0;
+            list-style: none;
         }
 
         .list-items--mixed {
-            padding-left: 20px;
+            padding-left: 0;
+        }
+
+        .list-items--grouped-records {
+            margin: 0;
+            padding-left: 0;
+            list-style: none;
+        }
+
+        .list-items--grouped-records > .list-item {
+            margin-bottom: 12px;
+            page-break-inside: avoid;
+        }
+
+        .list-items--grouped-records > .list-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .list-items--grouped-records > .list-item > .list-item-complex {
+            margin-top: 0;
+        }
+
+        .list-items--mixed {
+            padding-left: 18px;
         }
 
         .list-item {
-            margin-bottom: 8px;
+            margin-bottom: 5px;
         }
 
         .list-item > .field-grid,
@@ -278,12 +365,7 @@
         .list-item > .details-block,
         .list-item > .table-block,
         .list-item > .list-block {
-            margin-top: 6px;
-        }
-
-        .list-item-simple {
-            display: inline;
-            line-height: 1.6;
+            margin-top: 4px;
         }
 
         .list-item-simple.empty .list-item-value {
@@ -293,8 +375,8 @@
 
         .list-item-label {
             margin-right: 6px;
-            color: var(--accent);
             font-weight: 700;
+            text-transform: uppercase;
         }
 
         .list-item-value {
@@ -304,31 +386,81 @@
         .list-badges {
             display: flex;
             flex-wrap: wrap;
-            gap: 8px;
+            gap: 6px;
         }
 
         .list-badge {
             display: inline-block;
-            padding: 4px 10px;
-            border: 1px solid #bfdbfe;
+            padding: 3px 8px;
+            border: 1px solid var(--line);
             border-radius: 999px;
-            background: #eff6ff;
-            color: #1e3a8a;
-            font-size: 10px;
+            background: var(--panel-strong);
+            font-size: 9px;
             font-weight: 700;
+            text-transform: uppercase;
         }
 
         .fallback-note {
             display: inline-block;
-            margin-left: 8px;
-            padding: 2px 8px;
+            margin-left: 6px;
+            padding: 1px 7px;
+            border: 1px solid var(--line);
             border-radius: 999px;
-            background: var(--warning);
-            color: #92400e;
-            font-size: 9px;
+            background: var(--panel-strong);
+            font-size: 8px;
             font-weight: 700;
             text-transform: uppercase;
-            letter-spacing: .02em;
+        }
+
+        .document-footer {
+            position: fixed;
+            right: 0;
+            bottom: 0;
+            left: 0;
+            padding-top: 6px;
+            border-top: 1px solid var(--line);
+            background: #ffffff;
+        }
+
+        .document-footer-table {
+            display: table;
+            width: 100%;
+        }
+
+        .document-footer-cell {
+            display: table-cell;
+            vertical-align: middle;
+        }
+
+        .document-footer-cell--logo {
+            width: 88px;
+        }
+
+        .document-footer-cell--center {
+            text-align: center;
+            font-size: 9px;
+        }
+
+        .document-footer-cell--right {
+            width: 86px;
+            text-align: right;
+            font-size: 9px;
+            font-style: italic;
+        }
+
+        .document-footer-logo {
+            max-width: 70px;
+            max-height: 24px;
+            display: inline-block;
+        }
+
+        .document-footer-contact {
+            font-weight: 700;
+        }
+
+        .document-footer-meta {
+            margin-top: 2px;
+            color: var(--muted);
         }
 
         @media print {
@@ -340,20 +472,97 @@
     </style>
 </head>
 <body>
-    @php($hideEmpty = (bool) ($document['meta']['hide_empty'] ?? false))
+    @php
+        $hideEmpty = (bool) ($document['meta']['hide_empty'] ?? false);
+        $generatedAt = $document['generated_at'] ?? now()->format('d/m/Y H:i:s');
+        $valueFormatter = app(\App\Services\Reports\ValueFormatter::class);
+        $logoPath = base_path('temp/logoAproms.png');
+        $logoDataUri = null;
+
+        if (is_file($logoPath)) {
+            $logoBinary = file_get_contents($logoPath);
+
+            if ($logoBinary !== false) {
+                $logoDataUri = 'data:image/png;base64,'.base64_encode($logoBinary);
+            }
+        }
+
+        $brandName = 'APROMS ASSOCIAÇÃO DOS POSTOS DE COMBUSTÍVEIS';
+        $brandSubname = 'RODOVIÁRIOS DE MATO GROSSO DO SUL';
+        $brandRegistration = 'CNPJ: 04.369.329/0001-85';
+        $brandAddress = 'Rua Doutor Nelson de Araújo, 340, 1º andar - CEP 79804-040 - Jardim América - Dourados, MS';
+        $brandFooterContact = 'atendimento@aproms.com.br';
+        $brandFooterPhones = '(67) 3244-9876  ·  (67) 3242-9874  ·  0800 770 7029';
+        $header = is_array($document['header'] ?? null) ? $document['header'] : [];
+        $documentKicker = trim((string) (data_get($header, 'report_type')
+            ?? data_get($header, 'type')
+            ?? 'Relatório PDF'));
+        $headerHighlights = [];
+        $highlightCandidates = [
+            'Tipo' => data_get($header, 'report.type'),
+            'Produto' => data_get($header, 'report.product'),
+            'Número' => data_get($header, 'report.number'),
+            'Empresa' => data_get($header, 'company.name'),
+            'CNPJ' => data_get($header, 'company.document'),
+            'Emissão' => data_get($header, 'report.issue_date') ?? data_get($header, 'issue_date'),
+            'Vencimento' => data_get($header, 'report.due_date') ?? data_get($header, 'due_date'),
+            'Banco' => data_get($header, 'bank.name'),
+            'Agência' => data_get($header, 'bank.agency'),
+            'Conta' => data_get($header, 'bank.account'),
+        ];
+
+        foreach ($highlightCandidates as $label => $value) {
+            if ($value === null || $value === '') {
+                continue;
+            }
+
+            $headerHighlights[] = [
+                'label' => $label,
+                'value' => $valueFormatter->format($value, (string) \Illuminate\Support\Str::snake($label)),
+            ];
+        }
+    @endphp
 
     <div class="document-shell">
-        <header class="document-header">
+        <header class="document-letterhead">
+            <div class="brand-row">
+                <div class="brand-logo-cell">
+                    @if ($logoDataUri !== null)
+                        <img class="brand-logo" src="{{ $logoDataUri }}" alt="Logo APROMS">
+                    @endif
+                </div>
+
+                <div class="brand-copy-cell">
+                    <div class="brand-copy">
+                        <div class="brand-name">{{ $brandName }}</div>
+                        <div class="brand-subname">{{ $brandSubname }}</div>
+                        <div class="brand-registration">{{ $brandRegistration }}</div>
+                        <div class="brand-address">{{ $brandAddress }}</div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <section class="document-summary">
+            <div class="document-kicker">{{ $documentKicker }}</div>
             <h1 class="document-title">{{ $document['title'] ?? 'Documento dinâmico' }}</h1>
 
-            @if (!empty($document['subtitle']))
+            @if (! empty($document['subtitle']))
                 <div class="document-subtitle">{{ $document['subtitle'] }}</div>
             @endif
 
-            <div class="document-meta">
-                Gerado em {{ $document['generated_at'] ?? now()->format('d/m/Y H:i:s') }}
-            </div>
-        </header>
+            <div class="document-issued-at">Emitido em {{ $generatedAt }}</div>
+
+            @if ($headerHighlights !== [])
+                <div class="document-meta-list">
+                    @foreach ($headerHighlights as $item)
+                        <div class="document-meta-item">
+                            <strong>{{ $item['label'] }}:</strong>{{ $item['value'] }}
+                        </div>
+                    @endforeach
+                </div>
+            @endif
+        </section>
 
         <main class="document-content">
             @foreach (($document['blocks'] ?? []) as $node)
@@ -361,5 +570,24 @@
             @endforeach
         </main>
     </div>
+
+    <footer class="document-footer">
+        <div class="document-footer-table">
+            <div class="document-footer-cell document-footer-cell--logo">
+                @if ($logoDataUri !== null)
+                    <img class="document-footer-logo" src="{{ $logoDataUri }}" alt="Logo APROMS">
+                @endif
+            </div>
+
+            <div class="document-footer-cell document-footer-cell--center">
+                <div class="document-footer-contact">{{ $brandFooterContact }}</div>
+                <div class="document-footer-meta">{{ $brandFooterPhones }}</div>
+            </div>
+
+            <div class="document-footer-cell document-footer-cell--right">
+                Emitido em {{ $generatedAt }}
+            </div>
+        </div>
+    </footer>
 </body>
 </html>

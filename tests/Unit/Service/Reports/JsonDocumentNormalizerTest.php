@@ -198,4 +198,27 @@ class JsonDocumentNormalizerTest extends TestCase
         $this->assertSame('Sim', $celulasPorChave['ativo']['meta']['formatted_value']);
         $this->assertSame('Maria', $celulasPorChave['nome']['value']);
     }
+
+    public function test_normalize_formats_dates_and_monetary_values_using_field_key(): void
+    {
+        $normalizer = new JsonDocumentNormalizer();
+
+        $node = $normalizer->normalize([
+            'data_entrega' => '2025-02-06',
+            'valor_total' => 50784.68,
+            'valor_pag' => '5400.00',
+            'cpf_cnpj' => '11386841000103',
+        ]);
+
+        $childrenByKey = [];
+
+        foreach ($node['children'] as $child) {
+            $childrenByKey[$child['key']] = $child;
+        }
+
+        $this->assertSame('06/02/2025', $childrenByKey['data_entrega']['meta']['formatted_value']);
+        $this->assertSame('50.784,68', $childrenByKey['valor_total']['meta']['formatted_value']);
+        $this->assertSame('5.400,00', $childrenByKey['valor_pag']['meta']['formatted_value']);
+        $this->assertSame('11386841000103', $childrenByKey['cpf_cnpj']['meta']['formatted_value']);
+    }
 }

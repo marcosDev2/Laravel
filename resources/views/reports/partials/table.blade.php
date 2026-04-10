@@ -1,10 +1,12 @@
 <section class="table-block" data-depth="{{ $table['depth'] ?? 0 }}">
-    <h2 class="table-title">
-        {{ $table['label'] ?? 'Tabela' }}
-        @if (($table['meta']['fallback'] ?? false) === true)
-            <span class="fallback-note">Fallback</span>
-        @endif
-    </h2>
+    @if (($table['label'] ?? '') !== '' || (($table['meta']['fallback'] ?? false) === true))
+        <h2 class="table-title">
+            {{ $table['label'] ?? 'Tabela' }}
+            @if (($table['meta']['fallback'] ?? false) === true)
+                <span class="fallback-note">Fallback</span>
+            @endif
+        </h2>
+    @endif
 
     <div class="table-wrapper">
         <table>

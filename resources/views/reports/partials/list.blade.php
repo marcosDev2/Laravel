@@ -1,10 +1,12 @@
 <section class="list-block" data-depth="{{ $list['depth'] ?? 0 }}">
-    <h2 class="list-title">
-        {{ $list['label'] ?? 'Lista' }}
-        @if (($list['meta']['fallback'] ?? false) === true)
-            <span class="fallback-note">Fallback</span>
-        @endif
-    </h2>
+    @if (($list['label'] ?? '') !== '' || (($list['meta']['fallback'] ?? false) === true))
+        <h2 class="list-title">
+            {{ $list['label'] ?? 'Lista' }}
+            @if (($list['meta']['fallback'] ?? false) === true)
+                <span class="fallback-note">Fallback</span>
+            @endif
+        </h2>
+    @endif
 
     @if (($list['meta']['presentation'] ?? 'structured') === 'badges')
         <div class="list-badges">
@@ -25,7 +27,12 @@
                         </div>
                     @else
                         <div class="list-item-complex">
-                            @include('reports.partials.node', ['node' => $item, 'hideEmpty' => $hideEmpty])
+                            @include('reports.partials.node', [
+                                'node' => ($item['display_label'] ?? false) === true
+                                    ? $item
+                                    : array_merge($item, ['label' => '']),
+                                'hideEmpty' => $hideEmpty,
+                            ])
                         </div>
                     @endif
                 </li>

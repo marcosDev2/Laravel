@@ -86,7 +86,7 @@ class JsonDocumentNormalizer
             meta: [
                 'source_type' => $this->nodeClassifier->detectSourceType($value),
                 'value_type' => gettype($value),
-                'formatted_value' => $this->valueFormatter->format($value),
+                'formatted_value' => $this->valueFormatter->format($value, $key),
             ],
         );
     }
@@ -208,7 +208,7 @@ class JsonDocumentNormalizer
                 'item_count' => count($children),
                 'classification' => 'primitive_array',
                 'formatted_values' => array_map(
-                    fn (mixed $item): string => $this->valueFormatter->format($item),
+                    fn (mixed $item): string => $this->valueFormatter->format($item, $key),
                     array_values($value),
                 ),
             ],
@@ -280,7 +280,7 @@ class JsonDocumentNormalizer
             meta: [
                 'source_type' => $this->nodeClassifier->detectSourceType($value),
                 'empty_kind' => $this->nodeClassifier->detectEmptyKind($value),
-                'formatted_value' => $this->valueFormatter->format($value),
+                'formatted_value' => $this->valueFormatter->format($value, $key),
             ],
         );
     }
