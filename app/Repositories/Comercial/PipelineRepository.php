@@ -267,6 +267,14 @@ class PipelineRepository
                 'plano_pagamento_uuid' => $item['detalhe']['plano_pagamento_uuid'],
                 'tipo_faturamento_uuid' => $item['detalhe']['tipo_faturamento_uuid'],
                 'taxa' => $item['detalhe']['taxa'],
+                'historico_uuid_lancamento' => $item['detalhe']['historico_uuid_lancamento'],
+                'categoria_financeira_uuid_lancamento' => $item['detalhe']['categoria_financeira_uuid_lancamento'],
+                'centro_custo_uuid_lancamento' => $item['detalhe']['centro_custo_uuid_lancamento'],
+                'conta_fluxo_uuid_lancamento' => $item['detalhe']['conta_fluxo_uuid_lancamento'],
+                'historico_uuid_consumo' => $item['detalhe']['historico_uuid_consumo'],
+                'categoria_financeira_uuid_consumo' => $item['detalhe']['categoria_financeira_uuid_consumo'],
+                'centro_custo_uuid_consumo' => $item['detalhe']['centro_custo_uuid_consumo'],
+                'conta_fluxo_uuid_consumo' => $item['detalhe']['conta_fluxo_uuid_consumo'],
             ];
 
             if ($detalhe) {

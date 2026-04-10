@@ -11,6 +11,7 @@ use App\Repositories\Faturamento\FaturaRepository;
 use App\Repositories\Faturamento\LancamentoItemRepository;
 use App\Repositories\Faturamento\OperacaoRepository;
 use App\Repositories\Faturamento\ParametroFaturaRepository;
+use App\Services\Faturamento\ParametroFaturaFinanceiroValidator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -27,6 +28,8 @@ class GenerateFaturaAction
         private readonly OperacaoRepository $operacaoRepository,
         private readonly FaturaRepository $faturaRepository,
         private readonly FaturaItemRepository $faturaItemRepository,
+        private readonly IntegrateFinanceiroFaturaAction $integrateFinanceiroFaturaAction,
+        private readonly ParametroFaturaFinanceiroValidator $parametroFaturaFinanceiroValidator,
     ) {
     }
 
@@ -69,6 +72,20 @@ class GenerateFaturaAction
                     'pessoa_uuid' => $parametro->pessoa_uuid,
                     'produto_servicos_uuid' => $parametro->produto_servicos_uuid,
                     'erro' => 'Existe mais de um parametro ativo para a mesma combinacao de pessoa e produto.',
+                ];
+
+                continue;
+            }
+
+            try {
+                $this->parametroFaturaFinanceiroValidator->validateParametro($parametro);
+            } catch (Throwable $exception) {
+                $result['resumo']['parametros_com_erro']++;
+                $result['erros'][] = [
+                    'parametro_fatura_uuid' => $parametro->uuid,
+                    'pessoa_uuid' => $parametro->pessoa_uuid,
+                    'produto_servicos_uuid' => $parametro->produto_servicos_uuid,
+                    'erro' => $exception->getMessage(),
                 ];
 
                 continue;
@@ -135,6 +152,12 @@ class GenerateFaturaAction
                     $persisted = DB::transaction(function () use ($preview, $rule) {
                         $fatura = $this->faturaRepository->create($preview['attributes']);
                         $this->faturaItemRepository->insertMany($preview['items']);
+                        $fatura = $this->faturaRepository->findByUuidOrFail($fatura->uuid, [
+                            'parametroFatura',
+                            'produtoServico.empresa',
+                            'planoPagamento',
+                        ]);
+                        $this->integrateFinanceiroFaturaAction->execute($fatura);
 
                         if ($rule['tipo'] === 'LANCAMENTO') {
                             $this->lancamentoItemRepository->markAsFaturado($preview['source_uuids'], $fatura->uuid);

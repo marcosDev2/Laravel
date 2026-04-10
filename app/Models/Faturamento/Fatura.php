@@ -101,4 +101,9 @@ class Fatura extends BaseModel
     {
         return $this->hasMany(FaturaItem::class, 'fatura_uuid', 'uuid');
     }
+
+    public function faturaFinanceiros(): HasMany
+    {
+        return $this->hasMany(FaturaFinanceiro::class, 'fatura_uuid', 'uuid');
+    }
 }
