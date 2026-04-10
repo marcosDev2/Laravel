@@ -15,6 +15,8 @@ class PrevisaoDespesaEndpointsTest extends TestCase
     {
         $response = $this->postJson('/api/controladoria/financeiro/previsoes-despesas', [
             'pessoa_uuid' => 'invalid',
+            'documento' => 'DOC-001',
+            'serie' => 'A1',
             'quantidade_meses' => 0,
             'valor_previsto' => -1,
         ]);
@@ -27,6 +29,8 @@ class PrevisaoDespesaEndpointsTest extends TestCase
                 'centro_custo_uuid',
                 'conta_fluxo_uuid',
                 'data_inicial_vencimento',
+                'documento',
+                'serie',
                 'quantidade_meses',
                 'valor_previsto',
             ]);
@@ -140,12 +144,36 @@ class PrevisaoDespesaEndpointsTest extends TestCase
             ->assertExactJson($expected);
     }
 
+    public function test_update_endpoint_returns_422_when_documento_or_serie_are_informed(): void
+    {
+        $response = $this->putJson('/api/controladoria/financeiro/previsoes-despesas/teste-uuid', [
+            'pessoa_uuid' => 'a4e7b7c4-9a4a-4a7f-8c3a-1b7b3b7a2b90',
+            'historico_uuid' => '75434fd4-8628-4d4f-8acb-f7f00d92ca03',
+            'categoria_financeira_uuid' => '953b15cc-8371-4682-8bb9-1f2be35de4e0',
+            'centro_custo_uuid' => '6d5f945e-8afb-4f37-8724-28c97aef9ecf',
+            'conta_fluxo_uuid' => 'bfce64ef-24e5-4af0-ad3a-112dbfc49bf9',
+            'documento' => 'DOC-001',
+            'serie' => 'A1',
+            'data_inicial_vencimento' => '2026-05-31',
+            'quantidade_meses' => 3,
+            'valor_previsto' => 500.25,
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors([
+                'documento',
+                'serie',
+            ]);
+    }
+
     public function test_efetivacao_endpoint_returns_201_with_action_payload(): void
     {
         $competenciaUuid = '8b54bd66-3eee-44fa-ae74-805e927eba1d';
         $payload = [
             'data_emissao' => '2026-05-10',
             'valor' => 450.10,
+            'documento' => 'NF-450',
+            'serie' => '1',
         ];
 
         $expected = [
@@ -174,5 +202,24 @@ class PrevisaoDespesaEndpointsTest extends TestCase
 
         $response->assertStatus(201)
             ->assertExactJson($expected);
+    }
+
+    public function test_efetivacao_endpoint_returns_422_when_documento_or_serie_are_missing(): void
+    {
+        $competenciaUuid = '8b54bd66-3eee-44fa-ae74-805e927eba1d';
+
+        $response = $this->postJson(
+            "/api/controladoria/financeiro/previsoes-despesas/competencias/{$competenciaUuid}/efetivacoes",
+            [
+                'data_emissao' => '2026-05-10',
+                'valor' => 450.10,
+            ]
+        );
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors([
+                'documento',
+                'serie',
+            ]);
     }
 }

@@ -28,8 +28,8 @@ class UpdatePrevisaoDespesaRequest extends FormRequest
                 Rule::exists(StatusFaturaPersonalizado::class, 'uuid'),
             ],
             'descricao' => ['nullable', 'string'],
-            'documento' => ['nullable', 'string', 'max:255'],
-            'serie' => ['nullable', 'string', 'max:255'],
+            'documento' => ['prohibited'],
+            'serie' => ['prohibited'],
             'observacao' => ['nullable', 'string'],
             'data_inicial_vencimento' => ['required', 'date'],
             'tempo_indefinido' => ['sometimes', 'boolean'],
@@ -40,6 +40,14 @@ class UpdatePrevisaoDespesaRequest extends FormRequest
                 'min:1',
             ],
             'valor_previsto' => ['required', 'numeric', 'gt:0'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'documento.prohibited' => 'O documento deve ser informado apenas na efetivacao.',
+            'serie.prohibited' => 'A serie deve ser informada apenas na efetivacao.',
         ];
     }
 }

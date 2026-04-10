@@ -37,6 +37,8 @@ class EfetivarPrevisaoDespesaCompetenciaAction
 
             $valor = round((float) $data['valor'], 2);
             $dataEmissao = CarbonImmutable::parse($data['data_emissao'])->toDateString();
+            $documento = trim((string) $data['documento']);
+            $serie = trim((string) $data['serie']);
             $parcelamentoSerial = $this->financeiroFaturaRepository->reserveParcelamentoSerial();
 
             $fatura = $this->financeiroFaturaRepository->create([
@@ -49,8 +51,8 @@ class EfetivarPrevisaoDespesaCompetenciaAction
                 'conta_fluxo_uuid' => $previsao->conta_fluxo_uuid,
                 'status_fatura_personalizado_uuid' => $previsao->status_fatura_personalizado_uuid,
                 'tipo' => HistoricoTipo::SAIDA->value,
-                'documento' => $previsao->documento,
-                'serie' => $previsao->serie,
+                'documento' => $documento,
+                'serie' => $serie,
                 'emissao' => $dataEmissao,
                 'lancamento' => $dataEmissao,
                 'vencimento' => $competencia->data_vencimento?->toDateString(),
@@ -75,7 +77,7 @@ class EfetivarPrevisaoDespesaCompetenciaAction
                 'historico_uuid' => $previsao->historico_uuid,
                 'valor' => $valor,
                 'data_lancamento' => $dataEmissao,
-                'documento' => $previsao->documento,
+                'documento' => $documento,
             ]);
 
             $this->repository->updateCompetencia($competencia, [
