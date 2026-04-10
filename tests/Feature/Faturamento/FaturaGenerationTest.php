@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Faturamento;
 
+use App\Enums\HistoricoTipo;
 use App\Jobs\Email\SendEmailJob;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -78,6 +79,200 @@ class FaturaGenerationTest extends TestCase
             'uuid' => $operacaoUuid,
             'faturado' => true,
         ]);
+    }
+
+    public function test_generate_endpoint_integrates_financeiro_for_lancamento_and_consumo_faturas(): void
+    {
+        $pessoaUuid = $this->createPessoa('PESSOA FINANCEIRO');
+        $empresaUuid = $this->createEmpresaForPessoa($pessoaUuid);
+        $produtoUuid = $this->createProdutoServico($pessoaUuid, 'PRODUTO FINANCEIRO');
+        $planoUuid = $this->createPlanoPagamento();
+        $tipoDocumentoUuid = $this->createTipoDocumento('FINANCEIRO', 'FN');
+        $tipoFaturamentoUuid = $this->createTipoFaturamentoComAgenda(
+            'FINANCEIRO',
+            [['dia' => 1, 'execucao_dias' => [1, 2, 3, 4, 5, 6, 7]]],
+            [['nome_origem' => 'EMISSAO', 'documentos_uuid' => [$tipoDocumentoUuid]]]
+        );
+
+        $this->createParametroFatura($pessoaUuid, $planoUuid, $produtoUuid, $tipoFaturamentoUuid, '10.00');
+        $lancamentoUuid = $this->createLancamento($produtoUuid);
+        $lancamentoItemUuid = $this->createLancamentoItem(
+            $lancamentoUuid,
+            $empresaUuid,
+            $tipoDocumentoUuid,
+            '2026-04-06',
+            '1000.00'
+        );
+        $this->createOperacao(
+            $lancamentoItemUuid,
+            $pessoaUuid,
+            '2026-04-06',
+            '1000.00'
+        );
+
+        $response = $this->postJson(self::BASE_URL.'/gerar', [
+            'data_referencia' => '2026-04-06',
+            'pessoa_uuid' => $pessoaUuid,
+            'produto_servicos_uuid' => $produtoUuid,
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('data.resumo.faturas_geradas', 2);
+
+        $lancamentoFatura = DB::table('faturamento.fatura')
+            ->where('pessoa_uuid', $pessoaUuid)
+            ->where('tipo', 'LANCAMENTO')
+            ->first();
+        $consumoFatura = DB::table('faturamento.fatura')
+            ->where('pessoa_uuid', $pessoaUuid)
+            ->where('tipo', 'CONSUMO')
+            ->first();
+
+        $this->assertNotNull($lancamentoFatura);
+        $this->assertNotNull($consumoFatura);
+
+        $this->assertTrue((bool) $lancamentoFatura->financeiro_integrado);
+        $this->assertTrue((bool) $consumoFatura->financeiro_integrado);
+        $this->assertSame('2026-05-06', $lancamentoFatura->data_vencimento);
+        $this->assertSame('2026-05-06', $consumoFatura->data_vencimento);
+
+        $this->assertDatabaseHas('controladoria.financeiro_fatura', [
+            'uuid' => $lancamentoFatura->financeiro_fatura_uuid,
+            'empresa_uuid' => $empresaUuid,
+            'pessoa_uuid' => $pessoaUuid,
+            'tipo' => HistoricoTipo::ENTRADA->value,
+            'status' => 'A',
+            'valor' => '1100.00',
+            'documento' => sprintf('FAT-%s-LANCAMENTO-1/1', $lancamentoFatura->serial),
+        ]);
+
+        $this->assertDatabaseHas('controladoria.financeiro_fatura', [
+            'uuid' => $consumoFatura->financeiro_fatura_uuid,
+            'empresa_uuid' => $empresaUuid,
+            'pessoa_uuid' => $pessoaUuid,
+            'tipo' => HistoricoTipo::SAIDA->value,
+            'status' => 'A',
+            'valor' => '900.00',
+            'documento' => sprintf('FAT-%s-CONSUMO-1/1', $consumoFatura->serial),
+        ]);
+
+        $this->assertDatabaseHas('faturamento.fatura_financeiro', [
+            'fatura_uuid' => $lancamentoFatura->uuid,
+            'financeiro_fatura_uuid' => $lancamentoFatura->financeiro_fatura_uuid,
+        ]);
+
+        $this->assertDatabaseHas('faturamento.fatura_financeiro', [
+            'fatura_uuid' => $consumoFatura->uuid,
+            'financeiro_fatura_uuid' => $consumoFatura->financeiro_fatura_uuid,
+        ]);
+    }
+
+    public function test_generate_endpoint_splits_financeiro_titles_using_plano_pagamento_rules(): void
+    {
+        $pessoaUuid = $this->createPessoa('PESSOA PARCELADA');
+        $empresaUuid = $this->createEmpresaForPessoa($pessoaUuid);
+        $produtoUuid = $this->createProdutoServico($pessoaUuid, 'PRODUTO PARCELADO');
+        $planoUuid = $this->createPlanoPagamento(3, 30);
+        $tipoDocumentoUuid = $this->createTipoDocumento('PARCELADO', 'PC');
+        $tipoFaturamentoUuid = $this->createTipoFaturamentoComAgenda(
+            'PARCELADO',
+            [['dia' => 1, 'execucao_dias' => [1, 2, 3, 4, 5, 6, 7]]],
+            [['nome_origem' => 'EMISSAO', 'documentos_uuid' => [$tipoDocumentoUuid]]]
+        );
+
+        $this->createParametroFatura($pessoaUuid, $planoUuid, $produtoUuid, $tipoFaturamentoUuid, '10.00');
+        $lancamentoUuid = $this->createLancamento($produtoUuid);
+        $this->createLancamentoItem($lancamentoUuid, $empresaUuid, $tipoDocumentoUuid, '2026-04-06', '100.00');
+
+        $response = $this->postJson(self::BASE_URL.'/gerar', [
+            'data_referencia' => '2026-04-06',
+            'pessoa_uuid' => $pessoaUuid,
+            'produto_servicos_uuid' => $produtoUuid,
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('data.resumo.faturas_geradas', 1);
+
+        $fatura = DB::table('faturamento.fatura')
+            ->where('pessoa_uuid', $pessoaUuid)
+            ->where('tipo', 'LANCAMENTO')
+            ->first();
+
+        $parcelas = DB::table('faturamento.fatura_financeiro as ff')
+            ->join('controladoria.financeiro_fatura as fin', 'fin.uuid', '=', 'ff.financeiro_fatura_uuid')
+            ->where('ff.fatura_uuid', $fatura->uuid)
+            ->orderBy('fin.numero_parcela')
+            ->get([
+                'fin.numero_parcela',
+                'fin.total_parcelas',
+                'fin.valor',
+                'fin.vencimento',
+            ]);
+
+        $this->assertCount(3, $parcelas);
+        $this->assertSame('2026-05-06', $parcelas[0]->vencimento);
+        $this->assertSame('2026-06-05', $parcelas[1]->vencimento);
+        $this->assertSame('2026-07-05', $parcelas[2]->vencimento);
+        $this->assertSame('36.66', number_format((float) $parcelas[0]->valor, 2, '.', ''));
+        $this->assertSame('36.66', number_format((float) $parcelas[1]->valor, 2, '.', ''));
+        $this->assertSame('36.68', number_format((float) $parcelas[2]->valor, 2, '.', ''));
+        $this->assertSame('2026-05-06', $fatura->data_vencimento);
+    }
+
+    public function test_generate_endpoint_blocks_parametro_without_financial_defaults(): void
+    {
+        $pessoaUuid = $this->createPessoa('PESSOA SEM FINANCEIRO');
+        $empresaUuid = $this->createEmpresaForPessoa($pessoaUuid);
+        $produtoUuid = $this->createProdutoServico($pessoaUuid, 'PRODUTO SEM FINANCEIRO');
+        $planoUuid = $this->createPlanoPagamento();
+        $tipoDocumentoUuid = $this->createTipoDocumento('SEM FINANCEIRO', 'SF');
+        $tipoFaturamentoUuid = $this->createTipoFaturamentoComAgenda(
+            'SEM FINANCEIRO',
+            [['dia' => 1, 'execucao_dias' => [1, 2, 3, 4, 5, 6, 7]]],
+            [['nome_origem' => 'EMISSAO', 'documentos_uuid' => [$tipoDocumentoUuid]]]
+        );
+
+        $this->createParametroFatura(
+            $pessoaUuid,
+            $planoUuid,
+            $produtoUuid,
+            $tipoFaturamentoUuid,
+            '5.00',
+            [
+                'historico_uuid_lancamento' => null,
+                'categoria_financeira_uuid_lancamento' => null,
+                'centro_custo_uuid_lancamento' => null,
+                'conta_fluxo_uuid_lancamento' => null,
+                'historico_uuid_consumo' => null,
+                'categoria_financeira_uuid_consumo' => null,
+                'centro_custo_uuid_consumo' => null,
+                'conta_fluxo_uuid_consumo' => null,
+            ]
+        );
+        $this->createLancamentoItem(
+            $this->createLancamento($produtoUuid),
+            $empresaUuid,
+            $tipoDocumentoUuid,
+            '2026-04-06',
+            '100.00'
+        );
+
+        $response = $this->postJson(self::BASE_URL.'/gerar', [
+            'data_referencia' => '2026-04-06',
+            'pessoa_uuid' => $pessoaUuid,
+            'produto_servicos_uuid' => $produtoUuid,
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('data.resumo.faturas_geradas', 0)
+            ->assertJsonPath('data.resumo.parametros_com_erro', 1)
+            ->assertJsonPath(
+                'data.erros.0.erro',
+                'Parametro de faturamento sem configuracao financeira completa para lancamento e consumo.'
+            );
+
+        $this->assertDatabaseCount('faturamento.fatura', 0);
+        $this->assertDatabaseCount('controladoria.financeiro_fatura', 0);
     }
 
     public function test_generate_endpoint_only_bills_lancamento_after_consumo_when_rule_is_consumo(): void
@@ -480,7 +675,7 @@ class FaturaGenerationTest extends TestCase
         return $uuid;
     }
 
-    private function createPlanoPagamento(): string
+    private function createPlanoPagamento(int $parcelaQuantidade = 1, int $parcelaPrazo = 30): string
     {
         $uuid = (string) Str::uuid();
         $now = now();
@@ -489,8 +684,8 @@ class FaturaGenerationTest extends TestCase
             'uuid' => $uuid,
             'ativo' => true,
             'nome' => 'PLANO '.Str::upper(Str::random(5)),
-            'parcela_quantidade' => 1,
-            'parcela_prazo' => 30,
+            'parcela_quantidade' => $parcelaQuantidade,
+            'parcela_prazo' => $parcelaPrazo,
             'created_at' => $now,
             'updated_at' => $now,
         ]);
@@ -569,9 +764,11 @@ class FaturaGenerationTest extends TestCase
         string $planoPagamentoUuid,
         string $produtoServicoUuid,
         string $tipoFaturamentoUuid,
-        string $taxa
+        string $taxa,
+        ?array $financialConfig = null
     ): string {
         $uuid = (string) Str::uuid();
+        $financialConfig = $financialConfig ?? $this->defaultFinancialConfig();
 
         DB::table('faturamento.parametros_fatura')->insert([
             'uuid' => $uuid,
@@ -580,7 +777,119 @@ class FaturaGenerationTest extends TestCase
             'produto_servicos_uuid' => $produtoServicoUuid,
             'tipo_faturamento_uuid' => $tipoFaturamentoUuid,
             'taxa' => $taxa,
+            'historico_uuid_lancamento' => $financialConfig['historico_uuid_lancamento'],
+            'categoria_financeira_uuid_lancamento' => $financialConfig['categoria_financeira_uuid_lancamento'],
+            'centro_custo_uuid_lancamento' => $financialConfig['centro_custo_uuid_lancamento'],
+            'conta_fluxo_uuid_lancamento' => $financialConfig['conta_fluxo_uuid_lancamento'],
+            'historico_uuid_consumo' => $financialConfig['historico_uuid_consumo'],
+            'categoria_financeira_uuid_consumo' => $financialConfig['categoria_financeira_uuid_consumo'],
+            'centro_custo_uuid_consumo' => $financialConfig['centro_custo_uuid_consumo'],
+            'conta_fluxo_uuid_consumo' => $financialConfig['conta_fluxo_uuid_consumo'],
             'ativo' => true,
+        ]);
+
+        return $uuid;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function defaultFinancialConfig(): array
+    {
+        return array_merge(
+            $this->createFinancialSideConfig('lancamento', HistoricoTipo::ENTRADA),
+            $this->createFinancialSideConfig('consumo', HistoricoTipo::SAIDA)
+        );
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function createFinancialSideConfig(string $suffix, HistoricoTipo $tipo): array
+    {
+        $historicoUuid = $this->createHistoricoFinanceiro($suffix, $tipo);
+
+        return [
+            "historico_uuid_{$suffix}" => $historicoUuid,
+            "categoria_financeira_uuid_{$suffix}" => $this->createCategoriaFinanceira($historicoUuid, $suffix, $tipo),
+            "centro_custo_uuid_{$suffix}" => $this->createCentroCusto($suffix),
+            "conta_fluxo_uuid_{$suffix}" => $this->createContaFluxo($suffix),
+        ];
+    }
+
+    private function createHistoricoFinanceiro(string $label, HistoricoTipo $tipo): string
+    {
+        $uuid = (string) Str::uuid();
+        $now = now();
+
+        DB::table('controladoria.historico')->insert([
+            'uuid' => $uuid,
+            'tipo' => $tipo->value,
+            'descricao' => 'HISTORICO '.Str::upper($label).' '.Str::upper(Str::random(4)),
+            'conta_debito_id' => null,
+            'conta_credito_id' => null,
+            'created_by' => null,
+            'ativo' => true,
+            'created_at' => $now,
+            'updated_at' => $now,
+            'deleted_at' => null,
+        ]);
+
+        return $uuid;
+    }
+
+    private function createCategoriaFinanceira(string $historicoUuid, string $label, HistoricoTipo $tipo): string
+    {
+        $uuid = (string) Str::uuid();
+        $now = now();
+
+        DB::table('controladoria.financeiro_categoria')->insert([
+            'uuid' => $uuid,
+            'historico_uuid' => $historicoUuid,
+            'descricao' => 'CATEGORIA '.Str::upper($label).' '.Str::upper(Str::random(4)),
+            'tipo' => $tipo->value,
+            'ativo' => true,
+            'created_at' => $now,
+            'updated_at' => $now,
+            'deleted_at' => null,
+        ]);
+
+        return $uuid;
+    }
+
+    private function createCentroCusto(string $label): string
+    {
+        $uuid = (string) Str::uuid();
+        $now = now();
+
+        DB::table('controladoria.centro_de_custo')->insert([
+            'uuid' => $uuid,
+            'descricao' => 'CENTRO '.Str::upper($label).' '.Str::upper(Str::random(4)),
+            'ativo' => true,
+            'created_at' => $now,
+            'updated_at' => $now,
+            'deleted_at' => null,
+        ]);
+
+        return $uuid;
+    }
+
+    private function createContaFluxo(string $label): string
+    {
+        $uuid = (string) Str::uuid();
+        $now = now();
+
+        DB::table('controladoria.plano_de_contas')->insert([
+            'uuid' => $uuid,
+            'natureza_da_conta' => 1,
+            'indice' => '1.'.str_pad((string) (++$this->sequence), 3, '0', STR_PAD_LEFT),
+            'descricao' => 'CONTA '.Str::upper($label).' '.Str::upper(Str::random(4)),
+            'conta_sintetica' => false,
+            'conta_fluxo' => true,
+            'conta_bancaria' => false,
+            'created_at' => $now,
+            'updated_at' => $now,
+            'deleted_at' => null,
         ]);
 
         return $uuid;

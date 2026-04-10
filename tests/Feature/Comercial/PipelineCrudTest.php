@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Comercial;
 
+use App\Enums\HistoricoTipo;
 use App\Models\Faturamento\ParametroFatura;
 use App\Models\User;
 use App\Repositories\Faturamento\ParametroFaturaRepository;
@@ -382,7 +383,15 @@ class PipelineCrudTest extends TestCase
         $planoUuid = $this->createPlanoPagamentoRow('TESTE TESTE', 2, 30);
         $tipoUuid = $this->createTipoFaturamentoRow('SEMANAL', [2, 5]);
         $produtoServicoUuid = $this->createProdutoServico($empresaUuid, 'FRETE DIGITAL');
-        $produtoUuid = $this->attachProdutoToPipeline($pipelineUuid, $produtoServicoUuid, $planoUuid, $tipoUuid, '0.50');
+        $financialConfig = $this->defaultFinancialConfig();
+        $produtoUuid = $this->attachProdutoToPipeline(
+            $pipelineUuid,
+            $produtoServicoUuid,
+            $planoUuid,
+            $tipoUuid,
+            '0.50',
+            $financialConfig
+        );
         $detalheUuid = DB::table('comercial.pipeline_produto_detalhe')
             ->where('pipeline_produto_uuid', $produtoUuid)
             ->value('uuid');
@@ -398,11 +407,31 @@ class PipelineCrudTest extends TestCase
             ->assertJsonPath('data.produtos.0.taxa', 0.5)
             ->assertJsonPath('data.produtos.0.tipo_faturamento', 'SEMANAL')
             ->assertJsonPath('data.produtos.0.plano_pagamento', 'TESTE TESTE')
+            ->assertJsonPath('data.produtos.0.historico_uuid_lancamento', $financialConfig['historico_uuid_lancamento'])
+            ->assertJsonPath('data.produtos.0.conta_fluxo_uuid_consumo', $financialConfig['conta_fluxo_uuid_consumo'])
             ->assertJsonPath('data.produtos.0.autor', $newAuthor->nome)
             ->assertJsonPath('data.produtos.0.data', now()->subDay()->format('Y-m-d'));
 
         $this->assertSame(
-            ['uuid', 'nome', 'taxa', 'tipo_faturamento', 'plano_pagamento', 'autor', 'data'],
+            [
+                'uuid',
+                'nome',
+                'taxa',
+                'tipo_faturamento',
+                'plano_pagamento',
+                'plano_pagamento_uuid',
+                'tipo_faturamento_uuid',
+                'historico_uuid_lancamento',
+                'categoria_financeira_uuid_lancamento',
+                'centro_custo_uuid_lancamento',
+                'conta_fluxo_uuid_lancamento',
+                'historico_uuid_consumo',
+                'categoria_financeira_uuid_consumo',
+                'centro_custo_uuid_consumo',
+                'conta_fluxo_uuid_consumo',
+                'autor',
+                'data',
+            ],
             array_keys($response->json('data.produtos.0'))
         );
     }
@@ -418,7 +447,15 @@ class PipelineCrudTest extends TestCase
         $planoUuid = $this->createPlanoPagamentoRow('PLANO BASE', 2, 30);
         $tipoUuid = $this->createTipoFaturamentoRow('MENSAL', [1, 4]);
         $produtoServicoUuid = $this->createProdutoServico($empresaUuid, 'CARTA FRETE');
-        $produtoUuid = $this->attachProdutoToPipeline($pipelineUuid, $produtoServicoUuid, $planoUuid, $tipoUuid, '1.50');
+        $financialConfig = $this->defaultFinancialConfig();
+        $produtoUuid = $this->attachProdutoToPipeline(
+            $pipelineUuid,
+            $produtoServicoUuid,
+            $planoUuid,
+            $tipoUuid,
+            '1.50',
+            $financialConfig
+        );
         $fallbackDate = '2026-02-24 10:30:00';
 
         DB::table('comercial.pipeline_produto')
@@ -436,6 +473,7 @@ class PipelineCrudTest extends TestCase
             ->assertJsonPath('data.produtos.0.taxa', 1.5)
             ->assertJsonPath('data.produtos.0.tipo_faturamento', 'MENSAL')
             ->assertJsonPath('data.produtos.0.plano_pagamento', 'PLANO BASE')
+            ->assertJsonPath('data.produtos.0.historico_uuid_consumo', $financialConfig['historico_uuid_consumo'])
             ->assertJsonPath('data.produtos.0.autor', null)
             ->assertJsonPath('data.produtos.0.data', '2026-02-24');
     }
@@ -741,12 +779,14 @@ class PipelineCrudTest extends TestCase
         $produtoUuid = $this->createProdutoServico($empresaUuid, 'PRODUTO A');
         $planoUuid = $this->createPlanoPagamentoRow('PLANO A', 2, 30);
         $tipoFaturamentoUuid = $this->createTipoFaturamentoRow('SEMANAL', [2, 5]);
+        $financialConfig = $this->defaultFinancialConfig();
 
         $response = $this->actingAs($user, 'sanctum')->postJson("/api/comercial/pipelines/{$pipelineUuid}/produtos", [
             'produto_servicos_uuid' => $produtoUuid,
             'plano_pagamento_uuid' => $planoUuid,
             'tipo_faturamento_uuid' => $tipoFaturamentoUuid,
             'taxa' => 5.25,
+            ...$financialConfig,
         ]);
 
         $response->assertCreated()
@@ -754,6 +794,8 @@ class PipelineCrudTest extends TestCase
             ->assertJsonPath('data.taxa', 5.25)
             ->assertJsonPath('data.tipo_faturamento', 'SEMANAL')
             ->assertJsonPath('data.plano_pagamento', 'PLANO A')
+            ->assertJsonPath('data.historico_uuid_lancamento', $financialConfig['historico_uuid_lancamento'])
+            ->assertJsonPath('data.conta_fluxo_uuid_consumo', $financialConfig['conta_fluxo_uuid_consumo'])
             ->assertJsonPath('data.autor', $user->nome)
             ->assertJsonPath('data.data', now()->format('Y-m-d'));
 
@@ -770,6 +812,14 @@ class PipelineCrudTest extends TestCase
             'plano_pagamento_uuid' => $planoUuid,
             'tipo_faturamento_uuid' => $tipoFaturamentoUuid,
             'taxa' => 5.25,
+            'historico_uuid_lancamento' => $financialConfig['historico_uuid_lancamento'],
+            'categoria_financeira_uuid_lancamento' => $financialConfig['categoria_financeira_uuid_lancamento'],
+            'centro_custo_uuid_lancamento' => $financialConfig['centro_custo_uuid_lancamento'],
+            'conta_fluxo_uuid_lancamento' => $financialConfig['conta_fluxo_uuid_lancamento'],
+            'historico_uuid_consumo' => $financialConfig['historico_uuid_consumo'],
+            'categoria_financeira_uuid_consumo' => $financialConfig['categoria_financeira_uuid_consumo'],
+            'centro_custo_uuid_consumo' => $financialConfig['centro_custo_uuid_consumo'],
+            'conta_fluxo_uuid_consumo' => $financialConfig['conta_fluxo_uuid_consumo'],
         ]);
 
         $this->assertDatabaseHas('comercial.pipeline_log', [
@@ -796,14 +846,23 @@ class PipelineCrudTest extends TestCase
         $produtoUuid = $this->createProdutoServico($empresaUuid, 'PRODUTO DUPLICADO');
         $planoUuid = $this->createPlanoPagamentoRow('PLANO A', 2, 30);
         $tipoFaturamentoUuid = $this->createTipoFaturamentoRow('SEMANAL', [2, 5]);
+        $financialConfig = $this->defaultFinancialConfig();
 
-        $this->attachProdutoToPipeline($pipelineUuid, $produtoUuid, $planoUuid, $tipoFaturamentoUuid, '5.25');
+        $this->attachProdutoToPipeline(
+            $pipelineUuid,
+            $produtoUuid,
+            $planoUuid,
+            $tipoFaturamentoUuid,
+            '5.25',
+            $financialConfig
+        );
 
         $response = $this->actingAs($user, 'sanctum')->postJson("/api/comercial/pipelines/{$pipelineUuid}/produtos", [
             'produto_servicos_uuid' => $produtoUuid,
             'plano_pagamento_uuid' => $planoUuid,
             'tipo_faturamento_uuid' => $tipoFaturamentoUuid,
             'taxa' => 7.50,
+            ...$financialConfig,
         ]);
 
         $response->assertStatus(422)
@@ -1375,7 +1434,7 @@ class PipelineCrudTest extends TestCase
         $response->assertStatus(422)
             ->assertJsonPath(
                 'message',
-                'Todos os produtos ativos da proposta devem possuir plano de pagamento, tipo de faturamento e taxa para efetivacao.'
+                'Todos os produtos ativos da proposta devem possuir plano de pagamento, tipo de faturamento, taxa e configuracao financeira completa para efetivacao.'
             );
 
         $this->assertDatabaseCount('faturamento.parametros_fatura', 0);
@@ -1925,11 +1984,13 @@ HTML;
         string $produtoServicoUuid,
         string $planoPagamentoUuid,
         string $tipoFaturamentoUuid,
-        string $taxa
+        string $taxa,
+        ?array $financialConfig = null
     ): string {
         $produtoUuid = (string) Str::uuid();
         $detalheUuid = (string) Str::uuid();
         $now = now();
+        $financialConfig = $financialConfig ?? $this->defaultFinancialConfig();
 
         DB::table('comercial.pipeline_produto')->insert([
             'uuid' => $produtoUuid,
@@ -1945,6 +2006,14 @@ HTML;
             'plano_pagamento_uuid' => $planoPagamentoUuid,
             'tipo_faturamento_uuid' => $tipoFaturamentoUuid,
             'taxa' => $taxa,
+            'historico_uuid_lancamento' => $financialConfig['historico_uuid_lancamento'],
+            'categoria_financeira_uuid_lancamento' => $financialConfig['categoria_financeira_uuid_lancamento'],
+            'centro_custo_uuid_lancamento' => $financialConfig['centro_custo_uuid_lancamento'],
+            'conta_fluxo_uuid_lancamento' => $financialConfig['conta_fluxo_uuid_lancamento'],
+            'historico_uuid_consumo' => $financialConfig['historico_uuid_consumo'],
+            'categoria_financeira_uuid_consumo' => $financialConfig['categoria_financeira_uuid_consumo'],
+            'centro_custo_uuid_consumo' => $financialConfig['centro_custo_uuid_consumo'],
+            'conta_fluxo_uuid_consumo' => $financialConfig['conta_fluxo_uuid_consumo'],
             'created_at' => $now,
             'updated_at' => $now,
         ]);
@@ -2139,6 +2208,7 @@ HTML;
     private function createParametroFaturaRow(array $overrides = []): string
     {
         $uuid = (string) Str::uuid();
+        $financialConfig = $this->defaultFinancialConfig();
 
         DB::table('faturamento.parametros_fatura')->insert(array_merge([
             'uuid' => $uuid,
@@ -2150,8 +2220,120 @@ HTML;
             ),
             'tipo_faturamento_uuid' => $this->createTipoFaturamento(),
             'taxa' => '1.50',
+            'historico_uuid_lancamento' => $financialConfig['historico_uuid_lancamento'],
+            'categoria_financeira_uuid_lancamento' => $financialConfig['categoria_financeira_uuid_lancamento'],
+            'centro_custo_uuid_lancamento' => $financialConfig['centro_custo_uuid_lancamento'],
+            'conta_fluxo_uuid_lancamento' => $financialConfig['conta_fluxo_uuid_lancamento'],
+            'historico_uuid_consumo' => $financialConfig['historico_uuid_consumo'],
+            'categoria_financeira_uuid_consumo' => $financialConfig['categoria_financeira_uuid_consumo'],
+            'centro_custo_uuid_consumo' => $financialConfig['centro_custo_uuid_consumo'],
+            'conta_fluxo_uuid_consumo' => $financialConfig['conta_fluxo_uuid_consumo'],
             'ativo' => true,
         ], $overrides));
+
+        return $uuid;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function defaultFinancialConfig(): array
+    {
+        return array_merge(
+            $this->createFinancialSideConfig('lancamento', HistoricoTipo::ENTRADA),
+            $this->createFinancialSideConfig('consumo', HistoricoTipo::SAIDA)
+        );
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function createFinancialSideConfig(string $suffix, HistoricoTipo $tipo): array
+    {
+        $historicoUuid = $this->createHistoricoFinanceiro($suffix, $tipo);
+
+        return [
+            "historico_uuid_{$suffix}" => $historicoUuid,
+            "categoria_financeira_uuid_{$suffix}" => $this->createCategoriaFinanceira($historicoUuid, $suffix, $tipo),
+            "centro_custo_uuid_{$suffix}" => $this->createCentroCusto($suffix),
+            "conta_fluxo_uuid_{$suffix}" => $this->createContaFluxo($suffix),
+        ];
+    }
+
+    private function createHistoricoFinanceiro(string $label, HistoricoTipo $tipo): string
+    {
+        $uuid = (string) Str::uuid();
+        $now = now();
+
+        DB::table('controladoria.historico')->insert([
+            'uuid' => $uuid,
+            'tipo' => $tipo->value,
+            'descricao' => 'HISTORICO '.Str::upper($label).' '.Str::upper(Str::random(4)),
+            'conta_debito_id' => null,
+            'conta_credito_id' => null,
+            'created_by' => null,
+            'ativo' => true,
+            'created_at' => $now,
+            'updated_at' => $now,
+            'deleted_at' => null,
+        ]);
+
+        return $uuid;
+    }
+
+    private function createCategoriaFinanceira(string $historicoUuid, string $label, HistoricoTipo $tipo): string
+    {
+        $uuid = (string) Str::uuid();
+        $now = now();
+
+        DB::table('controladoria.financeiro_categoria')->insert([
+            'uuid' => $uuid,
+            'historico_uuid' => $historicoUuid,
+            'descricao' => 'CATEGORIA '.Str::upper($label).' '.Str::upper(Str::random(4)),
+            'tipo' => $tipo->value,
+            'ativo' => true,
+            'created_at' => $now,
+            'updated_at' => $now,
+            'deleted_at' => null,
+        ]);
+
+        return $uuid;
+    }
+
+    private function createCentroCusto(string $label): string
+    {
+        $uuid = (string) Str::uuid();
+        $now = now();
+
+        DB::table('controladoria.centro_de_custo')->insert([
+            'uuid' => $uuid,
+            'descricao' => 'CENTRO '.Str::upper($label).' '.Str::upper(Str::random(4)),
+            'ativo' => true,
+            'created_at' => $now,
+            'updated_at' => $now,
+            'deleted_at' => null,
+        ]);
+
+        return $uuid;
+    }
+
+    private function createContaFluxo(string $label): string
+    {
+        $uuid = (string) Str::uuid();
+        $now = now();
+
+        DB::table('controladoria.plano_de_contas')->insert([
+            'uuid' => $uuid,
+            'natureza_da_conta' => 1,
+            'indice' => '2.'.str_pad((string) (++self::$sequence), 3, '0', STR_PAD_LEFT),
+            'descricao' => 'CONTA '.Str::upper($label).' '.Str::upper(Str::random(4)),
+            'conta_sintetica' => false,
+            'conta_fluxo' => true,
+            'conta_bancaria' => false,
+            'created_at' => $now,
+            'updated_at' => $now,
+            'deleted_at' => null,
+        ]);
 
         return $uuid;
     }
