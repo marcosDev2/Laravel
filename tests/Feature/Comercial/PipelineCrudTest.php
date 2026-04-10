@@ -321,6 +321,61 @@ class PipelineCrudTest extends TestCase
         ]);
     }
 
+    public function test_index_hides_inactive_pipeline_by_default_after_card_is_closed(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pessoaAtivaUuid = $this->createPessoaCard([
+            'nome' => 'PIPELINE ATIVA',
+            'cpf_cnpj' => '51884644000105',
+            'posto' => true,
+        ]);
+        $pessoaInativaUuid = $this->createPessoaCard([
+            'nome' => 'PIPELINE ENCERRADA',
+            'cpf_cnpj' => '29318225000160',
+            'transportadora' => true,
+        ]);
+
+        $pipelineAtivaUuid = $this->createPipelineRow([
+            'pessoa_uuid' => $pessoaAtivaUuid,
+            'funil' => 1,
+            'ativo' => true,
+        ]);
+        $pipelineInativaUuid = $this->createPipelineRow([
+            'pessoa_uuid' => $pessoaInativaUuid,
+            'funil' => 1,
+            'ativo' => false,
+        ]);
+
+        $response = $this->actingAs($user, 'sanctum')->getJson('/api/comercial/pipelines?funil=1');
+
+        $response->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.uuid', $pipelineAtivaUuid);
+
+        $this->assertNotContains($pipelineInativaUuid, array_column($response->json('data'), 'uuid'));
+    }
+
+    public function test_index_allows_listing_inactive_pipeline_when_ativo_zero_is_informed(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pessoaInativaUuid = $this->createPessoaCard([
+            'nome' => 'PIPELINE ENCERRADA',
+            'cpf_cnpj' => '15144527000116',
+            'transportadora' => true,
+        ]);
+        $pipelineInativaUuid = $this->createPipelineRow([
+            'pessoa_uuid' => $pessoaInativaUuid,
+            'funil' => 1,
+            'ativo' => false,
+        ]);
+
+        $response = $this->actingAs($user, 'sanctum')->getJson('/api/comercial/pipelines?funil=1&ativo=0');
+
+        $response->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.uuid', $pipelineInativaUuid);
+    }
+
     public function test_index_returns_kanban_card_shape_for_funil_1_with_canal_origem_and_masked_contact(): void
     {
         $user = $this->createAuthenticatedUser();
@@ -809,7 +864,7 @@ class PipelineCrudTest extends TestCase
         );
     }
 
-    public function test_funil_3_store_documento_returns_422_when_batch_contains_tipo_with_active_document(): void
+    public function test_funil_3_store_documento_replaces_active_document_of_same_type_and_keeps_new_batch(): void
     {
         Storage::fake((string) config('filesystems.default'));
 
@@ -826,6 +881,14 @@ class PipelineCrudTest extends TestCase
             ],
         ])->assertCreated();
 
+        $documentoAnterior = DB::table('comercial.pipeline_documento')
+            ->where('pipeline_uuid', $pipelineUuid)
+            ->where('pipeline_documento_tipo_uuid', $tipoInscricaoUuid)
+            ->whereNull('deleted_at')
+            ->first();
+
+        $this->assertNotNull($documentoAnterior);
+
         $response = $this->actingAs($user, 'sanctum')->post("/api/comercial/pipelines/{$pipelineUuid}/documentos", [
             'documentos' => [
                 $tipoInscricaoUuid => UploadedFile::fake()->create('inscricao-nova.pdf', 20, 'application/pdf'),
@@ -833,13 +896,34 @@ class PipelineCrudTest extends TestCase
             ],
         ]);
 
-        $response->assertStatus(422)
-            ->assertJsonPath(
-                'message',
-                'Ja existe um documento ativo para este tipo na pipeline. Exclua o atual antes de enviar outro.'
-            );
+        $response->assertCreated()
+            ->assertJsonCount(2, 'data')
+            ->assertJsonPath('data.0.tipo_uuid', $tipoInscricaoUuid)
+            ->assertJsonPath('data.0.arquivos.0.nome_original', 'inscricao-nova.pdf')
+            ->assertJsonPath('data.1.tipo_uuid', $tipoContratoUuid)
+            ->assertJsonPath('data.1.arquivos.0.nome_original', 'contrato-social.pdf');
 
-        $this->assertDatabaseCount('comercial.pipeline_documento', 1);
+        $this->assertSoftDeleted('comercial.pipeline_documento', [
+            'uuid' => $documentoAnterior->uuid,
+        ]);
+
+        Storage::disk((string) config('filesystems.default'))->assertMissing((string) $documentoAnterior->pasta);
+
+        $this->assertSame(
+            2,
+            DB::table('comercial.pipeline_documento')
+                ->where('pipeline_uuid', $pipelineUuid)
+                ->whereNull('deleted_at')
+                ->count()
+        );
+
+        $this->assertSame(
+            3,
+            DB::table('comercial.pipeline_log')
+                ->where('pipeline_uuid', $pipelineUuid)
+                ->where('entidade', 'pipeline_documento')
+                ->count()
+        );
     }
 
     public function test_funil_3_store_documento_returns_422_outside_documentacao(): void
@@ -1444,6 +1528,56 @@ class PipelineCrudTest extends TestCase
 
         $response->assertStatus(422)
             ->assertJsonPath('message', 'A pipeline so pode avancar de funil quando estiver ativa.');
+    }
+
+    public function test_update_funil_allows_return_to_previous_funil_while_pipeline_is_active(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline();
+        $this->advanceFunil($user, $pipelineUuid, 2);
+        $this->advanceFunil($user, $pipelineUuid, 3);
+
+        $response = $this->actingAs($user, 'sanctum')->patchJson("/api/comercial/pipelines/{$pipelineUuid}/funil", [
+            'funil' => 2,
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('data.funil', 2)
+            ->assertJsonPath('data.ativo', true);
+
+        $this->assertDatabaseHas('comercial.transacoes_funil', [
+            'pipeline_uuid' => $pipelineUuid,
+            'funil' => 2,
+        ]);
+    }
+
+    public function test_update_funil_returns_422_when_trying_to_skip_funis(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline();
+
+        $response = $this->actingAs($user, 'sanctum')->patchJson("/api/comercial/pipelines/{$pipelineUuid}/funil", [
+            'funil' => 3,
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJsonPath('message', 'A pipeline so pode mover para o funil anterior ou proximo.');
+    }
+
+    public function test_update_funil_returns_422_when_trying_to_return_from_funil_5(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipelineRow([
+            'funil' => 5,
+            'ativo' => true,
+        ]);
+
+        $response = $this->actingAs($user, 'sanctum')->patchJson("/api/comercial/pipelines/{$pipelineUuid}/funil", [
+            'funil' => 4,
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJsonPath('message', 'A pipeline so pode voltar de funil ate a etapa de Analise de Credito.');
     }
 
     public function test_funil_4_parecer_route_requires_motivo_reprovacao_and_inactivates_pipeline_when_reprovado(): void

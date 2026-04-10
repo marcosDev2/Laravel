@@ -31,7 +31,7 @@ class SocioRepository
 
     public function findByPessoaUuid(string $pessoaUuid): ?Socio
     {
-        return Socio::where('pessoa_uuid', $pessoaUuid)->first();
+        return Socio::with('pessoa')->where('pessoa_uuid', $pessoaUuid)->first();
     }
 
     public function existsByPessoaUuid(string $pessoaUuid): bool

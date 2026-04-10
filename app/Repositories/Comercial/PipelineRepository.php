@@ -213,6 +213,14 @@ class PipelineRepository
             ->exists();
     }
 
+    public function findActivePipelineDocumentoByTipo(string $pipelineUuid, string $tipoUuid): ?PipelineDocumento
+    {
+        return PipelineDocumento::query()
+            ->where('pipeline_uuid', $pipelineUuid)
+            ->where('pipeline_documento_tipo_uuid', $tipoUuid)
+            ->first();
+    }
+
     public function deleteDocumento(PipelineDocumento $documento): void
     {
         $documento->delete();
