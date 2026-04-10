@@ -127,7 +127,31 @@ class PipelineMigrationTest extends TestCase
             'produto_servicos_uuid',
             'tipo_faturamento_uuid',
             'taxa',
+            'historico_uuid_lancamento',
+            'categoria_financeira_uuid_lancamento',
+            'centro_custo_uuid_lancamento',
+            'conta_fluxo_uuid_lancamento',
+            'historico_uuid_consumo',
+            'categoria_financeira_uuid_consumo',
+            'centro_custo_uuid_consumo',
+            'conta_fluxo_uuid_consumo',
             'ativo',
+        ]));
+
+        $this->assertTrue(Schema::hasColumns('comercial.pipeline_produto_detalhe', [
+            'uuid',
+            'pipeline_produto_uuid',
+            'plano_pagamento_uuid',
+            'tipo_faturamento_uuid',
+            'taxa',
+            'historico_uuid_lancamento',
+            'categoria_financeira_uuid_lancamento',
+            'centro_custo_uuid_lancamento',
+            'conta_fluxo_uuid_lancamento',
+            'historico_uuid_consumo',
+            'categoria_financeira_uuid_consumo',
+            'centro_custo_uuid_consumo',
+            'conta_fluxo_uuid_consumo',
         ]));
     }
 }

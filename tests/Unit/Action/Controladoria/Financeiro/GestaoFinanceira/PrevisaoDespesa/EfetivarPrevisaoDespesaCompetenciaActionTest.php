@@ -39,8 +39,6 @@ class EfetivarPrevisaoDespesaCompetenciaActionTest extends TestCase
             'centro_custo_uuid' => '55555555-5555-5555-5555-555555555555',
             'conta_fluxo_uuid' => '66666666-6666-6666-6666-666666666666',
             'status_fatura_personalizado_uuid' => null,
-            'documento' => 'PREV-001',
-            'serie' => 'A',
             'observacao' => 'PREVISAO',
         ]);
         $previsao->exists = true;
@@ -62,6 +60,11 @@ class EfetivarPrevisaoDespesaCompetenciaActionTest extends TestCase
             ->andReturn(9991);
         $faturaRepo->shouldReceive('create')
             ->once()
+            ->with(Mockery::on(function (array $attributes): bool {
+                return $attributes['documento'] === 'NF-450'
+                    && $attributes['serie'] === '1'
+                    && $attributes['valor'] === 450.10;
+            }))
             ->andReturnUsing(function (array $attributes) {
                 $fatura = new FinanceiroFatura();
                 $fatura->forceFill($attributes);
@@ -96,7 +99,12 @@ class EfetivarPrevisaoDespesaCompetenciaActionTest extends TestCase
 
         $contabilizacaoService = Mockery::mock(ContabilizacaoPorHistoricoService::class);
         $contabilizacaoService->shouldReceive('contabilizar')
-            ->once();
+            ->once()
+            ->with(Mockery::on(function (array $payload): bool {
+                return $payload['documento'] === 'NF-450'
+                    && $payload['valor'] === 450.10
+                    && $payload['data_lancamento'] === '2026-05-10';
+            }));
 
         DB::shouldReceive('transaction')
             ->once()
@@ -111,6 +119,8 @@ class EfetivarPrevisaoDespesaCompetenciaActionTest extends TestCase
         $result = $action->execute($competencia->uuid, [
             'data_emissao' => '2026-05-10',
             'valor' => 450.10,
+            'documento' => 'NF-450',
+            'serie' => '1',
         ]);
 
         $this->assertSame($previsao->uuid, $result['data']['previsao_uuid']);
@@ -167,6 +177,8 @@ class EfetivarPrevisaoDespesaCompetenciaActionTest extends TestCase
         $action->execute($competencia->uuid, [
             'data_emissao' => '2026-05-10',
             'valor' => 100,
+            'documento' => 'NF-100',
+            'serie' => '1',
         ]);
     }
 }

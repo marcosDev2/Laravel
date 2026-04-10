@@ -43,7 +43,7 @@ class AuthRepository
 
     public function getMePermissoesData(User $user): array
     {
-        $permissoesGrupos = $user->gruposPermissao()
+        $permissoesGrupos = $this->groupsForCurrentContext($user)
             ->with('permissoes')
             ->get()
             ->pluck('permissoes')
@@ -100,7 +100,7 @@ class AuthRepository
 
     private function getEffectiveRoutePermissions(User $user): object
     {
-        $permissoesGrupos = $user->gruposPermissao()
+        $permissoesGrupos = $this->groupsForCurrentContext($user)
             ->with('permissoes')
             ->get()
             ->pluck('permissoes')
@@ -129,7 +129,7 @@ class AuthRepository
 
     private function getEffectiveDesignPermissions(User $user): object
     {
-        $designsGrupos = $user->gruposPermissao()
+        $designsGrupos = $this->groupsForCurrentContext($user)
             ->with('permissoesDesign')
             ->get()
             ->pluck('permissoesDesign')
@@ -153,5 +153,31 @@ class AuthRepository
             ->toArray();
 
         return (object) $designPermissions;
+    }
+
+    private function groupsForCurrentContext(User $user)
+    {
+        return $user->gruposPermissao()
+            ->forContextTipoPessoa($this->currentContextTipoPessoa());
+    }
+
+    private function currentContextTipoPessoa(): ?string
+    {
+        $token = $this->currentToken();
+
+        return $token?->contexto_tipo_pessoa ?: null;
+    }
+
+    private function currentToken(): ?PersonalAccessToken
+    {
+        $bearerToken = request()->bearerToken();
+
+        if (! $bearerToken) {
+            return null;
+        }
+
+        $token = PersonalAccessToken::findToken($bearerToken);
+
+        return $token instanceof PersonalAccessToken ? $token : null;
     }
 }

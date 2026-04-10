@@ -3,22 +3,31 @@
 namespace App\Repositories\Autorizacao;
 
 use App\Models\Autorizacao\PermissaoGrupo;
+use App\Services\Autorizacao\PermissaoGrupoAccessService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 class PermissaoGrupoRepository
 {
+    public function __construct(
+        private readonly PermissaoGrupoAccessService $accessService,
+    ) {
+    }
+
     public function paginate(int $perPage = 15, array $filters = []): LengthAwarePaginator
     {
         $grupoNome = $filters['grupo_nome'] ?? null;
+        $query = $this->accessService->visibleQuery(PermissaoGrupo::query());
 
-        $paginator = PermissaoGrupo::query()
+        $paginator = $query
             ->with([
                 'permissoes' => fn($query) => $query->select([
                     'autorizacao.permissao.uuid',
                     'autorizacao.permissao.base',
                 ]),
+                'tipoPessoaPermitido:uuid,tipo,descricao,coluna_validacao,ativo',
             ])
             ->when($grupoNome, fn($query) => $query->where('grupo_nome', 'ilike', "%{$grupoNome}%"))
+            ->orderByDesc('nivel_acesso')
             ->orderBy('grupo_nome')
             ->paginate($perPage);
 
@@ -47,20 +56,24 @@ class PermissaoGrupoRepository
 
     public function findByIdOrFail(string $id): PermissaoGrupo
     {
-        return PermissaoGrupo::where('uuid', $id)->firstOrFail();
+        return $this->accessService->visibleQuery(PermissaoGrupo::query())
+            ->where('uuid', $id)
+            ->firstOrFail();
     }
 
 
     public function findByIdWithPermissoes(string $id): PermissaoGrupo
     {
-        return PermissaoGrupo::with(['permissoes', 'permissoesDesign'])
+        return $this->accessService->visibleQuery(PermissaoGrupo::query())
+            ->with(['permissoes', 'permissoesDesign', 'tipoPessoaPermitido'])
             ->where('uuid', $id)
             ->firstOrFail();
     }
 
     public function listOptions(): array
     {
-        return PermissaoGrupo::query()
+        return $this->accessService->visibleQuery(PermissaoGrupo::query())
+            ->orderByDesc('nivel_acesso')
             ->orderBy('grupo_nome')
             ->get(['uuid', 'grupo_nome'])
             ->map(fn(PermissaoGrupo $grupo) => [

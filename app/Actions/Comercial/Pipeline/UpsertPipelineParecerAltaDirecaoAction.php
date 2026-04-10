@@ -104,12 +104,20 @@ class UpsertPipelineParecerAltaDirecaoAction
             return !$produto->detalhe
                 || empty($produto->detalhe->plano_pagamento_uuid)
                 || empty($produto->detalhe->tipo_faturamento_uuid)
-                || $produto->detalhe->taxa === null;
+                || $produto->detalhe->taxa === null
+                || empty($produto->detalhe->historico_uuid_lancamento)
+                || empty($produto->detalhe->categoria_financeira_uuid_lancamento)
+                || empty($produto->detalhe->centro_custo_uuid_lancamento)
+                || empty($produto->detalhe->conta_fluxo_uuid_lancamento)
+                || empty($produto->detalhe->historico_uuid_consumo)
+                || empty($produto->detalhe->categoria_financeira_uuid_consumo)
+                || empty($produto->detalhe->centro_custo_uuid_consumo)
+                || empty($produto->detalhe->conta_fluxo_uuid_consumo);
         });
 
         if ($produtoInvalido) {
             throw new DomainException(
-                'Todos os produtos ativos da proposta devem possuir plano de pagamento, tipo de faturamento e taxa para efetivacao.'
+                'Todos os produtos ativos da proposta devem possuir plano de pagamento, tipo de faturamento, taxa e configuracao financeira completa para efetivacao.'
             );
         }
     }
@@ -125,6 +133,14 @@ class UpsertPipelineParecerAltaDirecaoAction
                 'plano_pagamento_uuid' => $detalhe->plano_pagamento_uuid,
                 'tipo_faturamento_uuid' => $detalhe->tipo_faturamento_uuid,
                 'taxa' => $detalhe->taxa,
+                'historico_uuid_lancamento' => $detalhe->historico_uuid_lancamento,
+                'categoria_financeira_uuid_lancamento' => $detalhe->categoria_financeira_uuid_lancamento,
+                'centro_custo_uuid_lancamento' => $detalhe->centro_custo_uuid_lancamento,
+                'conta_fluxo_uuid_lancamento' => $detalhe->conta_fluxo_uuid_lancamento,
+                'historico_uuid_consumo' => $detalhe->historico_uuid_consumo,
+                'categoria_financeira_uuid_consumo' => $detalhe->categoria_financeira_uuid_consumo,
+                'centro_custo_uuid_consumo' => $detalhe->centro_custo_uuid_consumo,
+                'conta_fluxo_uuid_consumo' => $detalhe->conta_fluxo_uuid_consumo,
             ]);
         }
     }

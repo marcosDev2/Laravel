@@ -12,17 +12,10 @@ class RedefinirSenhaRequest extends FormRequest
         return true;
     }
 
-    protected function prepareForValidation(): void
-    {
-        $this->merge([
-            'email' => mb_strtolower(trim((string) $this->input('email', ''))),
-        ]);
-    }
 
     public function rules(): array
     {
         return [
-            'email' => ['required', 'email'],
             'token' => ['required', 'string'],
             'password' => [
                 'required',

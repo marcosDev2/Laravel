@@ -19,10 +19,13 @@ class LancamentoItemRepository extends BaseLancamentoItemRepository
         $query = DB::table('lancamento.lancamento_item as li')
             ->join('lancamento.lancamento as l', 'l.uuid', '=', 'li.lancamento_uuid')
             ->join('crm.empresa as emp', 'emp.uuid', '=', 'li.empresa_uuid')
+            ->join('faturamento.tipo_documento as td', 'td.uuid', '=', 'li.tipo_documento_uuid')
             ->select([
                 'li.uuid as lancamento_item_uuid',
                 'li.lancamento_uuid',
                 'li.tipo_documento_uuid',
+                'td.nome as tipo_documento_nome',
+                'l.numero_doc as numero_documento',
                 'li.data as data_origem',
                 'li.valor as valor_origem',
             ])

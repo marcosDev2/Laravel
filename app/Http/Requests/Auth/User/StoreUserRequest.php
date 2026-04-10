@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Auth\User;
 
+use App\Rules\Autorizacao\GrupoPermissaoDisponivelParaContexto;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
@@ -58,7 +59,9 @@ class StoreUserRequest extends FormRequest
                 'required',
                 'uuid',
                 'distinct',
-                'exists:'.config('database.default').'.autorizacao.permissao_grupo,uuid',
+                Rule::exists(config('database.default').'.autorizacao.permissao_grupo', 'uuid')
+                    ->where(fn ($query) => $query->whereNull('deleted_at')),
+                new GrupoPermissaoDisponivelParaContexto(),
             ],
             'usuario_permissao_negada' => ['sometimes', 'array'],
             'usuario_permissao_negada.*' => [

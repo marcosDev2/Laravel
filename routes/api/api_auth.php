@@ -6,7 +6,7 @@ use App\Http\Controllers\Auth\UserController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('auth')->group(function () {
-    Route::post('/esqueci-senha', [AuthController::class, 'esqueciSenha'])->middleware('throttle:auth-password-email');
+    Route::post('/esqueci-senha', [AuthController::class, 'esqueciSenha'])->middleware('throttle:auth-password-cpf');
     Route::post('/redefinir-senha', [AuthController::class, 'redefinirSenha'])->middleware('throttle:auth-password-reset');
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:auth-login');
     Route::post('/refresh', [AuthController::class, 'refresh'])->middleware('throttle:auth-refresh');

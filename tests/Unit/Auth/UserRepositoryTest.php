@@ -6,6 +6,8 @@ use App\Models\Autorizacao\GrupoEmpresarialGrupo;
 use App\Models\Autorizacao\PermissaoGrupo;
 use App\Models\User;
 use App\Repositories\Auth\UserRepository;
+use App\Services\Autorizacao\PermissaoGrupoAccessService;
+use App\Services\Auth\UserEmpresarialScopeService;
 use Illuminate\Database\Eloquent\Collection;
 use PHPUnit\Framework\TestCase;
 
@@ -37,7 +39,10 @@ class UserRepositoryTest extends TestCase
         $user->setRelation('gruposPermissao', new Collection([$grupoPermissao]));
         $user->setRelation('pessoasJuridicasNegadas', new Collection());
 
-        $repository = new UserRepository();
+        $repository = new UserRepository(
+            $this->createMock(UserEmpresarialScopeService::class),
+            $this->createMock(PermissaoGrupoAccessService::class),
+        );
         $method = new \ReflectionMethod($repository, 'formatPaginatedPayload');
 
         $payload = $method->invoke($repository, $user);

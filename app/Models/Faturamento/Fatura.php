@@ -22,6 +22,7 @@ class Fatura extends BaseModel
 
     protected $fillable = [
         'uuid',
+        'serial',
         'pessoa_uuid',
         'produto_servicos_uuid',
         'parametro_fatura_uuid',
@@ -44,6 +45,7 @@ class Fatura extends BaseModel
     ];
 
     protected $casts = [
+        'serial' => 'integer',
         'data' => 'date',
         'periodo_inicio' => 'date',
         'periodo_fim' => 'date',
@@ -98,5 +100,10 @@ class Fatura extends BaseModel
     public function itens(): HasMany
     {
         return $this->hasMany(FaturaItem::class, 'fatura_uuid', 'uuid');
+    }
+
+    public function faturaFinanceiros(): HasMany
+    {
+        return $this->hasMany(FaturaFinanceiro::class, 'fatura_uuid', 'uuid');
     }
 }
