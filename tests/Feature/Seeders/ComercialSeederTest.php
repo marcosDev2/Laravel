@@ -79,6 +79,7 @@ class ComercialSeederTest extends TestCase
         $this->assertDatabaseHas('comercial.tipo_faturamento_dias', [
             'uuid' => ComercialSeedHelper::uuid('comercial.tipo_faturamento.semanal.emissao.dia-2'),
             'tipo_faturamento_uuid' => ComercialSeedHelper::uuid('comercial.tipo_faturamento.semanal.emissao'),
+            'plano_pagamento_uuid' => ComercialSeedHelper::uuid('comercial.plano_pagamento.30-dias'),
             'dias' => 2,
         ]);
 

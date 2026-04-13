@@ -25,7 +25,7 @@ class FaturaGenerationTest extends TestCase
         $tipoFaturamentoUuid = $this->createTipoFaturamentoComAgenda(
             'SEMANAL EMISSAO',
             [
-                ['dia' => 1, 'execucao_dias' => [1, 2, 3, 4, 5, 6, 7]],
+                ['dia' => 1, 'plano_pagamento_uuid' => $planoUuid, 'execucao_dias' => [1, 2, 3, 4, 5, 6, 7]],
             ],
             [
                 ['nome_origem' => 'EMISSAO', 'documentos_uuid' => [$tipoDocumentoUuid]],
@@ -50,6 +50,7 @@ class FaturaGenerationTest extends TestCase
         $this->assertDatabaseHas('faturamento.fatura', [
             'pessoa_uuid' => $pessoaUuid,
             'produto_servicos_uuid' => $produtoUuid,
+            'plano_pagamento_uuid' => $planoUuid,
             'tipo' => 'LANCAMENTO',
             'regra_origem' => 'EMISSAO',
             'valor_bruto' => '100.00',
@@ -60,6 +61,7 @@ class FaturaGenerationTest extends TestCase
         $this->assertDatabaseHas('faturamento.fatura', [
             'pessoa_uuid' => $pessoaUuid,
             'produto_servicos_uuid' => $produtoUuid,
+            'plano_pagamento_uuid' => $planoUuid,
             'tipo' => 'CONSUMO',
             'regra_origem' => 'CONSUMO',
             'valor_bruto' => '40.00',
@@ -88,7 +90,7 @@ class FaturaGenerationTest extends TestCase
         $tipoFaturamentoUuid = $this->createTipoFaturamentoComAgenda(
             'SEMANAL CONSUMO',
             [
-                ['dia' => 1, 'execucao_dias' => [1, 2, 3, 4, 5, 6, 7]],
+                ['dia' => 1, 'plano_pagamento_uuid' => $planoUuid, 'execucao_dias' => [1, 2, 3, 4, 5, 6, 7]],
             ],
             [
                 ['nome_origem' => 'CONSUMO', 'documentos_uuid' => [$tipoDocumentoUuid]],
@@ -146,7 +148,7 @@ class FaturaGenerationTest extends TestCase
         $tipoDocumentoUuid = $this->createTipoDocumento('SALDO SIM', 'SS');
         $tipoFaturamentoUuid = $this->createTipoFaturamentoComAgenda(
             'SIMULACAO',
-            [['dia' => 1, 'execucao_dias' => [1, 2, 3, 4, 5, 6, 7]]],
+            [['dia' => 1, 'plano_pagamento_uuid' => $planoUuid, 'execucao_dias' => [1, 2, 3, 4, 5, 6, 7]]],
             [['nome_origem' => 'EMISSAO', 'documentos_uuid' => [$tipoDocumentoUuid]]]
         );
 
@@ -180,7 +182,7 @@ class FaturaGenerationTest extends TestCase
         $tipoDocumentoUuid = $this->createTipoDocumento('SALDO LIST', 'SL');
         $tipoFaturamentoUuid = $this->createTipoFaturamentoComAgenda(
             'LISTAGEM',
-            [['dia' => 1, 'execucao_dias' => [1, 2, 3, 4, 5, 6, 7]]],
+            [['dia' => 1, 'plano_pagamento_uuid' => $planoUuid, 'execucao_dias' => [1, 2, 3, 4, 5, 6, 7]]],
             [['nome_origem' => 'EMISSAO', 'documentos_uuid' => [$tipoDocumentoUuid]]]
         );
 
@@ -218,6 +220,44 @@ class FaturaGenerationTest extends TestCase
             ->assertJsonPath('data.uuid', $faturaUuid)
             ->assertJsonPath('data.itens.0.fato_gerador_tipo', 'LANCAMENTO_ITEM')
             ->assertJsonPath('data.itens.0.valor_total', '81.60');
+    }
+
+    public function test_generate_endpoint_returns_error_when_tipo_faturamento_has_day_without_plano_pagamento(): void
+    {
+        $pessoaUuid = $this->createPessoa('PESSOA LEGADO');
+        $empresaUuid = $this->createEmpresaForPessoa($pessoaUuid);
+        $produtoUuid = $this->createProdutoServico($pessoaUuid, 'PRODUTO LEGADO');
+        $planoUuid = $this->createPlanoPagamento();
+        $tipoDocumentoUuid = $this->createTipoDocumento('SALDO LEGADO', 'SLD');
+        $tipoFaturamentoUuid = $this->createTipoFaturamentoComAgenda(
+            'LEGADO SEM PLANO',
+            [
+                ['dia' => 1, 'plano_pagamento_uuid' => null, 'execucao_dias' => [1, 2, 3, 4, 5, 6, 7]],
+            ],
+            [
+                ['nome_origem' => 'EMISSAO', 'documentos_uuid' => [$tipoDocumentoUuid]],
+            ]
+        );
+
+        $this->createParametroFatura($pessoaUuid, $planoUuid, $produtoUuid, $tipoFaturamentoUuid, '2.00');
+        $lancamentoUuid = $this->createLancamento($produtoUuid);
+        $this->createLancamentoItem($lancamentoUuid, $empresaUuid, $tipoDocumentoUuid, '2026-04-06', '80.00');
+
+        $response = $this->postJson(self::BASE_URL.'/gerar', [
+            'data_referencia' => '2026-04-06',
+            'pessoa_uuid' => $pessoaUuid,
+            'produto_servicos_uuid' => $produtoUuid,
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('data.resumo.faturas_geradas', 0)
+            ->assertJsonPath('data.resumo.parametros_com_erro', 1)
+            ->assertJsonPath(
+                'data.erros.0.erro',
+                'Tipo de faturamento sem plano de pagamento configurado em todos os dias.'
+            );
+
+        $this->assertDatabaseCount('faturamento.fatura', 0);
     }
 
     private function createPessoa(string $nome): string
@@ -323,6 +363,7 @@ class FaturaGenerationTest extends TestCase
     {
         $uuid = (string) Str::uuid();
         $now = now();
+        $defaultPlanoUuid = $this->createPlanoPagamento();
 
         DB::table('comercial.tipo_faturamento')->insert([
             'uuid' => $uuid,
@@ -350,6 +391,9 @@ class FaturaGenerationTest extends TestCase
             DB::table('comercial.tipo_faturamento_dias')->insert([
                 'uuid' => $diaUuid,
                 'tipo_faturamento_uuid' => $uuid,
+                'plano_pagamento_uuid' => array_key_exists('plano_pagamento_uuid', $diaPayload)
+                    ? $diaPayload['plano_pagamento_uuid']
+                    : $defaultPlanoUuid,
                 'dias' => $diaPayload['dia'],
                 'created_at' => $now,
                 'updated_at' => $now,
@@ -371,7 +415,7 @@ class FaturaGenerationTest extends TestCase
 
     private function createParametroFatura(
         string $pessoaUuid,
-        string $planoPagamentoUuid,
+        string $_planoPagamentoUuid,
         string $produtoServicoUuid,
         string $tipoFaturamentoUuid,
         string $taxa
@@ -381,7 +425,6 @@ class FaturaGenerationTest extends TestCase
         DB::table('faturamento.parametros_fatura')->insert([
             'uuid' => $uuid,
             'pessoa_uuid' => $pessoaUuid,
-            'plano_pagamento_uuid' => $planoPagamentoUuid,
             'produto_servicos_uuid' => $produtoServicoUuid,
             'tipo_faturamento_uuid' => $tipoFaturamentoUuid,
             'taxa' => $taxa,

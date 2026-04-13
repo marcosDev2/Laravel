@@ -15,7 +15,6 @@ use App\Models\Comercial\Pipeline\ReferenciaComercial;
 use App\Models\Comercial\Pipeline\TransacaoFunil;
 use App\Models\Comercial\TabelaDeApoio\CanalOrigem;
 use App\Models\Comercial\TabelaDeApoio\ConsultorVenda;
-use App\Models\Comercial\TabelaDeApoio\PlanoPagamento;
 use App\Models\Comercial\TabelaDeApoio\ProdutoServico;
 use App\Models\Comercial\TabelaDeApoio\TipoFaturamento;
 use App\Models\Crm\Pessoa;
@@ -37,8 +36,7 @@ class PipelineRepository
                 'pessoa.telefones',
                 'pessoa.emails',
                 'produtos.produtoServico',
-                'produtos.detalhe.planoPagamento',
-                'produtos.detalhe.tipoFaturamento.dias',
+                'produtos.detalhe.tipoFaturamento.dias.planoPagamento',
                 'analiseCredito.parecerAltaDirecao',
             ])
             ->withCount([
@@ -281,7 +279,6 @@ class PipelineRepository
 
             $detalhe = $produto->detalhe;
             $detalhePayload = [
-                'plano_pagamento_uuid' => $item['detalhe']['plano_pagamento_uuid'],
                 'tipo_faturamento_uuid' => $item['detalhe']['tipo_faturamento_uuid'],
                 'taxa' => $item['detalhe']['taxa'],
             ];
@@ -463,14 +460,19 @@ class PipelineRepository
         return ProdutoServico::query()->where('uuid', $uuid)->where('ativo', true)->exists();
     }
 
-    public function planoPagamentoAtivoExists(string $uuid): bool
-    {
-        return PlanoPagamento::query()->where('uuid', $uuid)->where('ativo', true)->exists();
-    }
-
     public function tipoFaturamentoAtivoExists(string $uuid): bool
     {
         return TipoFaturamento::query()->where('uuid', $uuid)->where('ativo', true)->exists();
+    }
+
+    public function tipoFaturamentoAtivoHasPlanoConfiguradoEmTodosDias(string $uuid): bool
+    {
+        return TipoFaturamento::query()
+            ->where('uuid', $uuid)
+            ->where('ativo', true)
+            ->whereHas('dias')
+            ->whereDoesntHave('dias', fn ($query) => $query->whereNull('plano_pagamento_uuid'))
+            ->exists();
     }
 
     public function loadSummary(Pipeline $pipeline): Pipeline
@@ -494,8 +496,7 @@ class PipelineRepository
             'pessoa.sociosVinculos.qualificacaoSocio',
             'consultorVenda',
             'produtos.produtoServico',
-            'produtos.detalhe.planoPagamento',
-            'produtos.detalhe.tipoFaturamento',
+            'produtos.detalhe.tipoFaturamento.dias.planoPagamento',
             'analiseCredito.anexos',
             'analiseCredito.referenciasComerciais',
             'analiseCredito.parecerAltaDirecao',

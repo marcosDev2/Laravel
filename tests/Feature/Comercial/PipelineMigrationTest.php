@@ -119,11 +119,29 @@ class PipelineMigrationTest extends TestCase
             'deleted_at',
         ]));
 
+        $this->assertTrue(Schema::hasColumns('comercial.tipo_faturamento_dias', [
+            'uuid',
+            'tipo_faturamento_uuid',
+            'plano_pagamento_uuid',
+            'dias',
+            'created_at',
+            'updated_at',
+        ]));
+
+        $this->assertTrue(Schema::hasColumns('comercial.pipeline_produto_detalhe', [
+            'uuid',
+            'pipeline_produto_uuid',
+            'tipo_faturamento_uuid',
+            'taxa',
+            'created_at',
+            'updated_at',
+            'deleted_at',
+        ]));
+
         $this->assertTrue(Schema::hasTable('faturamento.parametros_fatura'));
         $this->assertTrue(Schema::hasColumns('faturamento.parametros_fatura', [
             'uuid',
             'pessoa_uuid',
-            'plano_pagamento_uuid',
             'produto_servicos_uuid',
             'tipo_faturamento_uuid',
             'taxa',

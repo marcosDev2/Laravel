@@ -114,8 +114,6 @@ trait FormatsPipeline
             ] : null,
             'detalhe' => $produto->detalhe ? [
                 'uuid' => $produto->detalhe->uuid,
-                'plano_pagamento_uuid' => $produto->detalhe->plano_pagamento_uuid,
-                'plano_pagamento' => $produto->detalhe->planoPagamento?->nome,
                 'tipo_faturamento_uuid' => $produto->detalhe->tipo_faturamento_uuid,
                 'tipo_faturamento' => $produto->detalhe->tipoFaturamento?->nome,
                 'taxa' => $produto->detalhe->taxa !== null ? (string) $produto->detalhe->taxa : null,
@@ -161,7 +159,6 @@ trait FormatsPipeline
             'nome' => $produto->produtoServico?->nome,
             'taxa' => $detalhe?->taxa !== null ? (float) $detalhe->taxa : null,
             'tipo_faturamento' => $detalhe?->tipoFaturamento?->nome,
-            'plano_pagamento' => $detalhe?->planoPagamento?->nome,
             'autor' => $latestLog?->usuario?->nome,
             'data' => $latestLog?->created_at?->format('Y-m-d') ?? $produto->created_at?->format('Y-m-d'),
         ];
@@ -459,7 +456,7 @@ trait FormatsPipeline
                     $produto->produtoServico->nome,
                     'Taxa: ' . $this->formatTaxa($detalhe->taxa),
                     'Fat: ' . $this->countTipoFaturamentoDias($detalhe),
-                    'Plan. Pag.: ' . ($detalhe->planoPagamento?->nome ?? 'Nao informado'),
+                    'Plan. Pag.: conforme agenda do tipo de faturamento',
                 ]));
             })
             ->filter()

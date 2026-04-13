@@ -100,7 +100,6 @@ class FaturaOperacionalSeeder extends Seeder
                 [
                     'uuid' => FaturaOperacionalSeedHelper::uuid(FaturaOperacionalSeedHelper::PARAMETRO_EMISSAO),
                     'pessoa_uuid' => ConferenciaSeedHelper::BENEFICIARIO_A,
-                    'plano_pagamento_uuid' => \Database\Seeders\Comercial\ComercialSeedHelper::uuid('comercial.plano_pagamento.30-dias'),
                     'produto_servicos_uuid' => ConferenciaSeedHelper::PRODUTO_DOC_FRETE,
                     'tipo_faturamento_uuid' => \Database\Seeders\Comercial\ComercialSeedHelper::uuid('comercial.tipo_faturamento.semanal.emissao'),
                     'taxa' => '2.50',
@@ -109,7 +108,6 @@ class FaturaOperacionalSeeder extends Seeder
                 [
                     'uuid' => FaturaOperacionalSeedHelper::uuid(FaturaOperacionalSeedHelper::PARAMETRO_CONSUMO),
                     'pessoa_uuid' => ConferenciaSeedHelper::BENEFICIARIO_B,
-                    'plano_pagamento_uuid' => \Database\Seeders\Comercial\ComercialSeedHelper::uuid('comercial.plano_pagamento.30-60'),
                     'produto_servicos_uuid' => ConferenciaSeedHelper::PRODUTO_CIOT,
                     'tipo_faturamento_uuid' => \Database\Seeders\Comercial\ComercialSeedHelper::uuid('comercial.tipo_faturamento.semanal.consumo'),
                     'taxa' => '3.75',
@@ -119,7 +117,6 @@ class FaturaOperacionalSeeder extends Seeder
             ['uuid'],
             [
                 'pessoa_uuid',
-                'plano_pagamento_uuid',
                 'produto_servicos_uuid',
                 'tipo_faturamento_uuid',
                 'taxa',

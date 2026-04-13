@@ -3,7 +3,6 @@
 namespace App\Models\Comercial\Pipeline;
 
 use App\Models\BaseModel;
-use App\Models\Comercial\TabelaDeApoio\PlanoPagamento;
 use App\Models\Comercial\TabelaDeApoio\TipoFaturamento;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -22,7 +21,6 @@ class PipelineProdutoDetalhe extends BaseModel
     protected $fillable = [
         'uuid',
         'pipeline_produto_uuid',
-        'plano_pagamento_uuid',
         'tipo_faturamento_uuid',
         'taxa',
     ];
@@ -48,11 +46,6 @@ class PipelineProdutoDetalhe extends BaseModel
     public function pipelineProduto(): BelongsTo
     {
         return $this->belongsTo(PipelineProduto::class, 'pipeline_produto_uuid', 'uuid');
-    }
-
-    public function planoPagamento(): BelongsTo
-    {
-        return $this->belongsTo(PlanoPagamento::class, 'plano_pagamento_uuid', 'uuid');
     }
 
     public function tipoFaturamento(): BelongsTo

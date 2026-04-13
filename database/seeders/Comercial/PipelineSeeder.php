@@ -109,7 +109,6 @@ class PipelineSeeder extends Seeder
             [
                 'uuid' => ComercialSeedHelper::uuid('comercial.pipeline.proposta.produto.ciot.detalhe'),
                 'pipeline_produto_uuid' => ComercialSeedHelper::uuid('comercial.pipeline.proposta.produto.ciot'),
-                'plano_pagamento_uuid' => ComercialSeedHelper::uuid('comercial.plano_pagamento.30-60'),
                 'tipo_faturamento_uuid' => ComercialSeedHelper::uuid('comercial.tipo_faturamento.semanal.emissao'),
                 'taxa' => 4.50,
                 'deleted_at' => null,
@@ -119,7 +118,6 @@ class PipelineSeeder extends Seeder
             [
                 'uuid' => ComercialSeedHelper::uuid('comercial.pipeline.proposta.produto.frete-digital.detalhe'),
                 'pipeline_produto_uuid' => ComercialSeedHelper::uuid('comercial.pipeline.proposta.produto.frete-digital'),
-                'plano_pagamento_uuid' => ComercialSeedHelper::uuid('comercial.plano_pagamento.30-60-90'),
                 'tipo_faturamento_uuid' => ComercialSeedHelper::uuid('comercial.tipo_faturamento.semanal.consumo'),
                 'taxa' => 6.75,
                 'deleted_at' => null,
@@ -129,7 +127,6 @@ class PipelineSeeder extends Seeder
             [
                 'uuid' => ComercialSeedHelper::uuid('comercial.pipeline.analise.produto.doc-frete.detalhe'),
                 'pipeline_produto_uuid' => ComercialSeedHelper::uuid('comercial.pipeline.analise.produto.doc-frete'),
-                'plano_pagamento_uuid' => ComercialSeedHelper::uuid('comercial.plano_pagamento.30-dias'),
                 'tipo_faturamento_uuid' => ComercialSeedHelper::uuid('comercial.tipo_faturamento.semanal.emissao'),
                 'taxa' => 3.25,
                 'deleted_at' => null,
@@ -143,7 +140,6 @@ class PipelineSeeder extends Seeder
             ['uuid'],
             [
                 'pipeline_produto_uuid',
-                'plano_pagamento_uuid',
                 'tipo_faturamento_uuid',
                 'taxa',
                 'deleted_at',

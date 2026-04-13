@@ -74,6 +74,18 @@ class GenerateFaturaAction
                 continue;
             }
 
+            if (!$this->tipoFaturamentoHasPlanoConfiguradoEmTodosOsDias($parametro->tipoFaturamento)) {
+                $result['resumo']['parametros_com_erro']++;
+                $result['erros'][] = [
+                    'parametro_fatura_uuid' => $parametro->uuid,
+                    'pessoa_uuid' => $parametro->pessoa_uuid,
+                    'produto_servicos_uuid' => $parametro->produto_servicos_uuid,
+                    'erro' => 'Tipo de faturamento sem plano de pagamento configurado em todos os dias.',
+                ];
+
+                continue;
+            }
+
             $matchedDia = $this->resolveMatchedBillingDay($parametro->tipoFaturamento, $dataReferencia);
             if ($matchedDia === null) {
                 if ($parametro->tipoFaturamento?->dias?->isEmpty() ?? true) {
@@ -114,7 +126,7 @@ class GenerateFaturaAction
 
             foreach ($regras as $rule) {
                 try {
-                    $preview = $this->buildPreview($parametro, $dataReferencia, $tipoDocumentoUuids, $rule);
+                    $preview = $this->buildPreview($parametro, $matchedDia, $dataReferencia, $tipoDocumentoUuids, $rule);
 
                     if ($preview === null) {
                         continue;
@@ -181,10 +193,17 @@ class GenerateFaturaAction
      */
     private function buildPreview(
         ParametroFatura $parametro,
+        TipoFaturamentoDia $matchedDia,
         Carbon $dataReferencia,
         array $tipoDocumentoUuids,
         array $rule
     ): ?array {
+        if (empty($matchedDia->plano_pagamento_uuid)) {
+            throw new \RuntimeException(
+                'Tipo de faturamento sem plano de pagamento configurado para o dia de faturamento.'
+            );
+        }
+
         $context = [
             'pessoa_uuid' => $parametro->pessoa_uuid,
             'produto_servicos_uuid' => $parametro->produto_servicos_uuid,
@@ -261,7 +280,7 @@ class GenerateFaturaAction
             'pessoa_uuid' => $parametro->pessoa_uuid,
             'produto_servicos_uuid' => $parametro->produto_servicos_uuid,
             'parametro_fatura_uuid' => $parametro->uuid,
-            'plano_pagamento_uuid' => $parametro->plano_pagamento_uuid,
+            'plano_pagamento_uuid' => $matchedDia->plano_pagamento_uuid,
             'tipo_faturamento_uuid' => $parametro->tipo_faturamento_uuid,
             'data' => $dataReferencia->toDateString(),
             'regra_origem' => $rule['regra_origem'],
@@ -286,8 +305,8 @@ class GenerateFaturaAction
             'produto_servicos_uuid' => $parametro->produto_servicos_uuid,
             'produto_servicos_nome' => $parametro->produtoServico?->nome,
             'parametro_fatura_uuid' => $parametro->uuid,
-            'plano_pagamento_uuid' => $parametro->plano_pagamento_uuid,
-            'plano_pagamento_nome' => $parametro->planoPagamento?->nome,
+            'plano_pagamento_uuid' => $matchedDia->plano_pagamento_uuid,
+            'plano_pagamento_nome' => $matchedDia->planoPagamento?->nome,
             'tipo_faturamento_uuid' => $parametro->tipo_faturamento_uuid,
             'tipo_faturamento_nome' => $parametro->tipoFaturamento?->nome,
             'data' => $dataReferencia->toDateString(),
@@ -367,6 +386,15 @@ class GenerateFaturaAction
             ->first(function (TipoFaturamentoDia $dia) use ($weekday) {
                 return $dia->execucaoDias->contains(fn ($execucaoDia) => (int) $execucaoDia->dias === $weekday);
             });
+    }
+
+    private function tipoFaturamentoHasPlanoConfiguradoEmTodosOsDias(?TipoFaturamento $tipoFaturamento): bool
+    {
+        return $tipoFaturamento !== null
+            && $tipoFaturamento->dias->isNotEmpty()
+            && $tipoFaturamento->dias->every(
+                static fn (TipoFaturamentoDia $dia) => !empty($dia->plano_pagamento_uuid)
+            );
     }
 
     private function sumMoney(string $current, string $addition): string
