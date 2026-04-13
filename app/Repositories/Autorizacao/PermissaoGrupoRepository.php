@@ -16,7 +16,12 @@ class PermissaoGrupoRepository
     public function paginate(int $perPage = 15, array $filters = []): LengthAwarePaginator
     {
         $grupoNome = $filters['grupo_nome'] ?? null;
+        $contextoTipoPessoa = $filters['contexto_tipo_pessoa'] ?? null;
         $query = $this->accessService->visibleQuery(PermissaoGrupo::query());
+
+        if (filled($contextoTipoPessoa)) {
+            $query->forContextTipoPessoa($contextoTipoPessoa);
+        }
 
         $paginator = $query
             ->with([
@@ -70,9 +75,15 @@ class PermissaoGrupoRepository
             ->firstOrFail();
     }
 
-    public function listOptions(): array
+    public function listOptions(array $filters = []): array
     {
-        return $this->accessService->visibleQuery(PermissaoGrupo::query())
+        $query = $this->accessService->visibleQuery(PermissaoGrupo::query());
+
+        if (filled($filters['contexto_tipo_pessoa'] ?? null)) {
+            $query->forContextTipoPessoa($filters['contexto_tipo_pessoa']);
+        }
+
+        return $query
             ->orderByDesc('nivel_acesso')
             ->orderBy('grupo_nome')
             ->get(['uuid', 'grupo_nome'])

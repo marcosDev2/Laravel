@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Autorizacao\PermissaoGrupo;
 
 use App\Rules\Autorizacao\NivelAcessoPermitidoParaUsuario;
+use App\Services\Autorizacao\PermissaoGrupoAccessService;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -10,7 +11,7 @@ class StorePermissaoGrupoRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        return app(PermissaoGrupoAccessService::class)->currentUserIsSuperAdmin();
     }
 
     public function rules(): array

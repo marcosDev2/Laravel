@@ -21,6 +21,11 @@ class GrupoPermissaoDisponivelParaContexto implements ValidationRule
         }
 
         $accessService = $this->accessService ?? app(PermissaoGrupoAccessService::class);
+
+        if ($accessService->currentUserIsSuperAdmin()) {
+            return;
+        }
+
         $contextoTipoPessoa = $accessService->currentContextTipoPessoa();
 
         $query = PermissaoGrupo::query()
