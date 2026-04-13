@@ -67,6 +67,19 @@ class GerarLancamentoPadraoAction
                         'updated_at' => $now,
                     ]);
                 }
+
+                DB::table('lancamento.operacoes')->insert([
+                    'uuid' => Str::uuid()->toString(),
+                    'valor_utilizado' => $data->valor ?? 0,
+                    'valor_taxa_beneficiario' => 0,
+                    'data_utilizacao' => $now->toDateString(),
+                    'faturado' => false,
+                    'beneficiario_uuid' => $data->transportadoraUuid,
+                    'fatura_uuid' => null,
+                    'lancamento_item_uuid' => $item->uuid,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ]);
             }
 
             $this->logRepository->create([

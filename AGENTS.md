@@ -11,6 +11,7 @@ Este arquivo centraliza os agentes do projeto e quando cada um deve ser usado.
 - Antes de editar comportamento de domínio, revisar `agent-docs/architecture.md`.
 - Antes de definir comportamento de agente/IA, revisar `agent-docs/ai-agent-governance.md`, principalmente em tarefas com autenticacao, permissao, segredos, seeds, migrations, escritas, exclusoes ou integracoes externas.
 - Antes de alterar o fluxo de lancamento, revisar `agent-docs/lancamento-flow.md`.
+- Antes de alterar upload, download, remocao ou armazenamento de arquivos, revisar `agent-docs/arquivos-storage-service.md`.
 - Antes de alterar o envio de e-mail de faturas, revisar `agent-docs/faturamento-email-flow.md`.
 - Antes de alterar o vinculo empresarial do usuario, revisar `docs/auth_usuario_empresarial_empresas.md` e os testes em `tests/Feature/Auth/UserCrudTest.php`.
 
@@ -23,6 +24,7 @@ Este arquivo centraliza os agentes do projeto e quando cada um deve ser usado.
 | `test-suite-generator` | Criar ou expandir testes Feature/Unit com cobertura mínima de fluxos e regras de negócio | `agent-docs/test-suite-generator.md` |
 | `documentation-writer` | Criar e manter documentação técnica de módulos, endpoints, fluxos e mudanças relevantes | `agent-docs/documentation-writer.md` |
 | `architecture` | Decisões de modelagem, organização de camadas, impacto entre domínios e integração entre módulos | `agent-docs/architecture.md` |
+| `arquivos-storage-service` | Uso correto do modulo de upload/download/remoção de arquivos e contratos de storage | `agent-docs/arquivos-storage-service.md` |
 | `comercial-business-rules` | Mudanças no módulo Comercial que exigem contexto de regra de negócio, funis, tabelas de apoio e integração com Faturamento | `agent-docs/comercial-business-rules.md` |
 | `faturamento-email-flow` | Mudanças no envio de e-mail de faturas, incluindo payload, destinatários, assunto, fila e conteúdo enviado | `agent-docs/faturamento-email-flow.md` |
 | `ai-agent-governance` | Definir limites, risco, policies, evals e comportamento seguro de agentes de IA | `agent-docs/ai-agent-governance.md` |
@@ -34,6 +36,7 @@ Este arquivo centraliza os agentes do projeto e quando cada um deve ser usado.
 3. `laravel-crud-module-generator` (gerar base)
 4. `test-suite-generator` (garantir cobertura mínima e regressão)
 5. `documentation-writer` (registrar contrato e decisões)
+6. `arquivos-storage-service` (padronizar uso de storage, anexos e download de arquivos)
 
 ## Governanca de IA
 

@@ -72,11 +72,18 @@ class FreteControllerTest extends TestCase
             'parcelamento_serial' => '12345',
         ]);
 
+        $this->assertDatabaseHas('lancamento.operacoes', [
+            'lancamento_item_uuid' => $itemUuid,
+            'valor_utilizado' => '1234.56',
+            'beneficiario_uuid' => $transportadora['pessoa_uuid'],
+            'faturado' => false,
+        ]);
+
         $storedFiles = collect(Storage::disk(config('filesystems.default'))->allFiles())
             ->filter(fn (string $path) => str_starts_with($path, "doc-frete/lancamento-item/{$itemUuid}/"));
 
         $this->assertGreaterThan(0, $storedFiles->count());
-        Storage::disk(config('filesystems.default'))->assertExists($storedFiles->first());
+        $this->assertTrue(Storage::disk(config('filesystems.default'))->exists($storedFiles->first()));
 
         $this->assertDatabaseHas('conferencia_log', [
             'lancamento_item_uuid' => $itemUuid,
