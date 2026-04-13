@@ -1,0 +1,29 @@
+<?php
+
+namespace App\Http\Controllers\Lancamento\Ciot;
+
+use App\Actions\Lancamento\Ciot\EmitCiotAction;
+use App\DTOs\Lancamento\Ciot\CiotAuthContext;
+use App\Http\Controllers\Controller;
+use App\Http\Middleware\IntegracaoAcessoAuthenticate;
+use App\Http\Requests\Lancamento\Ciot\EmitCiotRequest;
+use Symfony\Component\HttpKernel\Exception\HttpException;
+
+class CiotController extends Controller
+{
+    public function __construct(
+        private readonly EmitCiotAction $action,
+    ) {
+    }
+
+    public function store(EmitCiotRequest $request)
+    {
+        $context = $request->attributes->get(IntegracaoAcessoAuthenticate::REQUEST_ATTRIBUTE);
+
+        if (! $context instanceof CiotAuthContext) {
+            throw new HttpException(401, 'Token invalido.');
+        }
+
+        return response()->json($this->action->execute($request->validated(), $context), 201);
+    }
+}
