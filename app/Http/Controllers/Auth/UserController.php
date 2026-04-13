@@ -127,16 +127,8 @@ class UserController extends Controller
     public function permissoes(string $id): JsonResponse
     {
         $user = $this->repository->findByIdOrFail($id);
-        $contextoTipoPessoa = $this->currentContextTipoPessoa();
-        $allowedGrupoUuids = $this->permissaoGrupoAccessService
-            ->visibleQuery(PermissaoGrupo::query())
-            ->pluck('uuid')
-            ->map(fn (mixed $uuid): string => (string) $uuid)
-            ->all();
 
         $permissoesGrupos = $user->gruposPermissao()
-            ->forContextTipoPessoa($contextoTipoPessoa)
-            ->whereIn('autorizacao.permissao_grupo.uuid', $allowedGrupoUuids)
             ->with('permissoes:uuid,base,metodo')
             ->get()
             ->pluck('permissoes')

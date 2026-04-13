@@ -566,10 +566,12 @@ class UserCrudTest extends TestCase
 
         $grupoPermissaoAntigo = PermissaoGrupo::create([
             'grupo_nome' => 'Grupo Permissao Antigo',
+            'nivel_acesso' => 1,
         ]);
 
         $grupoPermissaoNovo = PermissaoGrupo::create([
             'grupo_nome' => 'Grupo Permissao Novo',
+            'nivel_acesso' => 5,
         ]);
 
         $user->gruposEmpresariais()->sync([$grupoEmpresarialAntigo->uuid]);
@@ -599,6 +601,11 @@ class UserCrudTest extends TestCase
         $this->assertDatabaseHas('autorizacao.usuario_permissao_grupo', [
             'usuario_uuid' => $user->uuid,
             'grupo_uuid' => $grupoPermissaoNovo->uuid,
+        ]);
+
+        $this->assertDatabaseHas('autorizacao.permissao_grupo', [
+            'uuid' => $grupoPermissaoNovo->uuid,
+            'nivel_acesso' => 5,
         ]);
 
         $this->assertDatabaseMissing('autorizacao.usuario_permissao_grupo', [

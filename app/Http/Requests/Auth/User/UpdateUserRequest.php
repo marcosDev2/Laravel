@@ -4,6 +4,8 @@ namespace App\Http\Requests\Auth\User;
 
 use App\Rules\Autorizacao\GrupoEmpresarialDisponivelParaUsuario;
 use App\Rules\Autorizacao\GrupoPermissaoDisponivelParaContexto;
+use App\Services\Autorizacao\PermissaoGrupoAccessService;
+use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -11,6 +13,16 @@ class UpdateUserRequest extends FormRequest
 {
     public function authorize(): bool
     {
+        $actor = $this->user();
+        $target = User::query()->with('gruposPermissao')->where('uuid', $this->route('id'))->first();
+
+        if ($actor instanceof User && $target instanceof User) {
+            abort_unless(
+                app(PermissaoGrupoAccessService::class)->userPodeAcessarUsuario($actor, $target),
+                404
+            );
+        }
+
         return true;
     }
 

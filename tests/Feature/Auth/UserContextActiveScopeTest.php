@@ -192,6 +192,43 @@ class UserContextActiveScopeTest extends TestCase
         $response->assertStatus(404);
     }
 
+    public function test_index_hides_users_above_actor_hierarchy(): void
+    {
+        $actor = $this->createUser('actor@example.com', '11144477735');
+        $this->attachPermissionLevel($actor, 2, 'GESTOR OPERACIONAL');
+        $grupo = GrupoEmpresarialGrupo::create(['nome' => 'GRUPO A']);
+
+        $actor->gruposEmpresariais()->sync([$grupo->uuid]);
+
+        $superAdmin = $this->createUser('super@example.com', '52998224725');
+        $this->attachPermissionLevel($superAdmin, 5, 'SUPER ADMIN');
+        $superAdmin->gruposEmpresariais()->sync([$grupo->uuid]);
+
+        $response = $this->actingAs($actor, 'sanctum')
+            ->getJson('/api/usuarios');
+
+        $response->assertOk()
+            ->assertJsonMissing(['uuid' => $superAdmin->uuid]);
+    }
+
+    public function test_show_returns_404_for_user_above_actor_hierarchy(): void
+    {
+        $actor = $this->createUser('actor@example.com', '11144477735');
+        $this->attachPermissionLevel($actor, 2, 'GESTOR OPERACIONAL');
+        $grupo = GrupoEmpresarialGrupo::create(['nome' => 'GRUPO A']);
+
+        $actor->gruposEmpresariais()->sync([$grupo->uuid]);
+
+        $superAdmin = $this->createUser('super@example.com', '52998224725');
+        $this->attachPermissionLevel($superAdmin, 5, 'SUPER ADMIN');
+        $superAdmin->gruposEmpresariais()->sync([$grupo->uuid]);
+
+        $response = $this->actingAs($actor, 'sanctum')
+            ->getJson("/api/usuarios/{$superAdmin->uuid}");
+
+        $response->assertStatus(404);
+    }
+
     private function createUser(string $email, string $cpf): User
     {
         return User::create([
