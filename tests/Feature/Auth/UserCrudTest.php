@@ -806,56 +806,6 @@ class UserCrudTest extends TestCase
         ]);
     }
 
-    public function test_empresarial_returns_consolidated_business_payload(): void
-    {
-        $admin = User::create([
-            'uuid' => (string) Str::uuid(),
-            'cpf' => '11144477735',
-            'senha' => Hash::make('Admin@123'),
-            'email' => 'admin@example.com',
-            'nome' => 'Admin',
-            'status' => true,
-        ]);
-
-        $user = User::create([
-            'uuid' => (string) Str::uuid(),
-            'cpf' => '10123456789',
-            'senha' => Hash::make('Senha@123'),
-            'email' => 'user@example.com',
-            'nome' => 'Usuário',
-            'status' => true,
-        ]);
-
-        $grupo = GrupoEmpresarialGrupo::create(['nome' => 'GRUPO A']);
-        $pessoaUuid = (string) Str::uuid();
-
-        $this->createPessoaJuridica($pessoaUuid, 'EMPRESA A', '11111111111111');
-
-        GrupoEmpresarial::query()->create([
-            'pessoa_uuid' => $pessoaUuid,
-            'grupo_empresarial_uuid' => $grupo->uuid,
-        ]);
-
-        $user->gruposEmpresariais()->sync([$grupo->uuid]);
-
-        DB::table('autorizacao.pessoa_juridica_negada')->insert([
-            'uuid' => (string) Str::uuid(),
-            'usuario_uuid' => $user->uuid,
-            'pessoa_uuid' => $pessoaUuid,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        $response = $this->actingAs($admin, 'sanctum')
-            ->getJson("/api/usuarios/{$user->uuid}/empresarial");
-
-        $response->assertStatus(200)
-            ->assertJsonPath('usuario_empresarial_grupo.0', $grupo->uuid)
-            ->assertJsonPath('usuario_empresarial_grupo_resumo.0.uuid', $grupo->uuid)
-            ->assertJsonPath('pessoas_juridicas_negadas.0', $pessoaUuid)
-            ->assertJsonPath('pessoas_juridicas_negadas_resumo.0.uuid', $pessoaUuid);
-    }
-
     public function test_destroy_soft_deletes_user(): void
     {
         $admin = User::create([

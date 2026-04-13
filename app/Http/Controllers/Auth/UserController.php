@@ -62,7 +62,7 @@ class UserController extends Controller
         $user = $this->createAction->execute($request->validated());
 
         return response()->json(
-            $this->repository->makeMutationPayload($user),
+            $this->repository->makeMutationPayloadForEmpresarialScope(request()->user(), $user),
             Response::HTTP_CREATED
         );
     }
@@ -71,14 +71,18 @@ class UserController extends Controller
     {
         $user = $this->updateAction->execute($id, $request->validated());
 
-        return response()->json($this->repository->makeMutationPayload($user));
+        return response()->json(
+            $this->repository->makeMutationPayloadForEmpresarialScope(request()->user(), $user)
+        );
     }
 
     public function updatePassword(string $id, UpdateUserPasswordRequest $request): JsonResponse
     {
         $user = $this->updatePasswordAction->execute($id, $request->validated()['password']);
 
-        return response()->json($this->repository->makeMutationPayload($user));
+        return response()->json(
+            $this->repository->makeMutationPayloadForEmpresarialScope(request()->user(), $user)
+        );
     }
 
     public function destroy(string $id): JsonResponse
@@ -106,21 +110,18 @@ class UserController extends Controller
     {
         $user = $this->syncGruposEmpresariaisAction->execute($id, $request->validated()['grupo_ids']);
 
-        return DataResponse::make($this->repository->makeEmpresarialPayload($user));
+        return DataResponse::make(
+            $this->repository->makeEmpresarialPayloadForScope(request()->user(), $user)
+        );
     }
 
     public function syncPessoasJuridicasNegadas(string $id, SyncPessoasJuridicasNegadasRequest $request): JsonResponse
     {
         $user = $this->syncPessoasNegadasAction->execute($id, $request->validated()['pessoa_uuids']);
 
-        return DataResponse::make($this->repository->makeEmpresarialPayload($user));
-    }
-
-    public function empresarial(string $id): JsonResponse
-    {
-        $user = $this->repository->findByIdOrFail($id);
-
-        return response()->json($this->repository->makeEmpresarialPayload($user));
+        return DataResponse::make(
+            $this->repository->makeEmpresarialPayloadForScope(request()->user(), $user)
+        );
     }
 
     public function permissoes(string $id): JsonResponse

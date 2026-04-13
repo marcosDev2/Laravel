@@ -42,7 +42,7 @@ O filtro nao ficou apenas na tela.
 O backend tambem passou a usar o contexto ativo para:
 
 - calcular permissões de acesso do usuario
-- montar a arvore de permissoes em `me/permissoes`
+- montar a arvore de permissoes em `GET /api/auth/me`
 - validar acesso em rotas protegidas pelo middleware de permissao
 
 Isso evita que um grupo de outro tipo conceda acesso de forma indevida, mesmo que esteja vinculado ao usuario.
@@ -169,7 +169,6 @@ Os cenarios principais foram validados com a suite de testes focada em:
 
 - criacao e atualizacao de grupos de permissao
 - filtro por contexto ativo
-- aplicacao do filtro em `me/permissoes`
+- aplicacao do filtro em `GET /api/auth/me`
 - enforcement em middleware de permissao
 - restricao de vinculo de grupos de permissao no usuario
-

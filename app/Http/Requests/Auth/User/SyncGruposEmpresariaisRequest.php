@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Auth\User;
 
+use App\Rules\Autorizacao\GrupoEmpresarialDisponivelParaUsuario;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -22,6 +23,7 @@ class SyncGruposEmpresariaisRequest extends FormRequest
                 'distinct',
                 Rule::exists(config('database.default') . '.autorizacao.grupo_empresarial_grupo', 'uuid')
                     ->where(fn($query) => $query->whereNull('deleted_at')),
+                new GrupoEmpresarialDisponivelParaUsuario(),
             ],
         ];
     }

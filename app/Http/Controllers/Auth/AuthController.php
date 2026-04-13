@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Auth;
 
 use App\Actions\Auth\LoginAction;
 use App\Actions\Auth\LogoutAction;
-use App\Actions\Auth\MePermissoesAction;
 use App\Actions\Auth\RefreshTokenAction;
 use App\Actions\Auth\ResetPasswordByEmailAction;
 use App\Actions\Auth\SendPasswordResetLinkAction;
@@ -32,7 +31,6 @@ class AuthController extends Controller
     public function __construct(
         private readonly AuthRepository $repository,
         private readonly LoginAction $loginAction,
-        private readonly MePermissoesAction $mePermissoesAction,
         private readonly RefreshTokenAction $refreshAction,
         private readonly LogoutAction $logoutAction,
         private readonly SendPasswordResetLinkAction $sendPasswordResetLinkAction,
@@ -148,20 +146,6 @@ class AuthController extends Controller
         );
 
         return $this->respondWithCookies($result);
-    }
-
-    public function mePermissoes(Request $request): JsonResponse
-    {
-        $user = $this->currentUser($request);
-
-        if (! $user) {
-            return response()->json(['message' => 'Unauthenticated.'], Response::HTTP_UNAUTHORIZED);
-        }
-
-        return response()->json(
-            $this->mePermissoesAction->execute($user),
-            Response::HTTP_OK
-        );
     }
 
     public function syncPermissoesDesignNegadas(string $usuarioId, SyncPermissoesDesignNegadasRequest $request): JsonResponse

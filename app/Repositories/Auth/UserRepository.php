@@ -20,22 +20,21 @@ class UserRepository
 
     public function paginate(int $perPage = 15, array $filters = []): LengthAwarePaginator
     {
-        return $this->basePayloadQuery()
-            ->when($filters['cpf'] ?? null, fn($query, $cpf) => $query->where('cpf', preg_replace('/\D/', '', $cpf)))
-            ->when($filters['email'] ?? null, fn($query, $email) => $query->whereRaw('lower(email) = lower(?)', [$email]))
-            ->when(!is_null($filters['ativo'] ?? null), fn($query) => $query->where('ativo', (bool) ($filters['ativo'] ?? null)))
-            ->when($filters['nome'] ?? null, fn($query, $nome) => $query->where('nome', 'ilike', "%{$nome}%"))
-            ->orderBy('nome')
-            ->paginate($perPage)
-            ->through(function (User $user) {
-                $this->filterPermissionGroupsForCurrentActor($user);
+        $actor = $this->currentActor();
 
-                return $this->formatPaginatedPayload($user);
-            });
+        if ($actor instanceof User && $this->currentActorNivelMaximo() < 5) {
+            return $this->paginateForEmpresarialScope($actor, $perPage, $filters);
+        }
+
+        return $this->paginateForGlobalScope($perPage, $filters);
     }
 
     public function paginateForEmpresarialScope(User $actor, int $perPage = 15, array $filters = []): LengthAwarePaginator
     {
+        if ($this->currentActorNivelMaximo() >= 5) {
+            return $this->paginateForGlobalScope($perPage, $filters);
+        }
+
         return $this->scopeService
             ->scopeUsersQuery($this->basePayloadQuery(), $actor)
             ->when($filters['cpf'] ?? null, fn($query, $cpf) => $query->where('cpf', preg_replace('/\D/', '', $cpf)))
@@ -54,11 +53,21 @@ class UserRepository
 
     public function findByIdOrFail(string $id): User
     {
+        $actor = $this->currentActor();
+
+        if ($actor instanceof User && $this->currentActorNivelMaximo() < 5) {
+            return $this->findByIdOrFailForEmpresarialScope($actor, $id);
+        }
+
         return User::where('uuid', $id)->firstOrFail();
     }
 
     public function findByIdOrFailForEmpresarialScope(User $actor, string $id): User
     {
+        if ($this->currentActorNivelMaximo() >= 5) {
+            return User::where('uuid', $id)->firstOrFail();
+        }
+
         return $this->scopeService
             ->scopeUsersQuery(User::query(), $actor)
             ->where('uuid', $id)
@@ -67,6 +76,12 @@ class UserRepository
 
     public function findShowPayloadByIdOrFail(string $id): array
     {
+        $actor = $this->currentActor();
+
+        if ($actor instanceof User && $this->currentActorNivelMaximo() < 5) {
+            return $this->findShowPayloadByIdOrFailForEmpresarialScope($actor, $id);
+        }
+
         $user = $this->basePayloadQuery()
             ->where('uuid', $id)
             ->firstOrFail();
@@ -78,6 +93,16 @@ class UserRepository
 
     public function findShowPayloadByIdOrFailForEmpresarialScope(User $actor, string $id): array
     {
+        if ($this->currentActorNivelMaximo() >= 5) {
+            $user = $this->basePayloadQuery()
+                ->where('uuid', $id)
+                ->firstOrFail();
+
+            $this->filterPermissionGroupsForCurrentActor($user);
+
+            return $this->formatShowPayload($user);
+        }
+
         $user = $this->scopeService
             ->scopeUsersQuery($this->basePayloadQuery(), $actor)
             ->where('uuid', $id)
@@ -111,15 +136,49 @@ class UserRepository
 
     public function makeEmpresarialPayloadForScope(User $actor, User $user): array
     {
+        if ($this->currentActorNivelMaximo() >= 5) {
+            $this->loadPayloadRelations($user);
+
+            return [
+                'usuario_empresarial_grupo' => $this->usuarioEmpresarialGrupoUuids($user),
+                'usuario_empresarial_grupo_resumo' => $this->usuarioEmpresarialGrupoResumo($user),
+                'pessoas_juridicas_negadas' => $this->pessoasJuridicasNegadasUuids($user),
+                'pessoas_juridicas_negadas_resumo' => $this->pessoasJuridicasNegadasResumo($user),
+            ];
+        }
+
         return $this->makeEmpresarialPayload($this->filterUserForEmpresarialScope($actor, $user));
     }
 
     public function makeMutationPayloadForEmpresarialScope(User $actor, User $user): array
     {
+        if ($this->currentActorNivelMaximo() >= 5) {
+            $this->loadPayloadRelations($user);
+            $this->filterPermissionGroupsForCurrentActor($user);
+
+            return $this->formatMutationPayload($user);
+        }
+
         $user = $this->filterUserForEmpresarialScope($actor, $user);
         $this->filterPermissionGroupsForCurrentActor($user);
 
         return $this->formatMutationPayload($user);
+    }
+
+    private function paginateForGlobalScope(int $perPage = 15, array $filters = []): LengthAwarePaginator
+    {
+        return $this->basePayloadQuery()
+            ->when($filters['cpf'] ?? null, fn($query, $cpf) => $query->where('cpf', preg_replace('/\D/', '', $cpf)))
+            ->when($filters['email'] ?? null, fn($query, $email) => $query->whereRaw('lower(email) = lower(?)', [$email]))
+            ->when(!is_null($filters['ativo'] ?? null), fn($query) => $query->where('ativo', (bool) ($filters['ativo'] ?? null)))
+            ->when($filters['nome'] ?? null, fn($query, $nome) => $query->where('nome', 'ilike', "%{$nome}%"))
+            ->orderBy('nome')
+            ->paginate($perPage)
+            ->through(function (User $user) {
+                $this->filterPermissionGroupsForCurrentActor($user);
+
+                return $this->formatPaginatedPayload($user);
+            });
     }
 
     private function formatDate(mixed $value): ?string
@@ -160,6 +219,18 @@ class UserRepository
                 'pessoasJuridicasNegadas:uuid,usuario_uuid,pessoa_uuid',
                 'pessoasJuridicasNegadas.pessoa:uuid,nome,cpf_cnpj',
             ]);
+    }
+
+    private function currentActor(): ?User
+    {
+        $user = request()->user();
+
+        return $user instanceof User ? $user : null;
+    }
+
+    private function currentActorNivelMaximo(): int
+    {
+        return $this->permissaoGrupoAccessService->currentUserNivelMaximo();
     }
 
     private function filterUserForEmpresarialScope(User $actor, User $user): User
