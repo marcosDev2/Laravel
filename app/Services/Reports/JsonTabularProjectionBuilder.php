@@ -340,6 +340,10 @@ class JsonTabularProjectionBuilder
                 continue;
             }
 
+            if ($this->shouldSkipContextField($child)) {
+                continue;
+            }
+
             foreach ($this->flattenRow($child, $this->joinPath($currentPath, (string) $key), $options) as $column => $columnValue) {
                 $row[$column] = $columnValue;
             }
@@ -415,6 +419,17 @@ class JsonTabularProjectionBuilder
         }
 
         return true;
+    }
+
+    private function shouldSkipContextField(mixed $value): bool
+    {
+        $normalized = $this->normalizeInputValue($value);
+
+        if (! is_array($normalized) || ! array_is_list($normalized)) {
+            return false;
+        }
+
+        return ! $this->isPrimitiveList($normalized);
     }
 
     private function segments(string $path): array

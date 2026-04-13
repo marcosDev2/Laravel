@@ -172,6 +172,32 @@ class JsonTabularProjectionBuilderTest extends TestCase
         $this->assertSame('empresa contratos', $projection['sheets'][2]['name']);
     }
 
+    public function test_build_multi_sheet_does_not_include_sibling_object_arrays_as_context_columns(): void
+    {
+        $builder = new JsonTabularProjectionBuilder();
+
+        $projection = $builder->build([
+            'empresa' => [
+                'nome' => 'Empresa XPTO',
+                'contatos' => [
+                    ['nome' => 'Maria', 'cargo' => 'Financeiro'],
+                ],
+                'contratos' => [
+                    ['numero' => 'CTR-01', 'status' => 'ativo'],
+                ],
+            ],
+        ], [
+            'strategy' => 'multi_sheet',
+        ]);
+
+        $contactsSheet = $projection['sheets'][1];
+
+        $this->assertSame(
+            ['empresa.nome', 'empresa.contatos.nome', 'empresa.contatos.cargo'],
+            $contactsSheet['headings'],
+        );
+    }
+
     public function test_build_auto_selects_multi_sheet_when_payload_has_multiple_relevant_collections(): void
     {
         $builder = new JsonTabularProjectionBuilder();

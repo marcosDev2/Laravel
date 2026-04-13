@@ -2,24 +2,11 @@
 
 namespace Tests\Feature\Reports;
 
-use App\Jobs\GenerateExcelJob;
-use Illuminate\Contracts\Bus\Dispatcher;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Storage;
-use Mockery;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use Tests\TestCase;
 
 class DynamicExcelEndpointsTest extends TestCase
 {
-    protected function setUp(): void
-    {
-        parent::setUp();
-
-        Storage::fake((string) config('filesystems.default'));
-        Cache::flush();
-    }
-
     public function test_export_sync_with_simple_json_returns_xlsx(): void
     {
         $response = $this->postJson('/api/reports/dynamic-json/excel/export', [
@@ -134,6 +121,78 @@ class DynamicExcelEndpointsTest extends TestCase
         $this->assertSame(['Empresa XPTO', 'Joao', 'Operacoes'], $this->dataRowValues($sheet, $headingRow + 2, 3));
     }
 
+    public function test_export_sync_with_complex_nested_json_can_explode_nested_docs_with_full_context(): void
+    {
+        $response = $this->postJson('/api/reports/dynamic-json/excel/export', [
+            'document' => [
+                'mode' => 'sync',
+                'filename' => 'relatorio-faturas.xlsx',
+                'title' => 'Relatorio de Faturas',
+                'subtitle' => 'Teste com payload real',
+            ],
+            'export' => [
+                'strategy' => 'explode',
+                'explode_paths' => ['faturas.docs'],
+            ],
+            'payload' => [
+                'id_posto' => 4,
+                'cpf_cnpj_posto' => '03357977000159',
+                'razao_social' => 'AUTO POSTO ENTRE RIOS LTDA',
+                'status_fat_posto' => 'E',
+                'parcial' => false,
+                'data_ult_pagamento' => null,
+                'faturas' => [
+                    [
+                        'id_fat_posto' => 519486,
+                        'data_fat_posto' => '2026-03-30',
+                        'data_vencimento' => '2026-04-01',
+                        'valor_pendente' => 50784.68,
+                        'valor_total' => 50784.68,
+                        'docs' => [
+                            [
+                                'id_transportadora' => 2221,
+                                'razao_social' => 'BELLUNO LOGISTICA E TRANSPORTES LTDA',
+                            ],
+                            [
+                                'id_transportadora' => 1541,
+                                'razao_social' => 'TRANSPORTADORA RODOMASTER - CAMPO MOURAO',
+                            ],
+                        ],
+                    ],
+                ],
+                'valor_total' => 50784.68,
+                'valor_pendente' => 50784.68,
+                'qtdTransportadoras' => 2,
+            ],
+        ]);
+
+        $response->assertOk();
+
+        $workbook = $this->loadWorkbookFromBinary($response->getContent());
+        $sheet = $workbook->getSheetByName('faturas docs');
+
+        $this->assertNotNull($sheet);
+        $this->assertSheetContainsValue($sheet, 'AUTO POSTO ENTRE RIOS LTDA');
+        $this->assertSheetContainsValue($sheet, 'RELATORIO DE FATURAS');
+        $headingRow = $this->findHeadingRow($sheet, 'id_posto');
+        $firstRow = $this->rowValuesByHeading($sheet, $headingRow, $headingRow + 1);
+        $secondRow = $this->rowValuesByHeading($sheet, $headingRow, $headingRow + 2);
+
+        $this->assertSame(4, $firstRow['id_posto']);
+        $this->assertSame('03357977000159', $firstRow['cpf_cnpj_posto']);
+        $this->assertSame('AUTO POSTO ENTRE RIOS LTDA', $firstRow['razao_social']);
+        $this->assertSame(519486, $firstRow['faturas.id_fat_posto']);
+        $this->assertSame('2026-03-30', $firstRow['faturas.data_fat_posto']);
+        $this->assertSame('2026-04-01', $firstRow['faturas.data_vencimento']);
+        $this->assertSame(2221, $firstRow['faturas.docs.id_transportadora']);
+        $this->assertSame('BELLUNO LOGISTICA E TRANSPORTES LTDA', $firstRow['faturas.docs.razao_social']);
+
+        $this->assertSame(4, $secondRow['id_posto']);
+        $this->assertSame(519486, $secondRow['faturas.id_fat_posto']);
+        $this->assertSame(1541, $secondRow['faturas.docs.id_transportadora']);
+        $this->assertSame('TRANSPORTADORA RODOMASTER - CAMPO MOURAO', $secondRow['faturas.docs.razao_social']);
+    }
+
     public function test_export_sync_with_multi_sheet_creates_root_and_derived_tabs(): void
     {
         $response = $this->postJson('/api/reports/dynamic-json/excel/export', [
@@ -183,153 +242,6 @@ class DynamicExcelEndpointsTest extends TestCase
         );
     }
 
-    public function test_export_async_returns_job_contract(): void
-    {
-        $this->app->instance(Dispatcher::class, $this->fakeQueuedDispatcher());
-
-        $response = $this->postJson('/api/reports/dynamic-json/excel/export', [
-            'document' => [
-                'mode' => 'async',
-                'filename' => 'relatorio-assincrono.xlsx',
-            ],
-            'export' => [
-                'strategy' => 'explode',
-                'explode_paths' => ['clientes'],
-            ],
-            'payload' => [
-                'clientes' => [
-                    ['nome' => 'Empresa XPTO', 'cidade' => 'Cuiaba'],
-                    ['nome' => 'Empresa Beta', 'cidade' => 'Sao Paulo'],
-                ],
-            ],
-        ]);
-
-        $jobUuid = (string) $response->json('job_uuid');
-
-        $response->assertAccepted()
-            ->assertJsonPath('success', true)
-            ->assertJsonPath('mode', 'async')
-            ->assertJsonPath('status', 'queued')
-            ->assertJsonPath('download_url', null);
-        $this->assertNotSame('', $jobUuid);
-        $this->assertSame(
-            route('reports.dynamic-json.excel.status', ['job_uuid' => $jobUuid]),
-            $response->json('status_url'),
-        );
-    }
-
-    public function test_status_returns_completed_job_with_download_link(): void
-    {
-        $jobUuid = $this->dispatchAsyncExportAndReturnJobUuid();
-
-        $statusResponse = $this->getJson("/api/reports/dynamic-json/excel/jobs/{$jobUuid}");
-
-        $statusResponse->assertOk()
-            ->assertJsonPath('success', true)
-            ->assertJsonPath('job_uuid', $jobUuid)
-            ->assertJsonPath('status', 'completed')
-            ->assertJsonPath('strategy', 'explode')
-            ->assertJsonPath('download_available', true)
-            ->assertJsonPath(
-                'download_url',
-                route('reports.dynamic-json.excel.download', ['job_uuid' => $jobUuid]),
-            );
-
-        $file = $statusResponse->json('file');
-
-        $this->assertIsArray($file);
-        $this->assertSame('relatorio-assincrono.xlsx', $file['filename']);
-        Storage::disk((string) config('filesystems.default'))->assertExists($file['path']);
-    }
-
-    public function test_status_returns_not_found_for_unknown_job(): void
-    {
-        $response = $this->getJson('/api/reports/dynamic-json/excel/jobs/8ad20ba8-b235-46e8-b1d3-d4c739d63b98');
-
-        $response->assertStatus(404)
-            ->assertJsonPath('success', false)
-            ->assertJsonPath('message', 'Job de exportação JSON para Excel não encontrado.')
-            ->assertJsonPath('job_uuid', '8ad20ba8-b235-46e8-b1d3-d4c739d63b98');
-    }
-
-    public function test_download_returns_generated_excel_file_for_completed_job(): void
-    {
-        $jobUuid = $this->dispatchAsyncExportAndReturnJobUuid();
-
-        $downloadResponse = $this->get("/api/reports/dynamic-json/excel/jobs/{$jobUuid}/download");
-
-        $downloadResponse->assertOk();
-        $this->assertStringContainsString(
-            'relatorio-assincrono.xlsx',
-            (string) $downloadResponse->headers->get('content-disposition'),
-        );
-        $this->assertSame(
-            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            $downloadResponse->headers->get('content-type'),
-        );
-    }
-
-    public function test_download_returns_conflict_when_job_is_processing(): void
-    {
-        $jobUuid = '27e5b348-03fb-42a8-a32e-2b1a2db7d7fa';
-        Cache::put(sprintf('reports.dynamic-json.excel.job.%s', $jobUuid), [
-            'job_uuid' => $jobUuid,
-            'status' => 'processing',
-            'mode' => 'async',
-            'created_at' => now()->toIso8601String(),
-            'updated_at' => now()->toIso8601String(),
-            'expires_at' => now()->addHour()->toIso8601String(),
-        ], now()->addHour());
-
-        $response = $this->get("/api/reports/dynamic-json/excel/jobs/{$jobUuid}/download");
-
-        $response->assertStatus(409)
-            ->assertJsonPath('success', false)
-            ->assertJsonPath('status', 'processing');
-    }
-
-    public function test_download_returns_not_found_for_unknown_job(): void
-    {
-        $response = $this->get('/api/reports/dynamic-json/excel/jobs/8ad20ba8-b235-46e8-b1d3-d4c739d63b98/download');
-
-        $response->assertStatus(404)
-            ->assertJsonPath('success', false)
-            ->assertJsonPath('message', 'Job de exportação JSON para Excel não encontrado.');
-    }
-
-    public function test_download_returns_gone_when_artifact_is_expired(): void
-    {
-        $jobUuid = 'd7f7dcde-8659-4300-b52b-3b5f1ec115a1';
-        $path = sprintf('%s/%s/%s', config('reports.dynamic_excel.jobs.storage_directory'), $jobUuid, 'expirado.xlsx');
-
-        Storage::disk((string) config('filesystems.default'))->put($path, 'xlsx-binary');
-
-        Cache::put(sprintf('reports.dynamic-json.excel.job.%s', $jobUuid), [
-            'job_uuid' => $jobUuid,
-            'status' => 'completed',
-            'mode' => 'async',
-            'created_at' => now()->subHour()->toIso8601String(),
-            'updated_at' => now()->subMinute()->toIso8601String(),
-            'expires_at' => now()->subMinute()->toIso8601String(),
-            'file' => [
-                'disk' => (string) config('filesystems.default'),
-                'path' => $path,
-                'filename' => 'expirado.xlsx',
-                'size_bytes' => 10,
-                'mime' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-                'url' => null,
-                'expires_at' => now()->subMinute()->toIso8601String(),
-            ],
-        ], now()->addHour());
-
-        $response = $this->get("/api/reports/dynamic-json/excel/jobs/{$jobUuid}/download");
-
-        $response->assertStatus(410)
-            ->assertJsonPath('success', false)
-            ->assertJsonPath('message', 'O artefato Excel gerado expirou ou não está mais disponível para download.')
-            ->assertJsonPath('status', 'completed');
-    }
-
     public function test_export_returns_validation_error_for_invalid_json_payload(): void
     {
         $response = $this->postJson('/api/reports/dynamic-json/excel/export', [
@@ -349,30 +261,27 @@ class DynamicExcelEndpointsTest extends TestCase
         );
     }
 
-    public function test_export_auto_promotes_to_async_when_heuristic_requires_queue(): void
+    public function test_export_rejects_non_sync_mode_while_http_contract_is_sync_only(): void
     {
-        $this->app->instance(Dispatcher::class, $this->fakeQueuedDispatcher());
-
         $response = $this->postJson('/api/reports/dynamic-json/excel/export', [
             'document' => [
-                'mode' => 'auto',
-                'filename' => 'relatorio-auto.xlsx',
-            ],
-            'export' => [
-                'strategy' => 'auto',
+                'mode' => 'async',
+                'filename' => 'relatorio.xlsx',
             ],
             'payload' => [
-                'clientes' => array_fill(0, 10001, [
+                'cliente' => [
                     'nome' => 'Empresa XPTO',
-                    'cidade' => 'Cuiaba',
-                ]),
+                ],
             ],
         ]);
 
-        $response->assertAccepted()
-            ->assertJsonPath('success', true)
-            ->assertJsonPath('mode', 'async')
-            ->assertJsonPath('status', 'queued');
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['document.mode']);
+
+        $this->assertSame(
+            'O modo do documento deve ser sync.',
+            $response->json('errors')['document.mode'][0] ?? null,
+        );
     }
 
     public function test_export_returns_validation_error_for_invalid_explode_path(): void
@@ -405,87 +314,6 @@ class DynamicExcelEndpointsTest extends TestCase
         );
     }
 
-    public function test_status_preserves_explicit_strategy_in_async_metadata(): void
-    {
-        $this->app->instance(Dispatcher::class, $this->fakeAsyncDispatcher());
-
-        $response = $this->postJson('/api/reports/dynamic-json/excel/export', [
-            'document' => [
-                'mode' => 'async',
-                'filename' => 'clientes.xlsx',
-            ],
-            'export' => [
-                'strategy' => 'flatten',
-            ],
-            'payload' => [
-                'clientes' => [
-                    ['nome' => 'Maria', 'cidade' => 'Cuiaba'],
-                    ['nome' => 'Joao', 'cidade' => 'Sao Paulo'],
-                ],
-            ],
-        ]);
-
-        $jobUuid = (string) $response->json('job_uuid');
-
-        $statusResponse = $this->getJson("/api/reports/dynamic-json/excel/jobs/{$jobUuid}");
-
-        $statusResponse->assertOk()
-            ->assertJsonPath('job_uuid', $jobUuid)
-            ->assertJsonPath('strategy', 'flatten');
-    }
-
-    private function fakeAsyncDispatcher(): Dispatcher
-    {
-        $dispatcher = Mockery::mock(Dispatcher::class);
-        $dispatcher->shouldReceive('dispatch')
-            ->once()
-            ->with(Mockery::type(GenerateExcelJob::class))
-            ->andReturnUsing(function (GenerateExcelJob $job) {
-                app()->call([$job, 'handle']);
-
-                return $job;
-            });
-
-        return $dispatcher;
-    }
-
-    private function fakeQueuedDispatcher(): Dispatcher
-    {
-        $dispatcher = Mockery::mock(Dispatcher::class);
-        $dispatcher->shouldReceive('dispatch')
-            ->once()
-            ->with(Mockery::type(GenerateExcelJob::class))
-            ->andReturnUsing(static fn (GenerateExcelJob $job): GenerateExcelJob => $job);
-
-        return $dispatcher;
-    }
-
-    private function dispatchAsyncExportAndReturnJobUuid(): string
-    {
-        $this->app->instance(Dispatcher::class, $this->fakeAsyncDispatcher());
-
-        $response = $this->postJson('/api/reports/dynamic-json/excel/export', [
-            'document' => [
-                'mode' => 'async',
-                'filename' => 'relatorio-assincrono.xlsx',
-            ],
-            'export' => [
-                'strategy' => 'explode',
-                'explode_paths' => ['clientes'],
-            ],
-            'payload' => [
-                'clientes' => [
-                    ['nome' => 'Empresa XPTO', 'cidade' => 'Cuiaba'],
-                    ['nome' => 'Empresa Beta', 'cidade' => 'Sao Paulo'],
-                ],
-            ],
-        ]);
-
-        $response->assertAccepted();
-
-        return (string) $response->json('job_uuid');
-    }
-
     private function loadWorkbookFromBinary(string $binary): \PhpOffice\PhpSpreadsheet\Spreadsheet
     {
         $path = tempnam(sys_get_temp_dir(), 'xlsx-test-');
@@ -512,6 +340,30 @@ class DynamicExcelEndpointsTest extends TestCase
         }
 
         return $values;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function rowValuesByHeading(
+        \PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $sheet,
+        int $headingRow,
+        int $dataRow,
+    ): array {
+        $highestColumn = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::columnIndexFromString($sheet->getHighestColumn());
+        $row = [];
+
+        for ($column = 1; $column <= $highestColumn; $column++) {
+            $heading = $sheet->getCell([$column, $headingRow])->getValue();
+
+            if (! is_string($heading) || $heading === '') {
+                continue;
+            }
+
+            $row[$heading] = $sheet->getCell([$column, $dataRow])->getValue();
+        }
+
+        return $row;
     }
 
     private function findHeadingRow(\PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $sheet, string $firstHeading): int

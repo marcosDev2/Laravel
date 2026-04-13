@@ -565,6 +565,19 @@
         </section>
 
         <main class="document-content">
+            @if (($document['meta']['root_component'] ?? null) === 'section' && ! empty($document['document']['summary_fields'] ?? []))
+                <section class="section-block section-block--summary" data-depth="0">
+                    <div class="section-summary">
+                        @foreach (($document['document']['summary_fields'] ?? []) as $field)
+                            <div class="detail-item {{ ($field['component'] ?? 'field') === 'empty' ? 'empty' : '' }}">
+                                <div class="detail-label">{{ $field['label'] ?? 'Campo' }}</div>
+                                <div class="detail-value">{{ $field['value'] ?? '' }}</div>
+                            </div>
+                        @endforeach
+                    </div>
+                </section>
+            @endif
+
             @foreach (($document['blocks'] ?? []) as $node)
                 @include('reports.partials.node', ['node' => $node, 'hideEmpty' => $hideEmpty])
             @endforeach

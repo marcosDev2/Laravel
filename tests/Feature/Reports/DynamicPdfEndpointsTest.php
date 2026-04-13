@@ -2,24 +2,11 @@
 
 namespace Tests\Feature\Reports;
 
-use App\Jobs\GenerateDynamicPdfJob;
 use App\Services\Reports\PdfGenerator;
-use Illuminate\Contracts\Bus\Dispatcher;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Storage;
-use Mockery;
 use Tests\TestCase;
 
 class DynamicPdfEndpointsTest extends TestCase
 {
-    protected function setUp(): void
-    {
-        parent::setUp();
-
-        Storage::fake((string) config('filesystems.default'));
-        Cache::flush();
-    }
-
     public function test_render_sync_with_simple_json_returns_pdf(): void
     {
         $generator = $this->fakePdfGenerator('%PDF-simulado-simple%');
@@ -96,6 +83,64 @@ class DynamicPdfEndpointsTest extends TestCase
         $this->assertStringContainsString('vip', $generator->receivedHtml);
     }
 
+    public function test_render_sync_with_complex_nested_json_preserves_relevant_business_context(): void
+    {
+        $generator = $this->fakePdfGenerator('%PDF-simulado-complexo%');
+
+        $this->app->instance(PdfGenerator::class, $generator);
+
+        $response = $this->postJson('/api/reports/dynamic-json/render', [
+            'document' => [
+                'mode' => 'sync',
+                'filename' => 'relatorio-faturas.pdf',
+                'title' => 'Relatorio de Faturas',
+                'subtitle' => 'Teste com payload real',
+            ],
+            'payload' => [
+                'id_posto' => 4,
+                'cpf_cnpj_posto' => '03357977000159',
+                'razao_social' => 'AUTO POSTO ENTRE RIOS LTDA',
+                'status_fat_posto' => 'E',
+                'parcial' => false,
+                'data_ult_pagamento' => null,
+                'faturas' => [
+                    [
+                        'id_fat_posto' => 519486,
+                        'data_fat_posto' => '2026-03-30',
+                        'data_vencimento' => '2026-04-01',
+                        'valor_pendente' => 50784.68,
+                        'valor_total' => 50784.68,
+                        'docs' => [
+                            [
+                                'id_transportadora' => 2221,
+                                'razao_social' => 'BELLUNO LOGISTICA E TRANSPORTES LTDA',
+                            ],
+                            [
+                                'id_transportadora' => 1541,
+                                'razao_social' => 'TRANSPORTADORA RODOMASTER - CAMPO MOURAO',
+                            ],
+                        ],
+                    ],
+                ],
+                'valor_total' => 50784.68,
+                'valor_pendente' => 50784.68,
+                'qtdTransportadoras' => 2,
+            ],
+        ]);
+
+        $response->assertOk();
+        $response->assertHeader('Content-Type', 'application/pdf');
+        $this->assertSame('%PDF-simulado-complexo%', $response->getContent());
+
+        $this->assertStringContainsString('Relatorio de Faturas', $generator->receivedHtml);
+        $this->assertStringContainsString('Teste com payload real', $generator->receivedHtml);
+        $this->assertStringContainsString('AUTO POSTO ENTRE RIOS LTDA', $generator->receivedHtml);
+        $this->assertStringContainsString('03357977000159', $generator->receivedHtml);
+        $this->assertStringContainsString('519486', $generator->receivedHtml);
+        $this->assertStringContainsString('BELLUNO LOGISTICA E TRANSPORTES LTDA', $generator->receivedHtml);
+        $this->assertStringContainsString('TRANSPORTADORA RODOMASTER - CAMPO MOURAO', $generator->receivedHtml);
+    }
+
     public function test_render_returns_validation_error_for_invalid_json_payload(): void
     {
         $response = $this->postJson('/api/reports/dynamic-json/render', [
@@ -115,103 +160,48 @@ class DynamicPdfEndpointsTest extends TestCase
         );
     }
 
-    public function test_render_async_flow_completes_and_exposes_status_and_download(): void
+    public function test_render_rejects_non_sync_mode_while_http_contract_is_sync_only(): void
     {
-        $this->markTestSkipped('Fluxo assíncrono temporariamente desativado no contrato HTTP.');
-
-        $generator = $this->fakePdfGenerator('%PDF-simulado-async%');
-        $dispatcher = $this->fakeAsyncDispatcher();
-
-        $this->app->instance(PdfGenerator::class, $generator);
-        $this->app->instance(Dispatcher::class, $dispatcher);
-
         $response = $this->postJson('/api/reports/dynamic-json/render', [
             'document' => [
                 'mode' => 'async',
-                'filename' => 'relatorio-assincrono.pdf',
-                'title' => 'Relatorio Assincrono',
+                'filename' => 'relatorio-invalido.pdf',
             ],
             'payload' => [
-                'clientes' => [
-                    ['nome' => 'Empresa XPTO', 'cidade' => 'Cuiaba'],
-                    ['nome' => 'Empresa Beta', 'cidade' => 'Sao Paulo'],
+                'cliente' => [
+                    'nome' => 'Empresa XPTO',
                 ],
             ],
         ]);
 
-        $jobUuid = (string) $response->json('job_uuid');
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['document.mode']);
 
-        $response->assertAccepted()
-            ->assertJsonPath('success', true)
-            ->assertJsonPath('mode', 'async')
-            ->assertJsonPath('status', 'queued')
-            ->assertJsonPath('download_url', null);
-        $this->assertNotSame('', $jobUuid);
         $this->assertSame(
-            route('reports.dynamic-json.status', ['job_uuid' => $jobUuid]),
-            $response->json('status_url'),
+            'O modo do documento deve ser sync.',
+            $response->json('errors')['document.mode'][0] ?? null,
         );
-
-        $statusResponse = $this->getJson("/api/reports/dynamic-json/jobs/{$jobUuid}");
-
-        $statusResponse->assertOk()
-            ->assertJsonPath('success', true)
-            ->assertJsonPath('job_uuid', $jobUuid)
-            ->assertJsonPath('status', 'completed')
-            ->assertJsonPath('download_available', true)
-            ->assertJsonPath(
-                'download_url',
-                route('reports.dynamic-json.download', ['job_uuid' => $jobUuid]),
-            );
-
-        $file = $statusResponse->json('file');
-
-        $this->assertIsArray($file);
-        $this->assertSame('relatorio-assincrono.pdf', $file['filename']);
-        Storage::disk((string) config('filesystems.default'))->assertExists($file['path']);
-
-        $downloadResponse = $this->get("/api/reports/dynamic-json/jobs/{$jobUuid}/download");
-
-        $downloadResponse->assertOk();
-        $this->assertStringContainsString(
-            'relatorio-assincrono.pdf',
-            (string) $downloadResponse->headers->get('content-disposition'),
-        );
-        $this->assertStringContainsString('Relatorio Assincrono', $generator->receivedHtml);
-        $this->assertStringContainsString('Empresa Beta', $generator->receivedHtml);
     }
 
-    private function fakePdfGenerator(string $binary): PdfGenerator
+    private function fakePdfGenerator(string $binary): FakePdfGenerator
     {
-        return new class ($binary) extends PdfGenerator
-        {
-            public string $receivedHtml = '';
-
-            public function __construct(
-                private readonly string $binary,
-            ) {}
-
-            public function generate(string $html): string
-            {
-                $this->receivedHtml = $html;
-
-                return $this->binary;
-            }
-        };
+        return new FakePdfGenerator($binary);
     }
 
-    private function fakeAsyncDispatcher(): Dispatcher
+}
+
+class FakePdfGenerator extends PdfGenerator
+{
+    public string $receivedHtml = '';
+
+    public function __construct(
+        private readonly string $binary,
+    ) {}
+
+    public function generate(string $html): string
     {
-        $dispatcher = Mockery::mock(Dispatcher::class);
-        $dispatcher->shouldReceive('dispatch')
-            ->once()
-            ->with(Mockery::type(GenerateDynamicPdfJob::class))
-            ->andReturnUsing(function (GenerateDynamicPdfJob $job) {
-                app()->call([$job, 'handle']);
+        $this->receivedHtml = $html;
 
-                return $job;
-            });
-
-        return $dispatcher;
+        return $this->binary;
     }
 }

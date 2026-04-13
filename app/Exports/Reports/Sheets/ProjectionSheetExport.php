@@ -238,7 +238,10 @@ class ProjectionSheetExport implements FromArray, WithDrawings, WithEvents, With
 
     private function companyDisplayName(): string
     {
-        $companyName = trim((string) data_get($this->document, 'context.company_name', ''));
+        $companyName = $this->resolveContextText(
+            data_get($this->document, 'context.company_name', ''),
+            ['razao_social', 'razao_social_posto', 'nome', 'nome_posto'],
+        );
 
         if ($companyName !== '') {
             return Str::upper($companyName);
@@ -249,7 +252,7 @@ class ProjectionSheetExport implements FromArray, WithDrawings, WithEvents, With
 
     private function companySecondaryLine(): string
     {
-        $secondaryLine = trim((string) data_get($this->document, 'context.secondary_line', ''));
+        $secondaryLine = $this->resolveContextText(data_get($this->document, 'context.secondary_line', ''));
 
         if ($secondaryLine !== '') {
             return $secondaryLine;
@@ -339,5 +342,41 @@ class ProjectionSheetExport implements FromArray, WithDrawings, WithEvents, With
         }
 
         return $trimmed;
+    }
+
+    /**
+     * @param  array<int, string>  $preferredKeys
+     */
+    private function resolveContextText(mixed $value, array $preferredKeys = []): string
+    {
+        if (is_string($value) || is_numeric($value)) {
+            return trim((string) $value);
+        }
+
+        if (! is_array($value)) {
+            return '';
+        }
+
+        foreach ($preferredKeys as $key) {
+            $candidate = $value[$key] ?? null;
+
+            if (is_string($candidate) || is_numeric($candidate)) {
+                $candidate = trim((string) $candidate);
+
+                if ($candidate !== '') {
+                    return $candidate;
+                }
+            }
+        }
+
+        foreach ($value as $candidate) {
+            $resolved = $this->resolveContextText($candidate, $preferredKeys);
+
+            if ($resolved !== '') {
+                return $resolved;
+            }
+        }
+
+        return '';
     }
 }

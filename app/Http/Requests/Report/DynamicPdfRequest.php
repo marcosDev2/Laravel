@@ -96,7 +96,7 @@ class DynamicPdfRequest extends FormRequest
     {
         return function (string $attribute, mixed $value, Closure $fail): void {
             if ($this->payloadSizeInBytes($value) > self::MAX_PAYLOAD_BYTES) {
-                $fail('O payload excede o tamanho máximo permitido de 1MB.');
+                $fail('O payload excede o tamanho máximo permitido de 100MB.');
             }
         };
     }
