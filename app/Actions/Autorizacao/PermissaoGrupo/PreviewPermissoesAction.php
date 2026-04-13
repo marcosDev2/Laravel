@@ -3,14 +3,20 @@
 namespace App\Actions\Autorizacao\PermissaoGrupo;
 
 use App\Models\Autorizacao\PermissaoGrupo;
+use App\Services\Autorizacao\PermissaoGrupoAccessService;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 class PreviewPermissoesAction
 {
+    public function __construct(
+        private readonly PermissaoGrupoAccessService $accessService,
+    ) {
+    }
+
     public function execute(array $grupoIds): array
     {
-        $permissoes = PermissaoGrupo::query()
+        $permissoes = $this->accessService->visibleQuery(PermissaoGrupo::query())
             ->with('permissoes:uuid,base,metodo')
             ->whereIn('uuid', $grupoIds)
             ->get()

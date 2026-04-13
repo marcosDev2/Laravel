@@ -46,8 +46,6 @@ class CreatePrevisaoDespesaAction
                 'conta_fluxo_uuid' => $data['conta_fluxo_uuid'],
                 'status_fatura_personalizado_uuid' => $data['status_fatura_personalizado_uuid'] ?? null,
                 'descricao' => $data['descricao'] ?? null,
-                'documento' => $data['documento'] ?? null,
-                'serie' => $data['serie'] ?? null,
                 'observacao' => $data['observacao'] ?? null,
                 'data_inicial_vencimento' => CarbonImmutable::parse($data['data_inicial_vencimento'])->toDateString(),
                 'tempo_indefinido' => $tempoIndefinido,

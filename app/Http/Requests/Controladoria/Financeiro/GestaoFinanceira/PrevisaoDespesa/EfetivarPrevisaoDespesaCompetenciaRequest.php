@@ -16,6 +16,16 @@ class EfetivarPrevisaoDespesaCompetenciaRequest extends FormRequest
         return [
             'data_emissao' => ['required', 'date'],
             'valor' => ['required', 'numeric', 'gt:0'],
+            'documento' => ['required', 'string', 'max:255'],
+            'serie' => ['required', 'string', 'max:255'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'documento.required' => 'Informe o documento na efetivacao.',
+            'serie.required' => 'Informe a serie na efetivacao.',
         ];
     }
 }

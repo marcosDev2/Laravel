@@ -2,8 +2,10 @@
 
 namespace Tests\Feature\Autorizacao;
 
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -86,6 +88,124 @@ class PermissaoCatalogAndGrupoTest extends TestCase
         ]);
     }
 
+    public function test_store_group_accepts_nivel_acesso_and_persists_it(): void
+    {
+        $permissionOne = $this->createPermissao('CONFIGURACAO/GRUPOS-PERMISSAO', 'GET');
+
+        $response = $this->postJson('/api/autorizacao/grupos-permissoes', [
+            'grupo_nome' => 'Grupo Hierarquia',
+            'nivel_acesso' => 5,
+            'permissao_ids' => [$permissionOne],
+        ]);
+
+        $response->assertStatus(201)
+            ->assertJsonPath('nivel_acesso', 5);
+
+        $groupUuid = (string) $response->json('uuid');
+
+        $this->assertDatabaseHas('autorizacao.permissao_grupo', [
+            'uuid' => $groupUuid,
+            'nivel_acesso' => 5,
+        ]);
+    }
+
+    public function test_update_group_can_change_nivel_acesso(): void
+    {
+        $permissionOne = $this->createPermissao('CONFIGURACAO/GRUPOS-PERMISSAO', 'GET');
+        $groupUuid = $this->createGrupoWithPermissoes('Grupo Atualizavel', [$permissionOne], 1);
+
+        $response = $this->patchJson("/api/autorizacao/grupos-permissoes/{$groupUuid}", [
+            'nivel_acesso' => 4,
+        ]);
+
+        $response->assertStatus(200)
+            ->assertJsonPath('nivel_acesso', 4);
+
+        $this->assertDatabaseHas('autorizacao.permissao_grupo', [
+            'uuid' => $groupUuid,
+            'nivel_acesso' => 4,
+        ]);
+    }
+
+    public function test_store_group_rejects_nivel_acesso_above_actor_level(): void
+    {
+        $permissionOne = $this->createPermissao('CONFIGURACAO/GRUPOS-PERMISSAO', 'GET');
+        $admin = $this->createUserWithPermissionGroupLevel(2);
+
+        $response = $this->actingAs($admin, 'sanctum')
+            ->postJson('/api/autorizacao/grupos-permissoes', [
+                'grupo_nome' => 'Grupo Restrito',
+                'nivel_acesso' => 5,
+                'permissao_ids' => [$permissionOne],
+            ]);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['nivel_acesso']);
+    }
+
+    public function test_store_group_accepts_tipo_pessoa_permitido_uuid(): void
+    {
+        $permissionOne = $this->createPermissao('CONFIGURACAO/GRUPOS-PERMISSAO', 'GET');
+        $tipoUuid = $this->tipoPessoaPermitidoUuid('empresa');
+
+        $response = $this->postJson('/api/autorizacao/grupos-permissoes', [
+            'grupo_nome' => 'Grupo Empresa',
+            'tipo_pessoa_permitido_uuid' => $tipoUuid,
+            'permissao_ids' => [$permissionOne],
+        ]);
+
+        $response->assertStatus(201)
+            ->assertJsonPath('tipo_pessoa_permitido_uuid', $tipoUuid);
+
+        $groupUuid = (string) $response->json('uuid');
+
+        $this->assertDatabaseHas('autorizacao.permissao_grupo', [
+            'uuid' => $groupUuid,
+            'tipo_pessoa_permitido_uuid' => $tipoUuid,
+        ]);
+    }
+
+    public function test_store_group_rejects_inactive_tipo_pessoa_permitido_uuid(): void
+    {
+        $permissionOne = $this->createPermissao('CONFIGURACAO/GRUPOS-PERMISSAO', 'GET');
+        $tipoUuid = $this->tipoPessoaPermitidoUuid('posto');
+
+        DB::table('autorizacao.grupo_empresarial_tipo_pessoa_permitido')
+            ->where('uuid', $tipoUuid)
+            ->update([
+                'ativo' => false,
+                'updated_at' => now(),
+            ]);
+
+        $response = $this->postJson('/api/autorizacao/grupos-permissoes', [
+            'grupo_nome' => 'Grupo Posto',
+            'tipo_pessoa_permitido_uuid' => $tipoUuid,
+            'permissao_ids' => [$permissionOne],
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['tipo_pessoa_permitido_uuid']);
+    }
+
+    public function test_update_group_can_change_tipo_pessoa_permitido_uuid(): void
+    {
+        $permissionOne = $this->createPermissao('CONFIGURACAO/GRUPOS-PERMISSAO', 'GET');
+        $tipoUuid = $this->tipoPessoaPermitidoUuid('transportadora');
+        $groupUuid = $this->createGrupoWithPermissoes('Grupo Atualizavel', [$permissionOne], 1);
+
+        $response = $this->patchJson("/api/autorizacao/grupos-permissoes/{$groupUuid}", [
+            'tipo_pessoa_permitido_uuid' => $tipoUuid,
+        ]);
+
+        $response->assertStatus(200)
+            ->assertJsonPath('tipo_pessoa_permitido_uuid', $tipoUuid);
+
+        $this->assertDatabaseHas('autorizacao.permissao_grupo', [
+            'uuid' => $groupUuid,
+            'tipo_pessoa_permitido_uuid' => $tipoUuid,
+        ]);
+    }
+
     public function test_preview_permissions_from_selected_groups_returns_consolidated_tree(): void
     {
         $firstGet = $this->createPermissao('CONFIGURACAO/USUARIOS', 'GET');
@@ -140,13 +260,14 @@ class PermissaoCatalogAndGrupoTest extends TestCase
         return $uuid;
     }
 
-    private function createGrupoWithPermissoes(string $nome, array $permissaoIds): string
+    private function createGrupoWithPermissoes(string $nome, array $permissaoIds, int $nivelAcesso = 1): string
     {
         $groupUuid = (string) Str::uuid();
 
         DB::table('autorizacao.permissao_grupo')->insert([
             'uuid' => $groupUuid,
             'grupo_nome' => $nome,
+            'nivel_acesso' => $nivelAcesso,
             'created_at' => now(),
             'updated_at' => now(),
         ]);
@@ -162,5 +283,44 @@ class PermissaoCatalogAndGrupoTest extends TestCase
         }
 
         return $groupUuid;
+    }
+
+    private function createUserWithPermissionGroupLevel(int $nivelAcesso): User
+    {
+        $user = User::create([
+            'uuid' => (string) Str::uuid(),
+            'cpf' => (string) random_int(10000000000, 99999999999),
+            'senha' => Hash::make('Senha@123'),
+            'email' => sprintf('user.%s@example.com', Str::lower(Str::random(8))),
+            'nome' => 'Usuário Teste',
+            'status' => true,
+        ]);
+
+        $groupUuid = (string) Str::uuid();
+
+        DB::table('autorizacao.permissao_grupo')->insert([
+            'uuid' => $groupUuid,
+            'grupo_nome' => 'GRUPO CONTROLE',
+            'nivel_acesso' => $nivelAcesso,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        DB::table('autorizacao.usuario_permissao_grupo')->insert([
+            'uuid' => (string) Str::uuid(),
+            'usuario_uuid' => $user->uuid,
+            'grupo_uuid' => $groupUuid,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return $user;
+    }
+
+    private function tipoPessoaPermitidoUuid(string $tipo): string
+    {
+        return (string) DB::table('autorizacao.grupo_empresarial_tipo_pessoa_permitido')
+            ->where('tipo', $tipo)
+            ->value('uuid');
     }
 }

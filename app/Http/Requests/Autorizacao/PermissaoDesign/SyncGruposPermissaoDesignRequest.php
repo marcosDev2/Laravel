@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Autorizacao\PermissaoDesign;
 
+use App\Rules\Autorizacao\GrupoPermissaoDisponivelParaContexto;
 use Illuminate\Foundation\Http\FormRequest;
 
 class SyncGruposPermissaoDesignRequest extends FormRequest
@@ -15,7 +16,11 @@ class SyncGruposPermissaoDesignRequest extends FormRequest
     {
         return [
             'grupo_uuids' => 'present|array',
-            'grupo_uuids.*' => 'string|exists:pgsql.autorizacao.permissao_grupo,uuid',
+            'grupo_uuids.*' => [
+                'string',
+                'exists:pgsql.autorizacao.permissao_grupo,uuid',
+                new GrupoPermissaoDisponivelParaContexto(),
+            ],
         ];
     }
 

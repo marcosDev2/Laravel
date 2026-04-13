@@ -20,6 +20,8 @@ class FaturaOperacionalSeederTest extends TestCase
             'uuid' => FaturaOperacionalSeedHelper::uuid(FaturaOperacionalSeedHelper::PARAMETRO_EMISSAO),
             'pessoa_uuid' => ConferenciaSeedHelper::BENEFICIARIO_A,
             'produto_servicos_uuid' => ConferenciaSeedHelper::PRODUTO_DOC_FRETE,
+            'historico_uuid_lancamento' => FaturaOperacionalSeedHelper::uuid('faturamento.operacional.financeiro.emissao.historico.lancamento'),
+            'historico_uuid_consumo' => FaturaOperacionalSeedHelper::uuid('faturamento.operacional.financeiro.emissao.historico.consumo'),
             'ativo' => true,
         ]);
 
@@ -27,6 +29,8 @@ class FaturaOperacionalSeederTest extends TestCase
             'uuid' => FaturaOperacionalSeedHelper::uuid(FaturaOperacionalSeedHelper::PARAMETRO_CONSUMO),
             'pessoa_uuid' => ConferenciaSeedHelper::BENEFICIARIO_B,
             'produto_servicos_uuid' => ConferenciaSeedHelper::PRODUTO_CIOT,
+            'historico_uuid_lancamento' => FaturaOperacionalSeedHelper::uuid('faturamento.operacional.financeiro.consumo.historico.lancamento'),
+            'historico_uuid_consumo' => FaturaOperacionalSeedHelper::uuid('faturamento.operacional.financeiro.consumo.historico.consumo'),
             'ativo' => true,
         ]);
 

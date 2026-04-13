@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Autorizacao\PermissaoGrupo;
 
+use App\Rules\Autorizacao\NivelAcessoPermitidoParaUsuario;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -22,6 +23,21 @@ class UpdatePermissaoGrupoRequest extends FormRequest
                 Rule::unique(config('database.default') . '.autorizacao.permissao_grupo', 'grupo_nome')
                     ->ignore($this->route('id'), 'uuid'),
             ],
+            'tipo_pessoa_permitido_uuid' => [
+                'sometimes',
+                'nullable',
+                'uuid',
+                Rule::exists(config('database.default') . '.autorizacao.grupo_empresarial_tipo_pessoa_permitido', 'uuid')
+                    ->where(fn ($query) => $query->where('ativo', true)),
+            ],
+            'nivel_acesso' => [
+                'sometimes',
+                'nullable',
+                'integer',
+                'min:1',
+                'max:5',
+                new NivelAcessoPermitidoParaUsuario(),
+            ],
         ];
     }
 
@@ -30,5 +46,25 @@ class UpdatePermissaoGrupoRequest extends FormRequest
         if ($this->has('grupo_nome')) {
             $this->merge(['grupo_nome' => mb_strtoupper($this->grupo_nome)]);
         }
+
+        if ($this->has('tipo_pessoa_permitido_uuid') && blank($this->input('tipo_pessoa_permitido_uuid'))) {
+            $this->merge(['tipo_pessoa_permitido_uuid' => null]);
+        }
+
+        if ($this->has('nivel_acesso') && blank($this->input('nivel_acesso'))) {
+            $this->merge(['nivel_acesso' => null]);
+        }
+    }
+
+    public function messages(): array
+    {
+        return [
+            'grupo_nome.unique' => 'O nome do grupo de permissão já está em uso.',
+            'nivel_acesso.integer' => 'O nível de acesso deve ser um número inteiro.',
+            'nivel_acesso.min' => 'O nível de acesso não pode ser menor que 1.',
+            'nivel_acesso.max' => 'O nível de acesso não pode ser maior que 5.',
+            'tipo_pessoa_permitido_uuid.uuid' => 'O tipo de pessoa permitido deve ser um UUID válido.',
+            'tipo_pessoa_permitido_uuid.exists' => 'O tipo de pessoa permitido informado não existe ou não está ativo.',
+        ];
     }
 }

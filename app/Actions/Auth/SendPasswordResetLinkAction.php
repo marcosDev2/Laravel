@@ -7,10 +7,12 @@ use Illuminate\Support\Facades\Password;
 
 class SendPasswordResetLinkAction
 {
-    public function execute(string $email): void
+    public function execute(string $cpf): void
     {
+        $cpf = preg_replace('/\D/', '', $cpf) ?? $cpf;
+
         $user = User::query()
-            ->whereRaw('lower(email) = lower(?)', [$email])
+            ->where('cpf', $cpf)
             ->where('ativo', true)
             ->first();
 

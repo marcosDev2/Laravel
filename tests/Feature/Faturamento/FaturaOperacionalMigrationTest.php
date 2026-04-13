@@ -59,4 +59,27 @@ class FaturaOperacionalMigrationTest extends TestCase
             'updated_at',
         ]));
     }
+
+    public function test_faturamento_parametros_and_financeiro_link_tables_include_financial_columns(): void
+    {
+        $this->assertTrue(Schema::hasColumns('faturamento.parametros_fatura', [
+            'historico_uuid_lancamento',
+            'categoria_financeira_uuid_lancamento',
+            'centro_custo_uuid_lancamento',
+            'conta_fluxo_uuid_lancamento',
+            'historico_uuid_consumo',
+            'categoria_financeira_uuid_consumo',
+            'centro_custo_uuid_consumo',
+            'conta_fluxo_uuid_consumo',
+        ]));
+
+        $this->assertTrue(Schema::hasTable('faturamento.fatura_financeiro'));
+        $this->assertTrue(Schema::hasColumns('faturamento.fatura_financeiro', [
+            'uuid',
+            'fatura_uuid',
+            'financeiro_fatura_uuid',
+            'created_at',
+            'updated_at',
+        ]));
+    }
 }
