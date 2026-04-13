@@ -23,6 +23,10 @@ class GenerateExcelJobTest extends TestCase
         $job = new GenerateExcelJob('job-123', $input);
 
         $jobStore->expects($this->once())
+            ->method('get')
+            ->with('job-123')
+            ->willReturn([]);
+        $jobStore->expects($this->once())
             ->method('hasStoredFile')
             ->with('job-123')
             ->willReturn(false);
@@ -66,6 +70,10 @@ class GenerateExcelJobTest extends TestCase
         ]);
 
         $jobStore->expects($this->once())
+            ->method('get')
+            ->with('job-123')
+            ->willReturn([]);
+        $jobStore->expects($this->once())
             ->method('hasStoredFile')
             ->with('job-123')
             ->willReturn(false);
@@ -81,6 +89,37 @@ class GenerateExcelJobTest extends TestCase
 
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('Falha ao gerar Excel.');
+
+        $job->handle($service, $jobStore);
+    }
+
+    public function test_handle_returns_early_when_job_was_already_completed(): void
+    {
+        $service = $this->createMock(JsonToExcelService::class);
+        $jobStore = $this->createMock(DynamicExcelJobStore::class);
+
+        $job = new GenerateExcelJob('job-123', [
+            'document' => ['filename' => 'relatorio.xlsx'],
+            'payload' => ['cliente' => ['nome' => 'XPTO']],
+        ]);
+
+        $jobStore->expects($this->once())
+            ->method('get')
+            ->with('job-123')
+            ->willReturn([
+                'job_uuid' => 'job-123',
+                'status' => 'completed',
+                'strategy' => 'flatten',
+                'estimate' => ['estimated_rows' => 1, 'estimated_sheets' => 1],
+            ]);
+        $jobStore->expects($this->once())
+            ->method('hasStoredFile')
+            ->with('job-123')
+            ->willReturn(true);
+        $jobStore->expects($this->never())->method('markProcessing');
+        $service->expects($this->never())->method('buildExcelArtifact');
+        $jobStore->expects($this->never())->method('storeExcel');
+        $jobStore->expects($this->never())->method('markCompleted');
 
         $job->handle($service, $jobStore);
     }

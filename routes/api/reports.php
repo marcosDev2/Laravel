@@ -28,11 +28,18 @@ Route::middleware('auth:sanctum')
     ->prefix('reports/dynamic-json/excel')
     ->controller(DynamicExcelController::class)
     ->group(function () {
+        // Fluxo ativo no momento: exportação síncrona via POST /export.
+        // Enquanto o time trabalhar apenas com o modo sync, mantemos
+        // somente esta rota exposta no contrato HTTP.
         Route::post('export', 'export')->name('reports.dynamic-json.excel.export');
-        Route::get('jobs/{job_uuid}', 'status')
-            ->whereUuid('job_uuid')
-            ->name('reports.dynamic-json.excel.status');
-        Route::get('jobs/{job_uuid}/download', 'download')
-            ->whereUuid('job_uuid')
-            ->name('reports.dynamic-json.excel.download');
+
+        // Rotas do fluxo assíncrono mantidas desativadas temporariamente.
+        // Quando o módulo voltar a operar com queue/status/download, basta
+        // reabilitar estas duas rotas sem refazer a camada de serviço.
+        // Route::get('jobs/{job_uuid}', 'status')
+        //     ->whereUuid('job_uuid')
+        //     ->name('reports.dynamic-json.excel.status');
+        // Route::get('jobs/{job_uuid}/download', 'download')
+        //     ->whereUuid('job_uuid')
+        //     ->name('reports.dynamic-json.excel.download');
     });

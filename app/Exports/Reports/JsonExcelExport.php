@@ -18,12 +18,13 @@ class JsonExcelExport implements WithMultipleSheets
      */
     public function __construct(
         private readonly array $projection,
+        private readonly array $document = [],
     ) {}
 
     public function sheets(): array
     {
         return array_map(
-            static fn (array $sheet): ProjectionSheetExport => new ProjectionSheetExport($sheet),
+            fn (array $sheet): ProjectionSheetExport => new ProjectionSheetExport($sheet, $this->document),
             $this->projection['sheets'],
         );
     }

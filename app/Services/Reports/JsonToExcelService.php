@@ -12,12 +12,20 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Maatwebsite\Excel\Excel as ExcelWriter;
 use Maatwebsite\Excel\Exporter;
+use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
 class JsonToExcelService
 {
+    private const JOB_NOT_FOUND_MESSAGE = 'Job de exportação JSON para Excel não encontrado.';
+
+    private const DOWNLOAD_NOT_READY_MESSAGE = 'O arquivo Excel ainda não está disponível para download.';
+
+    private const DOWNLOAD_EXPIRED_MESSAGE = 'O artefato Excel gerado expirou ou não está mais disponível para download.';
+
     public function __construct(
         private readonly JsonTabularProjectionBuilder $projectionBuilder,
         private readonly ProjectionEstimator $projectionEstimator,
@@ -25,6 +33,7 @@ class JsonToExcelService
         private readonly Dispatcher $dispatcher,
         private readonly UrlGenerator $urlGenerator,
         private readonly Exporter $excelExporter,
+        private readonly ?LoggerInterface $logger = null,
     ) {}
 
     public function handle(array $input): Response
@@ -81,7 +90,13 @@ class JsonToExcelService
         }
 
         $binary = $this->excelExporter->raw(
-            new JsonExcelExport($projection),
+            new JsonExcelExport($projection, [
+                'title' => $document['title'] ?? 'Documento dinâmico',
+                'subtitle' => $document['subtitle'] ?? null,
+                'generated_at' => now()->format('d/m/Y H:i:s'),
+                'header' => is_array($document['header'] ?? null) ? $document['header'] : [],
+                'context' => $this->extractDocumentContext($payload),
+            ]),
             ExcelWriter::XLSX,
         );
 
@@ -98,6 +113,7 @@ class JsonToExcelService
         $document = $input['document'] ?? [];
         $payload = $decodedPayload ?? $this->decodePayload($input['payload'] ?? []);
         $estimate = $estimate ?? $this->projectionEstimator->estimate($payload, $input['export'] ?? []);
+        $strategy = $this->resolveStrategy((string) data_get($input, 'export.strategy', 'auto'), $estimate);
 
         $jobPayload = [
             ...$input,
@@ -107,10 +123,15 @@ class JsonToExcelService
                 'mode' => 'async',
                 'job_uuid' => $jobUuid,
             ],
+            'export' => [
+                ...($input['export'] ?? []),
+                'strategy' => $strategy,
+            ],
             '_estimate' => $estimate,
         ];
 
         $this->jobStore->createQueued($jobUuid, $jobPayload);
+        $this->logAsyncLifecycle('queued', $jobUuid, $strategy, $estimate);
 
         try {
             $this->dispatcher->dispatch(new GenerateExcelJob($jobUuid, $jobPayload));
@@ -137,7 +158,7 @@ class JsonToExcelService
         if ($status === null) {
             return new JsonResponse([
                 'success' => false,
-                'message' => 'Job de geração dinâmica de Excel não encontrado.',
+                'message' => self::JOB_NOT_FOUND_MESSAGE,
                 'job_uuid' => $jobUuid,
             ], Response::HTTP_NOT_FOUND);
         }
@@ -162,7 +183,7 @@ class JsonToExcelService
         if ($status === null) {
             return new JsonResponse([
                 'success' => false,
-                'message' => 'Job de geração dinâmica de Excel não encontrado.',
+                'message' => self::JOB_NOT_FOUND_MESSAGE,
                 'job_uuid' => $jobUuid,
             ], Response::HTTP_NOT_FOUND);
         }
@@ -170,7 +191,7 @@ class JsonToExcelService
         if (($status['status'] ?? null) !== 'completed') {
             return new JsonResponse([
                 'success' => false,
-                'message' => 'O arquivo Excel ainda não está disponível para download.',
+                'message' => self::DOWNLOAD_NOT_READY_MESSAGE,
                 'job_uuid' => $jobUuid,
                 'status' => $status['status'] ?? 'unknown',
             ], Response::HTTP_CONFLICT);
@@ -179,7 +200,7 @@ class JsonToExcelService
         if (! $this->jobStore->hasStoredFile($jobUuid)) {
             return new JsonResponse([
                 'success' => false,
-                'message' => 'O arquivo Excel gerado não está mais disponível para download.',
+                'message' => self::DOWNLOAD_EXPIRED_MESSAGE,
                 'job_uuid' => $jobUuid,
                 'status' => $status['status'] ?? 'unknown',
             ], Response::HTTP_GONE);
@@ -231,5 +252,131 @@ class JsonToExcelService
         return $this->urlGenerator->route('reports.dynamic-json.excel.download', [
             'job_uuid' => $jobUuid,
         ]);
+    }
+
+    private function logAsyncLifecycle(string $status, string $jobUuid, string $strategy, array $estimate, ?int $durationMs = null): void
+    {
+        $this->logger()->info('reports.dynamic_excel.async', array_filter([
+            'job_uuid' => $jobUuid,
+            'status' => $status,
+            'strategy' => $strategy,
+            'estimated_rows' => $estimate['estimated_rows'] ?? null,
+            'estimated_sheets' => $estimate['estimated_sheets'] ?? null,
+            'duration_ms' => $durationMs,
+        ], static fn (mixed $value): bool => $value !== null));
+    }
+
+    private function logger(): LoggerInterface
+    {
+        return $this->logger ?? new NullLogger();
+    }
+
+    private function extractDocumentContext(mixed $payload): array
+    {
+        $root = $this->normalizeContextValue($payload);
+        $subject = is_array($root) && array_is_list($root)
+            ? $this->normalizeContextValue($root[0] ?? [])
+            : $root;
+
+        if (! is_array($subject)) {
+            return [
+                'company_name' => null,
+                'secondary_line' => null,
+                'highlights' => [],
+            ];
+        }
+
+        $highlights = [];
+
+        foreach ($this->highlightCandidates($root, $subject) as $label => $value) {
+            if ($value === null || $value === '') {
+                continue;
+            }
+
+            $highlights[] = [
+                'label' => $label,
+                'value' => $value,
+            ];
+        }
+
+        return [
+            'company_name' => $this->firstAvailable($subject, [
+                'razao_social',
+                'razao_social_posto',
+                'empresa',
+                'nome',
+                'nome_posto',
+                'cliente',
+                'transportadora',
+                'fornecedor',
+            ]),
+            'secondary_line' => $this->buildSecondaryLine($subject),
+            'highlights' => array_slice($highlights, 0, 6),
+        ];
+    }
+
+    private function highlightCandidates(mixed $root, array $subject): array
+    {
+        return [
+            'Posto' => $subject['id_posto'] ?? null,
+            'Documento' => $this->firstAvailable($subject, ['cpf_cnpj_posto', 'cpf_cnpj', 'cnpj', 'cpf', 'documento']),
+            'Status' => $subject['status_fat_posto'] ?? ($subject['status'] ?? null),
+            'Faturas' => isset($subject['faturas']) && is_array($subject['faturas']) ? count($subject['faturas']) : null,
+            'Transportadoras' => $subject['qtdTransportadoras'] ?? null,
+            'Valor total' => $subject['valor_total'] ?? null,
+            'Valor pendente' => $subject['valor_pendente'] ?? null,
+            'Registros' => is_array($root) && array_is_list($root) ? count($root) : null,
+        ];
+    }
+
+    private function buildSecondaryLine(array $subject): ?string
+    {
+        $parts = array_values(array_filter([
+            $this->firstAvailable($subject, ['cpf_cnpj_posto', 'cpf_cnpj', 'cnpj', 'cpf', 'documento']),
+            isset($subject['id_posto']) ? 'Posto '.$subject['id_posto'] : null,
+            $subject['status_fat_posto'] ?? ($subject['status'] ?? null),
+        ], static fn (mixed $value): bool => is_string($value) ? trim($value) !== '' : $value !== null));
+
+        if ($parts === []) {
+            return null;
+        }
+
+        return implode('  •  ', array_map(static fn (mixed $value): string => (string) $value, $parts));
+    }
+
+    private function firstAvailable(array $source, array $keys): mixed
+    {
+        foreach ($keys as $key) {
+            $value = $source[$key] ?? null;
+
+            if ($value !== null && $value !== '') {
+                return $value;
+            }
+        }
+
+        return null;
+    }
+
+    private function normalizeContextValue(mixed $value): mixed
+    {
+        if ($value instanceof \JsonSerializable) {
+            $value = $value->jsonSerialize();
+        }
+
+        if ($value instanceof \stdClass) {
+            $value = get_object_vars($value);
+        }
+
+        if (! is_array($value)) {
+            return $value;
+        }
+
+        $normalized = [];
+
+        foreach ($value as $key => $item) {
+            $normalized[$key] = $this->normalizeContextValue($item);
+        }
+
+        return $normalized;
     }
 }

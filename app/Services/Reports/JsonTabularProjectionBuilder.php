@@ -87,8 +87,9 @@ class JsonTabularProjectionBuilder
     private function buildExplodeSheet(mixed $payload, array $options): array
     {
         $explodePath = $options['explode_paths'][0] ?? null;
+        $explicitExplodePath = is_string($explodePath) && $explodePath !== '';
 
-        if (! is_string($explodePath) || $explodePath === '') {
+        if (! $explicitExplodePath) {
             $candidatePaths = $this->projectionEstimator->discoverObjectArrayPaths($payload);
             $explodePath = $candidatePaths[0] ?? '';
         }
@@ -96,6 +97,10 @@ class JsonTabularProjectionBuilder
         $rows = $this->collectExplodedRows($payload, $this->segments((string) $explodePath), [], '', $options);
 
         if ($rows === []) {
+            if ($explicitExplodePath) {
+                throw new InvalidArgumentException('Não foi possível localizar o explode path informado no payload.');
+            }
+
             if (is_array($payload) && array_is_list($payload)) {
                 $rows = $this->collectTargetRows($payload, [], '', $options);
             } else {
@@ -223,6 +228,8 @@ class JsonTabularProjectionBuilder
                 return [$prefix === '' ? 'value' : $prefix => $this->joinPrimitiveList($value, (string) $options['delimiter'])];
             }
 
+            // Arrays de objetos ou listas mistas abaixo de um campo viram JSON string
+            // para manter a projeção determinística e evitar explosão cartesiana.
             if ($prefix === '') {
                 return ['value' => $this->encodeComplexValue($value)];
             }

@@ -13,8 +13,12 @@ class SheetNameResolver
         $base = $this->sanitize($name);
         $candidate = $base;
         $suffix = 2;
+        $normalizedUsedNames = array_map(
+            static fn (mixed $usedName): string => Str::lower((string) $usedName),
+            $usedNames,
+        );
 
-        while (in_array($candidate, $usedNames, true)) {
+        while (in_array(Str::lower($candidate), $normalizedUsedNames, true)) {
             $suffixLabel = '-'.$suffix;
             $candidate = Str::limit($base, self::MAX_LENGTH - strlen($suffixLabel), '')
                 .$suffixLabel;

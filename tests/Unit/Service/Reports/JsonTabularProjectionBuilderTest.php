@@ -3,6 +3,7 @@
 namespace Tests\Unit\Service\Reports;
 
 use App\Services\Reports\JsonTabularProjectionBuilder;
+use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 
 class JsonTabularProjectionBuilderTest extends TestCase
@@ -92,6 +93,30 @@ class JsonTabularProjectionBuilderTest extends TestCase
         $this->assertSame('Operacoes', $sheet['rows'][1][2]);
     }
 
+    public function test_build_explode_keeps_missing_fields_as_empty_cells(): void
+    {
+        $builder = new JsonTabularProjectionBuilder();
+
+        $projection = $builder->build([
+            'empresa' => [
+                'nome' => 'Empresa XPTO',
+                'contatos' => [
+                    ['nome' => 'Maria', 'cargo' => 'Financeiro'],
+                    ['nome' => 'Joao'],
+                ],
+            ],
+        ], [
+            'strategy' => 'explode',
+            'explode_paths' => ['empresa.contatos'],
+        ]);
+
+        $sheet = $projection['sheets'][0];
+
+        $this->assertSame(['empresa.nome', 'empresa.contatos.nome', 'empresa.contatos.cargo'], $sheet['headings']);
+        $this->assertSame('Joao', $sheet['rows'][1][1]);
+        $this->assertNull($sheet['rows'][1][2]);
+    }
+
     public function test_build_serializes_nested_arrays_instead_of_creating_cartesian_explosion(): void
     {
         $builder = new JsonTabularProjectionBuilder();
@@ -116,5 +141,135 @@ class JsonTabularProjectionBuilderTest extends TestCase
         $this->assertSame(['clientes.nome', 'clientes.contratos'], $sheet['headings']);
         $this->assertCount(1, $sheet['rows']);
         $this->assertSame('[{"numero":"C-1"},{"numero":"C-2"}]', $sheet['rows'][0][1]);
+    }
+
+    public function test_build_multi_sheet_generates_root_and_derived_sheets_for_tableable_arrays(): void
+    {
+        $builder = new JsonTabularProjectionBuilder();
+
+        $projection = $builder->build([
+            'empresa' => [
+                'nome' => 'Empresa XPTO',
+                'contatos' => [
+                    ['nome' => 'Maria', 'cargo' => 'Financeiro'],
+                    ['nome' => 'Joao', 'cargo' => 'Operacoes'],
+                ],
+                'contratos' => [
+                    ['numero' => 'CTR-01', 'status' => 'ativo'],
+                ],
+            ],
+        ], [
+            'strategy' => 'multi_sheet',
+        ]);
+
+        $this->assertSame('multi_sheet', $projection['strategy']);
+        $this->assertCount(3, $projection['sheets']);
+        $this->assertSame('Root', $projection['sheets'][0]['name']);
+        $this->assertSame('empresa contatos', $projection['sheets'][1]['name']);
+        $this->assertSame(['empresa.nome', 'empresa.contatos.nome', 'empresa.contatos.cargo'], $projection['sheets'][1]['headings']);
+        $this->assertSame('Empresa XPTO', $projection['sheets'][1]['rows'][0][0]);
+        $this->assertSame('Maria', $projection['sheets'][1]['rows'][0][1]);
+        $this->assertSame('empresa contratos', $projection['sheets'][2]['name']);
+    }
+
+    public function test_build_auto_selects_multi_sheet_when_payload_has_multiple_relevant_collections(): void
+    {
+        $builder = new JsonTabularProjectionBuilder();
+
+        $projection = $builder->build([
+            'empresa' => [
+                'nome' => 'Empresa XPTO',
+                'contatos' => [
+                    ['nome' => 'Maria'],
+                ],
+                'contratos' => [
+                    ['numero' => 'CTR-01'],
+                ],
+            ],
+        ], [
+            'strategy' => 'auto',
+        ]);
+
+        $this->assertSame('multi_sheet', $projection['strategy']);
+        $this->assertCount(3, $projection['sheets']);
+    }
+
+    public function test_build_auto_falls_back_to_flatten_for_mixed_array_payload(): void
+    {
+        $builder = new JsonTabularProjectionBuilder();
+
+        $projection = $builder->build([
+            'eventos' => [
+                ['tipo' => 'erro', 'codigo' => 10],
+                'evento manual',
+            ],
+        ], [
+            'strategy' => 'auto',
+        ]);
+
+        $sheet = $projection['sheets'][0];
+
+        $this->assertSame('flatten', $projection['strategy']);
+        $this->assertSame(['eventos'], $sheet['headings']);
+        $this->assertSame('[{"tipo":"erro","codigo":10},"evento manual"]', $sheet['rows'][0][0]);
+    }
+
+    public function test_build_flatten_handles_root_mixed_array_without_losing_order(): void
+    {
+        $builder = new JsonTabularProjectionBuilder();
+
+        $projection = $builder->build([
+            ['nome' => 'Maria', 'cidade' => 'Cuiaba'],
+            'evento manual',
+            ['nome' => 'Joao', 'cargo' => 'Operacoes'],
+        ], [
+            'strategy' => 'flatten',
+        ]);
+
+        $sheet = $projection['sheets'][0];
+
+        $this->assertSame(['nome', 'cidade', 'value', 'cargo'], $sheet['headings']);
+        $this->assertSame('Maria', $sheet['rows'][0][0]);
+        $this->assertSame('evento manual', $sheet['rows'][1][2]);
+        $this->assertSame('Joao', $sheet['rows'][2][0]);
+        $this->assertSame('Operacoes', $sheet['rows'][2][3]);
+    }
+
+    public function test_build_sanitizes_values_with_excel_formula_prefixes(): void
+    {
+        $builder = new JsonTabularProjectionBuilder();
+
+        $projection = $builder->build([
+            'cliente' => [
+                'nome' => '=CMD()',
+                'saldo' => '-10',
+            ],
+        ], [
+            'strategy' => 'flatten',
+        ]);
+
+        $sheet = $projection['sheets'][0];
+
+        $this->assertSame(["'=CMD()", "'-10"], $sheet['rows'][0]);
+    }
+
+    public function test_build_explode_throws_clear_error_when_explicit_path_is_not_found(): void
+    {
+        $builder = new JsonTabularProjectionBuilder();
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Não foi possível localizar o explode path informado no payload.');
+
+        $builder->build([
+            'empresa' => [
+                'nome' => 'Empresa XPTO',
+                'contatos' => [
+                    ['nome' => 'Maria'],
+                ],
+            ],
+        ], [
+            'strategy' => 'explode',
+            'explode_paths' => ['empresa.inexistente'],
+        ]);
     }
 }

@@ -2,6 +2,8 @@
 
 namespace App\Services\Reports;
 
+use Illuminate\Container\Container;
+
 class ProjectionEstimator
 {
     public const ASYNC_PAYLOAD_THRESHOLD_BYTES = 524288;
@@ -19,6 +21,7 @@ class ProjectionEstimator
      *     estimated_sheets: int,
      *     candidate_paths: array<int, string>,
      *     recommended_strategy: string,
+     *     selected_strategy: string,
      *     should_queue: bool
      * }
      */
@@ -27,11 +30,17 @@ class ProjectionEstimator
         $normalized = $this->normalizeInputValue($payload);
         $candidatePaths = $this->discoverObjectArrayPaths($normalized);
         $recommendedStrategy = $this->recommendStrategy($normalized, $candidatePaths);
+        $selectedStrategy = $this->selectedStrategy($options, $recommendedStrategy);
         $estimatedRows = $this->estimateRows($normalized, $candidatePaths, $options);
-        $estimatedColumns = $this->estimateColumns($normalized, $options);
-        $estimatedSheets = $this->estimateSheets($recommendedStrategy, $candidatePaths, $options);
+        $estimatedColumns = $this->estimateColumns($normalized, $options, $selectedStrategy);
+        $estimatedSheets = $this->estimateSheets($selectedStrategy, $candidatePaths, $options);
         $estimatedCells = max(1, $estimatedRows) * max(1, $estimatedColumns);
         $payloadSize = $this->payloadSizeInBytes($normalized);
+
+        $payloadThreshold = $this->configuredInt('reports.dynamic_excel.async.payload_threshold_bytes', self::ASYNC_PAYLOAD_THRESHOLD_BYTES);
+        $rowThreshold = $this->configuredInt('reports.dynamic_excel.async.row_threshold', self::ASYNC_ROW_THRESHOLD);
+        $cellThreshold = $this->configuredInt('reports.dynamic_excel.async.cell_threshold', self::ASYNC_CELL_THRESHOLD);
+        $sheetThreshold = $this->configuredInt('reports.dynamic_excel.async.sheet_threshold', 3);
 
         return [
             'payload_size_bytes' => $payloadSize,
@@ -41,10 +50,11 @@ class ProjectionEstimator
             'estimated_sheets' => $estimatedSheets,
             'candidate_paths' => $candidatePaths,
             'recommended_strategy' => $recommendedStrategy,
-            'should_queue' => $payloadSize > self::ASYNC_PAYLOAD_THRESHOLD_BYTES
-                || $estimatedRows > self::ASYNC_ROW_THRESHOLD
-                || $estimatedCells > self::ASYNC_CELL_THRESHOLD
-                || $estimatedSheets > 3,
+            'selected_strategy' => $selectedStrategy,
+            'should_queue' => $payloadSize > $payloadThreshold
+                || $estimatedRows > $rowThreshold
+                || $estimatedCells > $cellThreshold
+                || $estimatedSheets > $sheetThreshold,
         ];
     }
 
@@ -60,7 +70,7 @@ class ProjectionEstimator
             return $paths;
         }
 
-        if ($this->isObjectArray($value) && $path !== '') {
+        if ($this->isTableableObjectArray($value) && $path !== '') {
             $paths[] = $path;
         }
 
@@ -87,7 +97,7 @@ class ProjectionEstimator
         $value = $this->normalizeInputValue($payload);
 
         if (is_array($value) && array_is_list($value)) {
-            if ($this->isObjectArray($value)) {
+            if ($this->isTableableObjectArray($value)) {
                 return 'explode';
             }
 
@@ -128,10 +138,12 @@ class ProjectionEstimator
         return $rows;
     }
 
-    private function estimateColumns(mixed $payload, array $options): int
+    private function estimateColumns(mixed $payload, array $options, string $selectedStrategy): int
     {
         $maxColumns = (int) ($options['max_columns'] ?? 500);
-        $count = $this->countColumnCandidates($this->normalizeInputValue($payload), '', 0, (int) ($options['max_depth'] ?? 10));
+        $count = $selectedStrategy === 'flatten'
+            ? $this->countColumnCandidates($this->normalizeInputValue($payload), '', 0, (int) ($options['max_depth'] ?? 10))
+            : count($this->collectColumnCandidates($this->normalizeInputValue($payload), '', 0, (int) ($options['max_depth'] ?? 10)));
 
         return max(1, min($count, $maxColumns));
     }
@@ -162,7 +174,7 @@ class ProjectionEstimator
                 return 1;
             }
 
-            if ($this->isObjectArray($value)) {
+            if ($this->isTableableObjectArray($value)) {
                 $columns = [];
 
                 foreach ($value as $item) {
@@ -188,6 +200,54 @@ class ProjectionEstimator
         }
 
         return max(1, $count);
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function collectColumnCandidates(mixed $value, string $path, int $depth, int $maxDepth): array
+    {
+        if ($depth >= $maxDepth) {
+            return [$path === '' ? 'value' : $path];
+        }
+
+        if (! is_array($value)) {
+            return [$path === '' ? 'value' : $path];
+        }
+
+        if ($value === []) {
+            return [$path === '' ? 'value' : $path];
+        }
+
+        if (array_is_list($value)) {
+            if ($this->isPrimitiveList($value)) {
+                return [$path === '' ? 'value' : $path];
+            }
+
+            if (! $this->isTableableObjectArray($value)) {
+                return [$path === '' ? 'value' : $path];
+            }
+
+            $columns = [];
+
+            foreach ($value as $item) {
+                foreach ($this->collectColumnCandidates($item, $path, $depth + 1, $maxDepth) as $column) {
+                    $columns[$column] = true;
+                }
+            }
+
+            return array_keys($columns);
+        }
+
+        $columns = [];
+
+        foreach ($value as $key => $child) {
+            foreach ($this->collectColumnCandidates($child, $this->joinPath($path, (string) $key), $depth + 1, $maxDepth) as $column) {
+                $columns[$column] = true;
+            }
+        }
+
+        return $columns === [] ? [$path === '' ? 'value' : $path] : array_keys($columns);
     }
 
     private function countRowsForPath(mixed $payload, string $path): int
@@ -286,19 +346,19 @@ class ProjectionEstimator
         return true;
     }
 
-    private function isObjectArray(array $value): bool
+    private function isTableableObjectArray(array $value): bool
     {
         if ($value === [] || ! array_is_list($value)) {
             return false;
         }
 
         foreach ($value as $item) {
-            if (is_array($item) && $this->isAssociativeArray($item)) {
-                return true;
+            if (! is_array($item) || ! $this->isAssociativeArray($item)) {
+                return false;
             }
         }
 
-        return false;
+        return true;
     }
 
     private function segments(string $path): array
@@ -315,5 +375,27 @@ class ProjectionEstimator
     private function joinPath(string $path, string $segment): string
     {
         return $path === '' ? $segment : $path.'.'.$segment;
+    }
+
+    private function selectedStrategy(array $options, string $recommendedStrategy): string
+    {
+        $requestedStrategy = $options['strategy'] ?? 'auto';
+
+        if (! is_string($requestedStrategy) || $requestedStrategy === '' || $requestedStrategy === 'auto') {
+            return $recommendedStrategy;
+        }
+
+        return $requestedStrategy;
+    }
+
+    private function configuredInt(string $key, int $default): int
+    {
+        $container = class_exists(Container::class) ? Container::getInstance() : null;
+
+        if (! $container instanceof Container || ! $container->bound('config')) {
+            return $default;
+        }
+
+        return (int) $container->make('config')->get($key, $default);
     }
 }

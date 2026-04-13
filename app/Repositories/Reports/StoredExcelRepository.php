@@ -14,8 +14,6 @@ class StoredExcelRepository
 {
     private const DEFAULT_EXPIRATION_HOURS = 24;
 
-    private const STORAGE_DIRECTORY = 'reports/dynamic-json/excel/jobs';
-
     public function __construct(
         private readonly FilesystemFactory $filesystemFactory,
     ) {}
@@ -39,8 +37,8 @@ class StoredExcelRepository
     ): array {
         $disk = (string) config('filesystems.default');
         $safeFilename = $this->sanitizeFilename($filename);
-        $path = sprintf('%s/%s/%s', self::STORAGE_DIRECTORY, $jobUuid, $safeFilename);
-        $expiration = $expiresAt?->copy() ?? now()->addHours(self::DEFAULT_EXPIRATION_HOURS);
+        $path = sprintf('%s/%s/%s', $this->storageDirectory(), $jobUuid, $safeFilename);
+        $expiration = $expiresAt?->copy() ?? now()->addHours($this->defaultExpirationHours());
 
         $stored = $this->disk($disk)->put($path, $binary);
 
@@ -153,5 +151,15 @@ class StoredExcelRepository
         }
 
         return $sanitized.$extension;
+    }
+
+    private function defaultExpirationHours(): int
+    {
+        return (int) config('reports.dynamic_excel.jobs.ttl_hours', self::DEFAULT_EXPIRATION_HOURS);
+    }
+
+    private function storageDirectory(): string
+    {
+        return (string) config('reports.dynamic_excel.jobs.storage_directory', 'reports/dynamic-json/excel/jobs');
     }
 }

@@ -25,4 +25,13 @@ class ExcelValueSanitizerTest extends TestCase
         $this->assertSame(123, $sanitizer->sanitize(123));
         $this->assertSame('Sim', $sanitizer->sanitize(true));
     }
+
+    public function test_serializes_complex_values_before_sanitizing(): void
+    {
+        $sanitizer = new ExcelValueSanitizer();
+
+        $this->assertSame('{"nome":"Empresa XPTO"}', $sanitizer->sanitize(['nome' => 'Empresa XPTO']));
+        $this->assertSame('', $sanitizer->sanitize(''));
+        $this->assertNull($sanitizer->sanitize(null));
+    }
 }
