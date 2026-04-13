@@ -29,6 +29,12 @@ class StoreTipoFaturamentoRequest extends FormRequest
             ],
             'dias' => ['required', 'array', 'min:1'],
             'dias.*.dia' => ['required', 'integer', 'between:1,7', 'distinct'],
+            'dias.*.plano_pagamento_uuid' => [
+                'required',
+                'uuid',
+                Rule::exists('plano_pagamento', 'uuid')
+                    ->where(fn ($query) => $query->where('ativo', true)->whereNull('deleted_at')),
+            ],
             'dias.*.execucao_dias' => ['required', 'array', 'min:1'],
             'dias.*.execucao_dias.*' => ['required', 'integer', 'between:1,7', 'distinct'],
         ];
@@ -62,6 +68,9 @@ class StoreTipoFaturamentoRequest extends FormRequest
             'dias.*.dia.integer' => 'O campo dia deve ser um numero inteiro.',
             'dias.*.dia.between' => 'O campo dia deve estar entre 1 e 7.',
             'dias.*.dia.distinct' => 'Nao e permitido repetir o mesmo dia de faturamento.',
+            'dias.*.plano_pagamento_uuid.required' => 'O plano de pagamento e obrigatorio para cada dia de faturamento.',
+            'dias.*.plano_pagamento_uuid.uuid' => 'O plano de pagamento deve ser informado com um UUID valido.',
+            'dias.*.plano_pagamento_uuid.exists' => 'O plano de pagamento informado nao existe ou esta inativo.',
             'dias.*.execucao_dias.required' => 'Os dias de execucao sao obrigatorios para cada dia de faturamento.',
             'dias.*.execucao_dias.array' => 'Os dias de execucao devem ser informados em uma lista.',
             'dias.*.execucao_dias.min' => 'Informe ao menos um dia de execucao para cada dia de faturamento.',
@@ -94,6 +103,25 @@ class StoreTipoFaturamentoRequest extends FormRequest
                         : $documentos,
                 ];
             }, $origem);
+        }
+
+        $dias = $this->input('dias');
+        if (is_array($dias)) {
+            $payload['dias'] = array_map(function ($diaPayload) {
+                if (!is_array($diaPayload)) {
+                    return $diaPayload;
+                }
+
+                $execucaoDias = $diaPayload['execucao_dias'] ?? [];
+
+                return [
+                    'dia' => $diaPayload['dia'] ?? null,
+                    'plano_pagamento_uuid' => trim((string) ($diaPayload['plano_pagamento_uuid'] ?? '')),
+                    'execucao_dias' => is_array($execucaoDias)
+                        ? array_map(static fn ($dia) => is_numeric($dia) ? (int) $dia : $dia, $execucaoDias)
+                        : $execucaoDias,
+                ];
+            }, $dias);
         }
 
         $this->merge($payload);
@@ -184,6 +212,10 @@ class StoreTipoFaturamentoRequest extends FormRequest
         $execucaoDiasMap = [];
 
         foreach ($diasPayload as $diaIndex => $diaPayload) {
+            if (!is_array($diaPayload)) {
+                continue;
+            }
+
             $dia = $diaPayload['dia'] ?? null;
             if (is_numeric($dia)) {
                 $dia = (int) $dia;

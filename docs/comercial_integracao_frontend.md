@@ -758,7 +758,6 @@ Retorna o detalhe completo da pipeline.
         "nome": "Frete Digital",
         "taxa": 0.5,
         "tipo_faturamento": "SEMANAL",
-        "plano_pagamento": "TESTE TESTE",
         "autor": "Manuela Macena",
         "data": "2026-02-24"
       }
@@ -837,6 +836,7 @@ Retorna o detalhe completo da pipeline.
 - `produtos` no detalhe da pipeline sai em formato achatado, proprio para consumo do front
 - `produtos[].uuid` e o UUID de `pipeline_produto`
 - `produtos[].tipo_faturamento` volta como nome do tipo de faturamento
+- `produtos[]` nao expoe mais `plano_pagamento`; esse dado agora vive no cadastro de `tipo_faturamento.dias`
 - `produtos[].autor` e `produtos[].data` usam a ultima alteracao registrada em `pipeline_log` para `pipeline_produto` ou `pipeline_produto_detalhe`
 - sem log do item, `autor` volta `null` e `data` usa `created_at` do `pipeline_produto`
 - `documentos` traz os tipos de documento aplicaveis para a pipeline, sempre agrupados por tipo
@@ -976,7 +976,6 @@ Cria um produto especifico da proposta no funil `2`.
 ```json
 {
   "produto_servicos_uuid": "uuid",
-  "plano_pagamento_uuid": "uuid",
   "tipo_faturamento_uuid": "uuid",
   "taxa": 5.25
 }
@@ -988,7 +987,8 @@ Cria um produto especifico da proposta no funil `2`.
 - so funciona quando a pipeline estiver no funil `2`
 - cria um `pipeline_produto` e um `pipeline_produto_detalhe`
 - nao permite repetir o mesmo `produto_servicos_uuid` ativo na mesma pipeline
-- `produto_servicos_uuid`, `plano_pagamento_uuid` e `tipo_faturamento_uuid` precisam existir e estar ativos
+- `produto_servicos_uuid` e `tipo_faturamento_uuid` precisam existir e estar ativos
+- `tipo_faturamento_uuid` precisa possuir `plano_pagamento_uuid` configurado em todos os itens de `dias`
 - retorna o item criado no mesmo shape achatado usado em `GET /api/comercial/pipelines/{uuid}`
 
 ### DELETE `/api/comercial/pipelines/{uuid}/produtos/{produto}`

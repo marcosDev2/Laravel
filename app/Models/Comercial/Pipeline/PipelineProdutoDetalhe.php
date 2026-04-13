@@ -3,7 +3,6 @@
 namespace App\Models\Comercial\Pipeline;
 
 use App\Models\BaseModel;
-use App\Models\Comercial\TabelaDeApoio\PlanoPagamento;
 use App\Models\Comercial\TabelaDeApoio\TipoFaturamento;
 use App\Models\Controladoria\CentroDeCusto;
 use App\Models\Controladoria\Historico;
@@ -26,7 +25,6 @@ class PipelineProdutoDetalhe extends BaseModel
     protected $fillable = [
         'uuid',
         'pipeline_produto_uuid',
-        'plano_pagamento_uuid',
         'tipo_faturamento_uuid',
         'taxa',
         'historico_uuid_lancamento',
@@ -60,11 +58,6 @@ class PipelineProdutoDetalhe extends BaseModel
     public function pipelineProduto(): BelongsTo
     {
         return $this->belongsTo(PipelineProduto::class, 'pipeline_produto_uuid', 'uuid');
-    }
-
-    public function planoPagamento(): BelongsTo
-    {
-        return $this->belongsTo(PlanoPagamento::class, 'plano_pagamento_uuid', 'uuid');
     }
 
     public function tipoFaturamento(): BelongsTo

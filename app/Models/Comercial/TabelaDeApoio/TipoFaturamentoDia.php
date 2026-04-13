@@ -18,6 +18,7 @@ class TipoFaturamentoDia extends BaseModel
     protected $fillable = [
         'uuid',
         'tipo_faturamento_uuid',
+        'plano_pagamento_uuid',
         'dias',
     ];
 
@@ -28,6 +29,11 @@ class TipoFaturamentoDia extends BaseModel
     public function tipoFaturamento(): BelongsTo
     {
         return $this->belongsTo(TipoFaturamento::class, 'tipo_faturamento_uuid', 'uuid');
+    }
+
+    public function planoPagamento(): BelongsTo
+    {
+        return $this->belongsTo(PlanoPagamento::class, 'plano_pagamento_uuid', 'uuid');
     }
 
     public function execucaoDias(): HasMany

@@ -102,22 +102,14 @@ class UpsertPipelineParecerAltaDirecaoAction
 
         $produtoInvalido = $produtos->first(function (PipelineProduto $produto): bool {
             return !$produto->detalhe
-                || empty($produto->detalhe->plano_pagamento_uuid)
                 || empty($produto->detalhe->tipo_faturamento_uuid)
-                || $produto->detalhe->taxa === null
-                || empty($produto->detalhe->historico_uuid_lancamento)
-                || empty($produto->detalhe->categoria_financeira_uuid_lancamento)
-                || empty($produto->detalhe->centro_custo_uuid_lancamento)
-                || empty($produto->detalhe->conta_fluxo_uuid_lancamento)
-                || empty($produto->detalhe->historico_uuid_consumo)
-                || empty($produto->detalhe->categoria_financeira_uuid_consumo)
-                || empty($produto->detalhe->centro_custo_uuid_consumo)
-                || empty($produto->detalhe->conta_fluxo_uuid_consumo);
+                || !$this->tipoFaturamentoHasAgendaComPlano($produto)
+                || $produto->detalhe->taxa === null;
         });
 
         if ($produtoInvalido) {
             throw new DomainException(
-                'Todos os produtos ativos da proposta devem possuir plano de pagamento, tipo de faturamento, taxa e configuracao financeira completa para efetivacao.'
+                'Todos os produtos ativos da proposta devem possuir tipo de faturamento com plano configurado em todos os dias e taxa para efetivacao.'
             );
         }
     }
@@ -130,7 +122,6 @@ class UpsertPipelineParecerAltaDirecaoAction
             $this->parametroFaturaRepository->replaceActiveForPessoaProduto([
                 'pessoa_uuid' => $pipeline->pessoa_uuid,
                 'produto_servicos_uuid' => $produto->produto_servicos_uuid,
-                'plano_pagamento_uuid' => $detalhe->plano_pagamento_uuid,
                 'tipo_faturamento_uuid' => $detalhe->tipo_faturamento_uuid,
                 'taxa' => $detalhe->taxa,
                 'historico_uuid_lancamento' => $detalhe->historico_uuid_lancamento,
@@ -143,6 +134,17 @@ class UpsertPipelineParecerAltaDirecaoAction
                 'conta_fluxo_uuid_consumo' => $detalhe->conta_fluxo_uuid_consumo,
             ]);
         }
+    }
+
+    private function tipoFaturamentoHasAgendaComPlano(PipelineProduto $produto): bool
+    {
+        $tipoFaturamento = $produto->detalhe?->tipoFaturamento;
+
+        return $tipoFaturamento !== null
+            && $tipoFaturamento->dias->isNotEmpty()
+            && $tipoFaturamento->dias->every(
+                static fn ($dia) => !empty($dia->plano_pagamento_uuid)
+            );
     }
 
     private function applyParecerDecision(Pipeline $pipeline, array $payload): Pipeline

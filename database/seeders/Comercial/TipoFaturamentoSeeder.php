@@ -71,21 +71,25 @@ class TipoFaturamentoSeeder extends Seeder
             [
                 'uuid' => ComercialSeedHelper::uuid('comercial.tipo_faturamento.semanal.emissao.dia-2'),
                 'tipo_faturamento_uuid' => ComercialSeedHelper::uuid('comercial.tipo_faturamento.semanal.emissao'),
+                'plano_pagamento_uuid' => ComercialSeedHelper::uuid('comercial.plano_pagamento.30-dias'),
                 'dias' => 2,
             ],
             [
                 'uuid' => ComercialSeedHelper::uuid('comercial.tipo_faturamento.semanal.emissao.dia-5'),
                 'tipo_faturamento_uuid' => ComercialSeedHelper::uuid('comercial.tipo_faturamento.semanal.emissao'),
+                'plano_pagamento_uuid' => ComercialSeedHelper::uuid('comercial.plano_pagamento.30-dias'),
                 'dias' => 5,
             ],
             [
                 'uuid' => ComercialSeedHelper::uuid('comercial.tipo_faturamento.semanal.consumo.dia-3'),
                 'tipo_faturamento_uuid' => ComercialSeedHelper::uuid('comercial.tipo_faturamento.semanal.consumo'),
+                'plano_pagamento_uuid' => ComercialSeedHelper::uuid('comercial.plano_pagamento.30-60'),
                 'dias' => 3,
             ],
             [
                 'uuid' => ComercialSeedHelper::uuid('comercial.tipo_faturamento.semanal.consumo.dia-6'),
                 'tipo_faturamento_uuid' => ComercialSeedHelper::uuid('comercial.tipo_faturamento.semanal.consumo'),
+                'plano_pagamento_uuid' => ComercialSeedHelper::uuid('comercial.plano_pagamento.30-60'),
                 'dias' => 6,
             ],
         ];
@@ -100,7 +104,7 @@ class TipoFaturamentoSeeder extends Seeder
         DB::table('comercial.tipo_faturamento_dias')->upsert(
             $dias,
             ['uuid'],
-            ['tipo_faturamento_uuid', 'dias', 'updated_at']
+            ['tipo_faturamento_uuid', 'plano_pagamento_uuid', 'dias', 'updated_at']
         );
 
         $execucaoDias = [

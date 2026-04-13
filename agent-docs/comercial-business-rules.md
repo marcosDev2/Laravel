@@ -37,6 +37,8 @@ Centralizar apenas as regras de negócio do módulo `Comercial`, para orientar m
 - Cada origem precisa receber ao menos um `documentos_uuid`.
 - O mesmo `tipo_documento_uuid` não pode aparecer em duas origens do mesmo tipo.
 - `nome` é único globalmente dentro do cadastro.
+- Cada item de `dias` precisa informar `plano_pagamento_uuid`.
+- Tipos legados sem `plano_pagamento_uuid` em todos os dias não podem ser usados em proposta, aprovação ou faturamento.
 - O catálogo de `documentos_uuid` vem do Faturamento.
 
 ### `DocumentoTipo`
@@ -61,9 +63,9 @@ Centralizar apenas as regras de negócio do módulo `Comercial`, para orientar m
 - Produtos da proposta só podem ser gerenciados pelas rotas específicas de produto.
 - Não é permitido repetir o mesmo `produto_servicos_uuid` ativo na mesma pipeline.
 - Cada produto precisa manter detalhe com:
-  - `plano_pagamento_uuid`
   - `tipo_faturamento_uuid`
   - `taxa`
+- O plano de pagamento deixa de ser informado diretamente na proposta e passa a ser resolvido pelo `tipo_faturamento_dia` aplicável.
 
 ### Funil `3` - Documentação
 
@@ -93,7 +95,8 @@ Centralizar apenas as regras de negócio do módulo `Comercial`, para orientar m
 - `APROVADO`
   - move a pipeline para o funil `5`
   - exige ao menos um produto ativo com detalhe completo
-  - exige que todos os produtos ativos tenham `plano_pagamento_uuid`, `tipo_faturamento_uuid` e `taxa`
+  - exige que todos os produtos ativos tenham `tipo_faturamento_uuid` e `taxa`
+  - exige que o `tipo_faturamento_uuid` de cada produto possua `plano_pagamento_uuid` configurado em todos os dias
   - efetiva os produtos em `faturamento.parametros_fatura`
 - `ALTERAR`
   - `ALTERACAO_PRODUTO` volta para funil `2`
@@ -112,7 +115,8 @@ Centralizar apenas as regras de negócio do módulo `Comercial`, para orientar m
 - O mapeamento de negócio é:
   - `pessoa_uuid` <- pessoa da pipeline
   - `produto_servicos_uuid` <- produto da proposta
-  - `plano_pagamento_uuid`, `tipo_faturamento_uuid`, `taxa` <- detalhe do produto
+  - `tipo_faturamento_uuid`, `taxa` <- detalhe do produto
+  - `plano_pagamento_uuid` <- resolvido no faturamento pelo `tipo_faturamento_dia` casado na execução
 - Se já existir registro ativo da mesma combinação `pessoa + produto`, o anterior é inativado e o novo passa a ser o ativo.
 - `ALTERAR` e `REPROVADO` não devem tocar em `parametros_fatura`.
 

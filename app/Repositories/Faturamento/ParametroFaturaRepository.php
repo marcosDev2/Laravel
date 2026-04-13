@@ -11,6 +11,7 @@ class ParametroFaturaRepository
         'pessoa.juridica',
         'planoPagamento',
         'produtoServico.empresa',
+        'tipoFaturamento.dias.planoPagamento',
         'tipoFaturamento.dias.execucaoDias',
         'tipoFaturamento.origemDocumentos',
     ];
@@ -62,7 +63,6 @@ class ParametroFaturaRepository
 
         return $this->create([
             'pessoa_uuid' => $data['pessoa_uuid'],
-            'plano_pagamento_uuid' => $data['plano_pagamento_uuid'],
             'produto_servicos_uuid' => $data['produto_servicos_uuid'],
             'tipo_faturamento_uuid' => $data['tipo_faturamento_uuid'],
             'taxa' => $data['taxa'],

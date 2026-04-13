@@ -754,32 +754,11 @@ class PipelineCrudTest extends TestCase
             ->assertJsonPath('data.produtos.0.nome', 'FRETE DIGITAL')
             ->assertJsonPath('data.produtos.0.taxa', 0.5)
             ->assertJsonPath('data.produtos.0.tipo_faturamento', 'SEMANAL')
-            ->assertJsonPath('data.produtos.0.plano_pagamento', 'TESTE TESTE')
-            ->assertJsonPath('data.produtos.0.historico_uuid_lancamento', $financialConfig['historico_uuid_lancamento'])
-            ->assertJsonPath('data.produtos.0.conta_fluxo_uuid_consumo', $financialConfig['conta_fluxo_uuid_consumo'])
             ->assertJsonPath('data.produtos.0.autor', $newAuthor->nome)
             ->assertJsonPath('data.produtos.0.data', now()->subDay()->format('Y-m-d'));
 
         $this->assertSame(
-            [
-                'uuid',
-                'nome',
-                'taxa',
-                'tipo_faturamento',
-                'plano_pagamento',
-                'plano_pagamento_uuid',
-                'tipo_faturamento_uuid',
-                'historico_uuid_lancamento',
-                'categoria_financeira_uuid_lancamento',
-                'centro_custo_uuid_lancamento',
-                'conta_fluxo_uuid_lancamento',
-                'historico_uuid_consumo',
-                'categoria_financeira_uuid_consumo',
-                'centro_custo_uuid_consumo',
-                'conta_fluxo_uuid_consumo',
-                'autor',
-                'data',
-            ],
+            ['uuid', 'nome', 'taxa', 'tipo_faturamento', 'autor', 'data'],
             array_keys($response->json('data.produtos.0'))
         );
     }
@@ -820,8 +799,6 @@ class PipelineCrudTest extends TestCase
             ->assertJsonPath('data.produtos.0.nome', 'CARTA FRETE')
             ->assertJsonPath('data.produtos.0.taxa', 1.5)
             ->assertJsonPath('data.produtos.0.tipo_faturamento', 'MENSAL')
-            ->assertJsonPath('data.produtos.0.plano_pagamento', 'PLANO BASE')
-            ->assertJsonPath('data.produtos.0.historico_uuid_consumo', $financialConfig['historico_uuid_consumo'])
             ->assertJsonPath('data.produtos.0.autor', null)
             ->assertJsonPath('data.produtos.0.data', '2026-02-24');
     }
@@ -1160,7 +1137,6 @@ class PipelineCrudTest extends TestCase
 
         $response = $this->actingAs($user, 'sanctum')->postJson("/api/comercial/pipelines/{$pipelineUuid}/produtos", [
             'produto_servicos_uuid' => $produtoUuid,
-            'plano_pagamento_uuid' => $planoUuid,
             'tipo_faturamento_uuid' => $tipoFaturamentoUuid,
             'taxa' => 5.25,
             ...$financialConfig,
@@ -1170,9 +1146,6 @@ class PipelineCrudTest extends TestCase
             ->assertJsonPath('data.nome', 'PRODUTO A')
             ->assertJsonPath('data.taxa', 5.25)
             ->assertJsonPath('data.tipo_faturamento', 'SEMANAL')
-            ->assertJsonPath('data.plano_pagamento', 'PLANO A')
-            ->assertJsonPath('data.historico_uuid_lancamento', $financialConfig['historico_uuid_lancamento'])
-            ->assertJsonPath('data.conta_fluxo_uuid_consumo', $financialConfig['conta_fluxo_uuid_consumo'])
             ->assertJsonPath('data.autor', $user->nome)
             ->assertJsonPath('data.data', now()->format('Y-m-d'));
 
@@ -1186,7 +1159,6 @@ class PipelineCrudTest extends TestCase
 
         $this->assertDatabaseHas('comercial.pipeline_produto_detalhe', [
             'pipeline_produto_uuid' => $pipelineProdutoUuid,
-            'plano_pagamento_uuid' => $planoUuid,
             'tipo_faturamento_uuid' => $tipoFaturamentoUuid,
             'taxa' => 5.25,
             'historico_uuid_lancamento' => $financialConfig['historico_uuid_lancamento'],
@@ -1236,7 +1208,6 @@ class PipelineCrudTest extends TestCase
 
         $response = $this->actingAs($user, 'sanctum')->postJson("/api/comercial/pipelines/{$pipelineUuid}/produtos", [
             'produto_servicos_uuid' => $produtoUuid,
-            'plano_pagamento_uuid' => $planoUuid,
             'tipo_faturamento_uuid' => $tipoFaturamentoUuid,
             'taxa' => 7.50,
             ...$financialConfig,
@@ -1244,6 +1215,38 @@ class PipelineCrudTest extends TestCase
 
         $response->assertStatus(422)
             ->assertJsonPath('message', 'Nao e permitido repetir o mesmo produto/servico na pipeline.');
+    }
+
+    public function test_funil_2_store_produto_returns_422_when_tipo_faturamento_has_no_plano_configurado(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline();
+        $this->advanceFunil($user, $pipelineUuid, 2);
+
+        $empresaUuid = $this->createEmpresa();
+        $produtoUuid = $this->createProdutoServico($empresaUuid, 'PRODUTO LEGADO');
+        $tipoFaturamentoUuid = $this->createTipoFaturamento();
+
+        DB::table('comercial.tipo_faturamento_dias')->insert([
+            'uuid' => (string) Str::uuid(),
+            'tipo_faturamento_uuid' => $tipoFaturamentoUuid,
+            'plano_pagamento_uuid' => null,
+            'dias' => 2,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $response = $this->actingAs($user, 'sanctum')->postJson("/api/comercial/pipelines/{$pipelineUuid}/produtos", [
+            'produto_servicos_uuid' => $produtoUuid,
+            'tipo_faturamento_uuid' => $tipoFaturamentoUuid,
+            'taxa' => 7.50,
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJsonPath(
+                'message',
+                'O tipo de faturamento informado nao possui plano de pagamento configurado em todos os dias.'
+            );
     }
 
     public function test_funil_2_destroy_produto_soft_deletes_specific_item_and_logs_delete(): void
@@ -1566,7 +1569,6 @@ class PipelineCrudTest extends TestCase
         $this->assertDatabaseHas('faturamento.parametros_fatura', [
             'pessoa_uuid' => $pessoaUuid,
             'produto_servicos_uuid' => $produtoUuid,
-            'plano_pagamento_uuid' => $planoUuid,
             'tipo_faturamento_uuid' => $tipoUuid,
             'taxa' => '2.75',
             'ativo' => true,
@@ -1757,7 +1759,6 @@ class PipelineCrudTest extends TestCase
         $oldParametroUuid = $this->createParametroFaturaRow([
             'pessoa_uuid' => $pessoaUuid,
             'produto_servicos_uuid' => $produtoA,
-            'plano_pagamento_uuid' => $planoB,
             'tipo_faturamento_uuid' => $tipoB,
             'taxa' => '1.25',
             'ativo' => true,
@@ -1783,7 +1784,6 @@ class PipelineCrudTest extends TestCase
         $this->assertDatabaseHas('faturamento.parametros_fatura', [
             'pessoa_uuid' => $pessoaUuid,
             'produto_servicos_uuid' => $produtoA,
-            'plano_pagamento_uuid' => $planoA,
             'tipo_faturamento_uuid' => $tipoA,
             'taxa' => '4.50',
             'ativo' => true,
@@ -1792,7 +1792,6 @@ class PipelineCrudTest extends TestCase
         $this->assertDatabaseHas('faturamento.parametros_fatura', [
             'pessoa_uuid' => $pessoaUuid,
             'produto_servicos_uuid' => $produtoB,
-            'plano_pagamento_uuid' => $planoB,
             'tipo_faturamento_uuid' => $tipoB,
             'taxa' => '6.75',
             'ativo' => true,
@@ -1861,7 +1860,48 @@ class PipelineCrudTest extends TestCase
         $response->assertStatus(422)
             ->assertJsonPath(
                 'message',
-                'Todos os produtos ativos da proposta devem possuir plano de pagamento, tipo de faturamento, taxa e configuracao financeira completa para efetivacao.'
+                'Todos os produtos ativos da proposta devem possuir tipo de faturamento com plano configurado em todos os dias e taxa para efetivacao.'
+            );
+
+        $this->assertDatabaseCount('faturamento.parametros_fatura', 0);
+        $this->assertDatabaseMissing('comercial.parecer_alta_direcao', [
+            'parecer' => 'APROVADO',
+        ]);
+    }
+
+    public function test_funil_4_approved_parecer_returns_422_when_tipo_faturamento_has_day_without_plano(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline();
+        $empresaUuid = $this->createEmpresa();
+        $produtoUuid = $this->createProdutoServico($empresaUuid, 'DOC LEGADO');
+        $tipoUuid = $this->createTipoFaturamento();
+
+        DB::table('comercial.tipo_faturamento_dias')->insert([
+            'uuid' => (string) Str::uuid(),
+            'tipo_faturamento_uuid' => $tipoUuid,
+            'plano_pagamento_uuid' => null,
+            'dias' => 2,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->advanceFunil($user, $pipelineUuid, 2);
+        $this->attachProdutoToPipeline($pipelineUuid, $produtoUuid, $tipoUuid, '3.50');
+        $this->advanceFunil($user, $pipelineUuid, 3);
+        $this->advanceFunil($user, $pipelineUuid, 4);
+
+        $response = $this->actingAs($user, 'sanctum')->putJson(
+            "/api/comercial/pipelines/{$pipelineUuid}/parecer-alta-direcao",
+            [
+                'parecer' => 'APROVADO',
+            ]
+        );
+
+        $response->assertStatus(422)
+            ->assertJsonPath(
+                'message',
+                'Todos os produtos ativos da proposta devem possuir tipo de faturamento com plano configurado em todos os dias e taxa para efetivacao.'
             );
 
         $this->assertDatabaseCount('faturamento.parametros_fatura', 0);
@@ -2409,11 +2449,14 @@ HTML;
     private function attachProdutoToPipeline(
         string $pipelineUuid,
         string $produtoServicoUuid,
-        string $planoPagamentoUuid,
-        string $tipoFaturamentoUuid,
-        string $taxa,
-        ?array $financialConfig = null
+        string $legacyPlanoOuTipoFaturamentoUuid,
+        string $tipoFaturamentoUuidOuTaxa,
+        ?string $taxa = null
     ): string {
+        $tipoFaturamentoUuid = $taxa === null
+            ? $legacyPlanoOuTipoFaturamentoUuid
+            : $tipoFaturamentoUuidOuTaxa;
+        $taxa = $taxa ?? $tipoFaturamentoUuidOuTaxa;
         $produtoUuid = (string) Str::uuid();
         $detalheUuid = (string) Str::uuid();
         $now = now();
@@ -2430,7 +2473,6 @@ HTML;
         DB::table('comercial.pipeline_produto_detalhe')->insert([
             'uuid' => $detalheUuid,
             'pipeline_produto_uuid' => $produtoUuid,
-            'plano_pagamento_uuid' => $planoPagamentoUuid,
             'tipo_faturamento_uuid' => $tipoFaturamentoUuid,
             'taxa' => $taxa,
             'historico_uuid_lancamento' => $financialConfig['historico_uuid_lancamento'],
@@ -2546,6 +2588,7 @@ HTML;
     {
         $uuid = (string) Str::uuid();
         $now = now();
+        $defaultPlanoUuid = $this->createPlanoPagamento();
 
         DB::table('comercial.tipo_faturamento')->insert([
             'uuid' => $uuid,
@@ -2556,10 +2599,13 @@ HTML;
         ]);
 
         foreach ($dias as $dia) {
+            $diaPayload = is_array($dia) ? $dia : ['dia' => $dia];
+
             DB::table('comercial.tipo_faturamento_dias')->insert([
                 'uuid' => (string) Str::uuid(),
                 'tipo_faturamento_uuid' => $uuid,
-                'dias' => $dia,
+                'plano_pagamento_uuid' => $diaPayload['plano_pagamento_uuid'] ?? $defaultPlanoUuid,
+                'dias' => $diaPayload['dia'],
                 'created_at' => $now,
                 'updated_at' => $now,
             ]);
@@ -2572,6 +2618,7 @@ HTML;
     {
         $uuid = (string) Str::uuid();
         $now = now();
+        $defaultPlanoUuid = $this->createPlanoPagamento();
 
         DB::table('comercial.tipo_faturamento')->insert([
             'uuid' => $uuid,
@@ -2582,10 +2629,13 @@ HTML;
         ]);
 
         foreach ($dias as $dia) {
+            $diaPayload = is_array($dia) ? $dia : ['dia' => $dia];
+
             DB::table('comercial.tipo_faturamento_dias')->insert([
                 'uuid' => (string) Str::uuid(),
                 'tipo_faturamento_uuid' => $uuid,
-                'dias' => $dia,
+                'plano_pagamento_uuid' => $diaPayload['plano_pagamento_uuid'] ?? $defaultPlanoUuid,
+                'dias' => $diaPayload['dia'],
                 'created_at' => $now,
                 'updated_at' => $now,
             ]);
@@ -2635,12 +2685,11 @@ HTML;
     private function createParametroFaturaRow(array $overrides = []): string
     {
         $uuid = (string) Str::uuid();
-        $financialConfig = $this->defaultFinancialConfig();
+        unset($overrides['plano_pagamento_uuid']);
 
         DB::table('faturamento.parametros_fatura')->insert(array_merge([
             'uuid' => $uuid,
             'pessoa_uuid' => $this->createPessoaElegivel(),
-            'plano_pagamento_uuid' => $this->createPlanoPagamento(),
             'produto_servicos_uuid' => $this->createProdutoServico(
                 $this->createEmpresa(),
                 'PARAMETRO ' . Str::upper(Str::random(5))
