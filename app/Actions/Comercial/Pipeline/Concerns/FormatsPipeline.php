@@ -117,14 +117,9 @@ trait FormatsPipeline
                 'tipo_faturamento_uuid' => $produto->detalhe->tipo_faturamento_uuid,
                 'tipo_faturamento' => $produto->detalhe->tipoFaturamento?->nome,
                 'taxa' => $produto->detalhe->taxa !== null ? (string) $produto->detalhe->taxa : null,
-                'historico_uuid_lancamento' => $produto->detalhe->historico_uuid_lancamento,
-                'categoria_financeira_uuid_lancamento' => $produto->detalhe->categoria_financeira_uuid_lancamento,
-                'centro_custo_uuid_lancamento' => $produto->detalhe->centro_custo_uuid_lancamento,
-                'conta_fluxo_uuid_lancamento' => $produto->detalhe->conta_fluxo_uuid_lancamento,
-                'historico_uuid_consumo' => $produto->detalhe->historico_uuid_consumo,
-                'categoria_financeira_uuid_consumo' => $produto->detalhe->categoria_financeira_uuid_consumo,
-                'centro_custo_uuid_consumo' => $produto->detalhe->centro_custo_uuid_consumo,
-                'conta_fluxo_uuid_consumo' => $produto->detalhe->conta_fluxo_uuid_consumo,
+                'taxa_pagamento_agencia' => $produto->detalhe->taxa_pagamento_agencia !== null
+                    ? (string) $produto->detalhe->taxa_pagamento_agencia
+                    : null,
             ] : null,
         ];
     }
@@ -166,9 +161,12 @@ trait FormatsPipeline
             'uuid' => $produto->uuid,
             'nome' => $produto->produtoServico?->nome,
             'taxa' => $detalhe?->taxa !== null ? (float) $detalhe->taxa : null,
+            'taxa_pagamento_agencia' => $detalhe?->taxa_pagamento_agencia !== null
+                ? (float) $detalhe->taxa_pagamento_agencia
+                : null,
             'tipo_faturamento' => $detalhe?->tipoFaturamento?->nome,
             'autor' => $latestLog?->usuario?->nome,
-            'data' => $latestLog?->created_at?->format('Y-m-d') ?? $produto->created_at?->format('Y-m-d'),
+            'data' => $latestLog?->created_at?->toISOString() ?? $produto->created_at?->toISOString(),
         ];
     }
 

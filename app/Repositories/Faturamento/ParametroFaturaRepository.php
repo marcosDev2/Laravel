@@ -9,7 +9,6 @@ class ParametroFaturaRepository
 {
     private const GENERATION_RELATIONS = [
         'pessoa.juridica',
-        'planoPagamento',
         'produtoServico.empresa',
         'tipoFaturamento.dias.planoPagamento',
         'tipoFaturamento.dias.execucaoDias',
@@ -66,14 +65,7 @@ class ParametroFaturaRepository
             'produto_servicos_uuid' => $data['produto_servicos_uuid'],
             'tipo_faturamento_uuid' => $data['tipo_faturamento_uuid'],
             'taxa' => $data['taxa'],
-            'historico_uuid_lancamento' => $data['historico_uuid_lancamento'],
-            'categoria_financeira_uuid_lancamento' => $data['categoria_financeira_uuid_lancamento'],
-            'centro_custo_uuid_lancamento' => $data['centro_custo_uuid_lancamento'],
-            'conta_fluxo_uuid_lancamento' => $data['conta_fluxo_uuid_lancamento'],
-            'historico_uuid_consumo' => $data['historico_uuid_consumo'],
-            'categoria_financeira_uuid_consumo' => $data['categoria_financeira_uuid_consumo'],
-            'centro_custo_uuid_consumo' => $data['centro_custo_uuid_consumo'],
-            'conta_fluxo_uuid_consumo' => $data['conta_fluxo_uuid_consumo'],
+            'taxa_pagamento_agencia' => $data['taxa_pagamento_agencia'],
             'ativo' => true,
         ]);
     }
