@@ -100,17 +100,19 @@ class UpsertPipelineParecerAltaDirecaoAction
             );
         }
 
-        $produtoInvalido = $produtos->first(function (PipelineProduto $produto): bool {
+        $taxaPagamentoAgenciaObrigatoria = (bool) $pipeline->pessoa?->transportadora;
+
+        $produtoInvalido = $produtos->first(function (PipelineProduto $produto) use ($taxaPagamentoAgenciaObrigatoria): bool {
             return !$produto->detalhe
                 || empty($produto->detalhe->tipo_faturamento_uuid)
                 || !$this->tipoFaturamentoHasAgendaComPlano($produto)
                 || $produto->detalhe->taxa === null
-                || $produto->detalhe->taxa_pagamento_agencia === null;
+                || ($taxaPagamentoAgenciaObrigatoria && $produto->detalhe->taxa_pagamento_agencia === null);
         });
 
         if ($produtoInvalido) {
             throw new DomainException(
-                'Todos os produtos ativos da proposta devem possuir tipo de faturamento com plano configurado em todos os dias, taxa e taxa de pagamento da agencia para efetivacao.'
+                'Todos os produtos ativos da proposta devem possuir tipo de faturamento com plano configurado em todos os dias e taxa. Para pipeline de transportadora, a taxa de pagamento da agencia tambem e obrigatoria para efetivacao.'
             );
         }
     }

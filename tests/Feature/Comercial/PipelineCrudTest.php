@@ -1255,7 +1255,39 @@ class PipelineCrudTest extends TestCase
             );
     }
 
-    public function test_funil_2_store_produto_returns_422_when_taxa_pagamento_agencia_is_missing(): void
+    public function test_funil_2_store_produto_allows_missing_taxa_pagamento_agencia_for_posto_pipeline(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline([
+            'transportadora' => false,
+            'posto' => true,
+        ]);
+        $this->advanceFunil($user, $pipelineUuid, 2);
+
+        $empresaUuid = $this->createEmpresa();
+        $produtoUuid = $this->createProdutoServico($empresaUuid, 'PRODUTO POSTO SEM TAXA AGENCIA');
+        $tipoFaturamentoUuid = $this->createTipoFaturamentoRow('SEMANAL', [2, 5]);
+
+        $response = $this->actingAs($user, 'sanctum')->postJson("/api/comercial/pipelines/{$pipelineUuid}/produtos", [
+            'produto_servicos_uuid' => $produtoUuid,
+            'tipo_faturamento_uuid' => $tipoFaturamentoUuid,
+            'taxa' => 7.50,
+        ]);
+
+        $response->assertCreated()
+            ->assertJsonPath('data.nome', 'PRODUTO POSTO SEM TAXA AGENCIA')
+            ->assertJsonPath('data.taxa', 7.5)
+            ->assertJsonPath('data.taxa_pagamento_agencia', null);
+
+        $this->assertDatabaseHas('comercial.pipeline_produto_detalhe', [
+            'pipeline_produto_uuid' => $response->json('data.uuid'),
+            'tipo_faturamento_uuid' => $tipoFaturamentoUuid,
+            'taxa' => 7.50,
+            'taxa_pagamento_agencia' => null,
+        ]);
+    }
+
+    public function test_funil_2_store_produto_returns_422_when_taxa_pagamento_agencia_is_missing_for_transportadora_pipeline(): void
     {
         $user = $this->createAuthenticatedUser();
         $pipelineUuid = $this->createPipeline();
@@ -1264,13 +1296,11 @@ class PipelineCrudTest extends TestCase
         $empresaUuid = $this->createEmpresa();
         $produtoUuid = $this->createProdutoServico($empresaUuid, 'PRODUTO SEM TAXA AGENCIA');
         $tipoFaturamentoUuid = $this->createTipoFaturamentoRow('SEMANAL', [2, 5]);
-        $financialConfig = $this->defaultFinancialConfig();
 
         $response = $this->actingAs($user, 'sanctum')->postJson("/api/comercial/pipelines/{$pipelineUuid}/produtos", [
             'produto_servicos_uuid' => $produtoUuid,
             'tipo_faturamento_uuid' => $tipoFaturamentoUuid,
             'taxa' => 7.50,
-            ...$financialConfig,
         ]);
 
         $response->assertStatus(422)
@@ -1860,6 +1890,54 @@ class PipelineCrudTest extends TestCase
         );
     }
 
+    public function test_funil_4_approved_parecer_effectivates_produto_without_taxa_pagamento_agencia_for_posto_pipeline(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline([
+            'transportadora' => false,
+            'posto' => true,
+        ]);
+        $empresaUuid = $this->createEmpresa();
+        $planoUuid = $this->createPlanoPagamentoRow('30/60', 2, 30);
+        $tipoUuid = $this->createTipoFaturamentoWithDias([2, 5]);
+        $produtoUuid = $this->createProdutoServico($empresaUuid, 'ABASTECIMENTO');
+
+        $this->advanceFunil($user, $pipelineUuid, 2);
+        $pipelineProdutoUuid = $this->attachProdutoToPipeline($pipelineUuid, $produtoUuid, $planoUuid, $tipoUuid, '4.50');
+
+        DB::table('comercial.pipeline_produto_detalhe')
+            ->where('pipeline_produto_uuid', $pipelineProdutoUuid)
+            ->update([
+                'taxa_pagamento_agencia' => null,
+                'updated_at' => now(),
+            ]);
+
+        $this->advanceFunil($user, $pipelineUuid, 3);
+        $this->advanceFunil($user, $pipelineUuid, 4);
+
+        $pessoaUuid = DB::table('comercial.pipeline')->where('uuid', $pipelineUuid)->value('pessoa_uuid');
+
+        $response = $this->actingAs($user, 'sanctum')->putJson(
+            "/api/comercial/pipelines/{$pipelineUuid}/parecer-alta-direcao",
+            [
+                'parecer' => 'APROVADO',
+            ]
+        );
+
+        $response->assertOk()
+            ->assertJsonPath('data.funil', 5)
+            ->assertJsonPath('data.analise_credito.parecer_alta_direcao.parecer', 'APROVADO');
+
+        $this->assertDatabaseHas('faturamento.parametros_fatura', [
+            'pessoa_uuid' => $pessoaUuid,
+            'produto_servicos_uuid' => $produtoUuid,
+            'tipo_faturamento_uuid' => $tipoUuid,
+            'taxa' => '4.50',
+            'taxa_pagamento_agencia' => null,
+            'ativo' => true,
+        ]);
+    }
+
     public function test_funil_4_approved_parecer_returns_422_when_pipeline_has_no_produtos_para_efetivar(): void
     {
         $user = $this->createAuthenticatedUser();
@@ -1914,7 +1992,48 @@ class PipelineCrudTest extends TestCase
         $response->assertStatus(422)
             ->assertJsonPath(
                 'message',
-                'Todos os produtos ativos da proposta devem possuir tipo de faturamento com plano configurado em todos os dias, taxa e taxa de pagamento da agencia para efetivacao.'
+                'Todos os produtos ativos da proposta devem possuir tipo de faturamento com plano configurado em todos os dias e taxa. Para pipeline de transportadora, a taxa de pagamento da agencia tambem e obrigatoria para efetivacao.'
+            );
+
+        $this->assertDatabaseCount('faturamento.parametros_fatura', 0);
+        $this->assertDatabaseMissing('comercial.parecer_alta_direcao', [
+            'parecer' => 'APROVADO',
+        ]);
+    }
+
+    public function test_funil_4_approved_parecer_returns_422_when_transportadora_produto_has_no_taxa_pagamento_agencia(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline();
+        $empresaUuid = $this->createEmpresa();
+        $planoUuid = $this->createPlanoPagamentoRow('30/60', 2, 30);
+        $tipoUuid = $this->createTipoFaturamentoWithDias([2, 5]);
+        $produtoUuid = $this->createProdutoServico($empresaUuid, 'FRETE SEM TAXA AGENCIA');
+
+        $this->advanceFunil($user, $pipelineUuid, 2);
+        $pipelineProdutoUuid = $this->attachProdutoToPipeline($pipelineUuid, $produtoUuid, $planoUuid, $tipoUuid, '3.50');
+
+        DB::table('comercial.pipeline_produto_detalhe')
+            ->where('pipeline_produto_uuid', $pipelineProdutoUuid)
+            ->update([
+                'taxa_pagamento_agencia' => null,
+                'updated_at' => now(),
+            ]);
+
+        $this->advanceFunil($user, $pipelineUuid, 3);
+        $this->advanceFunil($user, $pipelineUuid, 4);
+
+        $response = $this->actingAs($user, 'sanctum')->putJson(
+            "/api/comercial/pipelines/{$pipelineUuid}/parecer-alta-direcao",
+            [
+                'parecer' => 'APROVADO',
+            ]
+        );
+
+        $response->assertStatus(422)
+            ->assertJsonPath(
+                'message',
+                'Todos os produtos ativos da proposta devem possuir tipo de faturamento com plano configurado em todos os dias e taxa. Para pipeline de transportadora, a taxa de pagamento da agencia tambem e obrigatoria para efetivacao.'
             );
 
         $this->assertDatabaseCount('faturamento.parametros_fatura', 0);
@@ -1955,7 +2074,7 @@ class PipelineCrudTest extends TestCase
         $response->assertStatus(422)
             ->assertJsonPath(
                 'message',
-                'Todos os produtos ativos da proposta devem possuir tipo de faturamento com plano configurado em todos os dias, taxa e taxa de pagamento da agencia para efetivacao.'
+                'Todos os produtos ativos da proposta devem possuir tipo de faturamento com plano configurado em todos os dias e taxa. Para pipeline de transportadora, a taxa de pagamento da agencia tambem e obrigatoria para efetivacao.'
             );
 
         $this->assertDatabaseCount('faturamento.parametros_fatura', 0);
@@ -2236,10 +2355,10 @@ HTML;
             ->assertOk();
     }
 
-    private function createPipeline(): string
+    private function createPipeline(array $pessoaOverrides = []): string
     {
         $user = $this->createAuthenticatedUser();
-        $pessoaUuid = $this->createPessoaElegivel();
+        $pessoaUuid = $this->createPessoaElegivel($pessoaOverrides);
         $canalUuid = $this->createCanalOrigem();
         $consultorUuid = $this->createConsultorVenda();
 
@@ -2270,9 +2389,9 @@ HTML;
         ]);
     }
 
-    private function createPessoaElegivel(): string
+    private function createPessoaElegivel(array $overrides = []): string
     {
-        return $this->createPessoaBase(true);
+        return $this->createPessoaBase(true, $overrides);
     }
 
     private function createPessoaNaoElegivel(): string
@@ -2314,7 +2433,7 @@ HTML;
         return $uuid;
     }
 
-    private function createPessoaBase(bool $elegivel): string
+    private function createPessoaBase(bool $elegivel, array $overrides = []): string
     {
         self::$sequence++;
 
@@ -2322,7 +2441,7 @@ HTML;
         $documento = str_pad((string) (20000000000000 + self::$sequence), 14, '0', STR_PAD_LEFT);
         $now = now();
 
-        DB::table('crm.pessoa')->insert([
+        DB::table('crm.pessoa')->insert(array_merge([
             'uuid' => $uuid,
             'internacional' => false,
             'ruc' => null,
@@ -2343,7 +2462,7 @@ HTML;
             'ativo' => true,
             'created_at' => $now,
             'updated_at' => $now,
-        ]);
+        ], $overrides));
 
         return $uuid;
     }

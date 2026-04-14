@@ -96,7 +96,8 @@ Centralizar apenas as regras de negócio do módulo `Comercial`, para orientar m
 - `APROVADO`
   - move a pipeline para o funil `5`
   - exige ao menos um produto ativo com detalhe completo
-  - exige que todos os produtos ativos tenham `tipo_faturamento_uuid`, `taxa` e `taxa_pagamento_agencia`
+  - exige que todos os produtos ativos tenham `tipo_faturamento_uuid` e `taxa`
+  - para pipeline de `transportadora`, exige tambem `taxa_pagamento_agencia`
   - exige que o `tipo_faturamento_uuid` de cada produto possua `plano_pagamento_uuid` configurado em todos os dias
   - efetiva os produtos em `faturamento.parametros_fatura`
 - `ALTERAR`
