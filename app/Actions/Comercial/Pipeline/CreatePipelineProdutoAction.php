@@ -36,7 +36,7 @@ class CreatePipelineProdutoAction
             $detalhe = $this->repository->createPipelineProdutoDetalhe($produto, [
                 'tipo_faturamento_uuid' => $data['tipo_faturamento_uuid'],
                 'taxa' => $data['taxa'],
-                'taxa_pagamento_agencia' => $data['taxa_pagamento_agencia'],
+                'taxa_pagamento_agencia' => $data['taxa_pagamento_agencia'] ?? null,
             ]);
 
             $this->auditLogger->log($pipeline->uuid, 'create', 'pipeline_produto', $produto->uuid, null, $produto->toArray());

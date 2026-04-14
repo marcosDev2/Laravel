@@ -65,7 +65,7 @@ class ParametroFaturaRepository
             'produto_servicos_uuid' => $data['produto_servicos_uuid'],
             'tipo_faturamento_uuid' => $data['tipo_faturamento_uuid'],
             'taxa' => $data['taxa'],
-            'taxa_pagamento_agencia' => $data['taxa_pagamento_agencia'],
+            'taxa_pagamento_agencia' => $data['taxa_pagamento_agencia'] ?? null,
             'ativo' => true,
         ]);
     }

@@ -281,7 +281,7 @@ class PipelineRepository
             $detalhePayload = [
                 'tipo_faturamento_uuid' => $item['detalhe']['tipo_faturamento_uuid'],
                 'taxa' => $item['detalhe']['taxa'],
-                'taxa_pagamento_agencia' => $item['detalhe']['taxa_pagamento_agencia'],
+                'taxa_pagamento_agencia' => $item['detalhe']['taxa_pagamento_agencia'] ?? null,
             ];
 
             if ($detalhe) {

@@ -992,7 +992,9 @@ Cria um produto especifico da proposta no funil `2`.
 - cria um `pipeline_produto` e um `pipeline_produto_detalhe`
 - nao permite repetir o mesmo `produto_servicos_uuid` ativo na mesma pipeline
 - `produto_servicos_uuid` e `tipo_faturamento_uuid` precisam existir e estar ativos
-- `taxa` e `taxa_pagamento_agencia` sao obrigatorias e devem estar entre `0` e `100`
+- `taxa` e obrigatoria e deve estar entre `0` e `100`
+- `taxa_pagamento_agencia` deve estar entre `0` e `100` quando informada
+- para pipeline de `transportadora`, `taxa_pagamento_agencia` tambem e obrigatoria
 - `tipo_faturamento_uuid` precisa possuir `plano_pagamento_uuid` configurado em todos os itens de `dias`
 - retorna o item criado no mesmo shape achatado usado em `GET /api/comercial/pipelines/{uuid}`
 
