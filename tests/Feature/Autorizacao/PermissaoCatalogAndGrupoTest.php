@@ -136,6 +136,22 @@ class PermissaoCatalogAndGrupoTest extends TestCase
         ]);
     }
 
+    public function test_delete_group_rejects_superadmin_level_groups(): void
+    {
+        $admin = $this->createSuperAdmin();
+        $groupUuid = $this->createGrupoWithPermissoes('ADMIN', [], 5);
+
+        $response = $this->actingAs($admin, 'sanctum')
+            ->deleteJson("/api/autorizacao/grupos-permissoes/{$groupUuid}");
+
+        $response->assertForbidden();
+
+        $this->assertDatabaseHas('autorizacao.permissao_grupo', [
+            'uuid' => $groupUuid,
+            'deleted_at' => null,
+        ]);
+    }
+
     public function test_store_group_rejects_nivel_acesso_above_actor_level(): void
     {
         $permissionOne = $this->createPermissao('CONFIGURACAO/GRUPOS-PERMISSAO', 'GET');
