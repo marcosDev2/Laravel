@@ -1,0 +1,142 @@
+<?php
+
+namespace App\Http\Controllers\Auth;
+
+use App\Actions\Auth\MobileRegisterInit\ListMobileDocumentRequirementsAction;
+use App\Actions\Auth\MobileRegisterInit\ListMobileRegisterUsersAction;
+use App\Actions\Auth\MobileRegisterInit\RegisterMobileRegisterUserAction;
+use App\Actions\Auth\MobileRegisterInit\ResubmitRejectedMobileRegisterAction;
+use App\Actions\Auth\MobileRegisterInit\ReviewMobileRegisterUserAction;
+use App\Actions\Auth\MobileRegisterInit\SendMobileRegisterTokenAction;
+use App\Actions\Auth\MobileRegisterInit\ShowMobileRegisterUserAction;
+use App\Actions\Auth\MobileRegisterInit\ShowRejectedMobileRegisterMeAction;
+use App\Actions\Auth\MobileRegisterInit\StoreMobileDocumentRequirementAction;
+use App\Actions\Auth\MobileRegisterInit\UpdateMobileDocumentRequirementAction;
+use App\Actions\Auth\MobileRegisterInit\UploadAdminMobileRegisterDocumentsAction;
+use App\Actions\Auth\MobileRegisterInit\ValidateMobileRegisterTokenAction;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Auth\MobileRegisterInit\ListUsersRequest;
+use App\Http\Requests\Auth\MobileRegisterInit\RegisterPessoaFisicaRequest;
+use App\Http\Requests\Auth\MobileRegisterInit\RegisterPessoaJuridicaRequest;
+use App\Http\Requests\Auth\MobileRegisterInit\ResubmitRejectedDocumentsRequest;
+use App\Http\Requests\Auth\MobileRegisterInit\ReviewUserRequest;
+use App\Http\Requests\Auth\MobileRegisterInit\SendTokenRequest;
+use App\Http\Requests\Auth\MobileRegisterInit\StoreDocumentRequirementRequest;
+use App\Http\Requests\Auth\MobileRegisterInit\UpdateDocumentRequirementRequest;
+use App\Http\Requests\Auth\MobileRegisterInit\UploadUserDocumentsRequest;
+use App\Http\Requests\Auth\MobileRegisterInit\ValidateTokenRequest;
+use App\Http\Responses\DataResponse;
+use App\Http\Responses\PaginatedResponse;
+use App\Repositories\Auth\MobileRegisterRepository;
+use Illuminate\Http\Request;
+
+class MobileRegisterInitController extends Controller
+{
+    public function __construct(
+        private readonly SendMobileRegisterTokenAction $sendTokenAction,
+        private readonly ValidateMobileRegisterTokenAction $validateTokenAction,
+        private readonly RegisterMobileRegisterUserAction $registerAction,
+        private readonly ListMobileRegisterUsersAction $listUsersAction,
+        private readonly ShowMobileRegisterUserAction $showUserAction,
+        private readonly ReviewMobileRegisterUserAction $reviewUserAction,
+        private readonly ShowRejectedMobileRegisterMeAction $showRejectedMeAction,
+        private readonly ResubmitRejectedMobileRegisterAction $resubmitRejectedAction,
+        private readonly ListMobileDocumentRequirementsAction $listRequirementsAction,
+        private readonly StoreMobileDocumentRequirementAction $storeRequirementAction,
+        private readonly UpdateMobileDocumentRequirementAction $updateRequirementAction,
+        private readonly UploadAdminMobileRegisterDocumentsAction $uploadDocumentsAction,
+        private readonly MobileRegisterRepository $repository,
+    ) {
+    }
+
+    public function sendTokenPessoaFisica(SendTokenRequest $request)
+    {
+        return DataResponse::make($this->sendTokenAction->execute($request->validated(), 'PF'));
+    }
+
+    public function sendTokenPessoaJuridica(SendTokenRequest $request)
+    {
+        return DataResponse::make($this->sendTokenAction->execute($request->validated(), 'PJ'));
+    }
+
+    public function validateToken(ValidateTokenRequest $request)
+    {
+        return DataResponse::make($this->validateTokenAction->execute($request->validated()));
+    }
+
+    public function registerPessoaFisica(RegisterPessoaFisicaRequest $request)
+    {
+        return DataResponse::make($this->registerAction->execute($request->validated(), $request->allFiles(), 'PF'), 201);
+    }
+
+    public function registerPessoaJuridica(RegisterPessoaJuridicaRequest $request)
+    {
+        return DataResponse::make($this->registerAction->execute($request->validated(), $request->allFiles(), 'PJ'), 201);
+    }
+
+    public function listUsers(ListUsersRequest $request)
+    {
+        $perPage = (int) ($request->validated()['per_page'] ?? 15);
+
+        return PaginatedResponse::make($this->listUsersAction->execute($request->validated(), $perPage));
+    }
+
+    public function showUser(string $id)
+    {
+        return DataResponse::make($this->showUserAction->execute($id));
+    }
+
+    public function reviewUser(string $id, ReviewUserRequest $request)
+    {
+        /** @var \App\Models\User $actor */
+        $actor = $request->user();
+
+        return DataResponse::make($this->reviewUserAction->execute($id, $request->validated(), $actor));
+    }
+
+    public function showRejectedMe(Request $request)
+    {
+        /** @var \App\Models\User $user */
+        $user = $request->user();
+
+        return DataResponse::make($this->showRejectedMeAction->execute($user));
+    }
+
+    public function resubmitRejected(ResubmitRejectedDocumentsRequest $request)
+    {
+        /** @var \App\Models\User $user */
+        $user = $request->user();
+
+        return DataResponse::make($this->resubmitRejectedAction->execute($user, $request->validated(), $request->allFiles()));
+    }
+
+    public function listRequirements(Request $request)
+    {
+        return DataResponse::make($this->listRequirementsAction->execute($request->query('tipo_pessoa')));
+    }
+
+    public function listRequirementsAdmin(Request $request)
+    {
+        $perPage = (int) $request->integer('per_page', 15);
+
+        return PaginatedResponse::make($this->repository->paginateRequirements($perPage, $request->all()));
+    }
+
+    public function storeRequirement(StoreDocumentRequirementRequest $request)
+    {
+        return DataResponse::make($this->storeRequirementAction->execute($request->validated()), 201);
+    }
+
+    public function updateRequirement(string $id, UpdateDocumentRequirementRequest $request)
+    {
+        return DataResponse::make($this->updateRequirementAction->execute($id, $request->validated()));
+    }
+
+    public function uploadUserDocuments(string $id, UploadUserDocumentsRequest $request)
+    {
+        /** @var \App\Models\User $actor */
+        $actor = $request->user();
+
+        return DataResponse::make($this->uploadDocumentsAction->execute($id, $request->allFiles(), $actor), 201);
+    }
+}

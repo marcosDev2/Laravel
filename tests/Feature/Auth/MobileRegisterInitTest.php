@@ -1,0 +1,659 @@
+<?php
+
+namespace Tests\Feature\Auth;
+
+use App\Models\Auth\MobileDocumentRequirement;
+use App\Models\Auth\MobileRegisterDocument;
+use App\Models\Auth\MobileRegisterProfile;
+use App\Models\Auth\MobileRegisterSubmission;
+use App\Models\Crm\Email;
+use App\Models\Crm\Fisica;
+use App\Models\Crm\Juridica;
+use App\Models\Crm\Pessoa;
+use App\Models\Crm\Telefone;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Tests\TestCase;
+
+class MobileRegisterInitTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private static ?string $firebaseServiceAccountJson = null;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config()->set('mobile_register.return_token_in_response', true);
+        config()->set('services.meta_webhook.base_url', 'https://whats.example.com');
+        config()->set('services.meta_webhook.jwt_key', 'segredo-meta');
+        config()->set('services.firebase.project_id', 'firebase-mobile-register');
+        config()->set('services.firebase.service_account_json', $this->firebaseServiceAccountJson());
+        config()->set('services.firebase.token_uri', 'https://oauth2.googleapis.com/token');
+
+        Route::middleware(['api', 'auth:sanctum'])->get('/api/mobile-register-test-access', static function () {
+            return response()->json(['ok' => true]);
+        });
+    }
+
+    public function test_send_token_for_pf_persists_token_and_returns_delivery_payload(): void
+    {
+        Http::fake([
+            '*' => Http::response(['ok' => true], 200),
+        ]);
+        Mail::fake();
+
+        $response = $this->postJson('/api/mobile-register-init/pessoa-fisica/token', [
+            'cpf' => '111.444.777-35',
+            'celular' => '(65) 99999-1111',
+            'email' => 'pf@example.com',
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('data.success', true)
+            ->assertJsonPath('data.tipo_pessoa', 'PF')
+            ->assertJsonPath('data.documento', '11144477735')
+            ->assertJsonPath('data.enviado.whatsapp', true)
+            ->assertJsonStructure(['data' => ['success', 'tipo_pessoa', 'documento', 'enviado', 'token']]);
+
+        $this->assertIsString($response->json('data.token'));
+        $this->assertSame(6, strlen((string) $response->json('data.token')));
+
+        $this->assertDatabaseHas('auth.mobile_register_tokens', [
+            'tipo_pessoa' => 'PF',
+            'documento' => '11144477735',
+            'email' => 'pf@example.com',
+            'celular' => '65999991111',
+        ]);
+
+        Http::assertSentCount(1);
+    }
+
+    public function test_send_token_for_pj_persists_token_with_tipo_pessoa_pj(): void
+    {
+        Http::fake([
+            '*' => Http::response(['ok' => true], 200),
+        ]);
+        Mail::fake();
+
+        $response = $this->postJson('/api/mobile-register-init/pessoa-juridica/token', [
+            'cpf' => '529.982.247-25',
+            'celular' => '(65) 98888-1111',
+            'email' => 'pj@example.com',
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('data.tipo_pessoa', 'PJ')
+            ->assertJsonPath('data.documento', '52998224725');
+
+        $this->assertDatabaseHas('auth.mobile_register_tokens', [
+            'tipo_pessoa' => 'PJ',
+            'documento' => '52998224725',
+            'email' => 'pj@example.com',
+            'celular' => '65988881111',
+        ]);
+    }
+
+    public function test_validate_token_returns_true_for_recent_matching_token(): void
+    {
+        Http::fake([
+            '*' => Http::response(['ok' => true], 200),
+        ]);
+
+        $sendResponse = $this->postJson('/api/mobile-register-init/pessoa-fisica/token', [
+            'cpf' => '111.444.777-35',
+            'celular' => '(65) 99999-1111',
+            'email' => 'pf@example.com',
+        ]);
+
+        $token = (string) $sendResponse->json('data.token');
+
+        $response = $this->postJson('/api/mobile-register-init/validar-token', [
+            'cpf' => '11144477735',
+            'token' => $token,
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('data.valid', true);
+    }
+
+    public function test_register_pf_creates_user_profile_submission_and_document(): void
+    {
+        Storage::fake(config('filesystems.default', 'local'));
+
+        MobileDocumentRequirement::create([
+            'uuid' => (string) Str::uuid(),
+            'chave' => 'selfie',
+            'nome' => 'Selfie',
+            'tipo_pessoa' => 'PF',
+            'obrigatorio' => true,
+            'ativo' => true,
+            'ordem' => 1,
+        ]);
+
+        $payload = [
+            'cpf' => '11144477735',
+            'nome_completo' => 'Usuario PF',
+            'email' => 'usuario.pf@example.com',
+            'celular' => '65999991111',
+            'senha' => 'Senha@123',
+            'aceitou_termos' => true,
+        ];
+
+        $response = $this->post('/api/mobile-register-init/pessoa-fisica/cadastro', [
+            'json' => json_encode([
+                ...$payload,
+                'fcm_token' => 'device-token-pf',
+            ], JSON_THROW_ON_ERROR),
+            'selfie' => UploadedFile::fake()->image('selfie.jpg'),
+        ]);
+
+        $response->assertCreated()
+            ->assertJsonPath('data.status', 'P');
+
+        $user = User::query()->where('cpf', '11144477735')->first();
+
+        $this->assertNotNull($user);
+        $this->assertSame('device-token-pf', $user->fcm_token);
+        $this->assertDatabaseHas('auth.mobile_register_profiles', [
+            'user_uuid' => $user->uuid,
+            'tipo_pessoa' => 'PF',
+            'status' => 'P',
+            'push_token' => 'device-token-pf',
+        ]);
+        $this->assertDatabaseHas('auth.mobile_register_submissions', [
+            'status_avaliado' => 'P',
+        ]);
+        $this->assertDatabaseHas('crm.pessoa', [
+            'uuid' => $user->pessoa_uuid,
+            'pf_pj' => 'PF',
+            'cpf_cnpj' => '11144477735',
+        ]);
+        $this->assertDatabaseHas('crm.email', [
+            'pessoa_uuid' => $user->pessoa_uuid,
+            'email' => 'usuario.pf@example.com',
+        ]);
+        $this->assertDatabaseHas('crm.telefone', [
+            'pessoa_uuid' => $user->pessoa_uuid,
+            'telefone' => '65999991111',
+        ]);
+        $this->assertDatabaseHas('auth.mobile_register_documents', [
+            'profile_uuid' => MobileRegisterProfile::query()->where('user_uuid', $user->uuid)->value('uuid'),
+            'chave' => 'selfie',
+        ]);
+    }
+
+    public function test_register_pj_creates_user_profile_submission_and_document(): void
+    {
+        Storage::fake(config('filesystems.default', 'local'));
+
+        MobileDocumentRequirement::create([
+            'uuid' => (string) Str::uuid(),
+            'chave' => 'contrato_social',
+            'nome' => 'Contrato Social',
+            'tipo_pessoa' => 'PJ',
+            'obrigatorio' => true,
+            'ativo' => true,
+            'ordem' => 1,
+        ]);
+
+        $payload = [
+            'cpf' => '52998224725',
+            'nome_completo' => 'Empresa App',
+            'email' => 'empresa@app.com',
+            'celular' => '65999994444',
+            'senha' => 'Senha@123',
+            'aceitou_termos' => true,
+        ];
+
+        $response = $this->post('/api/mobile-register-init/pessoa-juridica/cadastro', [
+            'json' => json_encode([
+                ...$payload,
+                'fcm_token' => 'device-token-pj',
+            ], JSON_THROW_ON_ERROR),
+            'contrato_social' => UploadedFile::fake()->create('contrato.pdf', 200, 'application/pdf'),
+        ]);
+
+        $response->assertCreated()
+            ->assertJsonPath('data.status', 'P');
+
+        $user = User::query()->where('cpf', '52998224725')->first();
+
+        $this->assertNotNull($user);
+        $this->assertSame('device-token-pj', $user->fcm_token);
+        $this->assertDatabaseHas('auth.mobile_register_profiles', [
+            'user_uuid' => $user->uuid,
+            'tipo_pessoa' => 'PJ',
+            'status' => 'P',
+            'push_token' => 'device-token-pj',
+        ]);
+        $this->assertDatabaseHas('crm.pessoa', [
+            'uuid' => $user->pessoa_uuid,
+            'pf_pj' => 'PJ',
+            'cpf_cnpj' => '52998224725',
+        ]);
+        $this->assertDatabaseHas('crm.juridica', [
+            'pessoa_uuid' => $user->pessoa_uuid,
+        ]);
+        $this->assertDatabaseHas('auth.mobile_register_documents', [
+            'profile_uuid' => MobileRegisterProfile::query()->where('user_uuid', $user->uuid)->value('uuid'),
+            'chave' => 'contrato_social',
+        ]);
+    }
+
+    public function test_show_rejected_me_returns_reason_fields_and_documents(): void
+    {
+        $user = $this->makeRejectedUser();
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->getJson('/api/mobile-register-init/cadastro-reprovado/me');
+
+        $response->assertOk()
+            ->assertJsonPath('data.status', 'R')
+            ->assertJsonPath('data.motivo_reprovacao', 'DOCUMENTACAO')
+            ->assertJsonPath('data.usuario.email', 'reprovado@example.com')
+            ->assertJsonPath('data.campos_cadastro.nome_completo', 'Usuario Reprovado');
+    }
+
+    public function test_list_users_returns_paginated_profiles_with_filters(): void
+    {
+        $admin = $this->makeAdminUser();
+        $this->makeRejectedUser();
+        $approved = $this->makeUserWithProfile('A', 'PF', 'Aprovado App', 'aprovado@example.com', '22233344456');
+
+        $response = $this->actingAs($admin, 'sanctum')
+            ->getJson('/api/mobile-register-init/usuarios?status=A&tipo_pessoa=PF&nome=aprovado');
+
+        $response->assertOk()
+            ->assertJsonStructure(['data', 'meta', 'links'])
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.uuid', $approved->mobileRegisterProfile->uuid)
+            ->assertJsonPath('data.0.status', 'A');
+    }
+
+    public function test_show_user_returns_documents_and_history(): void
+    {
+        $admin = $this->makeAdminUser();
+        $user = $this->makeRejectedUser();
+
+        $response = $this->actingAs($admin, 'sanctum')
+            ->getJson("/api/mobile-register-init/usuarios/{$user->mobileRegisterProfile->uuid}");
+
+        $response->assertOk()
+            ->assertJsonPath('data.uuid', $user->mobileRegisterProfile->uuid)
+            ->assertJsonPath('data.status', 'R')
+            ->assertJsonPath('data.usuario.email', 'reprovado@example.com')
+            ->assertJsonPath('data.documentos.0.chave', 'selfie')
+            ->assertJsonPath('data.historico.0.status_avaliado', 'R');
+    }
+
+    public function test_review_user_approves_pending_profile(): void
+    {
+        $this->fakeReviewNotifications();
+
+        $admin = $this->makeAdminUser();
+        $user = $this->makePendingUser();
+
+        $response = $this->actingAs($admin, 'sanctum')
+            ->patchJson("/api/mobile-register-init/usuarios/{$user->mobileRegisterProfile->uuid}/analise", [
+                'status' => 'A',
+            ]);
+
+        $response->assertOk()
+            ->assertJsonPath('data.status', 'A')
+            ->assertJsonPath('data.notificacoes.whatsapp', true)
+            ->assertJsonPath('data.notificacoes.push', true);
+
+        $this->assertDatabaseHas('auth.mobile_register_profiles', [
+            'uuid' => $user->mobileRegisterProfile->uuid,
+            'status' => 'A',
+        ]);
+        $this->assertDatabaseHas('auth.mobile_register_submissions', [
+            'profile_uuid' => $user->mobileRegisterProfile->uuid,
+            'status_avaliado' => 'A',
+            'actor_user_uuid' => $admin->uuid,
+        ]);
+        $this->assertDatabaseHas('auth.firebase_notifications', [
+            'user_uuid' => $user->uuid,
+            'titulo' => 'Usuario Aprovado',
+        ]);
+    }
+
+    public function test_review_user_reproves_pending_profile_with_reason(): void
+    {
+        $this->fakeReviewNotifications();
+
+        $admin = $this->makeAdminUser();
+        $user = $this->makePendingUser('PF', 'Usuario Reprovado Admin', 'reprovar@example.com', '33344455567');
+
+        $response = $this->actingAs($admin, 'sanctum')
+            ->patchJson("/api/mobile-register-init/usuarios/{$user->mobileRegisterProfile->uuid}/analise", [
+                'status' => 'R',
+                'observacao' => 'REENVIAR DOCUMENTO',
+                'motivo_reprovacao' => 'DOCUMENTO ILEGIVEL',
+            ]);
+
+        $response->assertOk()
+            ->assertJsonPath('data.status', 'R')
+            ->assertJsonPath('data.motivo_reprovacao', 'DOCUMENTO ILEGIVEL')
+            ->assertJsonPath('data.notificacoes.push', true);
+
+        $this->assertDatabaseHas('auth.mobile_register_profiles', [
+            'uuid' => $user->mobileRegisterProfile->uuid,
+            'status' => 'R',
+            'motivo_reprovacao' => 'DOCUMENTO ILEGIVEL',
+        ]);
+        $this->assertDatabaseHas('auth.mobile_register_submissions', [
+            'profile_uuid' => $user->mobileRegisterProfile->uuid,
+            'status_avaliado' => 'R',
+            'motivo_reprovacao' => 'DOCUMENTO ILEGIVEL',
+        ]);
+        $this->assertDatabaseHas('auth.firebase_notifications', [
+            'user_uuid' => $user->uuid,
+            'titulo' => 'Usuario Reprovado',
+        ]);
+    }
+
+    public function test_review_user_inactivates_approved_profile(): void
+    {
+        $admin = $this->makeAdminUser();
+        $user = $this->makeUserWithProfile('A', 'PF', 'Usuario Inativado', 'inativado@example.com', '44455566689');
+
+        $response = $this->actingAs($admin, 'sanctum')
+            ->patchJson("/api/mobile-register-init/usuarios/{$user->mobileRegisterProfile->uuid}/analise", [
+                'status' => 'I',
+                'observacao' => 'INATIVADO PELA APROMS',
+            ]);
+
+        $response->assertOk()
+            ->assertJsonPath('data.status', 'I');
+
+        $this->assertDatabaseHas('auth.mobile_register_profiles', [
+            'uuid' => $user->mobileRegisterProfile->uuid,
+            'status' => 'I',
+        ]);
+        $this->assertDatabaseHas('auth.mobile_register_submissions', [
+            'profile_uuid' => $user->mobileRegisterProfile->uuid,
+            'status_avaliado' => 'I',
+        ]);
+    }
+
+    public function test_resubmit_rejected_documents_changes_status_back_to_pending(): void
+    {
+        Storage::fake(config('filesystems.default', 'local'));
+        $user = $this->makeRejectedUser();
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->post('/api/mobile-register-init/cadastro-reprovado/documentos', [
+                'json' => json_encode([
+                    'nome_completo' => 'Usuario Ajustado',
+                    'email' => 'ajustado@example.com',
+                    'celular' => '65998887777',
+                    'fcm_token' => 'device-token-reenvio',
+                ], JSON_THROW_ON_ERROR),
+                'selfie' => UploadedFile::fake()->image('nova-selfie.jpg'),
+            ]);
+
+        $response->assertOk()
+            ->assertJsonPath('data.status', 'P');
+
+        $this->assertDatabaseHas('auth.mobile_register_profiles', [
+            'user_uuid' => $user->uuid,
+            'status' => 'P',
+            'motivo_reprovacao' => null,
+            'push_token' => 'device-token-reenvio',
+        ]);
+        $this->assertDatabaseHas('auth.usuario', [
+            'uuid' => $user->uuid,
+            'fcm_token' => 'device-token-reenvio',
+        ]);
+        $this->assertDatabaseHas('auth.mobile_register_submissions', [
+            'profile_uuid' => $user->mobileRegisterProfile->uuid,
+            'status_avaliado' => 'P',
+            'actor_user_uuid' => $user->uuid,
+        ]);
+    }
+
+    public function test_rejected_user_is_blocked_from_non_whitelisted_route_when_middlewares_are_enabled(): void
+    {
+        $this->withMiddleware();
+        $user = $this->makeRejectedUser();
+
+        $blocked = $this->actingAs($user, 'sanctum')
+            ->getJson('/api/usuarios');
+
+        $blocked->assertForbidden()
+            ->assertJsonPath('cadastro_app.status', 'R');
+
+        $allowed = $this->actingAs($user, 'sanctum')
+            ->getJson('/api/mobile-register-init/cadastro-reprovado/me');
+
+        $allowed->assertOk()
+            ->assertJsonPath('data.status', 'R');
+    }
+
+    public function test_approved_user_can_access_non_whitelisted_route_when_middlewares_are_enabled(): void
+    {
+        $this->withMiddleware();
+        $user = $this->makeUserWithProfile('A', 'PF', 'Usuario Aprovado Livre', 'livre@example.com', '55566677780');
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->getJson('/api/mobile-register-test-access');
+
+        $response->assertOk()
+            ->assertJsonPath('ok', true);
+    }
+
+    private function makeRejectedUser(): User
+    {
+        return $this->makeUserWithProfile(
+            'R',
+            'PF',
+            'Usuario Reprovado',
+            'reprovado@example.com',
+            '11144477735',
+            'DOCUMENTACAO',
+            'REENVIAR SELFIE'
+        );
+    }
+
+    private function makePendingUser(
+        string $tipoPessoa = 'PF',
+        string $nome = 'Usuario Pendente',
+        string $email = 'pendente@example.com',
+        string $cpf = '12312312387',
+    ): User {
+        return $this->makeUserWithProfile('P', $tipoPessoa, $nome, $email, $cpf);
+    }
+
+    private function makeAdminUser(): User
+    {
+        return User::create([
+            'uuid' => (string) Str::uuid(),
+            'pessoa_uuid' => null,
+            'email' => 'admin.mobile@example.com',
+            'nome' => 'Admin Mobile',
+            'cpf' => '98765432100',
+            'senha' => 'Senha@123',
+            'ativo' => true,
+        ]);
+    }
+
+    private function makeUserWithProfile(
+        string $status,
+        string $tipoPessoa,
+        string $nome,
+        string $email,
+        string $cpf,
+        ?string $motivoReprovacao = null,
+        ?string $observacaoAnalise = null,
+        string $pushToken = 'device-token-default',
+    ): User {
+        $requirement = MobileDocumentRequirement::query()->firstOrCreate(
+            ['chave' => 'selfie'],
+            [
+                'uuid' => (string) Str::uuid(),
+                'nome' => 'Selfie',
+                'tipo_pessoa' => 'AMBOS',
+                'obrigatorio' => true,
+                'ativo' => true,
+                'ordem' => 1,
+            ]
+        );
+
+        $pessoa = Pessoa::create([
+            'uuid' => (string) Str::uuid(),
+            'internacional' => false,
+            'ruc' => null,
+            'cpf_cnpj' => $cpf,
+            'pf_pj' => $tipoPessoa,
+            'nome' => $nome,
+            'cliente' => false,
+            'fornecedor' => false,
+            'frota' => false,
+            'motorista' => false,
+            'transportadora' => false,
+            'posto' => false,
+            'prospect' => false,
+            'socio' => false,
+            'empresa' => false,
+            'ativo' => true,
+        ]);
+
+        if ($tipoPessoa === 'PF') {
+            Fisica::create([
+                'uuid' => (string) Str::uuid(),
+                'pessoa_uuid' => $pessoa->uuid,
+            ]);
+        }
+
+        if ($tipoPessoa === 'PJ') {
+            Juridica::create([
+                'uuid' => (string) Str::uuid(),
+                'pessoa_uuid' => $pessoa->uuid,
+            ]);
+        }
+
+        Telefone::create([
+            'uuid' => (string) Str::uuid(),
+            'pessoa_uuid' => $pessoa->uuid,
+            'tipo' => 'CELULAR',
+            'telefone' => '65999991111',
+            'principal' => true,
+            'ativo' => true,
+        ]);
+
+        Email::create([
+            'uuid' => (string) Str::uuid(),
+            'pessoa_uuid' => $pessoa->uuid,
+            'tipo' => 'PESSOAL',
+            'email' => $email,
+            'principal' => true,
+            'ativo' => true,
+        ]);
+
+        $user = User::create([
+            'uuid' => (string) Str::uuid(),
+            'pessoa_uuid' => $pessoa->uuid,
+            'email' => $email,
+            'nome' => $nome,
+            'cpf' => $cpf,
+            'senha' => 'Senha@123',
+            'fcm_token' => $pushToken,
+            'ativo' => true,
+        ]);
+
+        $profile = MobileRegisterProfile::create([
+            'uuid' => (string) Str::uuid(),
+            'user_uuid' => $user->uuid,
+            'pessoa_uuid' => $pessoa->uuid,
+            'tipo_pessoa' => $tipoPessoa,
+            'status' => $status,
+            'motivo_reprovacao' => $motivoReprovacao,
+            'observacao_analise' => $observacaoAnalise,
+            'push_token' => $pushToken,
+            'push_token_updated_at' => now(),
+        ]);
+
+        MobileRegisterDocument::create([
+            'uuid' => (string) Str::uuid(),
+            'profile_uuid' => $profile->uuid,
+            'requirement_uuid' => $requirement->uuid,
+            'chave' => 'selfie',
+            'nome' => 'Selfie',
+            'original_name' => 'selfie-antiga.jpg',
+            'stored_name' => 'selfie-antiga.jpg',
+            'disk' => config('filesystems.default', 'local'),
+            'path' => sprintf('mobile-register-init/%s/%s/selfie/selfie-antiga.jpg', strtolower($tipoPessoa), $cpf),
+            'mime' => 'image/jpeg',
+            'size' => 1000,
+            'uploaded_by_uuid' => $user->uuid,
+            'uploaded_by_role' => 'user',
+        ]);
+
+        MobileRegisterSubmission::create([
+            'uuid' => (string) Str::uuid(),
+            'profile_uuid' => $profile->uuid,
+            'status_avaliado' => $status,
+            'motivo_reprovacao' => $motivoReprovacao,
+            'observacao' => $observacaoAnalise,
+            'actor_user_uuid' => $user->uuid,
+        ]);
+
+        return $user->fresh();
+    }
+
+    private function firebaseServiceAccountJson(): string
+    {
+        if (self::$firebaseServiceAccountJson !== null) {
+            return self::$firebaseServiceAccountJson;
+        }
+
+        $privateKey = openssl_pkey_new([
+            'private_key_bits' => 2048,
+            'private_key_type' => OPENSSL_KEYTYPE_RSA,
+        ]);
+
+        if ($privateKey === false) {
+            throw new \RuntimeException('Falha ao gerar chave privada para teste do Firebase.');
+        }
+
+        openssl_pkey_export($privateKey, $exportedKey);
+
+        self::$firebaseServiceAccountJson = json_encode([
+            'type' => 'service_account',
+            'project_id' => 'firebase-mobile-register',
+            'private_key_id' => 'test-key-id',
+            'private_key' => $exportedKey,
+            'client_email' => 'firebase-mobile-register@test-project.iam.gserviceaccount.com',
+            'client_id' => '123456789',
+            'token_uri' => 'https://oauth2.googleapis.com/token',
+        ], JSON_THROW_ON_ERROR);
+
+        return self::$firebaseServiceAccountJson;
+    }
+
+    private function fakeReviewNotifications(): void
+    {
+        Http::fake([
+            'https://oauth2.googleapis.com/token' => Http::response([
+                'access_token' => 'google-access-token',
+                'expires_in' => 3600,
+                'token_type' => 'Bearer',
+            ], 200),
+            'https://fcm.googleapis.com/*' => Http::response([
+                'name' => 'projects/firebase-mobile-register/messages/123',
+            ], 200),
+            '*' => Http::response(['ok' => true], 200),
+        ]);
+
+        Mail::fake();
+    }
+}

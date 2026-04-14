@@ -1,0 +1,547 @@
+{
+  "info": {
+    "name": "Mobile Register Init",
+    "_postman_id": "d58daf30-79ee-46e8-8276-7c5176ddf858",
+    "description": "Collection do fluxo MobileRegisterInit com PF/PJ, reenvio de cadastro reprovado, analise APROMS, documentos dinamicos e compatibilidade de notificacao Firebase.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Publico",
+      "item": [
+        {
+          "name": "Enviar Token PF",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cpf\": \"11144477735\",\n  \"celular\": \"65999991111\",\n  \"email\": \"pf@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url_api}}/mobile-register-init/pessoa-fisica/token",
+              "host": ["{{url_api}}"],
+              "path": ["mobile-register-init", "pessoa-fisica", "token"]
+            }
+          }
+        },
+        {
+          "name": "Enviar Token PJ",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cpf\": \"52998224725\",\n  \"celular\": \"65988881111\",\n  \"email\": \"pj@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url_api}}/mobile-register-init/pessoa-juridica/token",
+              "host": ["{{url_api}}"],
+              "path": ["mobile-register-init", "pessoa-juridica", "token"]
+            }
+          }
+        },
+        {
+          "name": "Validar Token",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cpf\": \"11144477735\",\n  \"token\": \"ABC123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url_api}}/mobile-register-init/validar-token",
+              "host": ["{{url_api}}"],
+              "path": ["mobile-register-init", "validar-token"]
+            }
+          }
+        },
+        {
+          "name": "Cadastro PF",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "json",
+                  "type": "text",
+                  "value": "{\n  \"cpf\": \"11144477735\",\n  \"nome_completo\": \"Usuario PF\",\n  \"email\": \"usuario.pf@example.com\",\n  \"celular\": \"65999991111\",\n  \"senha\": \"Senha@123\",\n  \"aceitou_termos\": true,\n  \"fcm_token\": \"device-token-pf\"\n}"
+                },
+                {
+                  "key": "selfie",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{url_api}}/mobile-register-init/pessoa-fisica/cadastro",
+              "host": ["{{url_api}}"],
+              "path": ["mobile-register-init", "pessoa-fisica", "cadastro"]
+            },
+            "description": "Use as chaves de arquivo dinamicas configuradas para PF. Exemplo inicial com `selfie`."
+          }
+        },
+        {
+          "name": "Cadastro PJ",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "json",
+                  "type": "text",
+                  "value": "{\n  \"cpf\": \"52998224725\",\n  \"nome_completo\": \"Empresa App\",\n  \"email\": \"empresa@app.com\",\n  \"celular\": \"65999994444\",\n  \"senha\": \"Senha@123\",\n  \"aceitou_termos\": true,\n  \"fcm_token\": \"device-token-pj\"\n}"
+                },
+                {
+                  "key": "contrato_social",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{url_api}}/mobile-register-init/pessoa-juridica/cadastro",
+              "host": ["{{url_api}}"],
+              "path": ["mobile-register-init", "pessoa-juridica", "cadastro"]
+            },
+            "description": "Use as chaves de arquivo dinamicas configuradas para PJ. Exemplo inicial com `contrato_social`."
+          }
+        },
+        {
+          "name": "Listar Documentos Requeridos",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{url_api}}/mobile-register-init/documentos-requeridos?tipo_pessoa=PF",
+              "host": ["{{url_api}}"],
+              "path": ["mobile-register-init", "documentos-requeridos"],
+              "query": [
+                { "key": "tipo_pessoa", "value": "PF" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Usuario Autenticado",
+      "item": [
+        {
+          "name": "Cadastro Reprovado - Me",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{url_api}}/mobile-register-init/cadastro-reprovado/me",
+              "host": ["{{url_api}}"],
+              "path": ["mobile-register-init", "cadastro-reprovado", "me"]
+            }
+          }
+        },
+        {
+          "name": "Reenviar Documentos Reprovado",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "json",
+                  "type": "text",
+                  "value": "{\n  \"nome_completo\": \"Usuario Ajustado\",\n  \"email\": \"ajustado@example.com\",\n  \"celular\": \"65998887777\",\n  \"fcm_token\": \"device-token-reenvio\"\n}"
+                },
+                {
+                  "key": "selfie",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{url_api}}/mobile-register-init/cadastro-reprovado/documentos",
+              "host": ["{{url_api}}"],
+              "path": ["mobile-register-init", "cadastro-reprovado", "documentos"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "APROMS",
+      "item": [
+        {
+          "name": "Listar Usuarios",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{url_api}}/mobile-register-init/usuarios?status=&tipo_pessoa=&nome=&documento=&per_page=15",
+              "host": ["{{url_api}}"],
+              "path": ["mobile-register-init", "usuarios"],
+              "query": [
+                { "key": "status", "value": "", "disabled": true },
+                { "key": "tipo_pessoa", "value": "", "disabled": true },
+                { "key": "nome", "value": "", "disabled": true },
+                { "key": "documento", "value": "", "disabled": true },
+                { "key": "per_page", "value": "15" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Detalhar Usuario",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{url_api}}/mobile-register-init/usuarios/:profile_uuid",
+              "host": ["{{url_api}}"],
+              "path": ["mobile-register-init", "usuarios", ":profile_uuid"],
+              "variable": [
+                { "key": "profile_uuid", "value": "{{profile_uuid}}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Aprovar Usuario",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"A\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url_api}}/mobile-register-init/usuarios/:profile_uuid/analise",
+              "host": ["{{url_api}}"],
+              "path": ["mobile-register-init", "usuarios", ":profile_uuid", "analise"],
+              "variable": [
+                { "key": "profile_uuid", "value": "{{profile_uuid}}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Reprovar Usuario",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"R\",\n  \"observacao\": \"REENVIAR DOCUMENTO\",\n  \"motivo_reprovacao\": \"DOCUMENTO ILEGIVEL\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url_api}}/mobile-register-init/usuarios/:profile_uuid/analise",
+              "host": ["{{url_api}}"],
+              "path": ["mobile-register-init", "usuarios", ":profile_uuid", "analise"],
+              "variable": [
+                { "key": "profile_uuid", "value": "{{profile_uuid}}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Inativar Usuario",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"I\",\n  \"observacao\": \"INATIVADO PELA APROMS\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url_api}}/mobile-register-init/usuarios/:profile_uuid/analise",
+              "host": ["{{url_api}}"],
+              "path": ["mobile-register-init", "usuarios", ":profile_uuid", "analise"],
+              "variable": [
+                { "key": "profile_uuid", "value": "{{profile_uuid}}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Upload Admin de Documentos",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "selfie",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{url_api}}/mobile-register-init/usuarios/:profile_uuid/documentos",
+              "host": ["{{url_api}}"],
+              "path": ["mobile-register-init", "usuarios", ":profile_uuid", "documentos"],
+              "variable": [
+                { "key": "profile_uuid", "value": "{{profile_uuid}}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Listar Documentos Requeridos Admin",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{url_api}}/mobile-register-init/documentos-requeridos-admin?tipo_pessoa=&ativo=&per_page=15",
+              "host": ["{{url_api}}"],
+              "path": ["mobile-register-init", "documentos-requeridos-admin"],
+              "query": [
+                { "key": "tipo_pessoa", "value": "", "disabled": true },
+                { "key": "ativo", "value": "", "disabled": true },
+                { "key": "per_page", "value": "15" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Criar Documento Requerido",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"chave\": \"selfie\",\n  \"nome\": \"Selfie\",\n  \"descricao\": \"Foto frontal\",\n  \"tipo_pessoa\": \"PF\",\n  \"obrigatorio\": true,\n  \"ativo\": true,\n  \"ordem\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url_api}}/mobile-register-init/documentos-requeridos",
+              "host": ["{{url_api}}"],
+              "path": ["mobile-register-init", "documentos-requeridos"]
+            }
+          }
+        },
+        {
+          "name": "Atualizar Documento Requerido",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ativo\": false,\n  \"ordem\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url_api}}/mobile-register-init/documentos-requeridos/:requirement_uuid",
+              "host": ["{{url_api}}"],
+              "path": ["mobile-register-init", "documentos-requeridos", ":requirement_uuid"],
+              "variable": [
+                { "key": "requirement_uuid", "value": "{{requirement_uuid}}" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Firebase",
+      "item": [
+        {
+          "name": "Atualizar FCM Token",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fcm_token\": \"device-token\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url_api}}/notificacaoFirebase/onChange",
+              "host": ["{{url_api}}"],
+              "path": ["notificacaoFirebase", "onChange"]
+            }
+          }
+        },
+        {
+          "name": "Listar Inbox",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{url_api}}/notificacaoFirebase/mensagem?per_page=15",
+              "host": ["{{url_api}}"],
+              "path": ["notificacaoFirebase", "mensagem"],
+              "query": [
+                { "key": "per_page", "value": "15" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Detalhar Inbox",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{url_api}}/notificacaoFirebase/mensagem/:notification_uuid",
+              "host": ["{{url_api}}"],
+              "path": ["notificacaoFirebase", "mensagem", ":notification_uuid"],
+              "variable": [
+                { "key": "notification_uuid", "value": "{{notification_uuid}}" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Marcar Todas Como Lidas",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{url_api}}/notificacaoFirebase/updateTotalLeitura",
+              "host": ["{{url_api}}"],
+              "path": ["notificacaoFirebase", "updateTotalLeitura"]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "url_api",
+      "value": "http://localhost/api"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "profile_uuid",
+      "value": ""
+    },
+    {
+      "key": "requirement_uuid",
+      "value": ""
+    },
+    {
+      "key": "notification_uuid",
+      "value": ""
+    }
+  ]
+}

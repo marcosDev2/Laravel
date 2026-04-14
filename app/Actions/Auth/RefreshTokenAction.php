@@ -61,6 +61,7 @@ class RefreshTokenAction
             $user,
             $contexto,
             [
+                'cadastro_app' => $this->repository->getUserData($user)['cadastro_app'],
                 'contexto_login' => $this->contextService->buildContextPayload(
                     $user,
                     $contexto['contexto_tipo_pessoa'] ?? null,
