@@ -126,14 +126,6 @@ class UpsertPipelineParecerAltaDirecaoAction
                 'tipo_faturamento_uuid' => $detalhe->tipo_faturamento_uuid,
                 'taxa' => $detalhe->taxa,
                 'taxa_pagamento_agencia' => $detalhe->taxa_pagamento_agencia,
-                'historico_uuid_lancamento' => $detalhe->historico_uuid_lancamento,
-                'categoria_financeira_uuid_lancamento' => $detalhe->categoria_financeira_uuid_lancamento,
-                'centro_custo_uuid_lancamento' => $detalhe->centro_custo_uuid_lancamento,
-                'conta_fluxo_uuid_lancamento' => $detalhe->conta_fluxo_uuid_lancamento,
-                'historico_uuid_consumo' => $detalhe->historico_uuid_consumo,
-                'categoria_financeira_uuid_consumo' => $detalhe->categoria_financeira_uuid_consumo,
-                'centro_custo_uuid_consumo' => $detalhe->centro_custo_uuid_consumo,
-                'conta_fluxo_uuid_consumo' => $detalhe->conta_fluxo_uuid_consumo,
             ]);
         }
     }

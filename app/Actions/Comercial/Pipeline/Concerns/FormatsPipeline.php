@@ -120,14 +120,6 @@ trait FormatsPipeline
                 'taxa_pagamento_agencia' => $produto->detalhe->taxa_pagamento_agencia !== null
                     ? (string) $produto->detalhe->taxa_pagamento_agencia
                     : null,
-                'historico_uuid_lancamento' => $produto->detalhe->historico_uuid_lancamento,
-                'categoria_financeira_uuid_lancamento' => $produto->detalhe->categoria_financeira_uuid_lancamento,
-                'centro_custo_uuid_lancamento' => $produto->detalhe->centro_custo_uuid_lancamento,
-                'conta_fluxo_uuid_lancamento' => $produto->detalhe->conta_fluxo_uuid_lancamento,
-                'historico_uuid_consumo' => $produto->detalhe->historico_uuid_consumo,
-                'categoria_financeira_uuid_consumo' => $produto->detalhe->categoria_financeira_uuid_consumo,
-                'centro_custo_uuid_consumo' => $produto->detalhe->centro_custo_uuid_consumo,
-                'conta_fluxo_uuid_consumo' => $produto->detalhe->conta_fluxo_uuid_consumo,
             ] : null,
         ];
     }

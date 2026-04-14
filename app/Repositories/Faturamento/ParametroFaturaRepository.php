@@ -66,14 +66,6 @@ class ParametroFaturaRepository
             'tipo_faturamento_uuid' => $data['tipo_faturamento_uuid'],
             'taxa' => $data['taxa'],
             'taxa_pagamento_agencia' => $data['taxa_pagamento_agencia'],
-            'historico_uuid_lancamento' => $data['historico_uuid_lancamento'],
-            'categoria_financeira_uuid_lancamento' => $data['categoria_financeira_uuid_lancamento'],
-            'centro_custo_uuid_lancamento' => $data['centro_custo_uuid_lancamento'],
-            'conta_fluxo_uuid_lancamento' => $data['conta_fluxo_uuid_lancamento'],
-            'historico_uuid_consumo' => $data['historico_uuid_consumo'],
-            'categoria_financeira_uuid_consumo' => $data['categoria_financeira_uuid_consumo'],
-            'centro_custo_uuid_consumo' => $data['centro_custo_uuid_consumo'],
-            'conta_fluxo_uuid_consumo' => $data['conta_fluxo_uuid_consumo'],
             'ativo' => true,
         ]);
     }

@@ -5,7 +5,6 @@ namespace App\Actions\Comercial\Pipeline;
 use App\Actions\Comercial\Pipeline\Concerns\FormatsPipeline;
 use App\Actions\Comercial\Pipeline\Concerns\ResolvesAuthenticatedUser;
 use App\Repositories\Comercial\PipelineRepository;
-use App\Services\Faturamento\ParametroFaturaFinanceiroValidator;
 use App\Services\Comercial\PipelineAuditLogger;
 use DomainException;
 use Illuminate\Support\Facades\DB;
@@ -18,7 +17,6 @@ class CreatePipelineProdutoAction
     public function __construct(
         private readonly PipelineRepository $repository,
         private readonly PipelineAuditLogger $auditLogger,
-        private readonly ParametroFaturaFinanceiroValidator $parametroFaturaFinanceiroValidator,
     ) {
     }
 
@@ -39,7 +37,6 @@ class CreatePipelineProdutoAction
                 'tipo_faturamento_uuid' => $data['tipo_faturamento_uuid'],
                 'taxa' => $data['taxa'],
                 'taxa_pagamento_agencia' => $data['taxa_pagamento_agencia'],
-
             ]);
 
             $this->auditLogger->log($pipeline->uuid, 'create', 'pipeline_produto', $produto->uuid, null, $produto->toArray());
@@ -82,6 +79,5 @@ class CreatePipelineProdutoAction
                 'O tipo de faturamento informado nao possui plano de pagamento configurado em todos os dias.'
             );
         }
-
     }
 }

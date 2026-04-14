@@ -1171,14 +1171,6 @@ class PipelineCrudTest extends TestCase
             'tipo_faturamento_uuid' => $tipoFaturamentoUuid,
             'taxa' => 5.25,
             'taxa_pagamento_agencia' => 1.75,
-            'historico_uuid_lancamento' => $financialConfig['historico_uuid_lancamento'],
-            'categoria_financeira_uuid_lancamento' => $financialConfig['categoria_financeira_uuid_lancamento'],
-            'centro_custo_uuid_lancamento' => $financialConfig['centro_custo_uuid_lancamento'],
-            'conta_fluxo_uuid_lancamento' => $financialConfig['conta_fluxo_uuid_lancamento'],
-            'historico_uuid_consumo' => $financialConfig['historico_uuid_consumo'],
-            'categoria_financeira_uuid_consumo' => $financialConfig['categoria_financeira_uuid_consumo'],
-            'centro_custo_uuid_consumo' => $financialConfig['centro_custo_uuid_consumo'],
-            'conta_fluxo_uuid_consumo' => $financialConfig['conta_fluxo_uuid_consumo'],
         ]);
 
         $this->assertDatabaseHas('comercial.pipeline_log', [
@@ -2524,7 +2516,6 @@ HTML;
         $produtoUuid = (string) Str::uuid();
         $detalheUuid = (string) Str::uuid();
         $now = now();
-        $financialConfig = $financialConfig ?? $this->defaultFinancialConfig();
 
         DB::table('comercial.pipeline_produto')->insert([
             'uuid' => $produtoUuid,
@@ -2540,14 +2531,6 @@ HTML;
             'tipo_faturamento_uuid' => $tipoFaturamentoUuid,
             'taxa' => $taxa,
             'taxa_pagamento_agencia' => $taxaPagamentoAgencia ?? $this->defaultTaxaPagamentoAgencia(),
-            'historico_uuid_lancamento' => $financialConfig['historico_uuid_lancamento'],
-            'categoria_financeira_uuid_lancamento' => $financialConfig['categoria_financeira_uuid_lancamento'],
-            'centro_custo_uuid_lancamento' => $financialConfig['centro_custo_uuid_lancamento'],
-            'conta_fluxo_uuid_lancamento' => $financialConfig['conta_fluxo_uuid_lancamento'],
-            'historico_uuid_consumo' => $financialConfig['historico_uuid_consumo'],
-            'categoria_financeira_uuid_consumo' => $financialConfig['categoria_financeira_uuid_consumo'],
-            'centro_custo_uuid_consumo' => $financialConfig['centro_custo_uuid_consumo'],
-            'conta_fluxo_uuid_consumo' => $financialConfig['conta_fluxo_uuid_consumo'],
             'created_at' => $now,
             'updated_at' => $now,
         ]);
