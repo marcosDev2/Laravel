@@ -16,7 +16,7 @@ class CreatePipelineProdutoAction
 
     public function __construct(
         private readonly PipelineRepository $repository,
-        private readonly PipelineAuditLogger $auditLogger
+        private readonly PipelineAuditLogger $auditLogger,
     ) {
     }
 
@@ -34,9 +34,9 @@ class CreatePipelineProdutoAction
             ]);
 
             $detalhe = $this->repository->createPipelineProdutoDetalhe($produto, [
-                'plano_pagamento_uuid' => $data['plano_pagamento_uuid'],
                 'tipo_faturamento_uuid' => $data['tipo_faturamento_uuid'],
                 'taxa' => $data['taxa'],
+                'taxa_pagamento_agencia' => $data['taxa_pagamento_agencia'],
             ]);
 
             $this->auditLogger->log($pipeline->uuid, 'create', 'pipeline_produto', $produto->uuid, null, $produto->toArray());
@@ -70,12 +70,14 @@ class CreatePipelineProdutoAction
             throw new DomainException('Nao e permitido repetir o mesmo produto/servico na pipeline.');
         }
 
-        if (!$this->repository->planoPagamentoAtivoExists($data['plano_pagamento_uuid'])) {
-            throw new DomainException('O plano de pagamento informado nao foi encontrado ou esta inativo.');
-        }
-
         if (!$this->repository->tipoFaturamentoAtivoExists($data['tipo_faturamento_uuid'])) {
             throw new DomainException('O tipo de faturamento informado nao foi encontrado ou esta inativo.');
+        }
+
+        if (!$this->repository->tipoFaturamentoAtivoHasPlanoConfiguradoEmTodosDias($data['tipo_faturamento_uuid'])) {
+            throw new DomainException(
+                'O tipo de faturamento informado nao possui plano de pagamento configurado em todos os dias.'
+            );
         }
     }
 }

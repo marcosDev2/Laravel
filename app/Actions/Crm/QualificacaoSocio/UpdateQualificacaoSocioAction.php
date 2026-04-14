@@ -15,6 +15,7 @@ class UpdateQualificacaoSocioAction
         $qualificacaoSocio = $this->repo->findByUuidOrFail($uuid);
 
         $qualificacaoSocio->update([
+            'codigo' => $data['codigo'],
             'nome' => $data['nome'],
             'ativo' => $data['ativo'],
         ]);

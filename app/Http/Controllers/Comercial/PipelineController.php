@@ -7,6 +7,7 @@ use App\Actions\Comercial\Pipeline\CreatePipelineAction;
 use App\Actions\Comercial\Pipeline\CreatePipelineAnotacaoAction;
 use App\Actions\Comercial\Pipeline\CreatePipelineDocumentoAction;
 use App\Actions\Comercial\Pipeline\CreatePipelineProdutoAction;
+use App\Actions\Comercial\Pipeline\DeactivatePipelineAction;
 use App\Actions\Comercial\Pipeline\DeletePipelineAction;
 use App\Actions\Comercial\Pipeline\DeletePipelineDocumentoAction;
 use App\Actions\Comercial\Pipeline\DeletePipelineProdutoAction;
@@ -46,6 +47,7 @@ class PipelineController extends Controller
         private readonly CreatePipelineAction $createAction,
         private readonly UpdatePipelineAction $updateAction,
         private readonly UpsertPipelineParecerAltaDirecaoAction $upsertParecerAltaDirecaoAction,
+        private readonly DeactivatePipelineAction $deactivateAction,
         private readonly DeletePipelineAction $deleteAction,
         private readonly AdvancePipelineFunilAction $advanceFunilAction,
         private readonly ListPipelinePessoaAction $listPessoaAction,
@@ -109,6 +111,11 @@ class PipelineController extends Controller
         $this->deleteAction->execute($uuid);
 
         return response()->json(null, Response::HTTP_NO_CONTENT);
+    }
+
+    public function deactivate(string $uuid): JsonResponse
+    {
+        return response()->json($this->deactivateAction->execute($uuid));
     }
 
     public function updateFunil(AdvancePipelineFunilRequest $request, string $uuid): JsonResponse

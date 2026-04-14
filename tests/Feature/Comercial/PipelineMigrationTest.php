@@ -21,6 +21,7 @@ class PipelineMigrationTest extends TestCase
             'funil',
             'nome_contato',
             'ativo',
+            'visualizada',
             'created_at',
             'updated_at',
             'deleted_at',
@@ -118,15 +119,51 @@ class PipelineMigrationTest extends TestCase
             'deleted_at',
         ]));
 
+        $this->assertTrue(Schema::hasColumns('comercial.tipo_faturamento_dias', [
+            'uuid',
+            'tipo_faturamento_uuid',
+            'plano_pagamento_uuid',
+            'dias',
+            'created_at',
+            'updated_at',
+        ]));
+
+        $this->assertTrue(Schema::hasColumns('comercial.pipeline_produto_detalhe', [
+            'uuid',
+            'pipeline_produto_uuid',
+            'tipo_faturamento_uuid',
+            'taxa',
+            'taxa_pagamento_agencia',
+            'created_at',
+            'updated_at',
+            'deleted_at',
+        ]));
+
         $this->assertTrue(Schema::hasTable('faturamento.parametros_fatura'));
         $this->assertTrue(Schema::hasColumns('faturamento.parametros_fatura', [
             'uuid',
             'pessoa_uuid',
-            'plano_pagamento_uuid',
             'produto_servicos_uuid',
             'tipo_faturamento_uuid',
             'taxa',
+            'taxa_pagamento_agencia',
+            'historico_uuid_lancamento',
+            'categoria_financeira_uuid_lancamento',
+            'centro_custo_uuid_lancamento',
+            'conta_fluxo_uuid_lancamento',
+            'historico_uuid_consumo',
+            'categoria_financeira_uuid_consumo',
+            'centro_custo_uuid_consumo',
+            'conta_fluxo_uuid_consumo',
             'ativo',
+        ]));
+
+        $this->assertTrue(Schema::hasColumns('comercial.pipeline_produto_detalhe', [
+            'uuid',
+            'pipeline_produto_uuid',
+            'tipo_faturamento_uuid',
+            'taxa',
+            'taxa_pagamento_agencia',
         ]));
     }
 }

@@ -15,6 +15,14 @@ class DeletePipelineDocumentoTipoAction
     {
         $tipo = $this->repository->findByUuidOrFail($uuid);
 
-        DB::transaction(fn () => $this->repository->delete($tipo));
+        DB::transaction(function () use ($tipo): void {
+            $wasActive = (bool) $tipo->ativo;
+
+            $this->repository->delete($tipo);
+
+            if ($wasActive) {
+                $this->repository->compactActiveOrder();
+            }
+        });
     }
 }

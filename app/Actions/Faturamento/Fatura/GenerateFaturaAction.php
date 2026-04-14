@@ -11,6 +11,7 @@ use App\Repositories\Faturamento\FaturaRepository;
 use App\Repositories\Faturamento\LancamentoItemRepository;
 use App\Repositories\Faturamento\OperacaoRepository;
 use App\Repositories\Faturamento\ParametroFaturaRepository;
+use App\Services\Faturamento\ParametroFaturaFinanceiroValidator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -27,6 +28,8 @@ class GenerateFaturaAction
         private readonly OperacaoRepository $operacaoRepository,
         private readonly FaturaRepository $faturaRepository,
         private readonly FaturaItemRepository $faturaItemRepository,
+        private readonly IntegrateFinanceiroFaturaAction $integrateFinanceiroFaturaAction,
+        private readonly ParametroFaturaFinanceiroValidator $parametroFaturaFinanceiroValidator,
     ) {
     }
 
@@ -74,6 +77,19 @@ class GenerateFaturaAction
                 continue;
             }
 
+  
+            if (!$this->tipoFaturamentoHasPlanoConfiguradoEmTodosOsDias($parametro->tipoFaturamento)) {
+                $result['resumo']['parametros_com_erro']++;
+                $result['erros'][] = [
+                    'parametro_fatura_uuid' => $parametro->uuid,
+                    'pessoa_uuid' => $parametro->pessoa_uuid,
+                    'produto_servicos_uuid' => $parametro->produto_servicos_uuid,
+                    'erro' => 'Tipo de faturamento sem plano de pagamento configurado em todos os dias.',
+                ];
+
+                continue;
+            }
+
             $matchedDia = $this->resolveMatchedBillingDay($parametro->tipoFaturamento, $dataReferencia);
             if ($matchedDia === null) {
                 if ($parametro->tipoFaturamento?->dias?->isEmpty() ?? true) {
@@ -114,7 +130,7 @@ class GenerateFaturaAction
 
             foreach ($regras as $rule) {
                 try {
-                    $preview = $this->buildPreview($parametro, $dataReferencia, $tipoDocumentoUuids, $rule);
+                    $preview = $this->buildPreview($parametro, $matchedDia, $dataReferencia, $tipoDocumentoUuids, $rule);
 
                     if ($preview === null) {
                         continue;
@@ -135,6 +151,12 @@ class GenerateFaturaAction
                     $persisted = DB::transaction(function () use ($preview, $rule) {
                         $fatura = $this->faturaRepository->create($preview['attributes']);
                         $this->faturaItemRepository->insertMany($preview['items']);
+                        $fatura = $this->faturaRepository->findByUuidOrFail($fatura->uuid, [
+                            'parametroFatura',
+                            'produtoServico.empresa',
+                            'planoPagamento',
+                        ]);
+                        $this->integrateFinanceiroFaturaAction->execute($fatura);
 
                         if ($rule['tipo'] === 'LANCAMENTO') {
                             $this->lancamentoItemRepository->markAsFaturado($preview['source_uuids'], $fatura->uuid);
@@ -143,10 +165,11 @@ class GenerateFaturaAction
                         }
 
                         return $this->faturaRepository->findByUuidOrFail($fatura->uuid, [
-                            'pessoa',
+                            'pessoa.juridica',
                             'produtoServico',
                             'planoPagamento',
                             'tipoFaturamento',
+                            'itens.lancamento',
                             'itens.tipoDocumento',
                         ]);
                     });
@@ -181,10 +204,17 @@ class GenerateFaturaAction
      */
     private function buildPreview(
         ParametroFatura $parametro,
+        TipoFaturamentoDia $matchedDia,
         Carbon $dataReferencia,
         array $tipoDocumentoUuids,
         array $rule
     ): ?array {
+        if (empty($matchedDia->plano_pagamento_uuid)) {
+            throw new \RuntimeException(
+                'Tipo de faturamento sem plano de pagamento configurado para o dia de faturamento.'
+            );
+        }
+
         $context = [
             'pessoa_uuid' => $parametro->pessoa_uuid,
             'produto_servicos_uuid' => $parametro->produto_servicos_uuid,
@@ -205,11 +235,16 @@ class GenerateFaturaAction
         $valorTaxa = 0.0;
         $valorFinal = 0.0;
         $items = [];
+        $publicItems = [];
         $sourceUuids = [];
         $periodoInicio = null;
         $periodoFim = null;
 
         foreach ($sources as $source) {
+            $isLancamentoRule = $rule['tipo'] === 'LANCAMENTO';
+            $fatoGeradorTipo = $isLancamentoRule ? 'LANCAMENTO_ITEM' : 'OPERACAO';
+            $lancamentoItemUuid = $isLancamentoRule ? ($source->lancamento_item_uuid ?? null) : null;
+            $operacaoUuid = $isLancamentoRule ? null : ($source->operacao_uuid ?? null);
             $valorOrigem = (float) $source->valor_origem;
             $valorTaxaItem = round($valorOrigem * ((float) $parametro->taxa / 100), 2);
             $valorTotalItem = round($valorOrigem + $valorTaxaItem, 2);
@@ -221,10 +256,10 @@ class GenerateFaturaAction
             $items[] = [
                 'uuid' => null,
                 'fatura_uuid' => null,
-                'fato_gerador_tipo' => $rule['tipo'] === 'LANCAMENTO' ? 'LANCAMENTO_ITEM' : 'OPERACAO',
+                'fato_gerador_tipo' => $fatoGeradorTipo,
                 'lancamento_uuid' => $source->lancamento_uuid,
-                'lancamento_item_uuid' => $source->lancamento_item_uuid ?? null,
-                'operacao_uuid' => $source->operacao_uuid ?? null,
+                'lancamento_item_uuid' => $lancamentoItemUuid,
+                'operacao_uuid' => $operacaoUuid,
                 'tipo_documento_uuid' => $source->tipo_documento_uuid,
                 'data_origem' => $dataOrigem,
                 'valor_origem' => $valorOrigem,
@@ -236,6 +271,24 @@ class GenerateFaturaAction
                 ]),
                 'created_at' => now(),
                 'updated_at' => now(),
+            ];
+
+            $publicItems[] = [
+                'fato_gerador_tipo' => $fatoGeradorTipo,
+                'lancamento_uuid' => $source->lancamento_uuid,
+                'lancamento_item_uuid' => $lancamentoItemUuid,
+                'operacao_uuid' => $operacaoUuid,
+                'tipo_documento_uuid' => $source->tipo_documento_uuid,
+                'tipo_documento_nome' => $source->tipo_documento_nome ?? null,
+                'numero_documento' => $source->numero_documento ?? null,
+                'data_origem' => $dataOrigem,
+                'valor_origem' => $valorOrigem,
+                'valor_taxa' => $valorTaxaItem,
+                'valor_total' => $valorTotalItem,
+                'metadata' => [
+                    'regra_origem' => $rule['regra_origem'],
+                    'tipo_faturamento_uuid' => $parametro->tipo_faturamento_uuid,
+                ],
             ];
 
             $sourceUuids[] = $rule['tipo'] === 'LANCAMENTO'
@@ -256,12 +309,30 @@ class GenerateFaturaAction
             return $item;
         }, $items);
 
+        $publicItems = array_map(function (array $item, array $publicItem): array {
+            return [
+                'uuid' => $item['uuid'],
+                'fato_gerador_tipo' => $publicItem['fato_gerador_tipo'],
+                'lancamento_uuid' => $publicItem['lancamento_uuid'],
+                'lancamento_item_uuid' => $publicItem['lancamento_item_uuid'],
+                'operacao_uuid' => $publicItem['operacao_uuid'],
+                'tipo_documento_uuid' => $publicItem['tipo_documento_uuid'],
+                'tipo_documento_nome' => $publicItem['tipo_documento_nome'],
+                'numero_documento' => $publicItem['numero_documento'],
+                'data_origem' => $publicItem['data_origem'],
+                'valor_origem' => $this->formatDecimal($publicItem['valor_origem']),
+                'valor_taxa' => $this->formatDecimal($publicItem['valor_taxa']),
+                'valor_total' => $this->formatDecimal($publicItem['valor_total']),
+                'metadata' => $publicItem['metadata'],
+            ];
+        }, $items, $publicItems);
+
         $attributes = [
             'uuid' => $faturaUuid,
             'pessoa_uuid' => $parametro->pessoa_uuid,
             'produto_servicos_uuid' => $parametro->produto_servicos_uuid,
             'parametro_fatura_uuid' => $parametro->uuid,
-            'plano_pagamento_uuid' => $parametro->plano_pagamento_uuid,
+            'plano_pagamento_uuid' => $matchedDia->plano_pagamento_uuid,
             'tipo_faturamento_uuid' => $parametro->tipo_faturamento_uuid,
             'data' => $dataReferencia->toDateString(),
             'regra_origem' => $rule['regra_origem'],
@@ -281,13 +352,14 @@ class GenerateFaturaAction
 
         return [
             'uuid' => $faturaUuid,
+            'serial' => null,
             'pessoa_uuid' => $parametro->pessoa_uuid,
-            'pessoa_nome' => $parametro->pessoa?->nome,
+            'pessoa_nome' => $this->resolvePessoaNome($parametro->pessoa),
             'produto_servicos_uuid' => $parametro->produto_servicos_uuid,
             'produto_servicos_nome' => $parametro->produtoServico?->nome,
             'parametro_fatura_uuid' => $parametro->uuid,
-            'plano_pagamento_uuid' => $parametro->plano_pagamento_uuid,
-            'plano_pagamento_nome' => $parametro->planoPagamento?->nome,
+            'plano_pagamento_uuid' => $matchedDia->plano_pagamento_uuid,
+            'plano_pagamento_nome' => $matchedDia->planoPagamento?->nome,
             'tipo_faturamento_uuid' => $parametro->tipo_faturamento_uuid,
             'tipo_faturamento_nome' => $parametro->tipoFaturamento?->nome,
             'data' => $dataReferencia->toDateString(),
@@ -302,21 +374,7 @@ class GenerateFaturaAction
             'valor_final' => $this->formatDecimal($valorFinal),
             'envio_valor' => $this->formatDecimal($valorFinal),
             'itens_count' => count($items),
-            'itens' => array_map(function (array $item): array {
-                return [
-                    'uuid' => $item['uuid'],
-                    'fato_gerador_tipo' => $item['fato_gerador_tipo'],
-                    'lancamento_uuid' => $item['lancamento_uuid'],
-                    'lancamento_item_uuid' => $item['lancamento_item_uuid'],
-                    'operacao_uuid' => $item['operacao_uuid'],
-                    'tipo_documento_uuid' => $item['tipo_documento_uuid'],
-                    'data_origem' => $item['data_origem'],
-                    'valor_origem' => $this->formatDecimal($item['valor_origem']),
-                    'valor_taxa' => $this->formatDecimal($item['valor_taxa']),
-                    'valor_total' => $this->formatDecimal($item['valor_total']),
-                    'metadata' => json_decode($item['metadata'], true),
-                ];
-            }, $items),
+            'itens' => $publicItems,
             'attributes' => $attributes,
             'items' => $items,
             'source_uuids' => $sourceUuids,
@@ -367,6 +425,15 @@ class GenerateFaturaAction
             ->first(function (TipoFaturamentoDia $dia) use ($weekday) {
                 return $dia->execucaoDias->contains(fn ($execucaoDia) => (int) $execucaoDia->dias === $weekday);
             });
+    }
+
+    private function tipoFaturamentoHasPlanoConfiguradoEmTodosOsDias(?TipoFaturamento $tipoFaturamento): bool
+    {
+        return $tipoFaturamento !== null
+            && $tipoFaturamento->dias->isNotEmpty()
+            && $tipoFaturamento->dias->every(
+                static fn (TipoFaturamentoDia $dia) => !empty($dia->plano_pagamento_uuid)
+            );
     }
 
     private function sumMoney(string $current, string $addition): string

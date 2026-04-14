@@ -20,7 +20,10 @@ use App\Http\Requests\Auth\User\UpdateUserPasswordRequest;
 use App\Http\Requests\Auth\User\UpdateUserRequest;
 use App\Http\Responses\DataResponse;
 use App\Http\Responses\PaginatedResponse;
+use App\Models\Auth\PersonalAccessToken;
+use App\Models\Autorizacao\PermissaoGrupo;
 use App\Repositories\Auth\UserRepository;
+use App\Services\Autorizacao\PermissaoGrupoAccessService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -38,6 +41,7 @@ class UserController extends Controller
         private readonly SyncPermissoesNegadasAction $syncNegadasAction,
         private readonly SyncGruposEmpresariaisAction $syncGruposEmpresariaisAction,
         private readonly SyncPessoasJuridicasNegadasAction $syncPessoasNegadasAction,
+        private readonly PermissaoGrupoAccessService $permissaoGrupoAccessService,
     ) {}
 
     public function index(): JsonResponse
@@ -122,8 +126,16 @@ class UserController extends Controller
     public function permissoes(string $id): JsonResponse
     {
         $user = $this->repository->findByIdOrFail($id);
+        $contextoTipoPessoa = $this->currentContextTipoPessoa();
+        $allowedGrupoUuids = $this->permissaoGrupoAccessService
+            ->visibleQuery(PermissaoGrupo::query())
+            ->pluck('uuid')
+            ->map(fn (mixed $uuid): string => (string) $uuid)
+            ->all();
 
         $permissoesGrupos = $user->gruposPermissao()
+            ->forContextTipoPessoa($contextoTipoPessoa)
+            ->whereIn('autorizacao.permissao_grupo.uuid', $allowedGrupoUuids)
             ->with('permissoes:uuid,base,metodo')
             ->get()
             ->pluck('permissoes')
@@ -186,6 +198,26 @@ class UserController extends Controller
                 'total_resources' => $resourceCount,
             ],
         ]);
+    }
+
+    private function currentContextTipoPessoa(): ?string
+    {
+        $token = $this->currentToken();
+
+        return $token?->contexto_tipo_pessoa ?: null;
+    }
+
+    private function currentToken(): ?PersonalAccessToken
+    {
+        $bearerToken = request()->bearerToken();
+
+        if (! $bearerToken) {
+            return null;
+        }
+
+        $token = PersonalAccessToken::findToken($bearerToken);
+
+        return $token instanceof PersonalAccessToken ? $token : null;
     }
 
     private function areaKey(string $resource): string

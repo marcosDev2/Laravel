@@ -152,8 +152,14 @@ class AuthController extends Controller
 
     public function mePermissoes(Request $request): JsonResponse
     {
+        $user = $this->currentUser($request);
+
+        if (! $user) {
+            return response()->json(['message' => 'Unauthenticated.'], Response::HTTP_UNAUTHORIZED);
+        }
+
         return response()->json(
-            $this->mePermissoesAction->execute($request->user()),
+            $this->mePermissoesAction->execute($user),
             Response::HTTP_OK
         );
     }
@@ -167,10 +173,10 @@ class AuthController extends Controller
 
     public function esqueciSenha(EsqueciSenhaRequest $request): JsonResponse
     {
-        $this->sendPasswordResetLinkAction->execute($request->validated('email'));
+        $this->sendPasswordResetLinkAction->execute($request->validated('cpf'));
 
         return response()->json([
-            'message' => 'Se o e-mail existir e estiver ativo, enviaremos as instruções de redefinição.',
+            'message' => 'Se o CPF existir e estiver ativo, enviaremos as instruções de redefinição.',
         ], Response::HTTP_OK);
     }
 

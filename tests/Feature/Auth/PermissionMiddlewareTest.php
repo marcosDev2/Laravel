@@ -3,6 +3,7 @@
 namespace Tests\Feature\Auth;
 
 use App\Models\User;
+use App\Services\Auth\AuthTokenService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -111,6 +112,40 @@ class PermissionMiddlewareTest extends TestCase
         $response->assertStatus(200);
     }
 
+    public function test_denies_when_group_type_does_not_match_current_context(): void
+    {
+        [$user, $accessToken] = $this->createUserWithContext('posto');
+        $permissionUuid = $this->createRoutePermission('USUARIOS', 'GET');
+        $tipoEmpresaUuid = $this->tipoPessoaPermitidoUuid('empresa');
+        $groupUuid = $this->createPermissionGroup('GESTOR EMPRESA', $tipoEmpresaUuid);
+
+        DB::table('autorizacao.permissao_grupo_permissao')->insert([
+            'uuid' => (string) Str::uuid(),
+            'grupo_uuid' => $groupUuid,
+            'permissao_uuid' => $permissionUuid,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        DB::table('autorizacao.usuario_permissao_grupo')->insert([
+            'uuid' => (string) Str::uuid(),
+            'usuario_uuid' => $user->uuid,
+            'grupo_uuid' => $groupUuid,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $response = $this->withToken($accessToken)
+            ->getJson('/api/usuarios');
+
+        $response->assertStatus(403)
+            ->assertJson([
+                'message' => 'Você não tem permissão para acessar este recurso.',
+                'base' => 'USUARIOS',
+                'metodo' => 'GET',
+            ]);
+    }
+
     public function test_empresarial_routes_reuse_usuarios_permission_base(): void
     {
         $user = $this->createUser();
@@ -159,18 +194,119 @@ class PermissionMiddlewareTest extends TestCase
         return $uuid;
     }
 
-    private function createPermissionGroup(string $nome): string
+    private function createPermissionGroup(string $nome, ?string $tipoPessoaPermitidoUuid = null): string
     {
         $uuid = (string) Str::uuid();
 
         DB::table('autorizacao.permissao_grupo')->insert([
             'uuid' => $uuid,
             'grupo_nome' => $nome,
+            'tipo_pessoa_permitido_uuid' => $tipoPessoaPermitidoUuid,
             'created_at' => now(),
             'updated_at' => now(),
             'deleted_at' => null,
         ]);
 
         return $uuid;
+    }
+
+    private function createUserWithContext(string $contextoTipoPessoa): array
+    {
+        $user = $this->createUser();
+        $grupoUuid = $this->createGrupoEmpresarial('GRUPO CONTEXTO', $contextoTipoPessoa);
+        $pessoaUuid = $this->createPessoa('PESSOA CONTEXTO', $contextoTipoPessoa);
+
+        $this->linkUserToGrupo($user->uuid, $grupoUuid);
+        $this->linkPessoaToGrupo($grupoUuid, $pessoaUuid);
+
+        $tokens = app(AuthTokenService::class)->issueTokenPair($user, [
+            'contexto_tipo_pessoa' => $contextoTipoPessoa,
+            'contexto_pessoa_uuid' => $pessoaUuid,
+        ]);
+
+        return [
+            $user,
+            $this->tokenValue($tokens['cookies'], (string) config('auth.cookie.access_name', 'access_token')),
+        ];
+    }
+
+    private function createGrupoEmpresarial(string $nome, string $contextoTipoPessoa): string
+    {
+        $grupoUuid = (string) Str::uuid();
+
+        DB::table('autorizacao.grupo_empresarial_grupo')->insert([
+            'uuid' => $grupoUuid,
+            'nome' => $nome,
+            'tipo_pessoa_permitido_uuid' => $this->tipoPessoaPermitidoUuid($contextoTipoPessoa),
+            'created_at' => now(),
+            'updated_at' => now(),
+            'deleted_at' => null,
+        ]);
+
+        return $grupoUuid;
+    }
+
+    private function createPessoa(string $nome, string $contextoTipoPessoa): string
+    {
+        $uuid = (string) Str::uuid();
+        $cpfCnpj = $contextoTipoPessoa === 'posto'
+            ? '12345678000100'
+            : ($contextoTipoPessoa === 'transportadora' ? '12345678000101' : '12345678000102');
+
+        DB::table('crm.pessoa')->insert([
+            'uuid' => $uuid,
+            'pf_pj' => 'PJ',
+            'nome' => $nome,
+            'cpf_cnpj' => $cpfCnpj,
+            $contextoTipoPessoa => true,
+            'ativo' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return $uuid;
+    }
+
+    private function linkUserToGrupo(string $userUuid, string $grupoUuid): void
+    {
+        DB::table('autorizacao.usuario_empresarial_grupo')->insert([
+            'uuid' => (string) Str::uuid(),
+            'usuario_uuid' => $userUuid,
+            'grupo_empresarial_uuid' => $grupoUuid,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
+    private function linkPessoaToGrupo(string $grupoUuid, string $pessoaUuid): void
+    {
+        DB::table('autorizacao.grupo_empresarial')->insert([
+            'uuid' => (string) Str::uuid(),
+            'grupo_empresarial_uuid' => $grupoUuid,
+            'pessoa_uuid' => $pessoaUuid,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
+    private function tipoPessoaPermitidoUuid(string $tipo): string
+    {
+        return (string) DB::table('autorizacao.grupo_empresarial_tipo_pessoa_permitido')
+            ->where('tipo', $tipo)
+            ->value('uuid');
+    }
+
+    /**
+     * @param  array<int, \Symfony\Component\HttpFoundation\Cookie>  $cookies
+     */
+    private function tokenValue(array $cookies, string $cookieName): string
+    {
+        foreach ($cookies as $cookie) {
+            if ($cookie->getName() === $cookieName) {
+                return (string) $cookie->getValue();
+            }
+        }
+
+        $this->fail("Cookie {$cookieName} não encontrada.");
     }
 }

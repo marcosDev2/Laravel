@@ -133,6 +133,7 @@ class TipoFaturamentoCrudTest extends TestCase
     public function test_store_creates_tipo_faturamento_with_implicit_ativo_true_and_one_origem(): void
     {
         $documentoUuid = $this->insertTipoDocumento('SALDO', 'SD');
+        $planoUuid = $this->insertPlanoPagamento();
 
         $response = $this->postJson(self::BASE_URL, [
             'nome' => '  Semanal  ',
@@ -143,8 +144,8 @@ class TipoFaturamentoCrudTest extends TestCase
                 ],
             ],
             'dias' => [
-                ['dia' => 2, 'execucao_dias' => [1, 2, 3]],
-                ['dia' => 5, 'execucao_dias' => [4, 5, 6, 7]],
+                ['dia' => 2, 'plano_pagamento_uuid' => $planoUuid, 'execucao_dias' => [1, 2, 3]],
+                ['dia' => 5, 'plano_pagamento_uuid' => $planoUuid, 'execucao_dias' => [4, 5, 6, 7]],
             ],
         ]);
 
@@ -153,6 +154,7 @@ class TipoFaturamentoCrudTest extends TestCase
             ->assertJsonPath('data.ativo', true)
             ->assertJsonPath('data.origem.0.nome_origem', 'EMISSAO')
             ->assertJsonPath('data.origem.0.documentos_uuid.0', $documentoUuid)
+            ->assertJsonPath('data.dias.0.plano_pagamento_uuid', $planoUuid)
             ->assertJsonPath('data.dias.1.execucao_dias.3', 7);
 
         $tipoUuid = $response->json('data.uuid');
@@ -168,6 +170,12 @@ class TipoFaturamentoCrudTest extends TestCase
             'nome_origem' => 'EMISSAO',
             'tipo_documento_uuid' => $documentoUuid,
         ]);
+
+        $this->assertDatabaseHas('comercial.tipo_faturamento_dias', [
+            'tipo_faturamento_uuid' => $tipoUuid,
+            'dias' => 2,
+            'plano_pagamento_uuid' => $planoUuid,
+        ]);
     }
 
     public function test_store_creates_tipo_faturamento_with_two_origens(): void
@@ -175,6 +183,7 @@ class TipoFaturamentoCrudTest extends TestCase
         $documentoA = $this->insertTipoDocumento('SALDO', 'SD');
         $documentoB = $this->insertTipoDocumento('ADIANTAMENTO', 'AD');
         $documentoC = $this->insertTipoDocumento('RECIBO', 'REC');
+        $planoUuid = $this->insertPlanoPagamento();
 
         $response = $this->postJson(self::BASE_URL, [
             'nome' => 'SEMANAL',
@@ -190,8 +199,8 @@ class TipoFaturamentoCrudTest extends TestCase
                 ],
             ],
             'dias' => [
-                ['dia' => 2, 'execucao_dias' => [1, 2, 3]],
-                ['dia' => 5, 'execucao_dias' => [4, 5, 6, 7]],
+                ['dia' => 2, 'plano_pagamento_uuid' => $planoUuid, 'execucao_dias' => [1, 2, 3]],
+                ['dia' => 5, 'plano_pagamento_uuid' => $planoUuid, 'execucao_dias' => [4, 5, 6, 7]],
             ],
         ]);
 
@@ -208,6 +217,7 @@ class TipoFaturamentoCrudTest extends TestCase
     public function test_store_returns_422_for_invalid_origem(): void
     {
         $documentoUuid = $this->insertTipoDocumento('SALDO', 'SD');
+        $planoUuid = $this->insertPlanoPagamento();
 
         $response = $this->postJson(self::BASE_URL, [
             'nome' => 'INVALIDO',
@@ -218,7 +228,7 @@ class TipoFaturamentoCrudTest extends TestCase
                 ],
             ],
             'dias' => [
-                ['dia' => 2, 'execucao_dias' => [1, 2, 3, 4, 5, 6, 7]],
+                ['dia' => 2, 'plano_pagamento_uuid' => $planoUuid, 'execucao_dias' => [1, 2, 3, 4, 5, 6, 7]],
             ],
         ]);
 
@@ -230,6 +240,7 @@ class TipoFaturamentoCrudTest extends TestCase
     {
         $documentoA = $this->insertTipoDocumento('SALDO', 'SD');
         $documentoB = $this->insertTipoDocumento('ADIANTAMENTO', 'AD');
+        $planoUuid = $this->insertPlanoPagamento();
 
         $this->insertTipoFaturamento([
             'nome' => 'SEMANAL',
@@ -248,7 +259,7 @@ class TipoFaturamentoCrudTest extends TestCase
                 ['nome_origem' => 'CONSUMO', 'documentos_uuid' => [$documentoB]],
             ],
             'dias' => [
-                ['dia' => 5, 'execucao_dias' => [1, 2, 3, 4, 5, 6, 7]],
+                ['dia' => 5, 'plano_pagamento_uuid' => $planoUuid, 'execucao_dias' => [1, 2, 3, 4, 5, 6, 7]],
             ],
         ]);
 
@@ -260,6 +271,7 @@ class TipoFaturamentoCrudTest extends TestCase
     {
         $documentoA = $this->insertTipoDocumento('SALDO', 'SD');
         $documentoB = $this->insertTipoDocumento('ADIANTAMENTO', 'AD');
+        $planoUuid = $this->insertPlanoPagamento();
 
         $response = $this->postJson(self::BASE_URL, [
             'nome' => 'DUPLICADO',
@@ -268,8 +280,8 @@ class TipoFaturamentoCrudTest extends TestCase
                 ['nome_origem' => 'EMISSAO', 'documentos_uuid' => [$documentoB]],
             ],
             'dias' => [
-                ['dia' => 2, 'execucao_dias' => [1, 2, 3]],
-                ['dia' => 5, 'execucao_dias' => [4, 5, 6, 7]],
+                ['dia' => 2, 'plano_pagamento_uuid' => $planoUuid, 'execucao_dias' => [1, 2, 3]],
+                ['dia' => 5, 'plano_pagamento_uuid' => $planoUuid, 'execucao_dias' => [4, 5, 6, 7]],
             ],
         ]);
 
@@ -280,6 +292,7 @@ class TipoFaturamentoCrudTest extends TestCase
     public function test_store_returns_422_for_duplicate_documento_within_same_origem(): void
     {
         $documentoUuid = $this->insertTipoDocumento('SALDO', 'SD');
+        $planoUuid = $this->insertPlanoPagamento();
 
         $response = $this->postJson(self::BASE_URL, [
             'nome' => 'MESMO DOCUMENTO',
@@ -290,8 +303,8 @@ class TipoFaturamentoCrudTest extends TestCase
                 ],
             ],
             'dias' => [
-                ['dia' => 2, 'execucao_dias' => [1, 2, 3]],
-                ['dia' => 5, 'execucao_dias' => [4, 5, 6, 7]],
+                ['dia' => 2, 'plano_pagamento_uuid' => $planoUuid, 'execucao_dias' => [1, 2, 3]],
+                ['dia' => 5, 'plano_pagamento_uuid' => $planoUuid, 'execucao_dias' => [4, 5, 6, 7]],
             ],
         ]);
 
@@ -302,6 +315,7 @@ class TipoFaturamentoCrudTest extends TestCase
     public function test_store_returns_422_for_duplicate_documento_across_origens(): void
     {
         $documentoUuid = $this->insertTipoDocumento('SALDO', 'SD');
+        $planoUuid = $this->insertPlanoPagamento();
 
         $response = $this->postJson(self::BASE_URL, [
             'nome' => 'CONFLITO DOCUMENTO',
@@ -310,8 +324,8 @@ class TipoFaturamentoCrudTest extends TestCase
                 ['nome_origem' => 'CONSUMO', 'documentos_uuid' => [$documentoUuid]],
             ],
             'dias' => [
-                ['dia' => 2, 'execucao_dias' => [1, 2, 3]],
-                ['dia' => 5, 'execucao_dias' => [4, 5, 6, 7]],
+                ['dia' => 2, 'plano_pagamento_uuid' => $planoUuid, 'execucao_dias' => [1, 2, 3]],
+                ['dia' => 5, 'plano_pagamento_uuid' => $planoUuid, 'execucao_dias' => [4, 5, 6, 7]],
             ],
         ]);
 
@@ -324,6 +338,7 @@ class TipoFaturamentoCrudTest extends TestCase
         $documentoA = $this->insertTipoDocumento('SALDO', 'SD');
         $documentoB = $this->insertTipoDocumento('ADIANTAMENTO', 'AD');
         $documentoC = $this->insertTipoDocumento('RECIBO', 'REC');
+        $planoUuid = $this->insertPlanoPagamento();
 
         $response = $this->postJson(self::BASE_URL, [
             'nome' => 'EXCESSO',
@@ -333,8 +348,8 @@ class TipoFaturamentoCrudTest extends TestCase
                 ['nome_origem' => 'EMISSAO', 'documentos_uuid' => [$documentoC]],
             ],
             'dias' => [
-                ['dia' => 2, 'execucao_dias' => [1, 2, 3]],
-                ['dia' => 5, 'execucao_dias' => [4, 5, 6, 7]],
+                ['dia' => 2, 'plano_pagamento_uuid' => $planoUuid, 'execucao_dias' => [1, 2, 3]],
+                ['dia' => 5, 'plano_pagamento_uuid' => $planoUuid, 'execucao_dias' => [4, 5, 6, 7]],
             ],
         ]);
 
@@ -345,6 +360,7 @@ class TipoFaturamentoCrudTest extends TestCase
     public function test_store_returns_422_for_duplicate_dia_in_same_tipo(): void
     {
         $documentoUuid = $this->insertTipoDocumento('SALDO', 'SD');
+        $planoUuid = $this->insertPlanoPagamento();
 
         $response = $this->postJson(self::BASE_URL, [
             'nome' => 'DUPLICADO',
@@ -352,8 +368,8 @@ class TipoFaturamentoCrudTest extends TestCase
                 ['nome_origem' => 'EMISSAO', 'documentos_uuid' => [$documentoUuid]],
             ],
             'dias' => [
-                ['dia' => 2, 'execucao_dias' => [1, 2, 3]],
-                ['dia' => 2, 'execucao_dias' => [4, 5, 6, 7]],
+                ['dia' => 2, 'plano_pagamento_uuid' => $planoUuid, 'execucao_dias' => [1, 2, 3]],
+                ['dia' => 2, 'plano_pagamento_uuid' => $planoUuid, 'execucao_dias' => [4, 5, 6, 7]],
             ],
         ]);
 
@@ -364,6 +380,7 @@ class TipoFaturamentoCrudTest extends TestCase
     public function test_store_returns_422_when_execucao_dias_do_not_cover_week(): void
     {
         $documentoUuid = $this->insertTipoDocumento('SALDO', 'SD');
+        $planoUuid = $this->insertPlanoPagamento();
 
         $response = $this->postJson(self::BASE_URL, [
             'nome' => 'SEM COBERTURA',
@@ -371,8 +388,8 @@ class TipoFaturamentoCrudTest extends TestCase
                 ['nome_origem' => 'EMISSAO', 'documentos_uuid' => [$documentoUuid]],
             ],
             'dias' => [
-                ['dia' => 2, 'execucao_dias' => [1, 2, 3]],
-                ['dia' => 5, 'execucao_dias' => [4, 5, 6]],
+                ['dia' => 2, 'plano_pagamento_uuid' => $planoUuid, 'execucao_dias' => [1, 2, 3]],
+                ['dia' => 5, 'plano_pagamento_uuid' => $planoUuid, 'execucao_dias' => [4, 5, 6]],
             ],
         ]);
 
@@ -385,6 +402,7 @@ class TipoFaturamentoCrudTest extends TestCase
         $documentoA = $this->insertTipoDocumento('SALDO', 'SD');
         $documentoB = $this->insertTipoDocumento('ADIANTAMENTO', 'AD');
         $documentoC = $this->insertTipoDocumento('RECIBO', 'REC');
+        $planoUuid = $this->insertPlanoPagamento();
 
         $uuid = $this->insertTipoFaturamento([
             'nome' => 'SEMANAL',
@@ -404,7 +422,7 @@ class TipoFaturamentoCrudTest extends TestCase
                 ['nome_origem' => 'CONSUMO', 'documentos_uuid' => [$documentoC, $documentoB]],
             ],
             'dias' => [
-                ['dia' => 4, 'execucao_dias' => [1, 2, 3, 4, 5, 6, 7]],
+                ['dia' => 4, 'plano_pagamento_uuid' => $planoUuid, 'execucao_dias' => [1, 2, 3, 4, 5, 6, 7]],
             ],
         ]);
 
@@ -419,6 +437,7 @@ class TipoFaturamentoCrudTest extends TestCase
             ->assertJsonPath('data.origem.0.documentos_uuid.1', $documentosConsumo[1])
             ->assertJsonCount(1, 'data.dias')
             ->assertJsonPath('data.dias.0.dia', 4)
+            ->assertJsonPath('data.dias.0.plano_pagamento_uuid', $planoUuid)
             ->assertJsonPath('data.dias.0.execucao_dias.6', 7);
 
         $this->assertDatabaseHas('comercial.tipo_faturamento', [
@@ -437,6 +456,56 @@ class TipoFaturamentoCrudTest extends TestCase
             'nome_origem' => 'EMISSAO',
             'tipo_documento_uuid' => $documentoA,
         ]);
+    }
+
+    public function test_store_returns_422_when_dia_has_missing_plano_pagamento_uuid(): void
+    {
+        $documentoUuid = $this->insertTipoDocumento('SALDO', 'SD');
+
+        $response = $this->postJson(self::BASE_URL, [
+            'nome' => 'SEM PLANO',
+            'origem' => [
+                ['nome_origem' => 'EMISSAO', 'documentos_uuid' => [$documentoUuid]],
+            ],
+            'dias' => [
+                ['dia' => 2, 'execucao_dias' => [1, 2, 3, 4, 5, 6, 7]],
+            ],
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['dias.0.plano_pagamento_uuid']);
+    }
+
+    public function test_store_returns_422_when_dia_has_invalid_or_inactive_plano_pagamento_uuid(): void
+    {
+        $documentoUuid = $this->insertTipoDocumento('SALDO', 'SD');
+        $planoInativoUuid = $this->insertPlanoPagamento(false);
+
+        $invalidUuidResponse = $this->postJson(self::BASE_URL, [
+            'nome' => 'PLANO INVALIDO',
+            'origem' => [
+                ['nome_origem' => 'EMISSAO', 'documentos_uuid' => [$documentoUuid]],
+            ],
+            'dias' => [
+                ['dia' => 2, 'plano_pagamento_uuid' => 'nao-e-uuid', 'execucao_dias' => [1, 2, 3, 4, 5, 6, 7]],
+            ],
+        ]);
+
+        $invalidUuidResponse->assertStatus(422)
+            ->assertJsonValidationErrors(['dias.0.plano_pagamento_uuid']);
+
+        $inactiveResponse = $this->postJson(self::BASE_URL, [
+            'nome' => 'PLANO INATIVO',
+            'origem' => [
+                ['nome_origem' => 'EMISSAO', 'documentos_uuid' => [$documentoUuid]],
+            ],
+            'dias' => [
+                ['dia' => 2, 'plano_pagamento_uuid' => $planoInativoUuid, 'execucao_dias' => [1, 2, 3, 4, 5, 6, 7]],
+            ],
+        ]);
+
+        $inactiveResponse->assertStatus(422)
+            ->assertJsonValidationErrors(['dias.0.plano_pagamento_uuid']);
     }
 
     public function test_destroy_soft_deletes_tipo_faturamento(): void
@@ -492,6 +561,7 @@ class TipoFaturamentoCrudTest extends TestCase
             DB::table('comercial.tipo_faturamento_dias')->insert([
                 'uuid' => $diaUuid,
                 'tipo_faturamento_uuid' => $uuid,
+                'plano_pagamento_uuid' => $diaPayload['plano_pagamento_uuid'] ?? $this->insertPlanoPagamento(),
                 'dias' => $diaPayload['dia'],
                 'created_at' => $now,
                 'updated_at' => $now,
@@ -507,6 +577,25 @@ class TipoFaturamentoCrudTest extends TestCase
                 ]);
             }
         }
+
+        return $uuid;
+    }
+
+    private function insertPlanoPagamento(bool $ativo = true): string
+    {
+        $uuid = (string) Str::uuid();
+        $now = now();
+
+        DB::table('comercial.plano_pagamento')->insert([
+            'uuid' => $uuid,
+            'ativo' => $ativo,
+            'nome' => 'PLANO ' . Str::upper(Str::random(5)),
+            'parcela_quantidade' => 2,
+            'parcela_prazo' => 30,
+            'created_at' => $now,
+            'updated_at' => $now,
+            'deleted_at' => $ativo ? null : $now,
+        ]);
 
         return $uuid;
     }

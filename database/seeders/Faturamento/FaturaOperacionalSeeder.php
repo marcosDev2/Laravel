@@ -2,6 +2,7 @@
 
 namespace Database\Seeders\Faturamento;
 
+use App\Enums\HistoricoTipo;
 use Database\Seeders\Comercial\ComercialSeedHelper;
 use Database\Seeders\Comercial\PlanoPagamentoSeeder;
 use Database\Seeders\Comercial\TipoFaturamentoSeeder;
@@ -28,6 +29,7 @@ class FaturaOperacionalSeeder extends Seeder
         ]);
 
         $this->seedProdutoServicos();
+        $this->seedFinancialDefaults();
         $this->seedParametrosFatura();
         $this->seedLancamentos();
         $this->seedLancamentoItens();
@@ -37,7 +39,6 @@ class FaturaOperacionalSeeder extends Seeder
     private function seedProdutoServicos(): void
     {
         $now = now();
-        $empresaPessoaUuid = ComercialSeedHelper::resolveEmpresaPessoaUuid();
         $hasCodigoColumn = Schema::hasColumn('comercial.produto_servicos', 'codigo');
         $hasDeletedAtColumn = Schema::hasColumn('comercial.produto_servicos', 'deleted_at');
 
@@ -46,7 +47,6 @@ class FaturaOperacionalSeeder extends Seeder
                 'uuid' => ConferenciaSeedHelper::PRODUTO_CIOT,
                 'nome' => 'CIOT',
                 'ativo' => true,
-                'empresa_uuid' => $empresaPessoaUuid,
                 'created_at' => $now,
                 'updated_at' => $now,
             ],
@@ -54,7 +54,6 @@ class FaturaOperacionalSeeder extends Seeder
                 'uuid' => ConferenciaSeedHelper::PRODUTO_FRETE_DIGITAL,
                 'nome' => 'FRETE DIGITAL',
                 'ativo' => true,
-                'empresa_uuid' => $empresaPessoaUuid,
                 'created_at' => $now,
                 'updated_at' => $now,
             ],
@@ -62,7 +61,6 @@ class FaturaOperacionalSeeder extends Seeder
                 'uuid' => ConferenciaSeedHelper::PRODUTO_DOC_FRETE,
                 'nome' => 'DOCUMENTO DE FRETE',
                 'ativo' => true,
-                'empresa_uuid' => $empresaPessoaUuid,
                 'created_at' => $now,
                 'updated_at' => $now,
             ],
@@ -81,7 +79,7 @@ class FaturaOperacionalSeeder extends Seeder
             unset($row);
         }
 
-        $updateColumns = ['nome', 'ativo', 'empresa_uuid', 'updated_at'];
+        $updateColumns = ['nome', 'ativo', 'updated_at'];
 
         if ($hasCodigoColumn) {
             $updateColumns[] = 'codigo';
@@ -100,36 +98,178 @@ class FaturaOperacionalSeeder extends Seeder
 
     private function seedParametrosFatura(): void
     {
+        $emissaoConfig = $this->buildFinancialConfig('emissao');
+        $consumoConfig = $this->buildFinancialConfig('consumo');
+
         DB::table('faturamento.parametros_fatura')->upsert(
             [
                 [
                     'uuid' => FaturaOperacionalSeedHelper::uuid(FaturaOperacionalSeedHelper::PARAMETRO_EMISSAO),
                     'pessoa_uuid' => ConferenciaSeedHelper::BENEFICIARIO_A,
-                    'plano_pagamento_uuid' => \Database\Seeders\Comercial\ComercialSeedHelper::uuid('comercial.plano_pagamento.30-dias'),
                     'produto_servicos_uuid' => ConferenciaSeedHelper::PRODUTO_DOC_FRETE,
                     'tipo_faturamento_uuid' => \Database\Seeders\Comercial\ComercialSeedHelper::uuid('comercial.tipo_faturamento.semanal.emissao'),
                     'taxa' => '2.50',
+                    'taxa_pagamento_agencia' => '1.25',
+                    'historico_uuid_lancamento' => $emissaoConfig['historico_uuid_lancamento'],
+                    'categoria_financeira_uuid_lancamento' => $emissaoConfig['categoria_financeira_uuid_lancamento'],
+                    'centro_custo_uuid_lancamento' => $emissaoConfig['centro_custo_uuid_lancamento'],
+                    'conta_fluxo_uuid_lancamento' => $emissaoConfig['conta_fluxo_uuid_lancamento'],
+                    'historico_uuid_consumo' => $emissaoConfig['historico_uuid_consumo'],
+                    'categoria_financeira_uuid_consumo' => $emissaoConfig['categoria_financeira_uuid_consumo'],
+                    'centro_custo_uuid_consumo' => $emissaoConfig['centro_custo_uuid_consumo'],
+                    'conta_fluxo_uuid_consumo' => $emissaoConfig['conta_fluxo_uuid_consumo'],
                     'ativo' => true,
                 ],
                 [
                     'uuid' => FaturaOperacionalSeedHelper::uuid(FaturaOperacionalSeedHelper::PARAMETRO_CONSUMO),
                     'pessoa_uuid' => ConferenciaSeedHelper::BENEFICIARIO_B,
-                    'plano_pagamento_uuid' => \Database\Seeders\Comercial\ComercialSeedHelper::uuid('comercial.plano_pagamento.30-60'),
                     'produto_servicos_uuid' => ConferenciaSeedHelper::PRODUTO_CIOT,
                     'tipo_faturamento_uuid' => \Database\Seeders\Comercial\ComercialSeedHelper::uuid('comercial.tipo_faturamento.semanal.consumo'),
                     'taxa' => '3.75',
+                    'taxa_pagamento_agencia' => '1.80',
+                    'historico_uuid_lancamento' => $consumoConfig['historico_uuid_lancamento'],
+                    'categoria_financeira_uuid_lancamento' => $consumoConfig['categoria_financeira_uuid_lancamento'],
+                    'centro_custo_uuid_lancamento' => $consumoConfig['centro_custo_uuid_lancamento'],
+                    'conta_fluxo_uuid_lancamento' => $consumoConfig['conta_fluxo_uuid_lancamento'],
+                    'historico_uuid_consumo' => $consumoConfig['historico_uuid_consumo'],
+                    'categoria_financeira_uuid_consumo' => $consumoConfig['categoria_financeira_uuid_consumo'],
+                    'centro_custo_uuid_consumo' => $consumoConfig['centro_custo_uuid_consumo'],
+                    'conta_fluxo_uuid_consumo' => $consumoConfig['conta_fluxo_uuid_consumo'],
                     'ativo' => true,
                 ],
             ],
             ['uuid'],
             [
                 'pessoa_uuid',
-                'plano_pagamento_uuid',
                 'produto_servicos_uuid',
                 'tipo_faturamento_uuid',
                 'taxa',
+                'taxa_pagamento_agencia',
+                'historico_uuid_lancamento',
+                'categoria_financeira_uuid_lancamento',
+                'centro_custo_uuid_lancamento',
+                'conta_fluxo_uuid_lancamento',
+                'historico_uuid_consumo',
+                'categoria_financeira_uuid_consumo',
+                'centro_custo_uuid_consumo',
+                'conta_fluxo_uuid_consumo',
                 'ativo',
             ]
+        );
+    }
+
+    private function seedFinancialDefaults(): void
+    {
+        foreach (['emissao', 'consumo'] as $prefix) {
+            $this->upsertHistoricoFinanceiro("{$prefix}.lancamento", HistoricoTipo::ENTRADA);
+            $this->upsertHistoricoFinanceiro("{$prefix}.consumo", HistoricoTipo::SAIDA);
+            $this->upsertCategoriaFinanceira("{$prefix}.lancamento", HistoricoTipo::ENTRADA);
+            $this->upsertCategoriaFinanceira("{$prefix}.consumo", HistoricoTipo::SAIDA);
+            $this->upsertCentroCusto($prefix);
+            $this->upsertContaFluxo($prefix);
+        }
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function buildFinancialConfig(string $prefix): array
+    {
+        return [
+            'historico_uuid_lancamento' => FaturaOperacionalSeedHelper::uuid("faturamento.operacional.financeiro.{$prefix}.historico.lancamento"),
+            'categoria_financeira_uuid_lancamento' => FaturaOperacionalSeedHelper::uuid("faturamento.operacional.financeiro.{$prefix}.categoria.lancamento"),
+            'centro_custo_uuid_lancamento' => FaturaOperacionalSeedHelper::uuid("faturamento.operacional.financeiro.{$prefix}.centro"),
+            'conta_fluxo_uuid_lancamento' => FaturaOperacionalSeedHelper::uuid("faturamento.operacional.financeiro.{$prefix}.conta"),
+            'historico_uuid_consumo' => FaturaOperacionalSeedHelper::uuid("faturamento.operacional.financeiro.{$prefix}.historico.consumo"),
+            'categoria_financeira_uuid_consumo' => FaturaOperacionalSeedHelper::uuid("faturamento.operacional.financeiro.{$prefix}.categoria.consumo"),
+            'centro_custo_uuid_consumo' => FaturaOperacionalSeedHelper::uuid("faturamento.operacional.financeiro.{$prefix}.centro"),
+            'conta_fluxo_uuid_consumo' => FaturaOperacionalSeedHelper::uuid("faturamento.operacional.financeiro.{$prefix}.conta"),
+        ];
+    }
+
+    private function upsertHistoricoFinanceiro(string $seed, HistoricoTipo $tipo): void
+    {
+        $now = now();
+
+        DB::table('controladoria.historico')->upsert(
+            [[
+                'uuid' => FaturaOperacionalSeedHelper::uuid("faturamento.operacional.financeiro.{$seed}"),
+                'tipo' => $tipo->value,
+                'descricao' => 'HISTORICO '.strtoupper(str_replace('.', ' ', $seed)),
+                'conta_debito_id' => null,
+                'conta_credito_id' => null,
+                'created_by' => null,
+                'ativo' => true,
+                'deleted_at' => null,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]],
+            ['uuid'],
+            ['tipo', 'descricao', 'ativo', 'deleted_at', 'updated_at']
+        );
+    }
+
+    private function upsertCategoriaFinanceira(string $seed, HistoricoTipo $tipo): void
+    {
+        $now = now();
+        $historicoSeed = str_contains($seed, 'lancamento') ? 'historico.lancamento' : 'historico.consumo';
+
+        DB::table('controladoria.financeiro_categoria')->upsert(
+            [[
+                'uuid' => FaturaOperacionalSeedHelper::uuid("faturamento.operacional.financeiro.{$seed}"),
+                'historico_uuid' => FaturaOperacionalSeedHelper::uuid(
+                    'faturamento.operacional.financeiro.'.
+                    explode('.', $seed)[0].'.'.$historicoSeed
+                ),
+                'descricao' => 'CATEGORIA '.strtoupper(str_replace('.', ' ', $seed)),
+                'tipo' => $tipo->value,
+                'ativo' => true,
+                'deleted_at' => null,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]],
+            ['uuid'],
+            ['historico_uuid', 'descricao', 'tipo', 'ativo', 'deleted_at', 'updated_at']
+        );
+    }
+
+    private function upsertCentroCusto(string $prefix): void
+    {
+        $now = now();
+
+        DB::table('controladoria.centro_de_custo')->upsert(
+            [[
+                'uuid' => FaturaOperacionalSeedHelper::uuid("faturamento.operacional.financeiro.{$prefix}.centro"),
+                'descricao' => 'CENTRO '.strtoupper($prefix),
+                'ativo' => true,
+                'deleted_at' => null,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]],
+            ['uuid'],
+            ['descricao', 'ativo', 'deleted_at', 'updated_at']
+        );
+    }
+
+    private function upsertContaFluxo(string $prefix): void
+    {
+        $now = now();
+
+        DB::table('controladoria.plano_de_contas')->upsert(
+            [[
+                'uuid' => FaturaOperacionalSeedHelper::uuid("faturamento.operacional.financeiro.{$prefix}.conta"),
+                'natureza_da_conta' => 1,
+                'indice' => $prefix === 'emissao' ? '9.001' : '9.002',
+                'descricao' => 'CONTA '.strtoupper($prefix),
+                'conta_sintetica' => false,
+                'conta_fluxo' => true,
+                'conta_bancaria' => false,
+                'deleted_at' => null,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]],
+            ['uuid'],
+            ['natureza_da_conta', 'indice', 'descricao', 'conta_sintetica', 'conta_fluxo', 'conta_bancaria', 'deleted_at', 'updated_at']
         );
     }
 

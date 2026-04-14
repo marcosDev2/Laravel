@@ -30,11 +30,13 @@ class Pipeline extends BaseModel
         'funil',
         'nome_contato',
         'ativo',
+        'visualizada',
     ];
 
     protected $casts = [
         'funil' => 'integer',
         'ativo' => 'boolean',
+        'visualizada' => 'boolean',
     ];
 
     public function getRouteKeyName(): string

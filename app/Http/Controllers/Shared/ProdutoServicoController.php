@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\Shared;
 
-use App\Actions\Comercial\TabelaDeApoio\ProdutoServico\ListProdutoServicoAction;
-use App\Actions\Comercial\TabelaDeApoio\ProdutoServico\ShowProdutoServicoAction;
+use App\Actions\Shared\ProdutoServico\ListProdutoServicoAction;
+use App\Actions\Shared\ProdutoServico\ShowProdutoServicoAction;
 use App\Http\Controllers\Controller;
 use App\Http\Responses\DataResponse;
 use App\Http\Responses\PaginatedResponse;

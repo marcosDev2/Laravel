@@ -52,7 +52,7 @@ class QualificacaoSocioCrudTest extends TestCase
 
         $response->assertStatus(201);
 
-        $this->assertDatabaseHas('crm.qualificacao_socio', ['nome' => 'Nova Qualificacao']);
+        $this->assertDatabaseHas('crm.qualificacao_socio', ['codigo' => '50', 'nome' => 'Nova Qualificacao']);
     }
 
     public function test_update_updates_qualificacao_socio(): void
@@ -69,13 +69,13 @@ class QualificacaoSocioCrudTest extends TestCase
             'updated_at' => $now,
         ]);
 
-        $payload = ['nome' => 'Atualizada', 'ativo' => false];
+        $payload = ['codigo' => 'ATU', 'nome' => 'Atualizada', 'ativo' => false];
 
         $response = $this->putJson("/api/crm/qualificacao-socios/{$uuid}", $payload);
 
         $response->assertStatus(200);
 
-        $this->assertDatabaseHas('crm.qualificacao_socio', ['nome' => 'Atualizada']);
+        $this->assertDatabaseHas('crm.qualificacao_socio', ['codigo' => 'ATU', 'nome' => 'Atualizada']);
     }
 
     public function test_destroy_soft_deletes_qualificacao_socio(): void

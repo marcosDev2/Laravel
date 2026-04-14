@@ -563,7 +563,6 @@ class FreteControllerTest extends TestCase
             'nome' => $nome,
             'codigo' => $codigo,
             'ativo' => true,
-            'empresa_uuid' => $empresaPessoaUuid,
             'created_at' => $now,
             'updated_at' => $now,
         ]);

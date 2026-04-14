@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Auth\PersonalAccessToken;
 use App\Models\Autorizacao\Permissao;
 use Closure;
 use Illuminate\Http\Request;
@@ -16,7 +17,7 @@ class CheckPermissao
 
     public function handle(Request $request, Closure $next): Response
     {
-        $user = $request->user();
+        $user = $this->resolveUser($request);
 
         if (! $user) {
             return $next($request);
@@ -30,6 +31,7 @@ class CheckPermissao
 
         $base = mb_strtoupper($this->extrairBase($request));
         $metodo = mb_strtoupper($request->method());
+        $contextoTipoPessoa = $this->currentContextTipoPessoa($request);
 
         if ($this->isRotaLivre($request)) {
             return $next($request);
@@ -45,6 +47,7 @@ class CheckPermissao
         }
 
         $temPermissao = $user->gruposPermissao()
+            ->forContextTipoPessoa($contextoTipoPessoa)
             ->whereHas('permissoes', function ($query) use ($permissao) {
                 $query->where('autorizacao.permissao.uuid', $permissao->uuid);
             })
@@ -110,5 +113,38 @@ class CheckPermissao
         return in_array($path, [
             'auth/logout',
         ], true);
+    }
+
+    private function currentContextTipoPessoa(Request $request): ?string
+    {
+        $token = $this->currentToken($request);
+
+        return $token?->contexto_tipo_pessoa ?: null;
+    }
+
+    private function resolveUser(Request $request): ?\App\Models\User
+    {
+        $user = $request->user();
+
+        if ($user instanceof \App\Models\User) {
+            return $user;
+        }
+
+        $token = $this->currentToken($request);
+
+        return $token?->tokenable instanceof \App\Models\User ? $token->tokenable : null;
+    }
+
+    private function currentToken(Request $request): ?PersonalAccessToken
+    {
+        $bearerToken = $request->bearerToken();
+
+        if (! $bearerToken) {
+            return null;
+        }
+
+        $token = PersonalAccessToken::findToken($bearerToken);
+
+        return $token instanceof PersonalAccessToken ? $token : null;
     }
 }

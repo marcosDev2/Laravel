@@ -22,6 +22,14 @@ class UpdatePermissaoGrupoAction
             $fields['grupo_nome'] = $data['grupo_nome'];
         }
 
+        if (array_key_exists('tipo_pessoa_permitido_uuid', $data)) {
+            $fields['tipo_pessoa_permitido_uuid'] = $data['tipo_pessoa_permitido_uuid'];
+        }
+
+        if (array_key_exists('nivel_acesso', $data) && ! is_null($data['nivel_acesso'])) {
+            $fields['nivel_acesso'] = $data['nivel_acesso'];
+        }
+
         if (!empty($fields)) {
             $grupo->update($fields);
         }

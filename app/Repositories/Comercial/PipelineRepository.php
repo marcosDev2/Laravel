@@ -15,7 +15,6 @@ use App\Models\Comercial\Pipeline\ReferenciaComercial;
 use App\Models\Comercial\Pipeline\TransacaoFunil;
 use App\Models\Comercial\TabelaDeApoio\CanalOrigem;
 use App\Models\Comercial\TabelaDeApoio\ConsultorVenda;
-use App\Models\Comercial\TabelaDeApoio\PlanoPagamento;
 use App\Models\Comercial\TabelaDeApoio\ProdutoServico;
 use App\Models\Comercial\TabelaDeApoio\TipoFaturamento;
 use App\Models\Crm\Pessoa;
@@ -32,13 +31,16 @@ class PipelineRepository
             ->select('comercial.pipeline.*')
             ->leftJoin('crm.pessoa as pessoa_pipeline', 'pessoa_pipeline.uuid', '=', 'comercial.pipeline.pessoa_uuid')
             ->with([
+                'canalOrigem',
                 'pessoa.contatos',
                 'pessoa.telefones',
                 'pessoa.emails',
                 'produtos.produtoServico',
-                'produtos.detalhe.planoPagamento',
-                'produtos.detalhe.tipoFaturamento.dias',
+                'produtos.detalhe.tipoFaturamento.dias.planoPagamento',
                 'analiseCredito.parecerAltaDirecao',
+            ])
+            ->withCount([
+                'documentos as total_documentos',
             ]);
 
         if (!empty($params['nome_contato'])) {
@@ -74,6 +76,11 @@ class PipelineRepository
     public function findByUuidOrFail(string $uuid): Pipeline
     {
         return Pipeline::query()->where('uuid', $uuid)->firstOrFail();
+    }
+
+    public function findByUuid(string $uuid): ?Pipeline
+    {
+        return Pipeline::query()->where('uuid', $uuid)->first();
     }
 
     public function findByUuidWithDetailsOrFail(string $uuid): Pipeline
@@ -204,6 +211,14 @@ class PipelineRepository
             ->exists();
     }
 
+    public function findActivePipelineDocumentoByTipo(string $pipelineUuid, string $tipoUuid): ?PipelineDocumento
+    {
+        return PipelineDocumento::query()
+            ->where('pipeline_uuid', $pipelineUuid)
+            ->where('pipeline_documento_tipo_uuid', $tipoUuid)
+            ->first();
+    }
+
     public function deleteDocumento(PipelineDocumento $documento): void
     {
         $documento->delete();
@@ -264,9 +279,9 @@ class PipelineRepository
 
             $detalhe = $produto->detalhe;
             $detalhePayload = [
-                'plano_pagamento_uuid' => $item['detalhe']['plano_pagamento_uuid'],
                 'tipo_faturamento_uuid' => $item['detalhe']['tipo_faturamento_uuid'],
                 'taxa' => $item['detalhe']['taxa'],
+                'taxa_pagamento_agencia' => $item['detalhe']['taxa_pagamento_agencia'],
             ];
 
             if ($detalhe) {
@@ -414,6 +429,17 @@ class PipelineRepository
             ->exists();
     }
 
+    public function findBlockingPipelineForPessoa(string $pessoaUuid): ?Pipeline
+    {
+        return Pipeline::query()
+            ->where('pessoa_uuid', $pessoaUuid)
+            ->where('ativo', true)
+            ->whereBetween('funil', [1, 4])
+            ->orderByDesc('funil')
+            ->orderByDesc('created_at')
+            ->first();
+    }
+
     public function listEligiblePessoas(?string $nome = null): Collection
     {
         return Pessoa::query()
@@ -435,14 +461,19 @@ class PipelineRepository
         return ProdutoServico::query()->where('uuid', $uuid)->where('ativo', true)->exists();
     }
 
-    public function planoPagamentoAtivoExists(string $uuid): bool
-    {
-        return PlanoPagamento::query()->where('uuid', $uuid)->where('ativo', true)->exists();
-    }
-
     public function tipoFaturamentoAtivoExists(string $uuid): bool
     {
         return TipoFaturamento::query()->where('uuid', $uuid)->where('ativo', true)->exists();
+    }
+
+    public function tipoFaturamentoAtivoHasPlanoConfiguradoEmTodosDias(string $uuid): bool
+    {
+        return TipoFaturamento::query()
+            ->where('uuid', $uuid)
+            ->where('ativo', true)
+            ->whereHas('dias')
+            ->whereDoesntHave('dias', fn ($query) => $query->whereNull('plano_pagamento_uuid'))
+            ->exists();
     }
 
     public function loadSummary(Pipeline $pipeline): Pipeline
@@ -462,10 +493,11 @@ class PipelineRepository
         return [
             'canalOrigem',
             'pessoa',
+            'pessoa.sociosVinculos.pessoaSocio',
+            'pessoa.sociosVinculos.qualificacaoSocio',
             'consultorVenda',
             'produtos.produtoServico',
-            'produtos.detalhe.planoPagamento',
-            'produtos.detalhe.tipoFaturamento',
+            'produtos.detalhe.tipoFaturamento.dias.planoPagamento',
             'analiseCredito.anexos',
             'analiseCredito.referenciasComerciais',
             'analiseCredito.parecerAltaDirecao',

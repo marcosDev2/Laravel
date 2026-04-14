@@ -36,8 +36,6 @@ class PrevisaoDespesa extends BaseModel
         'conta_fluxo_uuid',
         'status_fatura_personalizado_uuid',
         'descricao',
-        'documento',
-        'serie',
         'observacao',
         'data_inicial_vencimento',
         'tempo_indefinido',

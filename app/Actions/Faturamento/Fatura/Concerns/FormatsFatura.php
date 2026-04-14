@@ -2,6 +2,7 @@
 
 namespace App\Actions\Faturamento\Fatura\Concerns;
 
+use App\Models\Crm\Pessoa;
 use App\Models\Faturamento\Fatura;
 use App\Models\Faturamento\FaturaItem;
 
@@ -11,8 +12,9 @@ trait FormatsFatura
     {
         $payload = [
             'uuid' => $fatura->uuid,
+            'serial' => $fatura->serial !== null ? (int) $fatura->serial : null,
             'pessoa_uuid' => $fatura->pessoa_uuid,
-            'pessoa_nome' => $fatura->pessoa?->nome,
+            'pessoa_nome' => $this->resolvePessoaNome($fatura->pessoa),
             'produto_servicos_uuid' => $fatura->produto_servicos_uuid,
             'produto_servicos_nome' => $fatura->produtoServico?->nome,
             'parametro_fatura_uuid' => $fatura->parametro_fatura_uuid,
@@ -73,6 +75,7 @@ trait FormatsFatura
             'lancamento_uuid' => $item->lancamento_uuid,
             'lancamento_item_uuid' => $item->lancamento_item_uuid,
             'operacao_uuid' => $item->operacao_uuid,
+            'numero_documento' => $item->lancamento?->numero_doc,
             'tipo_documento_uuid' => $item->tipo_documento_uuid,
             'tipo_documento_nome' => $item->tipoDocumento?->nome,
             'data_origem' => $item->data_origem?->format('Y-m-d'),
@@ -86,5 +89,15 @@ trait FormatsFatura
     protected function formatDecimal(mixed $value): string
     {
         return number_format((float) $value, 2, '.', '');
+    }
+
+    protected function resolvePessoaNome(?Pessoa $pessoa): ?string
+    {
+        if ($pessoa === null) {
+            return null;
+        }
+
+        return $pessoa->juridica?->nome_fantasia
+            ?? $pessoa->nome;
     }
 }

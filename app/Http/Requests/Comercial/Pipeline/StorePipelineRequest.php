@@ -15,7 +15,7 @@ class StorePipelineRequest extends FormRequest
     {
         return [
             'pessoa_uuid' => ['required', 'uuid'],
-            'nome_contato' => ['required', 'string', 'max:255'],
+            'nome_contato' => ['nullable', 'string', 'max:255'],
             'consultor_venda_uuid' => ['required', 'uuid'],
             'canal_origem_uuid' => ['required', 'uuid'],
         ];
@@ -26,7 +26,6 @@ class StorePipelineRequest extends FormRequest
         return [
             'pessoa_uuid.required' => 'A pessoa e obrigatoria.',
             'pessoa_uuid.uuid' => 'A pessoa deve ser informada com um UUID valido.',
-            'nome_contato.required' => 'O nome do contato e obrigatorio.',
             'nome_contato.string' => 'O nome do contato deve ser um texto valido.',
             'nome_contato.max' => 'O nome do contato nao pode ter mais de 255 caracteres.',
             'consultor_venda_uuid.required' => 'O consultor de venda e obrigatorio.',
