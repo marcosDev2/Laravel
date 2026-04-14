@@ -105,6 +105,7 @@ class ComercialSeederTest extends TestCase
             'uuid' => ComercialSeedHelper::uuid('comercial.pipeline.analise.produto.doc-frete.detalhe'),
             'pipeline_produto_uuid' => $pipelineProdutoUuid,
             'taxa' => 3.25,
+            'taxa_pagamento_agencia' => 1.10,
         ]);
 
         $this->assertDatabaseHas('comercial.transacoes_funil', [

@@ -104,12 +104,13 @@ class UpsertPipelineParecerAltaDirecaoAction
             return !$produto->detalhe
                 || empty($produto->detalhe->tipo_faturamento_uuid)
                 || !$this->tipoFaturamentoHasAgendaComPlano($produto)
-                || $produto->detalhe->taxa === null;
+                || $produto->detalhe->taxa === null
+                || $produto->detalhe->taxa_pagamento_agencia === null;
         });
 
         if ($produtoInvalido) {
             throw new DomainException(
-                'Todos os produtos ativos da proposta devem possuir tipo de faturamento com plano configurado em todos os dias e taxa para efetivacao.'
+                'Todos os produtos ativos da proposta devem possuir tipo de faturamento com plano configurado em todos os dias, taxa e taxa de pagamento da agencia para efetivacao.'
             );
         }
     }
@@ -124,6 +125,7 @@ class UpsertPipelineParecerAltaDirecaoAction
                 'produto_servicos_uuid' => $produto->produto_servicos_uuid,
                 'tipo_faturamento_uuid' => $detalhe->tipo_faturamento_uuid,
                 'taxa' => $detalhe->taxa,
+                'taxa_pagamento_agencia' => $detalhe->taxa_pagamento_agencia,
                 'historico_uuid_lancamento' => $detalhe->historico_uuid_lancamento,
                 'categoria_financeira_uuid_lancamento' => $detalhe->categoria_financeira_uuid_lancamento,
                 'centro_custo_uuid_lancamento' => $detalhe->centro_custo_uuid_lancamento,

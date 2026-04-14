@@ -723,6 +723,7 @@ class PipelineCrudTest extends TestCase
     {
         $oldAuthor = $this->createAuthenticatedUser();
         $newAuthor = $this->createAuthenticatedUser();
+        $latestLogAt = now()->subDay();
         $pipelineUuid = $this->createPipelineRow([
             'funil' => 2,
             'nome_contato' => 'PROPOSTA DETALHE',
@@ -745,7 +746,7 @@ class PipelineCrudTest extends TestCase
             ->value('uuid');
 
         $this->createPipelineLog($pipelineUuid, $oldAuthor->uuid, 'pipeline_produto', $produtoUuid, now()->subDays(2));
-        $this->createPipelineLog($pipelineUuid, $newAuthor->uuid, 'pipeline_produto_detalhe', $detalheUuid, now()->subDay());
+        $this->createPipelineLog($pipelineUuid, $newAuthor->uuid, 'pipeline_produto_detalhe', $detalheUuid, $latestLogAt);
 
         $response = $this->actingAs($newAuthor, 'sanctum')->getJson("/api/comercial/pipelines/{$pipelineUuid}");
 
@@ -753,12 +754,13 @@ class PipelineCrudTest extends TestCase
             ->assertJsonPath('data.produtos.0.uuid', $produtoUuid)
             ->assertJsonPath('data.produtos.0.nome', 'FRETE DIGITAL')
             ->assertJsonPath('data.produtos.0.taxa', 0.5)
+            ->assertJsonPath('data.produtos.0.taxa_pagamento_agencia', (float) $this->defaultTaxaPagamentoAgencia())
             ->assertJsonPath('data.produtos.0.tipo_faturamento', 'SEMANAL')
             ->assertJsonPath('data.produtos.0.autor', $newAuthor->nome)
-            ->assertJsonPath('data.produtos.0.data', now()->subDay()->format('Y-m-d'));
+            ->assertJsonPath('data.produtos.0.data', $latestLogAt->toISOString());
 
         $this->assertSame(
-            ['uuid', 'nome', 'taxa', 'tipo_faturamento', 'autor', 'data'],
+            ['uuid', 'nome', 'taxa', 'taxa_pagamento_agencia', 'tipo_faturamento', 'autor', 'data'],
             array_keys($response->json('data.produtos.0'))
         );
     }
@@ -798,9 +800,10 @@ class PipelineCrudTest extends TestCase
             ->assertJsonPath('data.produtos.0.uuid', $produtoUuid)
             ->assertJsonPath('data.produtos.0.nome', 'CARTA FRETE')
             ->assertJsonPath('data.produtos.0.taxa', 1.5)
+            ->assertJsonPath('data.produtos.0.taxa_pagamento_agencia', (float) $this->defaultTaxaPagamentoAgencia())
             ->assertJsonPath('data.produtos.0.tipo_faturamento', 'MENSAL')
             ->assertJsonPath('data.produtos.0.autor', null)
-            ->assertJsonPath('data.produtos.0.data', '2026-02-24');
+            ->assertJsonPath('data.produtos.0.data', \Illuminate\Support\Carbon::parse($fallbackDate)->toISOString());
     }
 
     public function test_funil_3_store_documento_uploads_single_file_and_returns_full_payload(): void
@@ -1139,15 +1142,21 @@ class PipelineCrudTest extends TestCase
             'produto_servicos_uuid' => $produtoUuid,
             'tipo_faturamento_uuid' => $tipoFaturamentoUuid,
             'taxa' => 5.25,
+            'taxa_pagamento_agencia' => 1.75,
             ...$financialConfig,
         ]);
 
         $response->assertCreated()
             ->assertJsonPath('data.nome', 'PRODUTO A')
             ->assertJsonPath('data.taxa', 5.25)
+            ->assertJsonPath('data.taxa_pagamento_agencia', 1.75)
             ->assertJsonPath('data.tipo_faturamento', 'SEMANAL')
-            ->assertJsonPath('data.autor', $user->nome)
-            ->assertJsonPath('data.data', now()->format('Y-m-d'));
+            ->assertJsonPath('data.autor', $user->nome);
+
+        $this->assertMatchesRegularExpression(
+            '/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/',
+            (string) $response->json('data.data')
+        );
 
         $pipelineProdutoUuid = $response->json('data.uuid');
 
@@ -1161,6 +1170,7 @@ class PipelineCrudTest extends TestCase
             'pipeline_produto_uuid' => $pipelineProdutoUuid,
             'tipo_faturamento_uuid' => $tipoFaturamentoUuid,
             'taxa' => 5.25,
+            'taxa_pagamento_agencia' => 1.75,
             'historico_uuid_lancamento' => $financialConfig['historico_uuid_lancamento'],
             'categoria_financeira_uuid_lancamento' => $financialConfig['categoria_financeira_uuid_lancamento'],
             'centro_custo_uuid_lancamento' => $financialConfig['centro_custo_uuid_lancamento'],
@@ -1210,6 +1220,7 @@ class PipelineCrudTest extends TestCase
             'produto_servicos_uuid' => $produtoUuid,
             'tipo_faturamento_uuid' => $tipoFaturamentoUuid,
             'taxa' => 7.50,
+            'taxa_pagamento_agencia' => 1.75,
             ...$financialConfig,
         ]);
 
@@ -1226,6 +1237,7 @@ class PipelineCrudTest extends TestCase
         $empresaUuid = $this->createEmpresa();
         $produtoUuid = $this->createProdutoServico($empresaUuid, 'PRODUTO LEGADO');
         $tipoFaturamentoUuid = $this->createTipoFaturamento();
+        $financialConfig = $this->defaultFinancialConfig();
 
         DB::table('comercial.tipo_faturamento_dias')->insert([
             'uuid' => (string) Str::uuid(),
@@ -1240,6 +1252,8 @@ class PipelineCrudTest extends TestCase
             'produto_servicos_uuid' => $produtoUuid,
             'tipo_faturamento_uuid' => $tipoFaturamentoUuid,
             'taxa' => 7.50,
+            'taxa_pagamento_agencia' => 1.75,
+            ...$financialConfig,
         ]);
 
         $response->assertStatus(422)
@@ -1247,6 +1261,51 @@ class PipelineCrudTest extends TestCase
                 'message',
                 'O tipo de faturamento informado nao possui plano de pagamento configurado em todos os dias.'
             );
+    }
+
+    public function test_funil_2_store_produto_returns_422_when_taxa_pagamento_agencia_is_missing(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline();
+        $this->advanceFunil($user, $pipelineUuid, 2);
+
+        $empresaUuid = $this->createEmpresa();
+        $produtoUuid = $this->createProdutoServico($empresaUuid, 'PRODUTO SEM TAXA AGENCIA');
+        $tipoFaturamentoUuid = $this->createTipoFaturamentoRow('SEMANAL', [2, 5]);
+        $financialConfig = $this->defaultFinancialConfig();
+
+        $response = $this->actingAs($user, 'sanctum')->postJson("/api/comercial/pipelines/{$pipelineUuid}/produtos", [
+            'produto_servicos_uuid' => $produtoUuid,
+            'tipo_faturamento_uuid' => $tipoFaturamentoUuid,
+            'taxa' => 7.50,
+            ...$financialConfig,
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['taxa_pagamento_agencia']);
+    }
+
+    public function test_funil_2_store_produto_returns_422_when_taxa_pagamento_agencia_is_invalid(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline();
+        $this->advanceFunil($user, $pipelineUuid, 2);
+
+        $empresaUuid = $this->createEmpresa();
+        $produtoUuid = $this->createProdutoServico($empresaUuid, 'PRODUTO TAXA INVALIDA');
+        $tipoFaturamentoUuid = $this->createTipoFaturamentoRow('SEMANAL', [2, 5]);
+        $financialConfig = $this->defaultFinancialConfig();
+
+        $response = $this->actingAs($user, 'sanctum')->postJson("/api/comercial/pipelines/{$pipelineUuid}/produtos", [
+            'produto_servicos_uuid' => $produtoUuid,
+            'tipo_faturamento_uuid' => $tipoFaturamentoUuid,
+            'taxa' => 7.50,
+            'taxa_pagamento_agencia' => 'invalida',
+            ...$financialConfig,
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['taxa_pagamento_agencia']);
     }
 
     public function test_funil_2_destroy_produto_soft_deletes_specific_item_and_logs_delete(): void
@@ -1571,6 +1630,7 @@ class PipelineCrudTest extends TestCase
             'produto_servicos_uuid' => $produtoUuid,
             'tipo_faturamento_uuid' => $tipoUuid,
             'taxa' => '2.75',
+            'taxa_pagamento_agencia' => $this->defaultTaxaPagamentoAgencia(),
             'ativo' => true,
         ]);
     }
@@ -1786,6 +1846,7 @@ class PipelineCrudTest extends TestCase
             'produto_servicos_uuid' => $produtoA,
             'tipo_faturamento_uuid' => $tipoA,
             'taxa' => '4.50',
+            'taxa_pagamento_agencia' => $this->defaultTaxaPagamentoAgencia(),
             'ativo' => true,
         ]);
 
@@ -1794,6 +1855,7 @@ class PipelineCrudTest extends TestCase
             'produto_servicos_uuid' => $produtoB,
             'tipo_faturamento_uuid' => $tipoB,
             'taxa' => '6.75',
+            'taxa_pagamento_agencia' => $this->defaultTaxaPagamentoAgencia(),
             'ativo' => true,
         ]);
 
@@ -1860,7 +1922,7 @@ class PipelineCrudTest extends TestCase
         $response->assertStatus(422)
             ->assertJsonPath(
                 'message',
-                'Todos os produtos ativos da proposta devem possuir tipo de faturamento com plano configurado em todos os dias e taxa para efetivacao.'
+                'Todos os produtos ativos da proposta devem possuir tipo de faturamento com plano configurado em todos os dias, taxa e taxa de pagamento da agencia para efetivacao.'
             );
 
         $this->assertDatabaseCount('faturamento.parametros_fatura', 0);
@@ -1901,7 +1963,7 @@ class PipelineCrudTest extends TestCase
         $response->assertStatus(422)
             ->assertJsonPath(
                 'message',
-                'Todos os produtos ativos da proposta devem possuir tipo de faturamento com plano configurado em todos os dias e taxa para efetivacao.'
+                'Todos os produtos ativos da proposta devem possuir tipo de faturamento com plano configurado em todos os dias, taxa e taxa de pagamento da agencia para efetivacao.'
             );
 
         $this->assertDatabaseCount('faturamento.parametros_fatura', 0);
@@ -2451,7 +2513,9 @@ HTML;
         string $produtoServicoUuid,
         string $legacyPlanoOuTipoFaturamentoUuid,
         string $tipoFaturamentoUuidOuTaxa,
-        ?string $taxa = null
+        ?string $taxa = null,
+        ?array $financialConfig = null,
+        ?string $taxaPagamentoAgencia = null
     ): string {
         $tipoFaturamentoUuid = $taxa === null
             ? $legacyPlanoOuTipoFaturamentoUuid
@@ -2475,6 +2539,7 @@ HTML;
             'pipeline_produto_uuid' => $produtoUuid,
             'tipo_faturamento_uuid' => $tipoFaturamentoUuid,
             'taxa' => $taxa,
+            'taxa_pagamento_agencia' => $taxaPagamentoAgencia ?? $this->defaultTaxaPagamentoAgencia(),
             'historico_uuid_lancamento' => $financialConfig['historico_uuid_lancamento'],
             'categoria_financeira_uuid_lancamento' => $financialConfig['categoria_financeira_uuid_lancamento'],
             'centro_custo_uuid_lancamento' => $financialConfig['centro_custo_uuid_lancamento'],
@@ -2685,6 +2750,7 @@ HTML;
     private function createParametroFaturaRow(array $overrides = []): string
     {
         $uuid = (string) Str::uuid();
+        $financialConfig = $this->defaultFinancialConfig();
         unset($overrides['plano_pagamento_uuid']);
 
         DB::table('faturamento.parametros_fatura')->insert(array_merge([
@@ -2696,6 +2762,7 @@ HTML;
             ),
             'tipo_faturamento_uuid' => $this->createTipoFaturamento(),
             'taxa' => '1.50',
+            'taxa_pagamento_agencia' => $this->defaultTaxaPagamentoAgencia(),
             'historico_uuid_lancamento' => $financialConfig['historico_uuid_lancamento'],
             'categoria_financeira_uuid_lancamento' => $financialConfig['categoria_financeira_uuid_lancamento'],
             'centro_custo_uuid_lancamento' => $financialConfig['centro_custo_uuid_lancamento'],
@@ -2708,6 +2775,11 @@ HTML;
         ], $overrides));
 
         return $uuid;
+    }
+
+    private function defaultTaxaPagamentoAgencia(): string
+    {
+        return '1.75';
     }
 
     /**

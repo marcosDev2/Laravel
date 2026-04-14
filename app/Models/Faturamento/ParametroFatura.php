@@ -29,6 +29,7 @@ class ParametroFatura extends BaseModel
         'produto_servicos_uuid',
         'tipo_faturamento_uuid',
         'taxa',
+        'taxa_pagamento_agencia',
         'historico_uuid_lancamento',
         'categoria_financeira_uuid_lancamento',
         'centro_custo_uuid_lancamento',
@@ -42,6 +43,7 @@ class ParametroFatura extends BaseModel
 
     protected $casts = [
         'taxa' => 'decimal:2',
+        'taxa_pagamento_agencia' => 'decimal:2',
         'ativo' => 'boolean',
     ];
 

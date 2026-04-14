@@ -757,9 +757,10 @@ Retorna o detalhe completo da pipeline.
         "uuid": "uuid-do-pipeline-produto",
         "nome": "Frete Digital",
         "taxa": 0.5,
+        "taxa_pagamento_agencia": 1.75,
         "tipo_faturamento": "SEMANAL",
         "autor": "Manuela Macena",
-        "data": "2026-02-24"
+        "data": "2026-02-24T10:30:00.000Z"
       }
     ],
     "documentos": [
@@ -836,8 +837,10 @@ Retorna o detalhe completo da pipeline.
 - `produtos` no detalhe da pipeline sai em formato achatado, proprio para consumo do front
 - `produtos[].uuid` e o UUID de `pipeline_produto`
 - `produtos[].tipo_faturamento` volta como nome do tipo de faturamento
+- `produtos[].taxa_pagamento_agencia` volta como numero decimal
 - `produtos[]` nao expoe mais `plano_pagamento`; esse dado agora vive no cadastro de `tipo_faturamento.dias`
 - `produtos[].autor` e `produtos[].data` usam a ultima alteracao registrada em `pipeline_log` para `pipeline_produto` ou `pipeline_produto_detalhe`
+- `produtos[].data` retorna timestamp
 - sem log do item, `autor` volta `null` e `data` usa `created_at` do `pipeline_produto`
 - `documentos` traz os tipos de documento aplicaveis para a pipeline, sempre agrupados por tipo
 - para pessoa `transportadora`, o detalhe retorna documentos comuns e exclusivos de transportadora
@@ -977,7 +980,8 @@ Cria um produto especifico da proposta no funil `2`.
 {
   "produto_servicos_uuid": "uuid",
   "tipo_faturamento_uuid": "uuid",
-  "taxa": 5.25
+  "taxa": 5.25,
+  "taxa_pagamento_agencia": 1.75
 }
 ```
 
@@ -988,6 +992,7 @@ Cria um produto especifico da proposta no funil `2`.
 - cria um `pipeline_produto` e um `pipeline_produto_detalhe`
 - nao permite repetir o mesmo `produto_servicos_uuid` ativo na mesma pipeline
 - `produto_servicos_uuid` e `tipo_faturamento_uuid` precisam existir e estar ativos
+- `taxa` e `taxa_pagamento_agencia` sao obrigatorias e devem estar entre `0` e `100`
 - `tipo_faturamento_uuid` precisa possuir `plano_pagamento_uuid` configurado em todos os itens de `dias`
 - retorna o item criado no mesmo shape achatado usado em `GET /api/comercial/pipelines/{uuid}`
 

@@ -27,6 +27,7 @@ class PipelineProdutoDetalhe extends BaseModel
         'pipeline_produto_uuid',
         'tipo_faturamento_uuid',
         'taxa',
+        'taxa_pagamento_agencia',
         'historico_uuid_lancamento',
         'categoria_financeira_uuid_lancamento',
         'centro_custo_uuid_lancamento',
@@ -39,6 +40,7 @@ class PipelineProdutoDetalhe extends BaseModel
 
     protected $casts = [
         'taxa' => 'decimal:2',
+        'taxa_pagamento_agencia' => 'decimal:2',
     ];
 
     public function getRouteKeyName(): string
