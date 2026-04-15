@@ -35,6 +35,7 @@ class BulkEmailService
      * - respect_unsubscribe?: bool
      * - template_id?: int|null
      * - created_by?: string|null
+     * - attachments?: array<int, array{filename:string, mime?:string|null, content_base64:string}>
      *
      * @return array{
      *     campaign_id: int,
@@ -173,6 +174,7 @@ class BulkEmailService
         $sender = $this->normalizeSender($payload['sender']);
         $content = $this->normalizeContent($payload['content']);
         $recipients = $this->prepareRecipients($payload['recipients']);
+        $attachments = $this->normalizeAttachments($payload['attachments'] ?? []);
 
         if ($recipients === []) {
             throw ValidationException::withMessages([
@@ -214,8 +216,60 @@ class BulkEmailService
                 ? (int) $payload['template_id']
                 : null,
             'created_by' => isset($payload['created_by']) ? (string) $payload['created_by'] : null,
+            'attachments' => $attachments,
             'recipients' => $recipients,
         ];
+    }
+
+    /**
+     * @param  mixed  $attachments
+     * @return array<int, array{filename:string,mime:?string,content_base64:string}>
+     */
+    private function normalizeAttachments(mixed $attachments): array
+    {
+        if ($attachments === null || $attachments === []) {
+            return [];
+        }
+
+        if (!is_array($attachments)) {
+            throw ValidationException::withMessages([
+                'attachments' => 'Os anexos devem ser informados em uma lista.',
+            ]);
+        }
+
+        $normalized = [];
+
+        foreach ($attachments as $index => $attachment) {
+            if (!is_array($attachment)) {
+                throw ValidationException::withMessages([
+                    "attachments.{$index}" => 'Anexo inválido.',
+                ]);
+            }
+
+            $filename = trim((string) ($attachment['filename'] ?? ''));
+            $contentBase64 = trim((string) ($attachment['content_base64'] ?? ''));
+            $mime = isset($attachment['mime']) ? trim((string) $attachment['mime']) : null;
+
+            if ($filename === '') {
+                throw ValidationException::withMessages([
+                    "attachments.{$index}.filename" => 'O nome do anexo é obrigatório.',
+                ]);
+            }
+
+            if ($contentBase64 === '' || base64_decode($contentBase64, true) === false) {
+                throw ValidationException::withMessages([
+                    "attachments.{$index}.content_base64" => 'O conteúdo do anexo deve estar em base64 válido.',
+                ]);
+            }
+
+            $normalized[] = [
+                'filename' => $filename,
+                'mime' => $mime !== '' ? $mime : null,
+                'content_base64' => $contentBase64,
+            ];
+        }
+
+        return $normalized;
     }
 
     /**

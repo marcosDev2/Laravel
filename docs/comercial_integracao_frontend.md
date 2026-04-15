@@ -1075,6 +1075,42 @@ documentos[uuid_do_tipo_2]=<file>
 - registra um log em `pipeline_log` com entidade `pipeline_documento` para cada documento criado
 - retorna a lista completa no mesmo shape de `GET /api/comercial/pipelines/{uuid}/documentos`
 
+### POST `/api/comercial/pipelines/{uuid}/enviar-email`
+
+Envia o e-mail comercial manualmente no funil `2`, com ate dois PDFs gerados pelo backend.
+
+Documentacao dedicada para o frontend:
+
+- [Envio de E-mail no Funil 2](./comercial-envio-email-funil-2-frontend.md)
+
+Preview dos PDFs:
+
+- `GET /api/comercial/pipelines/{uuid}/enviar-email/preview/relacao-clientes`
+- `GET /api/comercial/pipelines/{uuid}/enviar-email/preview/apresentacao-comercial`
+
+#### Body `application/json`
+
+```json
+{
+  "assunto": "opcional",
+  "mensagem": "opcional",
+  "enviar_relacao_clientes_pdf": true,
+  "enviar_apresentacao_comercial_pdf": true
+}
+```
+
+#### Regras de negocio
+
+- exige autenticacao
+- so funciona para pipeline ativa no funil `2`
+- usa apenas o e-mail `principal` e `ativo` da pessoa da pipeline
+- `enviar_relacao_clientes_pdf` e `enviar_apresentacao_comercial_pdf` sao opcionais
+- quando as flags nao sao informadas, ambas assumem `true`
+- se ambas forem `false`, o backend retorna `422`
+- o PDF de relacao inclui `Postos ativos` e `Transportadoras ativas`
+- o PDF de apresentacao inclui a proposta comercial no mesmo anexo gerado pelo backend
+- a resposta informa destinatario, fila, resumo do dispatch e anexos efetivamente enviados
+
 ### DELETE `/api/comercial/pipelines/{uuid}/documentos/{documento}`
 
 Exclui logicamente um arquivo especifico do funil `3`.
@@ -1426,6 +1462,7 @@ Use para montar selects:
 4. Adicionar produtos da proposta via `POST /api/comercial/pipelines/{uuid}/produtos`
 5. Excluir item especifico da proposta via `DELETE /api/comercial/pipelines/{uuid}/produtos/{produto}`
 6. No funil `3`, consultar e enviar documentos em lote via `GET/POST /api/comercial/pipelines/{uuid}/documentos`
+7. Ainda no funil `2`, disparar o e-mail comercial via `POST /api/comercial/pipelines/{uuid}/enviar-email`
 7. Avancar de forma sequencial ate `4`
 8. Alimentar analise de credito no mesmo `PUT /api/comercial/pipelines/{uuid}`
 8. Ler anotacoes, logs e transacoes nas rotas especificas

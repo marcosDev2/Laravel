@@ -48,6 +48,7 @@ class SendEmailJob implements ShouldQueue
      *     sender:array{name?:string|null,email:string,reply_to_email?:string|null},
      *     subject:string,
      *     content:array{html?:string|null,text?:string|null},
+     *     attachments?:array<int, array{filename:string,mime?:string|null,content_base64:string}>,
      *     recipient:array{id?:int|null,email:string,normalized_email:string,domain:string,name?:string|null,metadata?:array}
      * }  $payload
      */
@@ -546,6 +547,22 @@ class SendEmailJob implements ShouldQueue
 
             if ($text !== null && trim((string) $text) !== '') {
                 $symfonyMessage->text((string) $text);
+            }
+
+            foreach (($this->payload['attachments'] ?? []) as $attachment) {
+                $content = base64_decode((string) ($attachment['content_base64'] ?? ''), true);
+
+                if ($content === false) {
+                    continue;
+                }
+
+                $message->attachData(
+                    $content,
+                    (string) ($attachment['filename'] ?? 'anexo.bin'),
+                    array_filter([
+                        'mime' => $attachment['mime'] ?? null,
+                    ])
+                );
             }
         });
     }

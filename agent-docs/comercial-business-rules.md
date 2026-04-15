@@ -66,6 +66,9 @@ Centralizar apenas as regras de negócio do módulo `Comercial`, para orientar m
   - `tipo_faturamento_uuid`
   - `taxa`
   - `taxa_pagamento_agencia`
+- O envio de e-mail comercial da proposta é manual, via rota específica.
+- O envio só pode ocorrer para pipeline ativa no funil `2`.
+- O destinatário padrão é o e-mail principal ativo da pessoa da pipeline.
 - O plano de pagamento deixa de ser informado diretamente na proposta e passa a ser resolvido pelo `tipo_faturamento_dia` aplicável.
 
 ### Funil `3` - Documentação
