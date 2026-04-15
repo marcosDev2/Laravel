@@ -42,6 +42,7 @@ class PermissaoGrupoContextFilterTest extends TestCase
             ->assertJsonFragment(['grupo_nome' => 'ADMIN'])
             ->assertJsonFragment(['grupo_nome' => 'GRUPO GLOBAL'])
             ->assertJsonFragment(['grupo_nome' => 'GRUPO POSTO'])
+            ->assertJsonPath('data.2.tipo_pessoa_permitido.tipo', 'posto')
             ->assertJsonMissing(['grupo_nome' => 'GRUPO EMPRESA']);
     }
 
@@ -51,7 +52,8 @@ class PermissaoGrupoContextFilterTest extends TestCase
         $tokens = $this->issueTokens($user, 'posto');
 
         $this->createGroup('GRUPO GLOBAL');
-        $this->createGroup('GRUPO POSTO', $this->tipoPessoaPermitidoUuid('posto'));
+        $tipoPostoUuid = $this->tipoPessoaPermitidoUuid('posto');
+        $this->createGroup('GRUPO POSTO', $tipoPostoUuid);
         $this->createGroup('GRUPO EMPRESA', $this->tipoPessoaPermitidoUuid('empresa'));
 
         $response = $this->withToken($tokens['access_token'])
@@ -71,7 +73,8 @@ class PermissaoGrupoContextFilterTest extends TestCase
         $tokens = $this->issueTokens($user, 'posto');
 
         $this->createGroup('GRUPO GLOBAL');
-        $this->createGroup('GRUPO POSTO', $this->tipoPessoaPermitidoUuid('posto'));
+        $tipoPostoUuid = $this->tipoPessoaPermitidoUuid('posto');
+        $this->createGroup('GRUPO POSTO', $tipoPostoUuid);
         $this->createGroup('GRUPO EMPRESA', $this->tipoPessoaPermitidoUuid('empresa'));
 
         $response = $this->withToken($tokens['access_token'])
@@ -82,6 +85,8 @@ class PermissaoGrupoContextFilterTest extends TestCase
             ->assertJsonFragment(['label' => 'ADMIN'])
             ->assertJsonFragment(['label' => 'GRUPO GLOBAL'])
             ->assertJsonFragment(['label' => 'GRUPO POSTO'])
+            ->assertJsonFragment(['tipo_pessoa_permitido_uuid' => $tipoPostoUuid])
+            ->assertJsonFragment(['tipo_pessoa_permitido_tipo' => 'posto'])
             ->assertJsonMissing(['label' => 'GRUPO EMPRESA']);
     }
 
@@ -102,7 +107,7 @@ class PermissaoGrupoContextFilterTest extends TestCase
         $user = $this->createUser();
         $group = PermissaoGrupo::create([
             'grupo_nome' => 'ADMIN',
-            'nivel_acesso' => 5,
+            'nivel_acesso' => 3,
         ]);
 
         $user->gruposPermissao()->sync([$group->uuid]);

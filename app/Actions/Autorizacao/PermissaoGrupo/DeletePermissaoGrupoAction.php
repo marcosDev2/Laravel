@@ -16,8 +16,8 @@ class DeletePermissaoGrupoAction
     {
         $grupo = $this->repository->findByIdOrFail($id);
 
-        if (mb_strtoupper((string) $grupo->grupo_nome) === 'ADMIN' || (int) $grupo->nivel_acesso >= 5) {
-            throw new HttpException(403, 'Grupo superadmin nao pode ser excluido.');
+        if (mb_strtoupper((string) $grupo->grupo_nome) === 'ROOT ADMIN' || (int) $grupo->nivel_acesso >= 4) {
+            throw new HttpException(403, 'Grupo root admin nao pode ser excluido.');
         }
 
         $grupo->delete();

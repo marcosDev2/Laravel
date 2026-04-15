@@ -4,53 +4,78 @@ namespace Database\Seeders\Autorizacao;
 
 use App\Models\Autorizacao\Permissao;
 use App\Models\Autorizacao\PermissaoGrupo;
+use App\Models\Autorizacao\GrupoEmpresarialTipoPessoaPermitido;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
+use RuntimeException;
 
 class AdminPermissaoSeeder extends Seeder
 {
     public function run(): void
     {
-        $grupo = PermissaoGrupo::withTrashed()
-            ->whereRaw('upper(grupo_nome) = ?', ['ADMIN'])
-            ->first();
-
-        if ($grupo) {
-            $grupo->restore();
-            if ($grupo->grupo_nome !== 'ADMIN') {
-                $grupo->update([
-                    'grupo_nome' => 'ADMIN',
-                    'nivel_acesso' => 5,
-                ]);
-            } else {
-                $grupo->update(['nivel_acesso' => 5]);
-            }
-        } else {
-            $grupo = PermissaoGrupo::create([
-                'uuid' => (string) Str::uuid(),
-                'grupo_nome' => 'ADMIN',
-                'nivel_acesso' => 5,
-            ]);
-        }
-
         $todasPermissoes = Permissao::pluck('uuid')->toArray();
-        $grupo->permissoes()->sync($todasPermissoes);
+        $adminGroup = $this->ensurePermissionGroup('ADMIN', 3, $this->empresaTipoUuid());
+        $rootGroup = $this->ensurePermissionGroup('ROOT ADMIN', 4, null);
+
+        $adminGroup->permissoes()->sync($todasPermissoes);
+        $rootGroup->permissoes()->sync($todasPermissoes);
 
         $admin = User::where('email', 'admin@example.com')->first();
 
         if ($admin) {
             $admin->gruposPermissao()->syncWithoutDetaching([
-                $grupo->uuid => ['uuid' => (string) Str::uuid()],
+                $adminGroup->uuid => ['uuid' => (string) Str::uuid()],
             ]);
 
             $admin->permissoesNegadas()->detach();
         }
 
-        $this->command->info("Grupo ADMIN criado com {$grupo->permissoes()->count()} permissões.");
+        $this->command->info("Grupo ADMIN criado com {$adminGroup->permissoes()->count()} permissões.");
+        $this->command->info("Grupo ROOT ADMIN criado com {$rootGroup->permissoes()->count()} permissões.");
 
         if ($admin) {
             $this->command->info("Usuário admin@example.com vinculado ao grupo ADMIN.");
         }
+    }
+
+    private function empresaTipoUuid(): string
+    {
+        $uuid = GrupoEmpresarialTipoPessoaPermitido::query()
+            ->where('tipo', 'empresa')
+            ->value('uuid');
+
+        if (! is_string($uuid) || $uuid === '') {
+            throw new RuntimeException('Tipo de pessoa permitido empresa não encontrado.');
+        }
+
+        return $uuid;
+    }
+
+    private function ensurePermissionGroup(string $nome, int $nivelAcesso, ?string $tipoPessoaPermitidoUuid): PermissaoGrupo
+    {
+        $grupo = PermissaoGrupo::withTrashed()
+            ->whereRaw('upper(grupo_nome) = ?', [mb_strtoupper($nome)])
+            ->first();
+
+        $attributes = [
+            'grupo_nome' => $nome,
+            'nivel_acesso' => $nivelAcesso,
+            'tipo_pessoa_permitido_uuid' => $tipoPessoaPermitidoUuid,
+        ];
+
+        if ($grupo) {
+            if ($grupo->trashed()) {
+                $grupo->restore();
+            }
+
+            $grupo->update($attributes);
+
+            return $grupo;
+        }
+
+        return PermissaoGrupo::create(array_merge($attributes, [
+            'uuid' => (string) Str::uuid(),
+        ]));
     }
 }

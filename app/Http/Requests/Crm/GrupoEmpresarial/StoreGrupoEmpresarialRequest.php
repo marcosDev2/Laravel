@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Crm\GrupoEmpresarial;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreGrupoEmpresarialRequest extends FormRequest
 {
@@ -18,7 +19,7 @@ class StoreGrupoEmpresarialRequest extends FormRequest
                 'required',
                 'string',
                 'max:100',
-                'unique:grupo_empresarial,nome'
+                Rule::unique('grupo_empresarial', 'nome')->withoutTrashed(),
             ],
             'ativo' => ['required', 'boolean'],
         ];

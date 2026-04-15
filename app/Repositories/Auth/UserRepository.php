@@ -23,7 +23,7 @@ class UserRepository
         $actor = $this->currentActor();
         $actorNivelMaximo = $this->currentActorNivelMaximo();
 
-        if ($actor instanceof User && $actorNivelMaximo < 5) {
+        if ($actor instanceof User && $actorNivelMaximo < 3) {
             return $this->paginateForEmpresarialScope($actor, $actorNivelMaximo, $perPage, $filters);
         }
 
@@ -32,7 +32,7 @@ class UserRepository
 
     public function paginateForEmpresarialScope(User $actor, int $actorNivelMaximo = 0, int $perPage = 15, array $filters = []): LengthAwarePaginator
     {
-        if ($actorNivelMaximo >= 5) {
+        if ($actorNivelMaximo >= 3) {
             return $this->paginateForGlobalScope($actorNivelMaximo, $perPage, $filters);
         }
 
@@ -58,7 +58,7 @@ class UserRepository
         $actor = $this->currentActor();
         $actorNivelMaximo = $this->currentActorNivelMaximo();
 
-        if ($actor instanceof User && $actorNivelMaximo < 5) {
+        if ($actor instanceof User && $actorNivelMaximo < 3) {
             return $this->findByIdOrFailForEmpresarialScope($actor, $actorNivelMaximo, $id);
         }
 
@@ -67,7 +67,7 @@ class UserRepository
 
     public function findByIdOrFailForEmpresarialScope(User $actor, int $actorNivelMaximo, string $id): User
     {
-        if ($actorNivelMaximo >= 5) {
+        if ($actorNivelMaximo >= 3) {
             return User::where('uuid', $id)->firstOrFail();
         }
 
@@ -84,7 +84,7 @@ class UserRepository
         $actor = $this->currentActor();
         $actorNivelMaximo = $this->currentActorNivelMaximo();
 
-        if ($actor instanceof User && $actorNivelMaximo < 5) {
+        if ($actor instanceof User && $actorNivelMaximo < 3) {
             return $this->findShowPayloadByIdOrFailForEmpresarialScope($actor, $actorNivelMaximo, $id);
         }
 
@@ -97,7 +97,7 @@ class UserRepository
 
     public function findShowPayloadByIdOrFailForEmpresarialScope(User $actor, int $actorNivelMaximo, string $id): array
     {
-        if ($actorNivelMaximo >= 5) {
+        if ($actorNivelMaximo >= 3) {
             $user = $this->basePayloadQuery()
                 ->where('uuid', $id)
                 ->firstOrFail();
@@ -138,7 +138,7 @@ class UserRepository
 
     public function makeEmpresarialPayloadForScope(User $actor, User $user): array
     {
-        if ($this->currentActorNivelMaximo() >= 5) {
+        if ($this->currentActorNivelMaximo() >= 3) {
             $this->loadPayloadRelations($user);
             return [
                 'usuario_empresarial_grupo' => $this->usuarioEmpresarialGrupoUuids($user),
@@ -153,7 +153,7 @@ class UserRepository
 
     public function makeMutationPayloadForEmpresarialScope(User $actor, User $user): array
     {
-        if ($this->currentActorNivelMaximo() >= 5) {
+        if ($this->currentActorNivelMaximo() >= 3) {
             $this->loadPayloadRelations($user);
 
             return $this->formatMutationPayload($user);
@@ -201,6 +201,8 @@ class UserRepository
         $user->loadMissing([
             'gruposEmpresariais:uuid,nome,tipo_pessoa_permitido_uuid',
             'gruposEmpresariais.tipoPessoaPermitido:uuid,tipo,descricao,coluna_validacao,ativo',
+            'gruposEmpresariais.empresas:uuid,pessoa_uuid,grupo_empresarial_uuid',
+            'gruposEmpresariais.empresas.pessoa:uuid,nome,cpf_cnpj',
             'gruposPermissao:uuid,grupo_nome,nivel_acesso',
             'pessoasJuridicasNegadas:uuid,usuario_uuid,pessoa_uuid',
             'pessoasJuridicasNegadas.pessoa:uuid,nome,cpf_cnpj',
@@ -213,6 +215,8 @@ class UserRepository
             ->with([
                 'gruposEmpresariais:uuid,nome,tipo_pessoa_permitido_uuid',
                 'gruposEmpresariais.tipoPessoaPermitido:uuid,tipo,descricao,coluna_validacao,ativo',
+                'gruposEmpresariais.empresas:uuid,pessoa_uuid,grupo_empresarial_uuid',
+                'gruposEmpresariais.empresas.pessoa:uuid,nome,cpf_cnpj',
                 'gruposPermissao:uuid,grupo_nome,nivel_acesso',
                 'pessoasJuridicasNegadas:uuid,usuario_uuid,pessoa_uuid',
                 'pessoasJuridicasNegadas.pessoa:uuid,nome,cpf_cnpj',
@@ -233,7 +237,7 @@ class UserRepository
 
     private function applyHierarchyScope($query, int $actorNivelMaximo)
     {
-        if ($actorNivelMaximo >= 5) {
+        if ($actorNivelMaximo >= 4) {
             return $query;
         }
 
@@ -255,6 +259,16 @@ class UserRepository
             $user->gruposEmpresariais
                 ->whereIn('uuid', $allowedGrupoUuids)
                 ->values()
+                ->map(function (GrupoEmpresarialGrupo $grupo) use ($allowedPessoaUuids) {
+                    $grupo->setRelation(
+                        'empresas',
+                        $grupo->empresas
+                            ->filter(fn ($empresa) => in_array($empresa->pessoa?->uuid ?? $empresa->pessoa_uuid, $allowedPessoaUuids, true))
+                            ->values()
+                    );
+
+                    return $grupo;
+                })
         );
 
         $user->setRelation(
@@ -273,19 +287,15 @@ class UserRepository
             'uuid' => $user->uuid,
             'pessoa_uuid' => $user->pessoa_uuid,
             'usuario_empresarial_grupo' => $this->usuarioEmpresarialGrupoNomes($user),
-            'usuario_empresarial_grupo_resumo' => $this->usuarioEmpresarialGrupoResumo($user),
             'usuario_permissao_grupo' => $user->gruposPermissao
                 ->pluck('grupo_nome')
                 ->values()
                 ->all(),
-            'pessoas_juridicas_negadas' => $this->pessoasJuridicasNegadasUuids($user),
-            'pessoas_juridicas_negadas_resumo' => $this->pessoasJuridicasNegadasResumo($user),
             'email' => $user->email,
             'nome' => $user->nome,
             'cpf' => $user->cpf,
             'ativo' => (bool) $user->ativo,
             'created_at' => $this->formatDate($user->created_at),
-            'deleted_at' => $this->formatDate($user->deleted_at),
         ];
     }
 
@@ -353,17 +363,32 @@ class UserRepository
     private function usuarioEmpresarialGrupoResumo(User $user): array
     {
         return $user->gruposEmpresariais
-            ->map(fn(GrupoEmpresarialGrupo $grupo) => [
-                'uuid' => $grupo->uuid,
-                'nome' => $grupo->nome,
-                'tipo_pessoa_permitido_uuid' => $grupo->tipo_pessoa_permitido_uuid,
-                'tipo_pessoa_permitido' => $grupo->tipoPessoaPermitido ? [
-                    'uuid' => $grupo->tipoPessoaPermitido->uuid,
-                    'tipo' => $grupo->tipoPessoaPermitido->tipo,
-                    'descricao' => $grupo->tipoPessoaPermitido->descricao,
-                    'coluna_validacao' => $grupo->tipoPessoaPermitido->coluna_validacao,
-                    'ativo' => (bool) $grupo->tipoPessoaPermitido->ativo,
-                ] : null,
+            ->map(function (GrupoEmpresarialGrupo $grupo): array {
+                return [
+                    'uuid' => $grupo->uuid,
+                    'nome' => $grupo->nome,
+                    'tipo_pessoa_permitido_uuid' => $grupo->tipo_pessoa_permitido_uuid,
+                    'tipo_pessoa_permitido' => $grupo->tipoPessoaPermitido ? [
+                        'uuid' => $grupo->tipoPessoaPermitido->uuid,
+                        'tipo' => $grupo->tipoPessoaPermitido->tipo,
+                        'descricao' => $grupo->tipoPessoaPermitido->descricao,
+                        'coluna_validacao' => $grupo->tipoPessoaPermitido->coluna_validacao,
+                        'ativo' => (bool) $grupo->tipoPessoaPermitido->ativo,
+                    ] : null,
+                    'empresas' => $this->empresasDoGrupoEmpresarial($grupo),
+                ];
+            })
+            ->values()
+            ->all();
+    }
+
+    private function empresasDoGrupoEmpresarial(GrupoEmpresarialGrupo $grupo): array
+    {
+        return $grupo->empresas
+            ->map(fn ($empresa) => [
+                'uuid' => $empresa->pessoa?->uuid ?? $empresa->pessoa_uuid,
+                'nome' => $empresa->pessoa?->nome,
+                'cpf_cnpj' => $empresa->pessoa?->cpf_cnpj,
             ])
             ->values()
             ->all();

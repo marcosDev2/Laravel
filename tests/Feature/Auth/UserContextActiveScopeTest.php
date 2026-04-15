@@ -56,7 +56,7 @@ class UserContextActiveScopeTest extends TestCase
     public function test_index_returns_all_users_for_super_admin(): void
     {
         $actor = $this->createUser('super@example.com', '11144477735');
-        $this->attachPermissionLevel($actor, 5, 'ADMIN');
+        $this->attachPermissionLevel($actor, 3, 'ADMIN');
 
         $this->createUser('um@example.com', '52998224725');
         $this->createUser('dois@example.com', '39053344705');
@@ -201,7 +201,7 @@ class UserContextActiveScopeTest extends TestCase
         $actor->gruposEmpresariais()->sync([$grupo->uuid]);
 
         $superAdmin = $this->createUser('super@example.com', '52998224725');
-        $this->attachPermissionLevel($superAdmin, 5, 'SUPER ADMIN');
+        $this->attachPermissionLevel($superAdmin, 3, 'SUPER ADMIN');
         $superAdmin->gruposEmpresariais()->sync([$grupo->uuid]);
 
         $response = $this->actingAs($actor, 'sanctum')
@@ -220,7 +220,7 @@ class UserContextActiveScopeTest extends TestCase
         $actor->gruposEmpresariais()->sync([$grupo->uuid]);
 
         $superAdmin = $this->createUser('super@example.com', '52998224725');
-        $this->attachPermissionLevel($superAdmin, 5, 'SUPER ADMIN');
+        $this->attachPermissionLevel($superAdmin, 3, 'SUPER ADMIN');
         $superAdmin->gruposEmpresariais()->sync([$grupo->uuid]);
 
         $response = $this->actingAs($actor, 'sanctum')

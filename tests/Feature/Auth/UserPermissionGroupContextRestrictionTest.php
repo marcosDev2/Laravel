@@ -5,6 +5,7 @@ namespace Tests\Feature\Auth;
 use App\Models\Autorizacao\PermissaoGrupo;
 use App\Models\User;
 use App\Services\Auth\AuthTokenService;
+use App\Services\Autorizacao\PermissaoGrupoAccessService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -29,6 +30,7 @@ class UserPermissionGroupContextRestrictionTest extends TestCase
     public function test_store_user_allows_global_permission_group_in_active_context(): void
     {
         $admin = $this->createUser();
+        $this->createPermissionGroupForUser($admin, 2, 'ADMIN');
         $accessToken = $this->issueToken($admin, 'posto');
         $globalGroup = $this->createPermissionGroup('GRUPO GLOBAL');
 
@@ -134,10 +136,69 @@ class UserPermissionGroupContextRestrictionTest extends TestCase
             ->assertJsonValidationErrors(['usuario_permissao_grupo.0']);
     }
 
+    public function test_user_without_permission_groups_is_not_treated_as_super_admin(): void
+    {
+        $user = $this->createUser();
+
+        $this->actingAs($user, 'sanctum');
+
+        $service = app(PermissaoGrupoAccessService::class);
+
+        $this->assertSame(0, $service->currentUserNivelMaximo());
+        $this->assertFalse($service->currentUserIsSuperAdmin());
+        $this->assertFalse($service->currentUserPodeAcessarNivel(1));
+    }
+
+    public function test_store_user_rejects_super_admin_permission_group_without_super_admin_role(): void
+    {
+        $admin = $this->createUser();
+        $this->createPermissionGroupForUser($admin, 2, 'ADMIN');
+        $accessToken = $this->issueToken($admin, 'posto');
+        $superAdminGroup = $this->createPermissionGroup('SUPER ADMIN', null, 3);
+
+        $response = $this->actingAs($admin, 'sanctum')
+            ->withHeader('Authorization', 'Bearer '.$accessToken)
+            ->postJson('/api/usuarios', [
+                'cpf' => '52998224725',
+                'password' => 'Senha@123',
+                'password_confirmation' => 'Senha@123',
+                'email' => 'superadmin-block@example.com',
+                'nome' => 'Usuário Super Admin',
+                'ativo' => true,
+                'usuario_permissao_grupo' => [$superAdminGroup->uuid],
+            ]);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['usuario_permissao_grupo.0']);
+    }
+
+    public function test_super_admin_rejects_root_admin_permission_group(): void
+    {
+        $admin = $this->createUser();
+        $this->createPermissionGroupForUser($admin, 3, 'SUPER ADMIN');
+        $accessToken = $this->issueToken($admin, 'posto');
+        $rootGroup = $this->createPermissionGroup('ROOT ADMIN', null, 4);
+
+        $response = $this->actingAs($admin, 'sanctum')
+            ->withHeader('Authorization', 'Bearer '.$accessToken)
+            ->postJson('/api/usuarios', [
+                'cpf' => '52998224725',
+                'password' => 'Senha@123',
+                'password_confirmation' => 'Senha@123',
+                'email' => 'root-admin-block@example.com',
+                'nome' => 'Usuário Root',
+                'ativo' => true,
+                'usuario_permissao_grupo' => [$rootGroup->uuid],
+            ]);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['usuario_permissao_grupo.0']);
+    }
+
     public function test_super_admin_can_assign_permission_group_from_other_context(): void
     {
         $admin = $this->createUser();
-        $this->createPermissionGroupForUser($admin, 5);
+        $this->createPermissionGroupForUser($admin, 3, 'SUPER ADMIN');
         $accessToken = $this->issueToken($admin, 'posto');
         $target = $this->createUser();
         $empresaGroup = $this->createPermissionGroup('GRUPO EMPRESA', $this->tipoUuid('empresa'));
@@ -155,6 +216,57 @@ class UserPermissionGroupContextRestrictionTest extends TestCase
             'usuario_uuid' => $target->uuid,
             'grupo_uuid' => $empresaGroup->uuid,
         ]);
+    }
+
+    public function test_super_admin_cannot_modify_root_admin_user(): void
+    {
+        $admin = $this->createUser();
+        $this->createPermissionGroupForUser($admin, 3, 'SUPER ADMIN');
+        $accessToken = $this->issueToken($admin, 'posto');
+        $target = $this->createUser();
+        $this->createPermissionGroupForUser($target, 4, 'ROOT ADMIN');
+
+        $response = $this->actingAs($admin, 'sanctum')
+            ->withHeader('Authorization', 'Bearer '.$accessToken)
+            ->putJson("/api/usuarios/{$target->uuid}/grupos-permissao", [
+                'grupo_ids' => [],
+            ]);
+
+        $response->assertStatus(404);
+    }
+
+    public function test_root_admin_can_delete_super_admin_user(): void
+    {
+        $root = $this->createUser();
+        $this->createPermissionGroupForUser($root, 4, 'ROOT ADMIN');
+        $accessToken = $this->issueToken($root, 'posto');
+        $target = $this->createUser();
+        $this->createPermissionGroupForUser($target, 3, 'SUPER ADMIN');
+
+        $response = $this->actingAs($root, 'sanctum')
+            ->withHeader('Authorization', 'Bearer '.$accessToken)
+            ->deleteJson("/api/usuarios/{$target->uuid}");
+
+        $response->assertNoContent();
+
+        $this->assertSoftDeleted('auth.usuario', [
+            'uuid' => $target->uuid,
+        ]);
+    }
+
+    public function test_super_admin_cannot_delete_root_admin_user(): void
+    {
+        $admin = $this->createUser();
+        $this->createPermissionGroupForUser($admin, 3, 'SUPER ADMIN');
+        $accessToken = $this->issueToken($admin, 'posto');
+        $target = $this->createUser();
+        $this->createPermissionGroupForUser($target, 4, 'ROOT ADMIN');
+
+        $response = $this->actingAs($admin, 'sanctum')
+            ->withHeader('Authorization', 'Bearer '.$accessToken)
+            ->deleteJson("/api/usuarios/{$target->uuid}");
+
+        $response->assertStatus(404);
     }
 
     public function test_show_keeps_existing_permission_groups_in_payload_for_manager(): void
@@ -218,9 +330,9 @@ class UserPermissionGroupContextRestrictionTest extends TestCase
         ]);
     }
 
-    private function createPermissionGroupForUser(User $user, int $nivelAcesso): PermissaoGrupo
+    private function createPermissionGroupForUser(User $user, int $nivelAcesso, string $nome = 'GRUPO CONTROLE'): PermissaoGrupo
     {
-        $group = $this->createPermissionGroup('GRUPO CONTROLE', null, $nivelAcesso);
+        $group = $this->createPermissionGroup($nome, null, $nivelAcesso);
 
         DB::table('autorizacao.usuario_permissao_grupo')->insert([
             'uuid' => (string) Str::uuid(),

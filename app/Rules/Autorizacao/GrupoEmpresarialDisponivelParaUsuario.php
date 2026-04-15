@@ -24,7 +24,7 @@ class GrupoEmpresarialDisponivelParaUsuario implements ValidationRule
 
         $accessService = $this->accessService ?? app(PermissaoGrupoAccessService::class);
 
-        if ($accessService->currentUserNivelMaximo() >= 5) {
+        if ($accessService->currentUserNivelMaximo() >= 3) {
             return;
         }
 

@@ -12,6 +12,7 @@ use App\Actions\Auth\User\UpdateUserAction;
 use App\Actions\Auth\User\UpdateUserPasswordAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\User\StoreUserRequest;
+use App\Http\Requests\Auth\User\DeleteUserRequest;
 use App\Http\Requests\Auth\User\SyncGruposEmpresariaisRequest;
 use App\Http\Requests\Auth\User\SyncGruposPermissaoRequest;
 use App\Http\Requests\Auth\User\SyncPermissoesNegadasRequest;
@@ -85,8 +86,14 @@ class UserController extends Controller
         );
     }
 
-    public function destroy(string $id): JsonResponse
+    public function destroy(string $id, DeleteUserRequest $request): JsonResponse
     {
+        if ((string) request()->user()?->uuid === $id) {
+            return response()->json([
+                'message' => 'Você não pode excluir a si mesmo.',
+            ], Response::HTTP_FORBIDDEN);
+        }
+
         $this->deleteAction->execute($id);
 
         return response()->json(null, Response::HTTP_NO_CONTENT);

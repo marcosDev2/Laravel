@@ -4,12 +4,18 @@ namespace App\Http\Middleware;
 
 use App\Models\Auth\PersonalAccessToken;
 use App\Models\Autorizacao\Permissao;
+use App\Services\Autorizacao\PermissaoGrupoAccessService;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 class CheckPermissao
 {
+    public function __construct(
+        private readonly PermissaoGrupoAccessService $accessService,
+    ) {
+    }
+
     protected array $rotasLivres = [
         'auth/*',
         'health',
@@ -34,6 +40,10 @@ class CheckPermissao
         $contextoTipoPessoa = $this->currentContextTipoPessoa($request);
 
         if ($this->isRotaLivre($request)) {
+            return $next($request);
+        }
+
+        if ($this->accessService->currentUserIsRootAdmin()) {
             return $next($request);
         }
 

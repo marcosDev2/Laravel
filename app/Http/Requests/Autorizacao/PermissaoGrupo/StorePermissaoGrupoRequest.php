@@ -18,13 +18,19 @@ class StorePermissaoGrupoRequest extends FormRequest
     {
         return [
             'nome' => ['sometimes', 'string', 'max:255'],
-            'grupo_nome' => ['required', 'string', 'max:255', 'unique:'.config('database.default').'.autorizacao.permissao_grupo,grupo_nome'],
+            'grupo_nome' => [
+                'required',
+                'string',
+                'max:255',
+                Rule::unique(config('database.default') . '.autorizacao.permissao_grupo', 'grupo_nome')
+                    ->withoutTrashed(),
+            ],
             'nivel_acesso' => [
                 'sometimes',
                 'nullable',
                 'integer',
                 'min:1',
-                'max:5',
+                'max:4',
                 new NivelAcessoPermitidoParaUsuario(),
             ],
             'tipo_pessoa_permitido_uuid' => [
@@ -63,7 +69,7 @@ class StorePermissaoGrupoRequest extends FormRequest
             'grupo_nome.required' => 'O nome do grupo é obrigatório.',
             'nivel_acesso.integer' => 'O nível de acesso deve ser um número inteiro.',
             'nivel_acesso.min' => 'O nível de acesso não pode ser menor que 1.',
-            'nivel_acesso.max' => 'O nível de acesso não pode ser maior que 5.',
+            'nivel_acesso.max' => 'O nível de acesso não pode ser maior que 4.',
             'tipo_pessoa_permitido_uuid.uuid' => 'O tipo de pessoa permitido deve ser um UUID válido.',
             'tipo_pessoa_permitido_uuid.exists' => 'O tipo de pessoa permitido informado não existe ou não está ativo.',
             'permissao_ids.required' => 'É necessário informar ao menos uma permissão.',

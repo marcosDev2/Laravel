@@ -13,7 +13,38 @@ class PermissaoGrupoAccessService
     {
         $user = $this->currentUser();
 
-        return $user instanceof User && $this->userNivelMaximo($user, 0) >= 5;
+        return $user instanceof User && $this->userNivelMaximo($user, 0) >= 3;
+    }
+
+    public function currentUserIsRootAdmin(): bool
+    {
+        $user = $this->currentUser();
+
+        return $user instanceof User && $this->userNivelMaximo($user, 0) >= 4;
+    }
+
+    public function currentUserHasSuperAdminGroup(): bool
+    {
+        $user = $this->currentUser();
+
+        if (! $user instanceof User) {
+            return false;
+        }
+
+        return $user->gruposPermissao()
+             ->whereRaw('upper(grupo_nome) in (?, ?)', ['SUPER ADMIN', 'ROOT ADMIN'])
+             ->exists();
+    }
+
+    public function currentUserNivelMaximoReal(): int
+    {
+        $user = $this->currentUser();
+
+        if (! $user instanceof User) {
+            return 0;
+        }
+
+        return $this->userNivelMaximo($user, 0);
     }
 
     public function currentContextTipoPessoa(): ?string
@@ -28,26 +59,34 @@ class PermissaoGrupoAccessService
         $user = $this->currentUser();
 
         if (! $user instanceof User) {
-            return 5;
+            return 0;
         }
 
-        $nivel = $this->userNivelMaximo($user, 5);
+        $nivel = $this->userNivelMaximo($user, 0);
 
         return (int) $nivel;
     }
 
     public function currentUserPodeAcessarNivel(int $nivelAcesso): bool
     {
-        return $this->currentUserIsSuperAdmin() && $nivelAcesso <= $this->currentUserNivelMaximo();
+        $nivelAtual = $this->currentUserNivelMaximoReal();
+
+        return $nivelAcesso >= 1 && $nivelAcesso <= min($nivelAtual, 4);
     }
 
     public function visibleQuery(Builder $query): Builder
     {
-        if (! $this->currentUserIsSuperAdmin()) {
-            return $query->whereRaw('1 = 0');
+        $nivelAtual = $this->currentUserNivelMaximoReal();
+
+        if ($nivelAtual >= 4) {
+            return $query;
         }
 
-        return $query;
+        if ($nivelAtual >= 3) {
+            return $query->where('nivel_acesso', '<=', 3);
+        }
+
+        return $query->whereRaw('1 = 0');
     }
 
     public function grupoEstaVisivel(string $grupoUuid): bool
@@ -71,9 +110,9 @@ class PermissaoGrupoAccessService
 
     public function userPodeAcessarUsuario(User $actor, User $target): bool
     {
-        $actorNivelMaximo = $this->userNivelMaximo($actor, 5);
+        $actorNivelMaximo = $this->userNivelMaximo($actor, 0);
 
-        if ($actorNivelMaximo >= 5) {
+        if ($actorNivelMaximo >= 4) {
             return true;
         }
 

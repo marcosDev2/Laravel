@@ -101,18 +101,18 @@ class PermissaoCatalogAndGrupoTest extends TestCase
         $response = $this->actingAs($admin, 'sanctum')
             ->postJson('/api/autorizacao/grupos-permissoes', [
                 'grupo_nome' => 'Grupo Hierarquia',
-                'nivel_acesso' => 5,
+                'nivel_acesso' => 3,
                 'permissao_ids' => [$permissionOne],
             ]);
 
         $response->assertStatus(201)
-            ->assertJsonPath('nivel_acesso', 5);
+            ->assertJsonPath('nivel_acesso', 3);
 
         $groupUuid = (string) $response->json('uuid');
 
         $this->assertDatabaseHas('autorizacao.permissao_grupo', [
             'uuid' => $groupUuid,
-            'nivel_acesso' => 5,
+            'nivel_acesso' => 3,
         ]);
     }
 
@@ -124,27 +124,68 @@ class PermissaoCatalogAndGrupoTest extends TestCase
 
         $response = $this->actingAs($admin, 'sanctum')
             ->patchJson("/api/autorizacao/grupos-permissoes/{$groupUuid}", [
-                'nivel_acesso' => 4,
+                'nivel_acesso' => 3,
             ]);
 
         $response->assertStatus(200)
-            ->assertJsonPath('nivel_acesso', 4);
+            ->assertJsonPath('nivel_acesso', 3);
 
         $this->assertDatabaseHas('autorizacao.permissao_grupo', [
             'uuid' => $groupUuid,
-            'nivel_acesso' => 4,
+            'nivel_acesso' => 3,
         ]);
     }
 
-    public function test_delete_group_rejects_superadmin_level_groups(): void
+    public function test_delete_group_allows_superadmin_level_groups(): void
     {
         $admin = $this->createSuperAdmin();
-        $groupUuid = $this->createGrupoWithPermissoes('ADMIN', [], 5);
+        $groupUuid = $this->createGrupoWithPermissoes('SUPER ADMIN', [], 3);
 
         $response = $this->actingAs($admin, 'sanctum')
             ->deleteJson("/api/autorizacao/grupos-permissoes/{$groupUuid}");
 
-        $response->assertForbidden();
+        $response->assertOk();
+
+        $this->assertSoftDeleted('autorizacao.permissao_grupo', [
+            'uuid' => $groupUuid,
+        ]);
+    }
+
+    public function test_store_group_allows_reusing_name_after_soft_delete(): void
+    {
+        $admin = $this->createSuperAdmin();
+        $permissionOne = $this->createPermissao('CONFIGURACAO/GRUPOS-PERMISSAO', 'GET');
+        $payload = [
+            'grupo_nome' => 'Grupo Reutilizavel',
+            'permissao_ids' => [$permissionOne],
+        ];
+
+        $first = $this->actingAs($admin, 'sanctum')
+            ->postJson('/api/autorizacao/grupos-permissoes', $payload);
+
+        $first->assertCreated();
+
+        $groupUuid = (string) $first->json('uuid');
+
+        $this->actingAs($admin, 'sanctum')
+            ->deleteJson("/api/autorizacao/grupos-permissoes/{$groupUuid}")
+            ->assertOk();
+
+        $second = $this->actingAs($admin, 'sanctum')
+            ->postJson('/api/autorizacao/grupos-permissoes', $payload);
+
+        $second->assertCreated();
+    }
+
+    public function test_super_admin_cannot_delete_root_admin_group(): void
+    {
+        $admin = $this->createSuperAdmin();
+        $groupUuid = $this->createGrupoWithPermissoes('ROOT ADMIN', [], 4);
+
+        $response = $this->actingAs($admin, 'sanctum')
+            ->deleteJson("/api/autorizacao/grupos-permissoes/{$groupUuid}");
+
+        $response->assertNotFound();
 
         $this->assertDatabaseHas('autorizacao.permissao_grupo', [
             'uuid' => $groupUuid,
@@ -160,7 +201,7 @@ class PermissaoCatalogAndGrupoTest extends TestCase
         $response = $this->actingAs($admin, 'sanctum')
             ->postJson('/api/autorizacao/grupos-permissoes', [
                 'grupo_nome' => 'Grupo Restrito',
-                'nivel_acesso' => 5,
+                'nivel_acesso' => 3,
                 'permissao_ids' => [$permissionOne],
             ]);
 
@@ -351,7 +392,7 @@ class PermissaoCatalogAndGrupoTest extends TestCase
 
     private function createSuperAdmin(): User
     {
-        $user = $this->createUserWithPermissionGroupLevel(5);
+        $user = $this->createUserWithPermissionGroupLevel(3);
 
         return $user;
     }
