@@ -7,6 +7,7 @@ use App\Services\Comercial\PipelineEmailPdfService;
 use App\Services\Email\BulkEmailService;
 use DomainException;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 
 class SendPipelineEmailAction
 {
@@ -69,7 +70,7 @@ class SendPipelineEmailAction
             'type' => 'comercial_pipeline',
             'queue' => (string) config('queue.email_queues.transactional', 'mail-transactional'),
             'respect_unsubscribe' => false,
-            'correlation_id' => $this->makeCorrelationId($pipeline->uuid, $subject, $recipient['email'], $attachmentNames),
+            'correlation_id' => (string) Str::uuid(),
             'sender' => [
                 'name' => (string) config('mail.from.name', config('app.name')),
                 'email' => (string) config('mail.from.address', 'no-reply@example.com'),
@@ -180,31 +181,6 @@ class SendPipelineEmailAction
                 $messageText
             ),
         ];
-    }
-
-    /**
-     * @param  array<int, string>  $attachmentNames
-     */
-    private function makeCorrelationId(string $pipelineUuid, string $subject, string $email, array $attachmentNames): string
-    {
-        $seed = json_encode([
-            'context' => 'comercial_pipeline_email',
-            'pipeline_uuid' => $pipelineUuid,
-            'subject' => $subject,
-            'email' => mb_strtolower($email),
-            'attachments' => $attachmentNames,
-        ], JSON_THROW_ON_ERROR);
-
-        $hash = sha1($seed);
-
-        return sprintf(
-            '%08s-%04s-5%03s-%04x-%012s',
-            substr($hash, 0, 8),
-            substr($hash, 8, 4),
-            substr($hash, 13, 3),
-            (hexdec(substr($hash, 16, 4)) & 0x3fff) | 0x8000,
-            substr($hash, 20, 12)
-        );
     }
 
     private function displayName(object $pipeline): string

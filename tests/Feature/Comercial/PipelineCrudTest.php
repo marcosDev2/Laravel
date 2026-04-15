@@ -1325,6 +1325,50 @@ class PipelineCrudTest extends TestCase
         });
     }
 
+    public function test_funil_2_enviar_email_enqueues_new_send_when_same_payload_is_sent_twice(): void
+    {
+        Queue::fake();
+
+        $fakePdfGenerator = $this->fakePdfGenerator();
+        $this->app->instance(PdfGenerator::class, $fakePdfGenerator);
+
+        $user = $this->createAuthenticatedUser();
+        $pessoaUuid = $this->createPessoaCard([
+            'nome' => 'POSTO REENVIO',
+        ]);
+        $pipelineUuid = $this->createPipelineRow([
+            'pessoa_uuid' => $pessoaUuid,
+            'funil' => 2,
+        ]);
+        $this->createPessoaEmail($pessoaUuid, 'principal@example.com', true);
+
+        $payload = [
+            'assunto' => 'Apresentacao Comercial',
+            'enviar_relacao_clientes_pdf' => true,
+            'enviar_apresentacao_comercial_pdf' => true,
+            'mensagem' => '<p>Prezados(as),</p><p>Segue o material comercial conforme alinhado.</p>',
+        ];
+
+        $firstResponse = $this->actingAs($user, 'sanctum')
+            ->postJson("/api/comercial/pipelines/{$pipelineUuid}/enviar-email", $payload);
+
+        $secondResponse = $this->actingAs($user, 'sanctum')
+            ->postJson("/api/comercial/pipelines/{$pipelineUuid}/enviar-email", $payload);
+
+        $firstResponse->assertOk()
+            ->assertJsonPath('data.envio.queued', 1);
+
+        $secondResponse->assertOk()
+            ->assertJsonPath('data.envio.queued', 1);
+
+        Queue::assertPushed(SendEmailJob::class, 2);
+
+        $campaigns = DB::table('email.campaigns')->get(['correlation_id']);
+
+        $this->assertCount(2, $campaigns);
+        $this->assertNotSame($campaigns[0]->correlation_id, $campaigns[1]->correlation_id);
+    }
+
     public function test_funil_2_enviar_email_returns_422_when_both_pdf_flags_are_false(): void
     {
         Queue::fake();

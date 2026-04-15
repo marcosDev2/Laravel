@@ -15,7 +15,7 @@ ENV TZ=UTC
 ENV SUPERVISOR_PHP_COMMAND="/usr/bin/php -d variables_order=EGPCS /var/www/html/artisan serve --host=0.0.0.0 --port=80"
 ENV SUPERVISOR_PHP_USER="sail"
 ENV PLAYWRIGHT_BROWSERS_PATH=0
-ENV PUPPETEER_CACHE_DIR=/opt/puppeteer
+ENV PUPPETEER_CACHE_DIR=/home/sail/.cache/puppeteer
 
 RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
 
@@ -46,7 +46,7 @@ RUN apt-get update && apt-get upgrade -y \
     && npm install -g npm \
     && npm install -g pnpm \
     && npm install -g bun \
-    && PUPPETEER_SKIP_DOWNLOAD=true npm install -g "puppeteer@$PUPPETEER_VERSION" \
+    && npm install -g "puppeteer@$PUPPETEER_VERSION" \
     && mkdir -p "$PUPPETEER_CACHE_DIR" \
     && puppeteer browsers install chrome \
     && npx playwright install-deps \
@@ -66,6 +66,8 @@ RUN setcap "cap_net_bind_service=+ep" /usr/bin/php8.4
 RUN userdel -r ubuntu
 RUN groupadd --force -g $WWWGROUP sail
 RUN useradd -ms /bin/bash --no-user-group -g $WWWGROUP -u 1337 sail
+RUN mkdir -p /home/sail/.cache/puppeteer \
+    && chown -R sail:$WWWGROUP /home/sail
 RUN git config --global --add safe.directory /var/www/html
 
 COPY vendor/laravel/sail/runtimes/8.4/start-container /usr/local/bin/start-container
