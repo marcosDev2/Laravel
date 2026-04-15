@@ -12,6 +12,7 @@ use App\Models\Comercial\Pipeline\PipelineProduto;
 use App\Models\Comercial\Pipeline\TransacaoFunil;
 use App\Models\Crm\Pessoa;
 use App\Models\Crm\SocioVinculo;
+use App\Support\Comercial\SocioDocumentoTipoCatalog;
 use Illuminate\Support\Collection;
 
 trait FormatsPipeline
@@ -130,13 +131,24 @@ trait FormatsPipeline
             return [];
         }
 
+        $totalDocumentos = count(SocioDocumentoTipoCatalog::all());
+
         return $pessoa->sociosVinculos
             ->sortBy(fn (SocioVinculo $vinculo) => $vinculo->pessoaSocio?->nome ?? '')
             ->values()
-            ->map(function (SocioVinculo $vinculo): array {
+            ->map(function (SocioVinculo $vinculo) use ($totalDocumentos): array {
+                $pessoaSocio = $vinculo->pessoaSocio;
+                $socio = $pessoaSocio?->relationLoaded('socio')
+                    ? $pessoaSocio->getRelation('socio')
+                    : null;
+                $documentosUpados = $socio?->relationLoaded('documentos')
+                    ? $socio->getRelation('documentos')->count()
+                    : 0;
+
                 return [
                     'uuid' => $vinculo->uuid,
                     'cota' => $vinculo->cota,
+                    'documentos_upados' => sprintf('%d/%d', $documentosUpados, $totalDocumentos),
                     'pessoa' => [
                         'uuid' => $vinculo->pessoaSocio?->uuid,
                         'nome' => $vinculo->pessoaSocio?->nome,
@@ -196,6 +208,8 @@ trait FormatsPipeline
             'parecer_juridico' => $analiseCredito->parecer_juridico,
             'analise_risco' => $analiseCredito->analise_risco,
             'analise_contabil' => $analiseCredito->analise_contabil,
+            'limite_desejado' => $analiseCredito->limite_desejado,
+            'parecer_analise' => $analiseCredito->parecer_analise,
             'observacoes_finais' => $analiseCredito->observacoes_finais,
             'referencias_comerciais' => $analiseCredito->referenciasComerciais
                 ->map(fn ($referencia) => [

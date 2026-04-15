@@ -8,6 +8,7 @@ use App\Models\Crm\Cidade;
 use App\Models\Crm\Estado;
 use App\Models\Faturamento\ParametroFatura;
 use App\Services\Reports\PdfGenerator;
+use App\Services\Reports\PdfPageAppender;
 use App\Models\User;
 use App\Repositories\Faturamento\ParametroFaturaRepository;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -724,6 +725,39 @@ class PipelineCrudTest extends TestCase
         ]);
     }
 
+    public function test_show_returns_documentos_upados_summary_for_each_socio_in_funil_3(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pessoaUuid = $this->createPessoaCard([
+            'nome' => 'TRANSPORTADORA COM SOCIOS',
+            'cpf_cnpj' => '16789263000161',
+            'transportadora' => true,
+        ]);
+        $pipelineUuid = $this->createPipelineRow([
+            'pessoa_uuid' => $pessoaUuid,
+            'funil' => 3,
+            'nome_contato' => 'DOCS SOCIOS',
+        ]);
+        $socioComDocumentosUuid = $this->createSocioPessoa('SOCIO COM DOCUMENTOS');
+        $socioSemDocumentosUuid = $this->createSocioPessoa('SOCIO SEM DOCUMENTOS');
+
+        $this->createSocioVinculo($pessoaUuid, $socioComDocumentosUuid, 60);
+        $this->createSocioVinculo($pessoaUuid, $socioSemDocumentosUuid, 40);
+
+        foreach (['documento_identificacao', 'certidao_casamento', 'comprovante_residencia', 'declaracao'] as $tipo) {
+            $this->createSocioDocumento($socioComDocumentosUuid, $tipo, $user->uuid);
+        }
+
+        $response = $this->actingAs($user, 'sanctum')->getJson("/api/comercial/pipelines/{$pipelineUuid}");
+
+        $response->assertOk()
+            ->assertJsonCount(2, 'data.socios')
+            ->assertJsonPath('data.socios.0.pessoa.nome', 'SOCIO COM DOCUMENTOS')
+            ->assertJsonPath('data.socios.0.documentos_upados', '4/6')
+            ->assertJsonPath('data.socios.1.pessoa.nome', 'SOCIO SEM DOCUMENTOS')
+            ->assertJsonPath('data.socios.1.documentos_upados', '0/6');
+    }
+
     public function test_show_returns_produtos_in_flat_shape_using_latest_log_metadata(): void
     {
         $oldAuthor = $this->createAuthenticatedUser();
@@ -1110,7 +1144,9 @@ class PipelineCrudTest extends TestCase
         Queue::fake();
 
         $fakePdfGenerator = $this->fakePdfGenerator();
+        $fakePdfPageAppender = $this->fakePdfPageAppender();
         $this->app->instance(PdfGenerator::class, $fakePdfGenerator);
+        $this->app->instance(PdfPageAppender::class, $fakePdfPageAppender);
 
         $user = $this->createAuthenticatedUser();
         $pessoaUuid = $this->createPessoaCard([
@@ -1173,8 +1209,9 @@ class PipelineCrudTest extends TestCase
             $this->assertStringContainsString('POSTO ATIVO LISTA', $relacaoContent);
             $this->assertStringContainsString('TRANSPORTADORA ATIVA LISTA', $relacaoContent);
             $this->assertStringNotContainsString('POSTO INATIVO LISTA', $relacaoContent);
-            $this->assertStringContainsString('Proposta Comercial Carta frete Convencional', $apresentacaoContent);
-            $this->assertStringContainsString('Meio de Pagamento eletronico', $apresentacaoContent);
+            $this->assertStringContainsString('Apresentação Aproms Posto.pdf', $apresentacaoContent);
+            $this->assertStringContainsString('POSTO DESTINATARIO', $apresentacaoContent);
+            $this->assertStringContainsString('Resumo da Proposta Comercial', $apresentacaoContent);
 
             return true;
         });
@@ -1212,16 +1249,28 @@ class PipelineCrudTest extends TestCase
     public function test_funil_2_preview_email_pdf_returns_apresentacao_comercial_pdf_inline(): void
     {
         $fakePdfGenerator = $this->fakePdfGenerator();
+        $fakePdfPageAppender = $this->fakePdfPageAppender();
         $this->app->instance(PdfGenerator::class, $fakePdfGenerator);
+        $this->app->instance(PdfPageAppender::class, $fakePdfPageAppender);
 
         $user = $this->createAuthenticatedUser();
         $pessoaUuid = $this->createPessoaCard([
             'nome' => 'CLIENTE PREVIEW',
+            'posto' => true,
+            'transportadora' => false,
         ]);
         $pipelineUuid = $this->createPipelineRow([
             'pessoa_uuid' => $pessoaUuid,
             'funil' => 2,
         ]);
+        $empresaUuid = $this->createEmpresa();
+        $produtoUuid = $this->createProdutoServico($empresaUuid, 'PRODUTO PREVIEW');
+        $planoUuid = $this->createPlanoPagamentoRow('PLANO PREVIEW', 2, 30);
+        $tipoFaturamentoUuid = $this->createTipoFaturamentoRow('SEMANAL', [
+            ['dia' => 2, 'plano_pagamento_uuid' => $planoUuid],
+            ['dia' => 5, 'plano_pagamento_uuid' => $planoUuid],
+        ]);
+        $this->attachProdutoToPipeline($pipelineUuid, $produtoUuid, $planoUuid, $tipoFaturamentoUuid, '5.25');
 
         $response = $this->actingAs($user, 'sanctum')
             ->get("/api/comercial/pipelines/{$pipelineUuid}/enviar-email/preview/apresentacao-comercial");
@@ -1229,8 +1278,10 @@ class PipelineCrudTest extends TestCase
         $response->assertOk();
         $response->assertHeader('Content-Type', 'application/pdf');
         $response->assertHeader('Content-Disposition', 'inline; filename=\"apresentacao-comercial-proposta.pdf\"');
-        $this->assertStringContainsString('Proposta Comercial Carta frete Convencional', (string) $response->getContent());
+        $this->assertStringContainsString('Apresentação Aproms Posto.pdf', (string) $response->getContent());
         $this->assertStringContainsString('CLIENTE PREVIEW', (string) $response->getContent());
+        $this->assertStringContainsString('PRODUTO PREVIEW', (string) $response->getContent());
+        $this->assertStringContainsString('SEMANAL', (string) $response->getContent());
     }
 
     public function test_funil_2_preview_email_pdf_returns_422_for_invalid_tipo_or_invalid_funil(): void
@@ -1296,7 +1347,9 @@ class PipelineCrudTest extends TestCase
         Queue::fake();
 
         $fakePdfGenerator = $this->fakePdfGenerator();
+        $fakePdfPageAppender = $this->fakePdfPageAppender();
         $this->app->instance(PdfGenerator::class, $fakePdfGenerator);
+        $this->app->instance(PdfPageAppender::class, $fakePdfPageAppender);
 
         $user = $this->createAuthenticatedUser();
         $pessoaUuid = $this->createPessoaCard();
@@ -1330,7 +1383,9 @@ class PipelineCrudTest extends TestCase
         Queue::fake();
 
         $fakePdfGenerator = $this->fakePdfGenerator();
+        $fakePdfPageAppender = $this->fakePdfPageAppender();
         $this->app->instance(PdfGenerator::class, $fakePdfGenerator);
+        $this->app->instance(PdfPageAppender::class, $fakePdfPageAppender);
 
         $user = $this->createAuthenticatedUser();
         $pessoaUuid = $this->createPessoaCard([
@@ -1373,7 +1428,9 @@ class PipelineCrudTest extends TestCase
         Queue::fake();
 
         $fakePdfGenerator = $this->fakePdfGenerator();
+        $fakePdfPageAppender = $this->fakePdfPageAppender();
         $this->app->instance(PdfGenerator::class, $fakePdfGenerator);
+        $this->app->instance(PdfPageAppender::class, $fakePdfPageAppender);
 
         $user = $this->createAuthenticatedUser();
         $pessoaUuid = $this->createPessoaCard([
@@ -1410,6 +1467,32 @@ class PipelineCrudTest extends TestCase
 
         $this->assertCount(2, $campaigns);
         $this->assertNotSame($campaigns[0]->correlation_id, $campaigns[1]->correlation_id);
+    }
+
+    public function test_funil_2_preview_email_pdf_uses_transportadora_base_pdf_when_pipeline_is_transportadora(): void
+    {
+        $fakePdfGenerator = $this->fakePdfGenerator();
+        $fakePdfPageAppender = $this->fakePdfPageAppender();
+        $this->app->instance(PdfGenerator::class, $fakePdfGenerator);
+        $this->app->instance(PdfPageAppender::class, $fakePdfPageAppender);
+
+        $user = $this->createAuthenticatedUser();
+        $pessoaUuid = $this->createPessoaCard([
+            'nome' => 'CLIENTE TRANSPORTADORA',
+            'transportadora' => true,
+            'posto' => false,
+        ]);
+        $pipelineUuid = $this->createPipelineRow([
+            'pessoa_uuid' => $pessoaUuid,
+            'funil' => 2,
+        ]);
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->get("/api/comercial/pipelines/{$pipelineUuid}/enviar-email/preview/apresentacao-comercial");
+
+        $response->assertOk();
+        $this->assertStringContainsString('Apresentação Aproms Transportadora.pdf', (string) $response->getContent());
+        $this->assertStringContainsString('CLIENTE TRANSPORTADORA', (string) $response->getContent());
     }
 
     public function test_funil_2_enviar_email_returns_422_when_both_pdf_flags_are_false(): void
@@ -1787,6 +1870,8 @@ class PipelineCrudTest extends TestCase
             'parecer_juridico' => 'Sem restricoes documentais',
             'analise_risco' => 'Risco baixo',
             'analise_contabil' => 'Balanco patrimonial compativel com a operacao.',
+            'limite_desejado' => '150000.00',
+            'parecer_analise' => 'APROVADO',
             'observacoes_finais' => 'Ajustar documento social',
             'referencias_comerciais' => json_encode([
                 [
@@ -1813,6 +1898,9 @@ class PipelineCrudTest extends TestCase
         $response->assertOk()
             ->assertJsonPath('data.funil', 4)
             ->assertJsonPath('data.analise_credito.analise_contabil', 'Balanco patrimonial compativel com a operacao.')
+            ->assertJsonPath('data.analise_credito.limite_desejado', '150000.00')
+            ->assertJsonPath('data.analise_credito.parecer_analise', 'APROVADO')
+            ->assertJsonPath('data.analise_credito.observacoes_finais', 'Ajustar documento social')
             ->assertJsonPath('data.analise_credito.parecer_alta_direcao', null)
             ->assertJsonCount(1, 'data.analise_credito.referencias_comerciais')
             ->assertJsonCount(1, 'data.analise_credito.anexos.analise_financeira')
@@ -1828,7 +1916,17 @@ class PipelineCrudTest extends TestCase
             'uuid' => $analiseCreditoUuid,
             'pipeline_uuid' => $pipelineUuid,
             'analise_contabil' => 'Balanco patrimonial compativel com a operacao.',
+            'limite_desejado' => '150000.00',
+            'parecer_analise' => 'APROVADO',
         ]);
+
+        $this->assertDatabaseHas('comercial.pipeline', [
+            'uuid' => $pipelineUuid,
+            'funil' => 4,
+            'ativo' => true,
+        ]);
+
+        $this->assertDatabaseCount('faturamento.parametros_fatura', 0);
 
         $analiseFinanceiraUuid = DB::table('comercial.analise_credito_anexo')
             ->where('analise_credito_uuid', $analiseCreditoUuid)
@@ -1893,6 +1991,9 @@ class PipelineCrudTest extends TestCase
             ->assertJsonPath('data.documentos.0.tipo_uuid', $tipoUuid)
             ->assertJsonPath('data.documentos.0.arquivos.0.uuid', $documentoUuid)
             ->assertJsonPath('data.analise_credito.analise_contabil', 'Balanco patrimonial compativel com a operacao.')
+            ->assertJsonPath('data.analise_credito.limite_desejado', '150000.00')
+            ->assertJsonPath('data.analise_credito.parecer_analise', 'APROVADO')
+            ->assertJsonPath('data.analise_credito.observacoes_finais', 'Ajustar documento social')
             ->assertJsonPath('data.analise_credito.anexos.analise_financeira.0', $analiseFinanceiraUuid)
             ->assertJsonPath('data.analise_credito.anexos.parecer_juridico.0', $parecerJuridicoUuid)
             ->assertJsonPath('data.analise_credito.anexos.analise_risco.0', $analiseRiscoUuid)
@@ -1971,6 +2072,92 @@ class PipelineCrudTest extends TestCase
             ->assertJsonPath(
                 'errors.parecer_alta_direcao.0',
                 'Use a rota de parecer da alta direcao para informar a decisao do funil 4.'
+            );
+    }
+
+    public function test_funil_4_update_persists_parecer_analise_without_advancing_pipeline_or_effectivating(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline();
+        $this->advanceFunil($user, $pipelineUuid, 2);
+        $this->advanceFunil($user, $pipelineUuid, 3);
+        $this->advanceFunil($user, $pipelineUuid, 4);
+
+        $transacoesAntes = DB::table('comercial.transacoes_funil')
+            ->where('pipeline_uuid', $pipelineUuid)
+            ->count();
+
+        $response = $this->actingAs($user, 'sanctum')->putJson("/api/comercial/pipelines/{$pipelineUuid}", [
+            'limite_desejado' => '99999.99',
+            'parecer_analise' => 'APROVADO',
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('data.funil', 4)
+            ->assertJsonPath('data.ativo', true)
+            ->assertJsonPath('data.analise_credito.limite_desejado', '99999.99')
+            ->assertJsonPath('data.analise_credito.parecer_analise', 'APROVADO')
+            ->assertJsonPath('data.analise_credito.parecer_alta_direcao', null);
+
+        $this->assertDatabaseHas('comercial.pipeline', [
+            'uuid' => $pipelineUuid,
+            'funil' => 4,
+            'ativo' => true,
+        ]);
+
+        $this->assertDatabaseHas('comercial.analise_credito', [
+            'pipeline_uuid' => $pipelineUuid,
+            'limite_desejado' => '99999.99',
+            'parecer_analise' => 'APROVADO',
+        ]);
+
+        $this->assertSame(
+            $transacoesAntes,
+            DB::table('comercial.transacoes_funil')
+                ->where('pipeline_uuid', $pipelineUuid)
+                ->count()
+        );
+
+        $this->assertDatabaseCount('faturamento.parametros_fatura', 0);
+    }
+
+    public function test_funil_4_update_returns_422_for_invalid_parecer_analise(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline();
+        $this->advanceFunil($user, $pipelineUuid, 2);
+        $this->advanceFunil($user, $pipelineUuid, 3);
+        $this->advanceFunil($user, $pipelineUuid, 4);
+
+        $response = $this->actingAs($user, 'sanctum')->putJson("/api/comercial/pipelines/{$pipelineUuid}", [
+            'parecer_analise' => 'PENDENTE',
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors('parecer_analise')
+            ->assertJsonPath(
+                'errors.parecer_analise.0',
+                'O parecer da analise deve ser APROVADO ou REPROVADO.'
+            );
+    }
+
+    public function test_funil_4_update_returns_422_for_invalid_limite_desejado(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline();
+        $this->advanceFunil($user, $pipelineUuid, 2);
+        $this->advanceFunil($user, $pipelineUuid, 3);
+        $this->advanceFunil($user, $pipelineUuid, 4);
+
+        $response = $this->actingAs($user, 'sanctum')->putJson("/api/comercial/pipelines/{$pipelineUuid}", [
+            'limite_desejado' => 'invalido',
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors('limite_desejado')
+            ->assertJsonPath(
+                'errors.limite_desejado.0',
+                'O limite desejado deve ser um numero valido.'
             );
     }
 
@@ -3034,6 +3221,84 @@ HTML;
         return $uuid;
     }
 
+    private function createSocioPessoa(string $nome): string
+    {
+        self::$sequence++;
+
+        $pessoaUuid = (string) Str::uuid();
+        $now = now();
+
+        DB::table('crm.pessoa')->insert([
+            'uuid' => $pessoaUuid,
+            'internacional' => false,
+            'ruc' => null,
+            'cpf_cnpj' => str_pad((string) (50000000000 + self::$sequence), 11, '0', STR_PAD_LEFT),
+            'pf_pj' => 'PF',
+            'nome' => $nome,
+            'cliente' => false,
+            'fornecedor' => false,
+            'frota' => false,
+            'motorista' => false,
+            'transportadora' => false,
+            'posto' => false,
+            'prospect' => false,
+            'socio' => true,
+            'grupo_empresarial_uuid' => null,
+            'classificacao_uuid' => null,
+            'regiao_uuid' => null,
+            'ativo' => true,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        DB::table('crm.socio')->insert([
+            'uuid' => (string) Str::uuid(),
+            'pessoa_uuid' => $pessoaUuid,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        return $pessoaUuid;
+    }
+
+    private function createSocioVinculo(string $pessoaJuridicaUuid, string $socioPessoaUuid, float $cota): string
+    {
+        $uuid = (string) Str::uuid();
+        $now = now();
+
+        DB::table('crm.socio_vinculo')->insert([
+            'uuid' => $uuid,
+            'pessoa_juridica_uuid' => $pessoaJuridicaUuid,
+            'pessoa_socio_uuid' => $socioPessoaUuid,
+            'qualificacao_socio_uuid' => null,
+            'cota' => $cota,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        return $uuid;
+    }
+
+    private function createSocioDocumento(string $socioPessoaUuid, string $tipo, string $usuarioUuid): string
+    {
+        $uuid = (string) Str::uuid();
+        $now = now();
+
+        DB::table('comercial.socio_documento')->insert([
+            'uuid' => $uuid,
+            'socio_pessoa_uuid' => $socioPessoaUuid,
+            'tipo' => $tipo,
+            'usuario_uuid' => $usuarioUuid,
+            'pasta' => sprintf('comercial/socio-documento/%s/%s.pdf', $socioPessoaUuid, $tipo),
+            'nome_original' => $tipo . '.pdf',
+            'disk' => (string) config('filesystems.default'),
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        return $uuid;
+    }
+
     private function fakePdfGenerator(): PdfGenerator
     {
         return new class extends PdfGenerator
@@ -3045,6 +3310,24 @@ HTML;
                 $this->receivedHtml[] = $html;
 
                 return 'PDF_SIMULADO::' . $html;
+            }
+        };
+    }
+
+    private function fakePdfPageAppender(): PdfPageAppender
+    {
+        return new class extends PdfPageAppender
+        {
+            public array $calls = [];
+
+            public function appendPage(string $basePdfPath, string $pagePdfBinary): string
+            {
+                $this->calls[] = [
+                    'base_pdf_path' => $basePdfPath,
+                    'page_pdf_binary' => $pagePdfBinary,
+                ];
+
+                return 'PDF_COMPOSTO::' . basename($basePdfPath) . '::' . $pagePdfBinary;
             }
         };
     }

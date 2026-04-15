@@ -59,6 +59,8 @@ class PipelineMigrationTest extends TestCase
             'parecer_juridico',
             'analise_risco',
             'analise_contabil',
+            'limite_desejado',
+            'parecer_analise',
             'observacoes_finais',
         ]));
 

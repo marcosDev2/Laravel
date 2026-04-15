@@ -494,6 +494,7 @@ class PipelineRepository
             'canalOrigem',
             'pessoa',
             'pessoa.sociosVinculos.pessoaSocio',
+            'pessoa.sociosVinculos.pessoaSocio.socio.documentos',
             'pessoa.sociosVinculos.qualificacaoSocio',
             'consultorVenda',
             'produtos.produtoServico',
