@@ -77,19 +77,37 @@ class PermissaoGrupoRepository
 
     public function listOptions(array $filters = []): array
     {
-        $query = $this->accessService->visibleQuery(PermissaoGrupo::query());
+        $query = PermissaoGrupo::query()->whereNull('deleted_at');
+        $nivelAtual = $this->accessService->currentUserNivelMaximoReal();
 
-        if (filled($filters['contexto_tipo_pessoa'] ?? null)) {
-            $query->forContextTipoPessoa($filters['contexto_tipo_pessoa']);
+        if ($nivelAtual >= 4) {
+            if (filled($filters['contexto_tipo_pessoa'] ?? null)) {
+                $query->forContextTipoPessoa($filters['contexto_tipo_pessoa']);
+            }
+        } elseif ($nivelAtual >= 3) {
+            $query->where('nivel_acesso', '<=', 3);
+
+            if (filled($filters['contexto_tipo_pessoa'] ?? null)) {
+                $query->forContextTipoPessoa($filters['contexto_tipo_pessoa']);
+            }
+        } else {
+            $query
+                ->forNivelAcesso($this->accessService->currentUserNivelMaximo())
+                ->forContextTipoPessoa($this->accessService->currentContextTipoPessoa());
         }
 
         return $query
+            ->with([
+                'tipoPessoaPermitido:uuid,tipo',
+            ])
             ->orderByDesc('nivel_acesso')
             ->orderBy('grupo_nome')
-            ->get(['uuid', 'grupo_nome'])
+            ->get(['uuid', 'grupo_nome', 'tipo_pessoa_permitido_uuid'])
             ->map(fn(PermissaoGrupo $grupo) => [
                 'label' => $grupo->grupo_nome,
                 'value' => $grupo->uuid,
+                'tipo_pessoa_permitido_uuid' => $grupo->tipo_pessoa_permitido_uuid,
+                'tipo_pessoa_permitido_tipo' => $grupo->tipoPessoaPermitido?->tipo,
             ])
             ->values()
             ->all();
