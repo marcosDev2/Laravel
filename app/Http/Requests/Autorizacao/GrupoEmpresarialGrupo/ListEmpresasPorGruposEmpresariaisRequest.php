@@ -1,7 +1,8 @@
 <?php
 
-namespace App\Http\Requests\Auth\User;
+namespace App\Http\Requests\Autorizacao\GrupoEmpresarialGrupo;
 
+use App\Rules\Autorizacao\GrupoEmpresarialDisponivelParaUsuario;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -20,7 +21,8 @@ class ListEmpresasPorGruposEmpresariaisRequest extends FormRequest
                 'required',
                 'uuid',
                 'distinct',
-                Rule::exists(config('database.default').'.autorizacao.grupo_empresarial_grupo', 'uuid')
+                new GrupoEmpresarialDisponivelParaUsuario(),
+                Rule::exists(config('database.default') . '.autorizacao.grupo_empresarial_grupo', 'uuid')
                     ->where(fn ($query) => $query->whereNull('deleted_at')),
             ],
         ];
