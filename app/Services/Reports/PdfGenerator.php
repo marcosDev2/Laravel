@@ -34,6 +34,11 @@ class PdfGenerator
     protected function browsershot(string $html): Browsershot
     {
         $browsershot = Browsershot::html($html);
+        $nodeEnvironment = $this->nodeEnvironment();
+
+        if ($nodeEnvironment !== []) {
+            $browsershot->setNodeEnv($nodeEnvironment);
+        }
 
         $chromePath = $this->chromePath();
 
@@ -46,12 +51,22 @@ class PdfGenerator
 
     protected function chromePath(): ?string
     {
-        $chromePath = env(
-            'BROWSERSHOT_CHROME_PATH',
-            storage_path('app/puppeteer/chrome/linux-146.0.7680.153/chrome-linux64/chrome')
-        );
+        $chromePath = env('BROWSERSHOT_CHROME_PATH');
 
         return is_string($chromePath) && $chromePath !== '' ? $chromePath : null;
+    }
+
+    protected function nodeEnvironment(): array
+    {
+        $cacheDir = env('PUPPETEER_CACHE_DIR');
+
+        if (! is_string($cacheDir) || $cacheDir === '') {
+            return [];
+        }
+
+        return [
+            'PUPPETEER_CACHE_DIR' => $cacheDir,
+        ];
     }
 
     protected function timeout(): int

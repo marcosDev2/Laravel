@@ -14,8 +14,7 @@ class JsonExcelExport implements WithMultipleSheets
      *         headings: array<int, string>,
      *         rows: array<int, array<int, mixed>>
      *     }>
-     * }  $projection
-     */
+     * }  $projection     */
     public function __construct(
         private readonly array $projection,
         private readonly array $document = [],

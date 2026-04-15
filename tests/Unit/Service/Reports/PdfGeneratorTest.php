@@ -11,9 +11,11 @@ class PdfGeneratorTest extends TestCase
 {
     protected function tearDown(): void
     {
+        putenv('BROWSERSHOT_CHROME_PATH');
         putenv('BROWSERSHOT_TIMEOUT');
         putenv('BROWSERSHOT_PROTOCOL_TIMEOUT');
         putenv('BROWSERSHOT_PROCESS_TIMEOUT');
+        putenv('PUPPETEER_CACHE_DIR');
 
         parent::tearDown();
     }
@@ -52,6 +54,20 @@ class PdfGeneratorTest extends TestCase
         $this->assertSame(360, $configuration['process_timeout']);
         $this->assertArrayNotHasKey('executablePath', $command['options']);
     }
+
+    public function test_configured_browsershot_passes_puppeteer_cache_dir_to_node(): void
+    {
+        putenv('PUPPETEER_CACHE_DIR=/opt/puppeteer');
+
+        $generator = new InspectablePdfGenerator();
+
+        $configuration = $generator->inspectConfiguration();
+
+        $this->assertSame(
+            ['/opt/puppeteer'],
+            array_values($configuration['node_env'])
+        );
+    }
 }
 
 final class InspectablePdfGenerator extends PdfGenerator
@@ -67,6 +83,7 @@ final class InspectablePdfGenerator extends PdfGenerator
 
         return [
             'command' => $browsershot->createPdfCommand(),
+            'node_env' => $this->nodeEnvironmentValues($browsershot),
             'process_timeout' => $this->processTimeoutValue($browsershot),
         ];
     }
@@ -81,5 +98,12 @@ final class InspectablePdfGenerator extends PdfGenerator
         $property = new ReflectionProperty(Browsershot::class, 'timeout');
 
         return (int) $property->getValue($browsershot);
+    }
+
+    private function nodeEnvironmentValues(Browsershot $browsershot): array
+    {
+        $property = new ReflectionProperty(Browsershot::class, 'nodeEnvVars');
+
+        return $property->getValue($browsershot);
     }
 }
