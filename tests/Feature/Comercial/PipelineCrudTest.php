@@ -1325,6 +1325,49 @@ class PipelineCrudTest extends TestCase
         });
     }
 
+    public function test_funil_2_enviar_email_renders_html_message_without_exposing_tags_in_text_part(): void
+    {
+        Queue::fake();
+
+        $fakePdfGenerator = $this->fakePdfGenerator();
+        $this->app->instance(PdfGenerator::class, $fakePdfGenerator);
+
+        $user = $this->createAuthenticatedUser();
+        $pessoaUuid = $this->createPessoaCard([
+            'nome' => 'POSTO HTML',
+        ]);
+        $pipelineUuid = $this->createPipelineRow([
+            'pessoa_uuid' => $pessoaUuid,
+            'funil' => 2,
+        ]);
+        $this->createPessoaEmail($pessoaUuid, 'principal@example.com', true);
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->postJson("/api/comercial/pipelines/{$pipelineUuid}/enviar-email", [
+                'mensagem' => '<p>Prezados(as),</p><p><strong>Segue</strong> o material comercial.</p><script>alert(1)</script>',
+            ]);
+
+        $response->assertOk();
+
+        Queue::assertPushed(SendEmailJob::class, function (SendEmailJob $job): bool {
+            $html = (string) ($job->payload['content']['html'] ?? '');
+            $text = (string) ($job->payload['content']['text'] ?? '');
+
+            $this->assertStringContainsString('<p>Prezados(as),</p>', $html);
+            $this->assertStringContainsString('<p><strong>Segue</strong> o material comercial.</p>', $html);
+            $this->assertStringNotContainsString('&lt;p&gt;', $html);
+            $this->assertStringNotContainsString('<script', $html);
+
+            $this->assertStringContainsString('Prezados(as),', $text);
+            $this->assertStringContainsString('Segue o material comercial.', $text);
+            $this->assertStringNotContainsString('<p>', $text);
+            $this->assertStringNotContainsString('<strong>', $text);
+            $this->assertStringNotContainsString('alert(1)', $text);
+
+            return true;
+        });
+    }
+
     public function test_funil_2_enviar_email_enqueues_new_send_when_same_payload_is_sent_twice(): void
     {
         Queue::fake();

@@ -115,6 +115,7 @@ class BulkEmailService
                     'sender' => $prepared['sender'],
                     'subject' => $prepared['subject'],
                     'content' => $prepared['content'],
+                    'attachments' => $prepared['attachments'],
                     'recipient' => [
                         'id' => $recipientId,
                         'email' => $recipient['email'],
