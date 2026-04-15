@@ -3,13 +3,18 @@
 namespace Tests\Feature\Comercial;
 
 use App\Enums\HistoricoTipo;
+use App\Jobs\Email\SendEmailJob;
+use App\Models\Crm\Cidade;
+use App\Models\Crm\Estado;
 use App\Models\Faturamento\ParametroFatura;
+use App\Services\Reports\PdfGenerator;
 use App\Models\User;
 use App\Repositories\Faturamento\ParametroFaturaRepository;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -1098,6 +1103,302 @@ class PipelineCrudTest extends TestCase
 
         $response->assertOk()
             ->assertJsonPath('data.funil', 4);
+    }
+
+    public function test_funil_2_enviar_email_defaults_to_both_pdfs_and_uses_principal_email(): void
+    {
+        Queue::fake();
+
+        $fakePdfGenerator = $this->fakePdfGenerator();
+        $this->app->instance(PdfGenerator::class, $fakePdfGenerator);
+
+        $user = $this->createAuthenticatedUser();
+        $pessoaUuid = $this->createPessoaCard([
+            'nome' => 'POSTO DESTINATARIO',
+            'posto' => true,
+            'transportadora' => false,
+        ]);
+        $pipelineUuid = $this->createPipelineRow([
+            'pessoa_uuid' => $pessoaUuid,
+            'funil' => 2,
+        ]);
+
+        $this->createPessoaEmail($pessoaUuid, 'secundario@example.com', false);
+        $this->createPessoaEmail($pessoaUuid, 'principal@example.com', true);
+        $this->createPessoaEndereco($pessoaUuid, 'Cuiaba', 'MT');
+
+        $postoAtivoUuid = $this->createPessoaCard([
+            'nome' => 'POSTO ATIVO LISTA',
+            'posto' => true,
+            'transportadora' => false,
+            'ativo' => true,
+        ]);
+        $this->createPessoaEndereco($postoAtivoUuid, 'Campo Grande', 'MS');
+
+        $this->createPessoaCard([
+            'nome' => 'POSTO INATIVO LISTA',
+            'posto' => true,
+            'transportadora' => false,
+            'ativo' => false,
+        ]);
+
+        $transportadoraAtivaUuid = $this->createPessoaCard([
+            'nome' => 'TRANSPORTADORA ATIVA LISTA',
+            'posto' => false,
+            'transportadora' => true,
+            'ativo' => true,
+        ]);
+        $this->createPessoaEndereco($transportadoraAtivaUuid, 'Rondonopolis', 'MT');
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->postJson("/api/comercial/pipelines/{$pipelineUuid}/enviar-email", []);
+
+        $response->assertOk()
+            ->assertJsonPath('data.destinatarios.0.email', 'principal@example.com')
+            ->assertJsonPath('data.anexos.enviar_relacao_clientes_pdf', true)
+            ->assertJsonPath('data.anexos.enviar_apresentacao_comercial_pdf', true)
+            ->assertJsonCount(2, 'data.anexos.arquivos');
+
+        Queue::assertPushed(SendEmailJob::class, function (SendEmailJob $job): bool {
+            $attachments = $job->payload['attachments'] ?? [];
+
+            $this->assertCount(2, $attachments);
+            $this->assertSame('principal@example.com', $job->payload['recipient']['email']);
+
+            $relacaoContent = base64_decode($attachments[0]['content_base64'], true);
+            $apresentacaoContent = base64_decode($attachments[1]['content_base64'], true);
+
+            $this->assertIsString($relacaoContent);
+            $this->assertIsString($apresentacaoContent);
+            $this->assertStringContainsString('POSTO ATIVO LISTA', $relacaoContent);
+            $this->assertStringContainsString('TRANSPORTADORA ATIVA LISTA', $relacaoContent);
+            $this->assertStringNotContainsString('POSTO INATIVO LISTA', $relacaoContent);
+            $this->assertStringContainsString('Proposta Comercial Carta frete Convencional', $apresentacaoContent);
+            $this->assertStringContainsString('Meio de Pagamento eletronico', $apresentacaoContent);
+
+            return true;
+        });
+    }
+
+    public function test_funil_2_preview_email_pdf_returns_relacao_clientes_pdf_inline(): void
+    {
+        $fakePdfGenerator = $this->fakePdfGenerator();
+        $this->app->instance(PdfGenerator::class, $fakePdfGenerator);
+
+        $user = $this->createAuthenticatedUser();
+        $pessoaUuid = $this->createPessoaCard();
+        $pipelineUuid = $this->createPipelineRow([
+            'pessoa_uuid' => $pessoaUuid,
+            'funil' => 2,
+        ]);
+
+        $postoAtivoUuid = $this->createPessoaCard([
+            'nome' => 'POSTO PREVIEW',
+            'posto' => true,
+            'transportadora' => false,
+            'ativo' => true,
+        ]);
+        $this->createPessoaEndereco($postoAtivoUuid, 'Cuiaba', 'MT');
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->get("/api/comercial/pipelines/{$pipelineUuid}/enviar-email/preview/relacao-clientes");
+
+        $response->assertOk();
+        $response->assertHeader('Content-Type', 'application/pdf');
+        $response->assertHeader('Content-Disposition', 'inline; filename=\"relacao-clientes-ativos.pdf\"');
+        $this->assertStringContainsString('POSTO PREVIEW', (string) $response->getContent());
+    }
+
+    public function test_funil_2_preview_email_pdf_returns_apresentacao_comercial_pdf_inline(): void
+    {
+        $fakePdfGenerator = $this->fakePdfGenerator();
+        $this->app->instance(PdfGenerator::class, $fakePdfGenerator);
+
+        $user = $this->createAuthenticatedUser();
+        $pessoaUuid = $this->createPessoaCard([
+            'nome' => 'CLIENTE PREVIEW',
+        ]);
+        $pipelineUuid = $this->createPipelineRow([
+            'pessoa_uuid' => $pessoaUuid,
+            'funil' => 2,
+        ]);
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->get("/api/comercial/pipelines/{$pipelineUuid}/enviar-email/preview/apresentacao-comercial");
+
+        $response->assertOk();
+        $response->assertHeader('Content-Type', 'application/pdf');
+        $response->assertHeader('Content-Disposition', 'inline; filename=\"apresentacao-comercial-proposta.pdf\"');
+        $this->assertStringContainsString('Proposta Comercial Carta frete Convencional', (string) $response->getContent());
+        $this->assertStringContainsString('CLIENTE PREVIEW', (string) $response->getContent());
+    }
+
+    public function test_funil_2_preview_email_pdf_returns_422_for_invalid_tipo_or_invalid_funil(): void
+    {
+        $fakePdfGenerator = $this->fakePdfGenerator();
+        $this->app->instance(PdfGenerator::class, $fakePdfGenerator);
+
+        $user = $this->createAuthenticatedUser();
+        $pessoaUuid = $this->createPessoaCard();
+
+        $pipelineFunil2 = $this->createPipelineRow([
+            'pessoa_uuid' => $pessoaUuid,
+            'funil' => 2,
+        ]);
+
+        $pipelineFunil3 = $this->createPipelineRow([
+            'pessoa_uuid' => $pessoaUuid,
+            'funil' => 3,
+        ]);
+
+        $this->actingAs($user, 'sanctum')
+            ->get("/api/comercial/pipelines/{$pipelineFunil2}/enviar-email/preview/tipo-invalido")
+            ->assertStatus(422)
+            ->assertJsonPath('message', 'O tipo de preview informado e invalido.');
+
+        $this->actingAs($user, 'sanctum')
+            ->get("/api/comercial/pipelines/{$pipelineFunil3}/enviar-email/preview/relacao-clientes")
+            ->assertStatus(422)
+            ->assertJsonPath('message', 'O preview do e-mail comercial so pode ser gerado quando a pipeline estiver no funil 2.');
+    }
+
+    public function test_funil_2_enviar_email_accepts_only_relacao_clientes_pdf(): void
+    {
+        Queue::fake();
+
+        $fakePdfGenerator = $this->fakePdfGenerator();
+        $this->app->instance(PdfGenerator::class, $fakePdfGenerator);
+
+        $user = $this->createAuthenticatedUser();
+        $pessoaUuid = $this->createPessoaCard();
+        $pipelineUuid = $this->createPipelineRow([
+            'pessoa_uuid' => $pessoaUuid,
+            'funil' => 2,
+        ]);
+        $this->createPessoaEmail($pessoaUuid, 'principal@example.com', true);
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->postJson("/api/comercial/pipelines/{$pipelineUuid}/enviar-email", [
+                'enviar_relacao_clientes_pdf' => true,
+                'enviar_apresentacao_comercial_pdf' => false,
+            ]);
+
+        $response->assertOk()
+            ->assertJsonPath('data.anexos.enviar_relacao_clientes_pdf', true)
+            ->assertJsonPath('data.anexos.enviar_apresentacao_comercial_pdf', false)
+            ->assertJsonCount(1, 'data.anexos.arquivos');
+
+        Queue::assertPushed(SendEmailJob::class, fn (SendEmailJob $job): bool => count($job->payload['attachments'] ?? []) === 1);
+    }
+
+    public function test_funil_2_enviar_email_accepts_only_apresentacao_comercial_pdf(): void
+    {
+        Queue::fake();
+
+        $fakePdfGenerator = $this->fakePdfGenerator();
+        $this->app->instance(PdfGenerator::class, $fakePdfGenerator);
+
+        $user = $this->createAuthenticatedUser();
+        $pessoaUuid = $this->createPessoaCard();
+        $pipelineUuid = $this->createPipelineRow([
+            'pessoa_uuid' => $pessoaUuid,
+            'funil' => 2,
+        ]);
+        $this->createPessoaEmail($pessoaUuid, 'principal@example.com', true);
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->postJson("/api/comercial/pipelines/{$pipelineUuid}/enviar-email", [
+                'enviar_relacao_clientes_pdf' => false,
+                'enviar_apresentacao_comercial_pdf' => true,
+            ]);
+
+        $response->assertOk()
+            ->assertJsonPath('data.anexos.enviar_relacao_clientes_pdf', false)
+            ->assertJsonPath('data.anexos.enviar_apresentacao_comercial_pdf', true)
+            ->assertJsonCount(1, 'data.anexos.arquivos');
+
+        Queue::assertPushed(SendEmailJob::class, function (SendEmailJob $job): bool {
+            $attachments = $job->payload['attachments'] ?? [];
+
+            return count($attachments) === 1
+                && ($attachments[0]['filename'] ?? null) === 'apresentacao-comercial-proposta.pdf';
+        });
+    }
+
+    public function test_funil_2_enviar_email_returns_422_when_both_pdf_flags_are_false(): void
+    {
+        Queue::fake();
+
+        $user = $this->createAuthenticatedUser();
+        $pessoaUuid = $this->createPessoaCard();
+        $pipelineUuid = $this->createPipelineRow([
+            'pessoa_uuid' => $pessoaUuid,
+            'funil' => 2,
+        ]);
+        $this->createPessoaEmail($pessoaUuid, 'principal@example.com', true);
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->postJson("/api/comercial/pipelines/{$pipelineUuid}/enviar-email", [
+                'enviar_relacao_clientes_pdf' => false,
+                'enviar_apresentacao_comercial_pdf' => false,
+            ]);
+
+        $response->assertStatus(422)
+            ->assertJsonPath('message', 'Selecione ao menos um PDF para envio.');
+
+        Queue::assertNothingPushed();
+    }
+
+    public function test_funil_2_enviar_email_returns_422_without_principal_email(): void
+    {
+        Queue::fake();
+
+        $user = $this->createAuthenticatedUser();
+        $pessoaUuid = $this->createPessoaCard();
+        $pipelineUuid = $this->createPipelineRow([
+            'pessoa_uuid' => $pessoaUuid,
+            'funil' => 2,
+        ]);
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->postJson("/api/comercial/pipelines/{$pipelineUuid}/enviar-email", []);
+
+        $response->assertStatus(422)
+            ->assertJsonPath('message', 'Nenhum e-mail principal ativo foi encontrado para a pessoa da pipeline.');
+
+        Queue::assertNothingPushed();
+    }
+
+    public function test_funil_2_enviar_email_returns_422_outside_funil_2_or_when_pipeline_is_inactive(): void
+    {
+        Queue::fake();
+
+        $user = $this->createAuthenticatedUser();
+        $pessoaUuid = $this->createPessoaCard();
+        $this->createPessoaEmail($pessoaUuid, 'principal@example.com', true);
+
+        $pipelineForaDoFunil = $this->createPipelineRow([
+            'pessoa_uuid' => $pessoaUuid,
+            'funil' => 3,
+        ]);
+
+        $pipelineInativa = $this->createPipelineRow([
+            'pessoa_uuid' => $pessoaUuid,
+            'funil' => 2,
+            'ativo' => false,
+        ]);
+
+        $this->actingAs($user, 'sanctum')
+            ->postJson("/api/comercial/pipelines/{$pipelineForaDoFunil}/enviar-email", [])
+            ->assertStatus(422)
+            ->assertJsonPath('message', 'O e-mail comercial so pode ser enviado quando a pipeline estiver no funil 2.');
+
+        $this->actingAs($user, 'sanctum')
+            ->postJson("/api/comercial/pipelines/{$pipelineInativa}/enviar-email", [])
+            ->assertStatus(422)
+            ->assertJsonPath('message', 'O e-mail comercial so pode ser enviado para pipeline ativa.');
+
+        Queue::assertNothingPushed();
     }
 
     public function test_update_returns_422_when_pipeline_is_not_in_funil_4(): void
@@ -2601,6 +2902,64 @@ HTML;
         ]);
 
         return $uuid;
+    }
+
+    private function createPessoaEndereco(
+        string $pessoaUuid,
+        string $cidadeNome,
+        string $estadoUf,
+        bool $principal = true,
+        bool $ativo = true
+    ): string {
+        $estado = Estado::create([
+            'uuid' => (string) Str::uuid(),
+            'nome' => 'ESTADO ' . $estadoUf . ' ' . Str::upper(Str::random(4)),
+            'uf' => $estadoUf,
+            'ativo' => true,
+        ]);
+
+        $cidade = Cidade::create([
+            'uuid' => (string) Str::uuid(),
+            'nome' => $cidadeNome,
+            'estado_id' => $estado->id,
+            'ativo' => true,
+        ]);
+
+        $uuid = (string) Str::uuid();
+        $now = now();
+
+        DB::table('crm.endereco')->insert([
+            'uuid' => $uuid,
+            'pessoa_uuid' => $pessoaUuid,
+            'tipo' => 'COMERCIAL',
+            'cep' => '78000-000',
+            'cidade_uuid' => $cidade->uuid,
+            'logradouro' => 'Rua Comercial',
+            'numero' => '100',
+            'complemento' => null,
+            'bairro' => 'Centro',
+            'principal' => $principal,
+            'ativo' => $ativo,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        return $uuid;
+    }
+
+    private function fakePdfGenerator(): PdfGenerator
+    {
+        return new class extends PdfGenerator
+        {
+            public array $receivedHtml = [];
+
+            public function generate(string $html): string
+            {
+                $this->receivedHtml[] = $html;
+
+                return 'PDF_SIMULADO::' . $html;
+            }
+        };
     }
 
     private function createProdutoServico(string $empresaUuid, string $nome): string

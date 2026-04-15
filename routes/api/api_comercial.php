@@ -42,6 +42,8 @@ Route::middleware('auth:sanctum')->prefix('comercial')->group(function () {
     Route::get('pipelines/{uuid}/logs', [PipelineController::class, 'logs']);
     Route::get('pipelines/{uuid}/documentos', [PipelineController::class, 'documentos']);
     Route::post('pipelines/{uuid}/documentos', [PipelineController::class, 'storeDocumento']);
+    Route::get('pipelines/{uuid}/enviar-email/preview/{tipo}', [PipelineController::class, 'previewEmailPdf']);
+    Route::post('pipelines/{uuid}/enviar-email', [PipelineController::class, 'enviarEmail']);
     Route::delete('pipelines/{uuid}/documentos/{documento}', [PipelineController::class, 'destroyDocumento']);
     Route::get('pipelines/{uuid}/documentos/{documento}/download', [PipelineController::class, 'downloadDocumento']);
     Route::get(
