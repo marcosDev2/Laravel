@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Repositories\Faturamento\ParametroFaturaRepository;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Queue;
@@ -484,6 +485,54 @@ class PipelineCrudTest extends TestCase
             )
             ->assertJsonPath('data.0.previsao_termino', null)
             ->assertJsonPath('data.0.pronto', false);
+    }
+
+    public function test_index_uses_funil_sla_to_calculate_previsao_termino_and_status(): void
+    {
+        Carbon::setTestNow('2026-04-15 10:00:00');
+
+        try {
+            $user = $this->createAuthenticatedUser();
+            $pessoaUuid = $this->createPessoaCard([
+                'nome' => 'PIPELINE COM SLA',
+                'cpf_cnpj' => '60075509000188',
+                'posto' => true,
+            ]);
+
+            $pipelineUuid = $this->createPipelineRow([
+                'pessoa_uuid' => $pessoaUuid,
+                'funil' => 2,
+                'nome_contato' => 'SLA ATIVO',
+                'created_at' => now()->subDays(6),
+                'updated_at' => now()->subDays(3),
+            ]);
+
+            DB::table('comercial.pipeline_sla_funil')->insert([
+                'uuid' => (string) Str::uuid(),
+                'funil' => 2,
+                'dias' => 3,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            DB::table('comercial.transacoes_funil')->insert([
+                'uuid' => (string) Str::uuid(),
+                'pipeline_uuid' => $pipelineUuid,
+                'funil' => 2,
+                'data' => now()->subDays(3),
+            ]);
+
+            $response = $this->actingAs($user, 'sanctum')->getJson("/api/comercial/pipelines?funil=2&pessoa_uuid={$pessoaUuid}");
+
+            $response->assertOk()
+                ->assertJsonCount(1, 'data')
+                ->assertJsonPath('data.0.uuid', $pipelineUuid)
+                ->assertJsonPath('data.0.sla_dias', 3)
+                ->assertJsonPath('data.0.previsao_termino', '2026-04-15')
+                ->assertJsonPath('data.0.status_sla', 'NO_PRAZO');
+        } finally {
+            Carbon::setTestNow();
+        }
     }
 
     public function test_index_returns_document_count_for_funil_3_and_keeps_current_texts_for_funis_6_7_8(): void

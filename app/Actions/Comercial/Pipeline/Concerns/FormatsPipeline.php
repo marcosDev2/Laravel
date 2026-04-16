@@ -13,6 +13,8 @@ use App\Models\Comercial\Pipeline\TransacaoFunil;
 use App\Models\Crm\Pessoa;
 use App\Models\Crm\SocioVinculo;
 use App\Support\Comercial\SocioDocumentoTipoCatalog;
+use App\Support\Comercial\PipelineFunilCatalog;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 
 trait FormatsPipeline
@@ -20,6 +22,7 @@ trait FormatsPipeline
     protected function formatPipelineKanbanCard(Pipeline $pipeline): array
     {
         $tipoEmpresa = $this->resolveTipoEmpresa($pipeline);
+        $sla = $this->resolvePipelineSla($pipeline);
 
         return [
             'uuid' => $pipeline->uuid,
@@ -28,7 +31,9 @@ trait FormatsPipeline
             'tipo_empresa' => $tipoEmpresa,
             'visualizada' => (bool) $pipeline->visualizada,
             'descricao' => $this->formatKanbanDescricao($pipeline),
-            'previsao_termino' => null,
+            'previsao_termino' => $sla['previsao_termino'],
+            'sla_dias' => $sla['dias'],
+            'status_sla' => $sla['status'],
             'funil' => (int) $pipeline->funil,
             'pronto' => false,
         ];
@@ -36,6 +41,8 @@ trait FormatsPipeline
 
     protected function formatPipelineSummary(Pipeline $pipeline): array
     {
+        $sla = $this->resolvePipelineSla($pipeline);
+
         return [
             'uuid' => $pipeline->uuid,
             'nome_contato' => $pipeline->nome_contato,
@@ -57,6 +64,7 @@ trait FormatsPipeline
                 'email' => $pipeline->consultorVenda->email,
                 'telefone' => $pipeline->consultorVenda->telefone,
             ] : null,
+            'sla' => $sla,
             'total_produtos' => (int) ($pipeline->total_produtos ?? 0),
             'total_anotacoes' => (int) ($pipeline->total_anotacoes ?? 0),
             'created_at' => $pipeline->created_at?->toISOString(),
@@ -407,16 +415,7 @@ trait FormatsPipeline
 
     protected function funilTitulo(int $funil): string
     {
-        return [
-            1 => 'Prospeccao',
-            2 => 'Proposta',
-            3 => 'Documentacao',
-            4 => 'Analise de Credito',
-            5 => 'Contrato',
-            6 => 'Ativacao',
-            7 => 'Treinamento',
-            8 => 'Pos Venda',
-        ][$funil] ?? 'Desconhecido';
+        return PipelineFunilCatalog::titulo($funil);
     }
 
     private function formatKanbanDescricao(Pipeline $pipeline): string
@@ -693,5 +692,42 @@ trait FormatsPipeline
                 ])
                 ->all(),
         ];
+    }
+
+    /**
+     * @return array{funil:int, funil_titulo:string, dias:?int, data_inicio:?string, previsao_termino:?string, status:?string}
+     */
+    private function resolvePipelineSla(Pipeline $pipeline): array
+    {
+        $dias = $pipeline->slaFunil?->dias !== null ? (int) $pipeline->slaFunil->dias : null;
+        $inicio = $this->resolveInicioFunilAtual($pipeline);
+        $dataInicio = $inicio?->copy()->startOfDay();
+        $previsaoTermino = null;
+        $status = null;
+
+        if ($dias !== null && $dataInicio instanceof CarbonInterface) {
+            $previsao = $dataInicio->copy()->addDays($dias);
+            $previsaoTermino = $previsao->toDateString();
+            $status = now()->startOfDay()->gt($previsao) ? 'ATRASADO' : 'NO_PRAZO';
+        }
+
+        return [
+            'funil' => (int) $pipeline->funil,
+            'funil_titulo' => $this->funilTitulo((int) $pipeline->funil),
+            'dias' => $dias,
+            'data_inicio' => $dataInicio?->toDateString(),
+            'previsao_termino' => $previsaoTermino,
+            'status' => $status,
+        ];
+    }
+
+    private function resolveInicioFunilAtual(Pipeline $pipeline): ?CarbonInterface
+    {
+        $transacao = $pipeline->transacoesFunil
+            ->where('funil', (int) $pipeline->funil)
+            ->sortByDesc(fn (TransacaoFunil $item) => $item->data?->getTimestamp() ?? 0)
+            ->first();
+
+        return $transacao?->data ?? $pipeline->created_at;
     }
 }

@@ -121,6 +121,14 @@ class PipelineMigrationTest extends TestCase
             'deleted_at',
         ]));
 
+        $this->assertTrue(Schema::hasColumns('comercial.pipeline_sla_funil', [
+            'uuid',
+            'funil',
+            'dias',
+            'created_at',
+            'updated_at',
+        ]));
+
         $this->assertTrue(Schema::hasColumns('comercial.tipo_faturamento_dias', [
             'uuid',
             'tipo_faturamento_uuid',
