@@ -8,4 +8,5 @@ Route::middleware('auth:sanctum')->prefix('lancamento')->group(function () {
     Route::get('health', [LancamentoModuleController::class, 'health']);
     Route::post('/', [LancamentoController::class, 'store']);
     Route::post('{lancamento_item_uuid}/anexos', [LancamentoController::class, 'anexarArquivos']);
+    Route::patch('{lancamento_item_uuid}/cancelar', [LancamentoController::class, 'cancelar']);
 });
