@@ -5,6 +5,7 @@ namespace App\Actions\Auth\MobileRegisterInit;
 use App\Models\Crm\Pessoa;
 use App\Models\User;
 use App\Repositories\Auth\MobileRegisterRepository;
+use App\Services\Auth\TermsOfUseService;
 use App\Services\MobileRegisterInit\MobileRegisterDocumentStorageService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -17,6 +18,7 @@ class RegisterMobileRegisterUserAction
 {
     public function __construct(
         private readonly MobileRegisterRepository $repository,
+        private readonly TermsOfUseService $termsOfUseService,
         private readonly MobileRegisterDocumentStorageService $storageService,
     ) {
     }
@@ -120,6 +122,8 @@ class RegisterMobileRegisterUserAction
                     'ativo' => true,
                     'pessoa_uuid' => $pessoa->uuid,
                 ]);
+
+                $this->termsOfUseService->acceptLatestValidTerm($user, 'cadastro');
 
                 $profile = $this->repository->createProfile([
                     'user_uuid' => $user->uuid,

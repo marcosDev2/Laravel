@@ -36,7 +36,8 @@ class MetaWebhookService
             ->acceptJson()
             ->asJson()
             ->timeout($this->timeout())
-            ->post($this->buildUrl($route), $payload);
+            ->post($this->buildUrl($route), $payload)
+            ->throw();
     }
 
     private function buildUrl(string $route): string

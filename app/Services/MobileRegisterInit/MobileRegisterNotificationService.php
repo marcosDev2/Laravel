@@ -2,6 +2,7 @@
 
 namespace App\Services\MobileRegisterInit;
 
+use Illuminate\Http\Client\RequestException;
 use App\Services\Push\FirebaseNotificationService;
 use App\Services\WhatsApp\MetaWebhookService;
 use Illuminate\Support\Facades\Log;
@@ -33,6 +34,7 @@ class MobileRegisterNotificationService
                 Log::warning('Falha ao enviar token de cadastro por WhatsApp.', [
                     'phone' => $phone,
                     'error' => $exception->getMessage(),
+                    ...$this->whatsappErrorContext($exception),
                 ]);
             }
         }
@@ -82,6 +84,7 @@ class MobileRegisterNotificationService
                     'phone' => $phone,
                     'status' => $status,
                     'error' => $exception->getMessage(),
+                    ...$this->whatsappErrorContext($exception),
                 ]);
             }
         }
@@ -132,5 +135,20 @@ class MobileRegisterNotificationService
         }
 
         return $result;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function whatsappErrorContext(Throwable $exception): array
+    {
+        if (! $exception instanceof RequestException || $exception->response === null) {
+            return [];
+        }
+
+        return [
+            'provider_status' => $exception->response->status(),
+            'provider_body' => $exception->response->body(),
+        ];
     }
 }

@@ -5,7 +5,6 @@ namespace App\Actions\Auth\MobileRegisterInit;
 use App\Repositories\Auth\MobileRegisterRepository;
 use App\Services\MobileRegisterInit\MobileRegisterNotificationService;
 use Illuminate\Validation\ValidationException;
-use Illuminate\Support\Str;
 
 class SendMobileRegisterTokenAction
 {
@@ -26,7 +25,7 @@ class SendMobileRegisterTokenAction
             ]);
         }
 
-        $token = mb_strtoupper(Str::random(6));
+        $token = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
 
         $tokenRecord = $this->repository->createToken([
             'tipo_pessoa' => $tipoPessoa,

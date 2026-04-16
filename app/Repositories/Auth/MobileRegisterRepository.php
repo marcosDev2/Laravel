@@ -33,6 +33,21 @@ class MobileRegisterRepository
             ->first();
     }
 
+    public function findProfileByDocument(string $documento): ?MobileRegisterProfile
+    {
+        return MobileRegisterProfile::query()
+            ->with([
+                'user',
+                'pessoa',
+            ])
+            ->where(function ($query) use ($documento) {
+                $query->whereHas('user', fn ($userQuery) => $userQuery->where('cpf', $documento))
+                    ->orWhereHas('pessoa', fn ($pessoaQuery) => $pessoaQuery->where('cpf_cnpj', $documento));
+            })
+            ->latest('updated_at')
+            ->first();
+    }
+
     public function hasValidToken(string $documento, string $token, int $ttlMinutes = 5): bool
     {
         return MobileRegisterToken::query()

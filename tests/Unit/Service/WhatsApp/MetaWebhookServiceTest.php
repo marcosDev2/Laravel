@@ -4,6 +4,7 @@ namespace Tests\Unit\Service\WhatsApp;
 
 use App\Services\WhatsApp\MetaWebhookService;
 use Illuminate\Http\Client\Request;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -91,6 +92,20 @@ class MetaWebhookServiceTest extends TestCase
                 && $request->method() === 'POST'
                 && $request['to'] === '5511777777777';
         });
+    }
+
+    public function test_post_throws_when_provider_returns_http_error(): void
+    {
+        config()->set('services.meta_webhook.base_url', 'https://whats.example.com/base');
+        config()->set('services.meta_webhook.jwt_key', 'segredo-meta');
+
+        Http::fake([
+            '*' => Http::response(['message' => 'unauthorized'], 401),
+        ]);
+
+        $this->expectException(RequestException::class);
+
+        app(MetaWebhookService::class)->sendRegisterTokenMotorista('5511999999999', 'ABC123');
     }
 
     private function base64UrlDecode(string $value): string

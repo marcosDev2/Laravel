@@ -136,7 +136,7 @@ Sugestao inicial:
 
 ### 1. Solicitacao de token
 
-O usuario informa `cpf` ou documento equivalente, `celular` e `email`, em rota especifica de pessoa fisica ou juridica. O sistema gera um token alfanumerico de 6 caracteres, grava o registro e tenta enviar o token por WhatsApp e por e-mail, sempre que os dois canais estiverem disponiveis.
+O usuario informa `cpf` ou documento equivalente, `celular` e `email`, em rota especifica de pessoa fisica ou juridica. O sistema gera um token numerico de 6 digitos, grava o registro e tenta enviar o token por WhatsApp e por e-mail, sempre que os dois canais estiverem disponiveis.
 
 ### 2. Validacao de token
 
@@ -203,7 +203,7 @@ Entradas minimas:
 
 Regras:
 
-- gerar token alfanumerico de 6 caracteres
+- gerar token numerico de 6 digitos
 - gravar token em `tb_token_cadastro_mobile`
 - persistir `data_criacao`
 - bloquear reenvio por 60 segundos para o mesmo contexto validado pelo legado

@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Auth;
 
 use App\Actions\Auth\MobileRegisterInit\ListMobileDocumentRequirementsAction;
 use App\Actions\Auth\MobileRegisterInit\ListMobileRegisterUsersAction;
+use App\Actions\Auth\MobileRegisterInit\CheckMobileRegisterDocumentAction;
+use App\Actions\Auth\MobileRegisterInit\DiagnoseWhatsAppWebhookAction;
 use App\Actions\Auth\MobileRegisterInit\RegisterMobileRegisterUserAction;
 use App\Actions\Auth\MobileRegisterInit\ResubmitRejectedMobileRegisterAction;
 use App\Actions\Auth\MobileRegisterInit\ReviewMobileRegisterUserAction;
@@ -15,6 +17,7 @@ use App\Actions\Auth\MobileRegisterInit\UpdateMobileDocumentRequirementAction;
 use App\Actions\Auth\MobileRegisterInit\UploadAdminMobileRegisterDocumentsAction;
 use App\Actions\Auth\MobileRegisterInit\ValidateMobileRegisterTokenAction;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Auth\MobileRegisterInit\CheckDocumentRequest;
 use App\Http\Requests\Auth\MobileRegisterInit\ListUsersRequest;
 use App\Http\Requests\Auth\MobileRegisterInit\RegisterPessoaFisicaRequest;
 use App\Http\Requests\Auth\MobileRegisterInit\RegisterPessoaJuridicaRequest;
@@ -25,6 +28,7 @@ use App\Http\Requests\Auth\MobileRegisterInit\StoreDocumentRequirementRequest;
 use App\Http\Requests\Auth\MobileRegisterInit\UpdateDocumentRequirementRequest;
 use App\Http\Requests\Auth\MobileRegisterInit\UploadUserDocumentsRequest;
 use App\Http\Requests\Auth\MobileRegisterInit\ValidateTokenRequest;
+use App\Http\Requests\Auth\MobileRegisterInit\WhatsAppDiagnosticRequest;
 use App\Http\Responses\DataResponse;
 use App\Http\Responses\PaginatedResponse;
 use App\Repositories\Auth\MobileRegisterRepository;
@@ -35,6 +39,8 @@ class MobileRegisterInitController extends Controller
     public function __construct(
         private readonly SendMobileRegisterTokenAction $sendTokenAction,
         private readonly ValidateMobileRegisterTokenAction $validateTokenAction,
+        private readonly CheckMobileRegisterDocumentAction $checkDocumentAction,
+        private readonly DiagnoseWhatsAppWebhookAction $diagnoseWhatsAppWebhookAction,
         private readonly RegisterMobileRegisterUserAction $registerAction,
         private readonly ListMobileRegisterUsersAction $listUsersAction,
         private readonly ShowMobileRegisterUserAction $showUserAction,
@@ -62,6 +68,16 @@ class MobileRegisterInitController extends Controller
     public function validateToken(ValidateTokenRequest $request)
     {
         return DataResponse::make($this->validateTokenAction->execute($request->validated()));
+    }
+
+    public function checkDocument(CheckDocumentRequest $request)
+    {
+        return DataResponse::make($this->checkDocumentAction->execute($request->validated('documento')));
+    }
+
+    public function diagnoseWhatsApp(WhatsAppDiagnosticRequest $request)
+    {
+        return DataResponse::make($this->diagnoseWhatsAppWebhookAction->execute($request->validated()));
     }
 
     public function registerPessoaFisica(RegisterPessoaFisicaRequest $request)

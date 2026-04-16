@@ -46,7 +46,7 @@ Resposta de exemplo:
       "whatsapp": true,
       "email": true
     },
-    "token": "ABC123"
+    "token": "123456"
   }
 }
 ```
@@ -81,7 +81,7 @@ Resposta de exemplo:
       "whatsapp": true,
       "email": true
     },
-    "token": "ABC123"
+    "token": "123456"
   }
 }
 ```
@@ -95,7 +95,7 @@ Body JSON:
 ```json
 {
   "cpf": "11144477735",
-  "token": "ABC123"
+  "token": "123456"
 }
 ```
 
@@ -109,7 +109,54 @@ Resposta de exemplo:
 }
 ```
 
-## 4. Listar documentos requeridos
+## 4. Verificar se já existe cadastro
+
+`POST {{url_api}}/mobile-register-init/verificar-cadastro`
+
+Body JSON:
+
+```json
+{
+  "documento": "12345678901"
+}
+```
+
+Resposta de exemplo sem cadastro:
+
+```json
+{
+  "data": {
+    "documento": "12345678901",
+    "tem_cadastro": false,
+    "tipo_pessoa": null,
+    "status": null,
+    "profile_uuid": null,
+    "user_uuid": null
+  }
+}
+```
+
+Resposta de exemplo com cadastro:
+
+```json
+{
+  "data": {
+    "documento": "12345678000199",
+    "tem_cadastro": true,
+    "tipo_pessoa": "PJ",
+    "status": "P",
+    "profile_uuid": "f85c85f5-3b98-4a04-b644-891ea3f44a27",
+    "user_uuid": "8da4ced7-b38f-475c-b20c-d1a84a81e02d"
+  }
+}
+```
+
+Observação:
+
+- a busca aceita CPF ou CNPJ
+- o backend normaliza pontuação antes de consultar
+
+## 5. Listar documentos requeridos
 
 `GET {{url_api}}/mobile-register-init/documentos-requeridos?tipo_pessoa=PF`
 
@@ -136,7 +183,7 @@ Resposta de exemplo:
 }
 ```
 
-## 5. Cadastro PF
+## 6. Cadastro PF
 
 `POST {{url_api}}/mobile-register-init/pessoa-fisica/cadastro`
 
@@ -175,7 +222,7 @@ Resposta de exemplo:
 }
 ```
 
-## 6. Cadastro PJ
+## 7. Cadastro PJ
 
 `POST {{url_api}}/mobile-register-init/pessoa-juridica/cadastro`
 
@@ -214,7 +261,7 @@ Resposta de exemplo:
 }
 ```
 
-## 7. Consultar cadastro reprovado
+## 8. Consultar cadastro reprovado
 
 `GET {{url_api}}/mobile-register-init/cadastro-reprovado/me`
 
@@ -266,7 +313,7 @@ Resposta de exemplo:
 }
 ```
 
-## 8. Reenviar documentos após reprovação
+## 9. Reenviar documentos após reprovação
 
 `POST {{url_api}}/mobile-register-init/cadastro-reprovado/documentos`
 
@@ -312,7 +359,54 @@ Resposta de exemplo:
 }
 ```
 
-## 9. Listar usuários para análise APROMS
+## 10. Diagnóstico do WhatsApp
+
+`POST {{url_api}}/mobile-register-init/diagnostico/whatsapp`
+
+Autenticação:
+
+- `Bearer token`
+
+Body JSON:
+
+```json
+{
+  "template": "sendRegisterTokenMotorista",
+  "celular": "65999991111",
+  "token": "123456"
+}
+```
+
+Templates aceitos:
+
+- `sendRegisterTokenMotorista`
+- `sendMessageApproveUserMotorista`
+- `sendMessageReproveUserMotorista`
+
+Resposta de exemplo:
+
+```json
+{
+  "data": {
+    "success": true,
+    "template": "sendRegisterTokenMotorista",
+    "to": "5565999991111",
+    "provider_status": 200,
+    "provider_body": {
+      "ok": true
+    }
+  }
+}
+```
+
+Essa rota é útil para validar:
+
+- URL do webhook
+- JWT do webhook
+- resposta real do provedor
+- formatação do número com prefixo `55`
+
+## 11. Listar usuários para análise APROMS
 
 `GET {{url_api}}/mobile-register-init/usuarios?status=P&tipo_pessoa=PF&nome=joao&documento=11144477735&per_page=15`
 
@@ -359,7 +453,7 @@ Resposta de exemplo:
 }
 ```
 
-## 10. Detalhar usuário da análise
+## 12. Detalhar usuário da análise
 
 `GET {{url_api}}/mobile-register-init/usuarios/{profile_uuid}`
 
@@ -415,7 +509,7 @@ Resposta de exemplo:
 }
 ```
 
-## 11. Aprovar usuário
+## 13. Aprovar usuário
 
 `PATCH {{url_api}}/mobile-register-init/usuarios/{profile_uuid}/analise`
 
@@ -462,7 +556,7 @@ Resposta de exemplo:
 }
 ```
 
-## 12. Reprovar usuário
+## 14. Reprovar usuário
 
 `PATCH {{url_api}}/mobile-register-init/usuarios/{profile_uuid}/analise`
 
@@ -507,7 +601,7 @@ Resposta de exemplo:
 }
 ```
 
-## 13. Inativar usuário
+## 15. Inativar usuário
 
 `PATCH {{url_api}}/mobile-register-init/usuarios/{profile_uuid}/analise`
 
@@ -548,7 +642,7 @@ Resposta de exemplo:
 }
 ```
 
-## 14. Upload administrativo de documentos
+## 16. Upload administrativo de documentos
 
 `POST {{url_api}}/mobile-register-init/usuarios/{profile_uuid}/documentos`
 
@@ -568,7 +662,7 @@ Resposta:
 
 - retorna os dados atualizados do perfil com a lista de documentos
 
-## 15. Listar documentos requeridos no admin
+## 17. Listar documentos requeridos no admin
 
 `GET {{url_api}}/mobile-register-init/documentos-requeridos-admin?tipo_pessoa=PF&ativo=true&per_page=15`
 
@@ -609,7 +703,7 @@ Resposta de exemplo:
 }
 ```
 
-## 16. Criar documento requerido
+## 18. Criar documento requerido
 
 `POST {{url_api}}/mobile-register-init/documentos-requeridos`
 
@@ -644,7 +738,7 @@ Resposta de exemplo:
 }
 ```
 
-## 17. Atualizar documento requerido
+## 19. Atualizar documento requerido
 
 `PATCH {{url_api}}/mobile-register-init/documentos-requeridos/{requirement_uuid}`
 
@@ -674,7 +768,7 @@ Resposta de exemplo:
 }
 ```
 
-## 18. Atualizar FCM token
+## 20. Atualizar FCM token
 
 `PATCH {{url_api}}/notificacaoFirebase/onChange`
 
@@ -702,7 +796,7 @@ Resposta de exemplo:
 }
 ```
 
-## 19. Listar inbox de notificações
+## 21. Listar inbox de notificações
 
 `GET {{url_api}}/notificacaoFirebase/mensagem?per_page=15`
 
@@ -742,7 +836,7 @@ Resposta de exemplo:
 }
 ```
 
-## 20. Detalhar notificação
+## 22. Detalhar notificação
 
 `GET {{url_api}}/notificacaoFirebase/mensagem/{notification_uuid}`
 
@@ -766,7 +860,7 @@ Resposta de exemplo:
 }
 ```
 
-## 21. Marcar todas as notificações como lidas
+## 23. Marcar todas as notificações como lidas
 
 `PATCH {{url_api}}/notificacaoFirebase/updateTotalLeitura`
 

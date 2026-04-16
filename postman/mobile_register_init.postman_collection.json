@@ -67,7 +67,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"cpf\": \"11144477735\",\n  \"token\": \"ABC123\"\n}",
+              "raw": "{\n  \"cpf\": \"11144477735\",\n  \"token\": \"123456\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -205,6 +205,31 @@
               "raw": "{{url_api}}/mobile-register-init/cadastro-reprovado/documentos",
               "host": ["{{url_api}}"],
               "path": ["mobile-register-init", "cadastro-reprovado", "documentos"]
+            }
+          }
+        },
+        {
+          "name": "Diagnostico WhatsApp",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"template\": \"sendRegisterTokenMotorista\",\n  \"celular\": \"65999991111\",\n  \"token\": \"123456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url_api}}/mobile-register-init/diagnostico/whatsapp",
+              "host": ["{{url_api}}"],
+              "path": ["mobile-register-init", "diagnostico", "whatsapp"]
             }
           }
         }

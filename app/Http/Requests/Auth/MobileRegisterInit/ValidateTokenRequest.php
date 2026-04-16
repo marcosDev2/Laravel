@@ -15,7 +15,7 @@ class ValidateTokenRequest extends FormRequest
     {
         $this->merge([
             'cpf' => preg_replace('/\D/', '', (string) $this->input('cpf', '')),
-            'token' => mb_strtoupper(trim((string) $this->input('token', ''))),
+            'token' => preg_replace('/\D/', '', trim((string) $this->input('token', ''))),
         ]);
     }
 
@@ -23,7 +23,7 @@ class ValidateTokenRequest extends FormRequest
     {
         return [
             'cpf' => ['required', 'string', 'cpf'],
-            'token' => ['required', 'string', 'size:6'],
+            'token' => ['required', 'digits:6'],
         ];
     }
 }

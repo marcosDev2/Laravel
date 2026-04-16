@@ -6,6 +6,7 @@ use App\Models\Auth\MobileDocumentRequirement;
 use App\Models\Auth\MobileRegisterDocument;
 use App\Models\Auth\MobileRegisterProfile;
 use App\Models\Auth\MobileRegisterSubmission;
+use App\Models\Auth\TermsOfUse;
 use App\Models\Crm\Email;
 use App\Models\Crm\Fisica;
 use App\Models\Crm\Juridica;
@@ -65,6 +66,7 @@ class MobileRegisterInitTest extends TestCase
 
         $this->assertIsString($response->json('data.token'));
         $this->assertSame(6, strlen((string) $response->json('data.token')));
+        $this->assertMatchesRegularExpression('/^\d{6}$/', (string) $response->json('data.token'));
 
         $this->assertDatabaseHas('auth.mobile_register_tokens', [
             'tipo_pessoa' => 'PF',
@@ -124,9 +126,58 @@ class MobileRegisterInitTest extends TestCase
             ->assertJsonPath('data.valid', true);
     }
 
+    public function test_check_document_returns_false_when_register_does_not_exist(): void
+    {
+        $response = $this->postJson('/api/mobile-register-init/verificar-cadastro', [
+            'documento' => '12345678901',
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('data.documento', '12345678901')
+            ->assertJsonPath('data.tem_cadastro', false)
+            ->assertJsonPath('data.tipo_pessoa', null)
+            ->assertJsonPath('data.status', null);
+    }
+
+    public function test_check_document_returns_true_when_register_exists_by_pessoa_document(): void
+    {
+        $user = $this->makeUserWithProfile(
+            'P',
+            'PJ',
+            'Empresa Cadastrada',
+            'empresa.cadastrada@example.com',
+            '52998224725',
+            null,
+            null,
+            'device-token-pj',
+            '12345678000199',
+        );
+
+        $response = $this->postJson('/api/mobile-register-init/verificar-cadastro', [
+            'documento' => '12.345.678/0001-99',
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('data.documento', '12345678000199')
+            ->assertJsonPath('data.tem_cadastro', true)
+            ->assertJsonPath('data.tipo_pessoa', 'PJ')
+            ->assertJsonPath('data.status', 'P')
+            ->assertJsonPath('data.user_uuid', $user->uuid)
+            ->assertJsonPath('data.profile_uuid', $user->mobileRegisterProfile->uuid);
+    }
+
     public function test_register_pf_creates_user_profile_submission_and_document(): void
     {
         Storage::fake(config('filesystems.default', 'local'));
+
+        $term = TermsOfUse::create([
+            'uuid' => (string) Str::uuid(),
+            'titulo' => 'Termo PF',
+            'versao' => 'v1',
+            'conteudo' => 'Termo vigente.',
+            'ativo' => true,
+            'vigente_em' => now()->subMinute(),
+        ]);
 
         MobileDocumentRequirement::create([
             'uuid' => (string) Str::uuid(),
@@ -188,6 +239,11 @@ class MobileRegisterInitTest extends TestCase
             'profile_uuid' => MobileRegisterProfile::query()->where('user_uuid', $user->uuid)->value('uuid'),
             'chave' => 'selfie',
         ]);
+        $this->assertDatabaseHas('auth.terms_of_use_acceptances', [
+            'user_uuid' => $user->uuid,
+            'term_uuid' => $term->uuid,
+            'origem' => 'cadastro',
+        ]);
     }
 
     public function test_register_pj_creates_user_profile_submission_and_document(): void
@@ -246,6 +302,50 @@ class MobileRegisterInitTest extends TestCase
             'profile_uuid' => MobileRegisterProfile::query()->where('user_uuid', $user->uuid)->value('uuid'),
             'chave' => 'contrato_social',
         ]);
+    }
+
+    public function test_whatsapp_diagnostic_returns_provider_success_payload(): void
+    {
+        Http::fake([
+            '*' => Http::response(['ok' => true, 'messageId' => '123'], 200),
+        ]);
+
+        $admin = $this->makeAdminUser();
+
+        $response = $this->actingAs($admin, 'sanctum')
+            ->postJson('/api/mobile-register-init/diagnostico/whatsapp', [
+                'template' => 'sendRegisterTokenMotorista',
+                'celular' => '65999991111',
+                'token' => '123456',
+            ]);
+
+        $response->assertOk()
+            ->assertJsonPath('data.success', true)
+            ->assertJsonPath('data.template', 'sendRegisterTokenMotorista')
+            ->assertJsonPath('data.to', '5565999991111')
+            ->assertJsonPath('data.provider_status', 200)
+            ->assertJsonPath('data.provider_body.ok', true);
+    }
+
+    public function test_whatsapp_diagnostic_returns_provider_error_payload(): void
+    {
+        Http::fake([
+            '*' => Http::response(['message' => 'unauthorized'], 401),
+        ]);
+
+        $admin = $this->makeAdminUser();
+
+        $response = $this->actingAs($admin, 'sanctum')
+            ->postJson('/api/mobile-register-init/diagnostico/whatsapp', [
+                'template' => 'sendMessageApproveUserMotorista',
+                'celular' => '65999991111',
+            ]);
+
+        $response->assertOk()
+            ->assertJsonPath('data.success', false)
+            ->assertJsonPath('data.template', 'sendMessageApproveUserMotorista')
+            ->assertJsonPath('data.provider_status', 401)
+            ->assertJsonPath('data.provider_body.message', 'unauthorized');
     }
 
     public function test_show_rejected_me_returns_reason_fields_and_documents(): void
@@ -495,6 +595,7 @@ class MobileRegisterInitTest extends TestCase
         ?string $motivoReprovacao = null,
         ?string $observacaoAnalise = null,
         string $pushToken = 'device-token-default',
+        ?string $pessoaDocumento = null,
     ): User {
         $requirement = MobileDocumentRequirement::query()->firstOrCreate(
             ['chave' => 'selfie'],
@@ -512,7 +613,7 @@ class MobileRegisterInitTest extends TestCase
             'uuid' => (string) Str::uuid(),
             'internacional' => false,
             'ruc' => null,
-            'cpf_cnpj' => $cpf,
+            'cpf_cnpj' => $pessoaDocumento ?? $cpf,
             'pf_pj' => $tipoPessoa,
             'nome' => $nome,
             'cliente' => false,

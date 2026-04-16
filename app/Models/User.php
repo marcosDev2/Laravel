@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Auth\TermsOfUseAcceptance;
 use App\Models\Auth\MobileRegisterProfile;
 use App\Models\Autorizacao\GrupoEmpresarialGrupo;
 use App\Models\Autorizacao\Permissao;
@@ -119,6 +120,11 @@ class User extends Authenticatable
     public function mobileRegisterProfile()
     {
         return $this->hasOne(MobileRegisterProfile::class, 'user_uuid', 'uuid');
+    }
+
+    public function termsOfUseAcceptances()
+    {
+        return $this->hasMany(TermsOfUseAcceptance::class, 'user_uuid', 'uuid');
     }
 
     /**

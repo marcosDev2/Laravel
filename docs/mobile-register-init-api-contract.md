@@ -68,7 +68,32 @@ Body JSON:
 ```json
 {
   "cpf": "11144477735",
-  "token": "ABC123"
+  "token": "123456"
+}
+```
+
+### `POST /api/mobile-register-init/verificar-cadastro`
+
+Body JSON:
+
+```json
+{
+  "documento": "12345678901"
+}
+```
+
+Resposta:
+
+```json
+{
+  "data": {
+    "documento": "12345678901",
+    "tem_cadastro": false,
+    "tipo_pessoa": null,
+    "status": null,
+    "profile_uuid": null,
+    "user_uuid": null
+  }
 }
 ```
 
@@ -233,6 +258,59 @@ Resposta:
 - `notificacoes.push_status`
 - `notificacoes.notification_uuid`
 
+### `POST /api/mobile-register-init/diagnostico/whatsapp`
+
+Autenticada via `auth:sanctum`.
+
+Body JSON:
+
+```json
+{
+  "template": "sendRegisterTokenMotorista",
+  "celular": "65999991111",
+  "token": "123456"
+}
+```
+
+Templates aceitos:
+
+- `sendRegisterTokenMotorista`
+- `sendMessageApproveUserMotorista`
+- `sendMessageReproveUserMotorista`
+
+Resposta de sucesso:
+
+```json
+{
+  "data": {
+    "success": true,
+    "template": "sendRegisterTokenMotorista",
+    "to": "5565999991111",
+    "provider_status": 200,
+    "provider_body": {
+      "ok": true
+    }
+  }
+}
+```
+
+Resposta com erro do provedor:
+
+```json
+{
+  "data": {
+    "success": false,
+    "template": "sendMessageApproveUserMotorista",
+    "to": "5565999991111",
+    "provider_status": 401,
+    "provider_body": {
+      "message": "unauthorized"
+    },
+    "error": "HTTP request returned status code 401..."
+  }
+}
+```
+
 ## Rotas legadas de notificacao Firebase
 
 Todas exigem `auth:sanctum`.
@@ -357,6 +435,9 @@ Rotas configuradas por status:
 - provider: `App\Services\WhatsApp\MetaWebhookService`
 - envio: token, aprovacao e reprovacao
 - comportamento: `best effort`
+- producao: `URL_WHATS` deve apontar direto para o webhook real
+- desenvolvimento local: pode ser usado um proxy local, como `scripts/whats-proxy.mjs`, com `URL_WHATS=http://host.docker.internal:3334/`
+- o proxy local nao deve ser tratado como arquitetura de producao
 
 ### E-mail
 

@@ -5,6 +5,7 @@ namespace App\Actions\Auth;
 use App\Models\User;
 use App\Repositories\Auth\AuthRepository;
 use App\Services\Auth\AuthTokenService;
+use App\Services\Auth\TermsOfUseService;
 use App\Services\Auth\UserAuthContextService;
 use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException;
@@ -14,6 +15,7 @@ class LoginAction
     public function __construct(
         private readonly AuthRepository $authRepository,
         private readonly AuthTokenService $tokenService,
+        private readonly TermsOfUseService $termsOfUseService,
         private readonly UserAuthContextService $contextService,
     ) {
     }
@@ -44,11 +46,14 @@ class LoginAction
 
         $contexto = $this->contextService->autoSelectedContext($user);
 
+        $userData = $this->authRepository->getUserData($user);
+
         return $this->tokenService->issueTokenPair(
             $user,
             $contexto,
             [
-                'cadastro_app' => $this->authRepository->getUserData($user)['cadastro_app'],
+                'cadastro_app' => $userData['cadastro_app'],
+                'termos_uso' => $this->termsOfUseService->summaryForUser($user),
                 'contexto_login' => $this->contextService->buildContextPayload(
                     $user,
                     $contexto['contexto_tipo_pessoa'] ?? null,
