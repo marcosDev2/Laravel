@@ -16,6 +16,8 @@ Este arquivo centraliza os agentes do projeto e quando cada um deve ser usado.
 - Antes de alterar o onboarding mobile de motorista, revisar `docs/mobile-register-init-prd.md`.
 - Em alteracoes do fluxo mobile que disparem WhatsApp/webhook Meta, reutilizar `App\Services\WhatsApp\MetaWebhookService` e a configuracao em `config/services.php`; nao criar cliente HTTP paralelo nem usar `curl` direto em controller/action.
 - No port do fluxo `MobileRegisterInit`, preservar compatibilidade explicita com o legado enquanto nao houver alinhamento funcional para mudar contrato, especialmente em `multipart/form-data` com campo `json`, validacao de token desacoplada do cadastro e semantica real de `usuariosPendentes`.
+- Para novos modulos e novos contratos HTTP que representem vinculo empresarial, usar `uuid_pessoa` como identificador externo canonico; nao criar novas chaves derivadas para o mesmo conceito, como `empresa_uuid` ou `pessoa_uuid`, salvo quando houver exigencia de compatibilidade com contrato legado ja publicado.
+- Quando um modulo novo precisar manter compatibilidade com legado, tratar `empresa_uuid` e `pessoa_uuid` apenas como aliases de entrada/saida e documentar `uuid_pessoa` como chave preferencial do contrato.
 
 
 ## Agentes Disponíveis
