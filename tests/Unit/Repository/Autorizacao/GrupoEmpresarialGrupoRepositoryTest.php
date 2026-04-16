@@ -82,6 +82,140 @@ class GrupoEmpresarialGrupoRepositoryTest extends TestCase
         $this->assertSame($empresaValidaUuid, $empresas[0]['uuid']);
     }
 
+    public function test_list_empresa_options_by_tipo_empresa_requires_active_empresa_specialization(): void
+    {
+        $tipoUuid = (string) DB::table('autorizacao.grupo_empresarial_tipo_pessoa_permitido')
+            ->where('tipo', 'empresa')
+            ->value('uuid');
+        $empresaComEspecializacaoAtivaUuid = (string) Str::uuid();
+        $empresaSemEspecializacaoUuid = (string) Str::uuid();
+        $empresaComEspecializacaoInativaUuid = (string) Str::uuid();
+        $now = now();
+
+        DB::table('crm.pessoa')->insert([
+            [
+                'uuid' => $empresaComEspecializacaoAtivaUuid,
+                'pf_pj' => 'PJ',
+                'nome' => 'EMPRESA COM ESPECIALIZACAO ATIVA',
+                'cpf_cnpj' => '70000000000001',
+                'empresa' => true,
+                'ativo' => true,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ],
+            [
+                'uuid' => $empresaSemEspecializacaoUuid,
+                'pf_pj' => 'PJ',
+                'nome' => 'EMPRESA SEM ESPECIALIZACAO',
+                'cpf_cnpj' => '70000000000002',
+                'empresa' => true,
+                'ativo' => true,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ],
+            [
+                'uuid' => $empresaComEspecializacaoInativaUuid,
+                'pf_pj' => 'PJ',
+                'nome' => 'EMPRESA COM ESPECIALIZACAO INATIVA',
+                'cpf_cnpj' => '70000000000003',
+                'empresa' => true,
+                'ativo' => true,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ],
+        ]);
+
+        DB::table('crm.empresa')->insert([
+            [
+                'uuid' => (string) Str::uuid(),
+                'pessoa_uuid' => $empresaComEspecializacaoAtivaUuid,
+                'ativo' => true,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ],
+            [
+                'uuid' => (string) Str::uuid(),
+                'pessoa_uuid' => $empresaComEspecializacaoInativaUuid,
+                'ativo' => false,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ],
+        ]);
+
+        $repository = app(GrupoEmpresarialGrupoRepository::class);
+        $empresas = $repository->listEmpresaOptionsByTipo($tipoUuid);
+
+        $this->assertCount(1, $empresas);
+        $this->assertSame($empresaComEspecializacaoAtivaUuid, $empresas[0]['uuid']);
+    }
+
+    public function test_list_empresa_options_by_tipo_posto_requires_active_empresa_specialization(): void
+    {
+        $tipoUuid = (string) DB::table('autorizacao.grupo_empresarial_tipo_pessoa_permitido')
+            ->where('tipo', 'posto')
+            ->value('uuid');
+        $postoComEspecializacaoAtivaUuid = (string) Str::uuid();
+        $postoSemEspecializacaoUuid = (string) Str::uuid();
+        $postoComEspecializacaoInativaUuid = (string) Str::uuid();
+        $now = now();
+
+        DB::table('crm.pessoa')->insert([
+            [
+                'uuid' => $postoComEspecializacaoAtivaUuid,
+                'pf_pj' => 'PJ',
+                'nome' => 'POSTO COM ESPECIALIZACAO ATIVA',
+                'cpf_cnpj' => '70000000000011',
+                'posto' => true,
+                'ativo' => true,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ],
+            [
+                'uuid' => $postoSemEspecializacaoUuid,
+                'pf_pj' => 'PJ',
+                'nome' => 'POSTO SEM ESPECIALIZACAO',
+                'cpf_cnpj' => '70000000000012',
+                'posto' => true,
+                'ativo' => true,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ],
+            [
+                'uuid' => $postoComEspecializacaoInativaUuid,
+                'pf_pj' => 'PJ',
+                'nome' => 'POSTO COM ESPECIALIZACAO INATIVA',
+                'cpf_cnpj' => '70000000000013',
+                'posto' => true,
+                'ativo' => true,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ],
+        ]);
+
+        DB::table('crm.empresa')->insert([
+            [
+                'uuid' => (string) Str::uuid(),
+                'pessoa_uuid' => $postoComEspecializacaoAtivaUuid,
+                'ativo' => true,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ],
+            [
+                'uuid' => (string) Str::uuid(),
+                'pessoa_uuid' => $postoComEspecializacaoInativaUuid,
+                'ativo' => false,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ],
+        ]);
+
+        $repository = app(GrupoEmpresarialGrupoRepository::class);
+        $empresas = $repository->listEmpresaOptionsByTipo($tipoUuid);
+
+        $this->assertCount(1, $empresas);
+        $this->assertSame($postoComEspecializacaoAtivaUuid, $empresas[0]['uuid']);
+    }
+
     public function test_list_empresa_options_by_tipo_allows_current_inactive_tipo_when_editing_group(): void
     {
         $tipoUuid = (string) Str::uuid();
@@ -170,6 +304,14 @@ class GrupoEmpresarialGrupoRepositoryTest extends TestCase
             'uuid' => (string) Str::uuid(),
             'pessoa_uuid' => $empresaUuid,
             'grupo_empresarial_uuid' => $outroGrupoUuid,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        DB::table('crm.empresa')->insert([
+            'uuid' => (string) Str::uuid(),
+            'pessoa_uuid' => $empresaUuid,
+            'ativo' => true,
             'created_at' => $now,
             'updated_at' => $now,
         ]);
