@@ -11,12 +11,13 @@
     "require": {
         "php": "^8.2",
         "aws/aws-sdk-php": "^3.0",
+        "docusign/esign-client": "^3.0",
         "laravel/framework": "^12.0",
         "laravel/sanctum": "^4.3",
         "laravel/tinker": "^2.10.1",
         "laravellegends/pt-br-validator": "^12.2",
-        "maatwebsite/excel": "^3.1.68",
         "league/flysystem-aws-s3-v3": "^3.0",
+        "maatwebsite/excel": "^3.1.68",
         "nuwave/lighthouse": "*"
     },
     "require-dev": {

@@ -511,7 +511,7 @@ class PipelineRepository
             'anotacoes.anexos',
             'documentos.tipo',
             'documentos.usuario',
-            'transacoesFunil',
+            'transacoesFunil.slaFunil',
         ];
     }
 

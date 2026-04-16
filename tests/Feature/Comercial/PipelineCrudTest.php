@@ -807,6 +807,178 @@ class PipelineCrudTest extends TestCase
             ->assertJsonPath('data.socios.1.documentos_upados', '0/6');
     }
 
+    public function test_show_returns_sla_history_for_each_funil_passed_by_pipeline(): void
+    {
+        Carbon::setTestNow('2026-04-16 10:00:00');
+
+        try {
+            $user = $this->createAuthenticatedUser();
+            $pipelineUuid = $this->createPipelineRow([
+                'funil' => 3,
+                'created_at' => '2026-04-10 08:00:00',
+                'updated_at' => '2026-04-15 14:00:00',
+            ]);
+
+            DB::table('comercial.pipeline_sla_funil')->insert([
+                [
+                    'uuid' => (string) Str::uuid(),
+                    'funil' => 1,
+                    'dias' => 2,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ],
+                [
+                    'uuid' => (string) Str::uuid(),
+                    'funil' => 2,
+                    'dias' => 3,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ],
+                [
+                    'uuid' => (string) Str::uuid(),
+                    'funil' => 3,
+                    'dias' => 4,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ],
+            ]);
+
+            DB::table('comercial.transacoes_funil')->insert([
+                [
+                    'uuid' => (string) Str::uuid(),
+                    'pipeline_uuid' => $pipelineUuid,
+                    'funil' => 1,
+                    'data' => '2026-04-10 08:00:00',
+                ],
+                [
+                    'uuid' => (string) Str::uuid(),
+                    'pipeline_uuid' => $pipelineUuid,
+                    'funil' => 2,
+                    'data' => '2026-04-12 09:00:00',
+                ],
+                [
+                    'uuid' => (string) Str::uuid(),
+                    'pipeline_uuid' => $pipelineUuid,
+                    'funil' => 3,
+                    'data' => '2026-04-15 14:00:00',
+                ],
+            ]);
+
+            $response = $this->actingAs($user, 'sanctum')->getJson("/api/comercial/pipelines/{$pipelineUuid}");
+
+            $response->assertOk()
+                ->assertJsonPath('data.sla.funil', 3)
+                ->assertJsonPath('data.sla.funil_titulo', 'Documentacao')
+                ->assertJsonPath('data.sla.dias', 4)
+                ->assertJsonPath('data.sla.data_inicio', '2026-04-15')
+                ->assertJsonPath('data.sla.previsao_termino', '2026-04-19')
+                ->assertJsonPath('data.sla.status', 'NO_PRAZO')
+                ->assertJsonCount(3, 'data.sla.historico_funis')
+                ->assertJsonPath('data.sla.historico_funis.0.funil', 1)
+                ->assertJsonPath('data.sla.historico_funis.0.funil_titulo', 'Prospeccao')
+                ->assertJsonPath('data.sla.historico_funis.0.dias', 2)
+                ->assertJsonPath('data.sla.historico_funis.0.data_inicio', '2026-04-10')
+                ->assertJsonPath('data.sla.historico_funis.0.data_fim', '2026-04-12')
+                ->assertJsonPath('data.sla.historico_funis.0.previsao_termino', '2026-04-12')
+                ->assertJsonPath('data.sla.historico_funis.0.status', 'CONCLUIDO_NO_PRAZO')
+                ->assertJsonPath('data.sla.historico_funis.1.funil', 2)
+                ->assertJsonPath('data.sla.historico_funis.1.funil_titulo', 'Proposta')
+                ->assertJsonPath('data.sla.historico_funis.1.dias', 3)
+                ->assertJsonPath('data.sla.historico_funis.1.data_inicio', '2026-04-12')
+                ->assertJsonPath('data.sla.historico_funis.1.data_fim', '2026-04-15')
+                ->assertJsonPath('data.sla.historico_funis.1.previsao_termino', '2026-04-15')
+                ->assertJsonPath('data.sla.historico_funis.1.status', 'CONCLUIDO_NO_PRAZO')
+                ->assertJsonPath('data.sla.historico_funis.2.funil', 3)
+                ->assertJsonPath('data.sla.historico_funis.2.funil_titulo', 'Documentacao')
+                ->assertJsonPath('data.sla.historico_funis.2.dias', 4)
+                ->assertJsonPath('data.sla.historico_funis.2.data_inicio', '2026-04-15')
+                ->assertJsonPath('data.sla.historico_funis.2.data_fim', null)
+                ->assertJsonPath('data.sla.historico_funis.2.previsao_termino', '2026-04-19')
+                ->assertJsonPath('data.sla.historico_funis.2.status', 'NO_PRAZO');
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
+
+    public function test_show_returns_unique_sla_history_per_funil_when_pipeline_returns_to_previous_funil(): void
+    {
+        Carbon::setTestNow('2026-04-16 10:00:00');
+
+        try {
+            $user = $this->createAuthenticatedUser();
+            $pipelineUuid = $this->createPipelineRow([
+                'funil' => 2,
+                'created_at' => '2026-04-10 08:00:00',
+                'updated_at' => '2026-04-15 14:00:00',
+            ]);
+
+            DB::table('comercial.pipeline_sla_funil')->insert([
+                [
+                    'uuid' => (string) Str::uuid(),
+                    'funil' => 1,
+                    'dias' => 2,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ],
+                [
+                    'uuid' => (string) Str::uuid(),
+                    'funil' => 2,
+                    'dias' => 3,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ],
+                [
+                    'uuid' => (string) Str::uuid(),
+                    'funil' => 3,
+                    'dias' => 4,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ],
+            ]);
+
+            DB::table('comercial.transacoes_funil')->insert([
+                [
+                    'uuid' => (string) Str::uuid(),
+                    'pipeline_uuid' => $pipelineUuid,
+                    'funil' => 1,
+                    'data' => '2026-04-10 08:00:00',
+                ],
+                [
+                    'uuid' => (string) Str::uuid(),
+                    'pipeline_uuid' => $pipelineUuid,
+                    'funil' => 2,
+                    'data' => '2026-04-12 09:00:00',
+                ],
+                [
+                    'uuid' => (string) Str::uuid(),
+                    'pipeline_uuid' => $pipelineUuid,
+                    'funil' => 3,
+                    'data' => '2026-04-14 11:00:00',
+                ],
+                [
+                    'uuid' => (string) Str::uuid(),
+                    'pipeline_uuid' => $pipelineUuid,
+                    'funil' => 2,
+                    'data' => '2026-04-15 14:00:00',
+                ],
+            ]);
+
+            $response = $this->actingAs($user, 'sanctum')->getJson("/api/comercial/pipelines/{$pipelineUuid}");
+
+            $response->assertOk()
+                ->assertJsonCount(3, 'data.sla.historico_funis')
+                ->assertJsonPath('data.sla.historico_funis.0.funil', 1)
+                ->assertJsonPath('data.sla.historico_funis.1.funil', 2)
+                ->assertJsonPath('data.sla.historico_funis.2.funil', 3)
+                ->assertJsonPath('data.sla.historico_funis.1.data_inicio', '2026-04-15')
+                ->assertJsonPath('data.sla.historico_funis.1.data_fim', null)
+                ->assertJsonPath('data.sla.historico_funis.1.previsao_termino', '2026-04-18')
+                ->assertJsonPath('data.sla.historico_funis.1.status', 'NO_PRAZO');
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
+
     public function test_show_returns_produtos_in_flat_shape_using_latest_log_metadata(): void
     {
         $oldAuthor = $this->createAuthenticatedUser();

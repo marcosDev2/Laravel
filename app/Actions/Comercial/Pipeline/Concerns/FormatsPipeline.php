@@ -96,6 +96,7 @@ trait FormatsPipeline
         return array_merge(
             $this->formatPipelineSummary($pipeline),
             [
+                'sla' => $this->resolvePipelineSla($pipeline, true),
                 'produtos' => $pipeline->produtos
                     ->sortBy(fn (PipelineProduto $produto) => $produto->produtoServico?->nome ?? '')
                     ->values()
@@ -697,25 +698,83 @@ trait FormatsPipeline
     /**
      * @return array{funil:int, funil_titulo:string, dias:?int, data_inicio:?string, previsao_termino:?string, status:?string}
      */
-    private function resolvePipelineSla(Pipeline $pipeline): array
+    private function resolvePipelineSla(Pipeline $pipeline, bool $includeHistory = false): array
     {
         $dias = $pipeline->slaFunil?->dias !== null ? (int) $pipeline->slaFunil->dias : null;
         $inicio = $this->resolveInicioFunilAtual($pipeline);
+        $sla = $this->formatSlaSnapshot(
+            (int) $pipeline->funil,
+            $dias,
+            $inicio,
+        );
+        unset($sla['data_fim']);
+
+        if ($includeHistory) {
+            $sla['historico_funis'] = $this->resolvePipelineSlaHistorico($pipeline);
+        }
+
+        return $sla;
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function resolvePipelineSlaHistorico(Pipeline $pipeline): array
+    {
+        $transacoes = $pipeline->transacoesFunil
+            ->sortBy('data')
+            ->values();
+
+        $historicoPorFunil = [];
+
+        $transacoes->each(function (TransacaoFunil $transacao, int $index) use ($transacoes, &$historicoPorFunil): void {
+                /** @var TransacaoFunil|null $proxima */
+                $proxima = $transacoes->get($index + 1);
+
+                $historicoPorFunil[(int) $transacao->funil] = $this->formatSlaSnapshot(
+                    (int) $transacao->funil,
+                    $transacao->slaFunil?->dias !== null ? (int) $transacao->slaFunil->dias : null,
+                    $transacao->data,
+                    $proxima?->data,
+                );
+            });
+
+        ksort($historicoPorFunil);
+
+        return array_values($historicoPorFunil);
+    }
+
+    /**
+     * @return array{funil:int, funil_titulo:string, dias:?int, data_inicio:?string, previsao_termino:?string, status:?string, data_fim:?string}
+     */
+    private function formatSlaSnapshot(
+        int $funil,
+        ?int $dias,
+        ?CarbonInterface $inicio,
+        ?CarbonInterface $fim = null,
+    ): array {
         $dataInicio = $inicio?->copy()->startOfDay();
+        $dataFim = $fim?->copy()->startOfDay();
         $previsaoTermino = null;
         $status = null;
 
         if ($dias !== null && $dataInicio instanceof CarbonInterface) {
             $previsao = $dataInicio->copy()->addDays($dias);
             $previsaoTermino = $previsao->toDateString();
-            $status = now()->startOfDay()->gt($previsao) ? 'ATRASADO' : 'NO_PRAZO';
+
+            if ($dataFim instanceof CarbonInterface) {
+                $status = $dataFim->gt($previsao) ? 'CONCLUIDO_ATRASADO' : 'CONCLUIDO_NO_PRAZO';
+            } else {
+                $status = now()->startOfDay()->gt($previsao) ? 'ATRASADO' : 'NO_PRAZO';
+            }
         }
 
         return [
-            'funil' => (int) $pipeline->funil,
-            'funil_titulo' => $this->funilTitulo((int) $pipeline->funil),
+            'funil' => $funil,
+            'funil_titulo' => $this->funilTitulo($funil),
             'dias' => $dias,
             'data_inicio' => $dataInicio?->toDateString(),
+            'data_fim' => $dataFim?->toDateString(),
             'previsao_termino' => $previsaoTermino,
             'status' => $status,
         ];
