@@ -16,7 +16,9 @@ class DeletePermissaoGrupoAction
     {
         $grupo = $this->repository->findByIdOrFail($id);
 
-        if (mb_strtoupper((string) $grupo->grupo_nome) === 'ROOT ADMIN' || (int) $grupo->nivel_acesso >= 4) {
+        $grupoNome = mb_strtoupper((string) $grupo->grupo_nome);
+
+        if ($grupoNome === 'ROOT ADMIN' || (int) $grupo->nivel_acesso >= 4) {
             throw new HttpException(403, 'Grupo root admin nao pode ser excluido.');
         }
 

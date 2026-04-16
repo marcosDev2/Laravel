@@ -19,7 +19,7 @@ class UsuariosAuthSeederTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_usuarios_auth_seeder_creates_posto_hierarchy_and_keeps_rogerio_full_access(): void
+    public function test_usuarios_auth_seeder_creates_posto_hierarchy_and_keeps_root_full_access(): void
     {
         $this->seedRequiredData();
 
@@ -57,6 +57,11 @@ class UsuariosAuthSeederTest extends TestCase
         $this->assertSame(4, (int) $rootGroup->nivel_acesso);
         $this->assertSame(2, (int) $postoAdminGroup->nivel_acesso);
         $this->assertSame(1, (int) $postoOperadorGroup->nivel_acesso);
+
+        $this->assertDatabaseHas('autorizacao.usuario_permissao_grupo', [
+            'usuario_uuid' => $admin->uuid,
+            'grupo_uuid' => $rootGroup->uuid,
+        ]);
 
         $this->assertSame(
             Permissao::query()->count(),

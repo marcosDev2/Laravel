@@ -21,21 +21,22 @@ class AdminPermissaoSeeder extends Seeder
         $adminGroup->permissoes()->sync($todasPermissoes);
         $rootGroup->permissoes()->sync($todasPermissoes);
 
-        $admin = User::where('email', 'admin@example.com')->first();
+        $root = User::query()->withTrashed()->where('email', 'admin@example.com')->first();
 
-        if ($admin) {
-            $admin->gruposPermissao()->syncWithoutDetaching([
-                $adminGroup->uuid => ['uuid' => (string) Str::uuid()],
-            ]);
+        if ($root) {
+            if (method_exists($root, 'restore')) {
+                $root->restore();
+            }
 
-            $admin->permissoesNegadas()->detach();
+            $root->gruposPermissao()->sync([$rootGroup->uuid]);
+            $root->permissoesNegadas()->detach();
         }
 
         $this->command->info("Grupo ADMIN criado com {$adminGroup->permissoes()->count()} permissões.");
         $this->command->info("Grupo ROOT ADMIN criado com {$rootGroup->permissoes()->count()} permissões.");
 
-        if ($admin) {
-            $this->command->info("Usuário admin@example.com vinculado ao grupo ADMIN.");
+        if ($root) {
+            $this->command->info("Usuário admin@example.com vinculado ao grupo ROOT ADMIN.");
         }
     }
 

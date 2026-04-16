@@ -136,7 +136,7 @@ class PermissaoCatalogAndGrupoTest extends TestCase
         ]);
     }
 
-    public function test_delete_group_allows_superadmin_level_groups(): void
+    public function test_delete_group_allows_super_admin_group(): void
     {
         $admin = $this->createSuperAdmin();
         $groupUuid = $this->createGrupoWithPermissoes('SUPER ADMIN', [], 3);
