@@ -35,9 +35,11 @@ class PipelineRepository
                 'pessoa.contatos',
                 'pessoa.telefones',
                 'pessoa.emails',
+                'slaFunil',
                 'produtos.produtoServico',
                 'produtos.detalhe.tipoFaturamento.dias.planoPagamento',
                 'analiseCredito.parecerAltaDirecao',
+                'transacoesFunil',
             ])
             ->withCount([
                 'documentos as total_documentos',
@@ -482,6 +484,8 @@ class PipelineRepository
             'canalOrigem',
             'pessoa',
             'consultorVenda',
+            'slaFunil',
+            'transacoesFunil',
         ])->loadCount([
             'produtos as total_produtos',
             'anotacoes as total_anotacoes',
@@ -494,8 +498,10 @@ class PipelineRepository
             'canalOrigem',
             'pessoa',
             'pessoa.sociosVinculos.pessoaSocio',
+            'pessoa.sociosVinculos.pessoaSocio.socio.documentos',
             'pessoa.sociosVinculos.qualificacaoSocio',
             'consultorVenda',
+            'slaFunil',
             'produtos.produtoServico',
             'produtos.detalhe.tipoFaturamento.dias.planoPagamento',
             'analiseCredito.anexos',
@@ -505,7 +511,7 @@ class PipelineRepository
             'anotacoes.anexos',
             'documentos.tipo',
             'documentos.usuario',
-            'transacoesFunil',
+            'transacoesFunil.slaFunil',
         ];
     }
 

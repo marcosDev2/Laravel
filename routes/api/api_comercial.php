@@ -9,6 +9,7 @@ use App\Http\Controllers\Comercial\TabelaDeApoio\CanalOrigemController;
 use App\Http\Controllers\Comercial\TabelaDeApoio\CategoriaProdutoServicoController;
 use App\Http\Controllers\Comercial\TabelaDeApoio\ConsultorVendaController;
 use App\Http\Controllers\Comercial\TabelaDeApoio\MotivoReprovacaoController;
+use App\Http\Controllers\Comercial\TabelaDeApoio\PipelineSlaFunilController;
 use App\Http\Controllers\Comercial\TabelaDeApoio\PlanoPagamentoController;
 use App\Http\Controllers\Comercial\TabelaDeApoio\ProdutoServicoController;
 use App\Http\Controllers\Comercial\TabelaDeApoio\TipoFaturamentoController;
@@ -33,6 +34,11 @@ Route::middleware('auth:sanctum')->prefix('comercial')->group(function () {
         ->parameters(['tipos-faturamento' => 'uuid']);
     Route::apiResource('documento-tipos', PipelineDocumentoTipoController::class)
         ->parameters(['documento-tipos' => 'uuid']);
+
+    Route::get('sla-funis', [PipelineSlaFunilController::class, 'index']);
+    Route::post('sla-funis', [PipelineSlaFunilController::class, 'store']);
+    Route::match(['put', 'patch'], 'sla-funis/{uuid}', [PipelineSlaFunilController::class, 'update']);
+
     Route::put('pipelines/{uuid}/socios', [PessoaSocioController::class, 'upsert']);
     Route::get('socios/{socio_uuid}/documentos', [SocioDocumentoController::class, 'index']);
     Route::put('socios/{socio_uuid}/documentos', [SocioDocumentoController::class, 'upsert']);

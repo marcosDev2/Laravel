@@ -68,6 +68,11 @@ class Pipeline extends BaseModel
         return $this->belongsTo(ConsultorVenda::class, 'consultor_venda_uuid', 'uuid');
     }
 
+    public function slaFunil(): HasOne
+    {
+        return $this->hasOne(PipelineSlaFunil::class, 'funil', 'funil');
+    }
+
     public function produtos(): HasMany
     {
         return $this->hasMany(PipelineProduto::class, 'pipeline_uuid', 'uuid');

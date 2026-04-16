@@ -79,7 +79,7 @@ class PipelineController extends Controller
 
     public function show(string $uuid): JsonResponse
     {
-        return response()->json($this->showAction->execute($uuid));
+        return response()->json($this->showAction->execute($uuid), 200, [], JSON_UNESCAPED_SLASHES);
     }
 
     public function store(StorePipelineRequest $request): JsonResponse

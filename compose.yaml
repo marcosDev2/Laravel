@@ -17,7 +17,7 @@ services:
             XDEBUG_MODE: "${SAIL_XDEBUG_MODE:-off}"
             XDEBUG_CONFIG: "${SAIL_XDEBUG_CONFIG:-client_host=host.docker.internal}"
             IGNITION_LOCAL_SITES_PATH: "${PWD}"
-            QUEUE_CONNECTION: "${QUEUE_CONNECTION:-redis}"
+            QUEUE_CONNECTION: "${QUEUE_CONNECTION:-database}"
             REDIS_CLIENT: "${REDIS_CLIENT:-phpredis}"
             REDIS_HOST: "${REDIS_HOST:-redis}"
             REDIS_PASSWORD: "${REDIS_PASSWORD:-null}"
@@ -30,6 +30,8 @@ services:
             MAIL_PASSWORD: "${MAIL_PASSWORD:-null}"
             MAIL_FROM_ADDRESS: "${MAIL_FROM_ADDRESS:-hello@example.com}"
             MAIL_FROM_NAME: "${MAIL_FROM_NAME:-Laravel}"
+            PUPPETEER_CACHE_DIR: "${PUPPETEER_CACHE_DIR:-/home/sail/.cache/puppeteer}"
+            BROWSERSHOT_CHROME_PATH: "${BROWSERSHOT_CHROME_PATH:-}"
         volumes:
             - ".:/var/www/html"
         networks:
@@ -41,15 +43,15 @@ services:
 
     mail.queue:
         build:
-            context: "./vendor/laravel/sail/runtimes/8.4"
-            dockerfile: Dockerfile
+            context: "."
+            dockerfile: docker/laravel/Dockerfile
             args:
                 WWWGROUP: "${WWWGROUP}"
         image: "sail-8.4/app"
         environment:
             WWWUSER: "${WWWUSER}"
             LARAVEL_SAIL: 1
-            QUEUE_CONNECTION: "${QUEUE_CONNECTION:-redis}"
+            QUEUE_CONNECTION: "${QUEUE_CONNECTION:-database}"
             REDIS_CLIENT: "${REDIS_CLIENT:-phpredis}"
             REDIS_HOST: "${REDIS_HOST:-redis}"
             REDIS_PASSWORD: "${REDIS_PASSWORD:-null}"
@@ -62,6 +64,8 @@ services:
             MAIL_PASSWORD: "${MAIL_PASSWORD:-null}"
             MAIL_FROM_ADDRESS: "${MAIL_FROM_ADDRESS:-hello@example.com}"
             MAIL_FROM_NAME: "${MAIL_FROM_NAME:-Laravel}"
+            PUPPETEER_CACHE_DIR: "${PUPPETEER_CACHE_DIR:-/home/sail/.cache/puppeteer}"
+            BROWSERSHOT_CHROME_PATH: "${BROWSERSHOT_CHROME_PATH:-}"
             SUPERVISOR_PHP_USER: "sail"
             QUEUE_WORKER_SLEEP: "${QUEUE_WORKER_SLEEP:-3}"
             QUEUE_WORKER_TRIES: "${QUEUE_WORKER_TRIES:-3}"

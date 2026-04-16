@@ -45,4 +45,9 @@ class TransacaoFunil extends BaseModel
     {
         return $this->belongsTo(Pipeline::class, 'pipeline_uuid', 'uuid');
     }
+
+    public function slaFunil(): BelongsTo
+    {
+        return $this->belongsTo(PipelineSlaFunil::class, 'funil', 'funil');
+    }
 }

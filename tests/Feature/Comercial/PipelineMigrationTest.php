@@ -59,6 +59,8 @@ class PipelineMigrationTest extends TestCase
             'parecer_juridico',
             'analise_risco',
             'analise_contabil',
+            'limite_desejado',
+            'parecer_analise',
             'observacoes_finais',
         ]));
 
@@ -117,6 +119,14 @@ class PipelineMigrationTest extends TestCase
             'created_at',
             'updated_at',
             'deleted_at',
+        ]));
+
+        $this->assertTrue(Schema::hasColumns('comercial.pipeline_sla_funil', [
+            'uuid',
+            'funil',
+            'dias',
+            'created_at',
+            'updated_at',
         ]));
 
         $this->assertTrue(Schema::hasColumns('comercial.tipo_faturamento_dias', [

@@ -18,6 +18,8 @@ class UpdatePipelineRequest extends FormRequest
             'parecer_juridico' => ['sometimes', 'nullable', 'string'],
             'analise_risco' => ['sometimes', 'nullable', 'string'],
             'analise_contabil' => ['sometimes', 'nullable', 'string'],
+            'limite_desejado' => ['sometimes', 'nullable', 'numeric', 'min:0'],
+            'parecer_analise' => ['sometimes', 'nullable', 'in:APROVADO,REPROVADO'],
             'observacoes_finais' => ['sometimes', 'nullable', 'string'],
             'referencias_comerciais' => ['sometimes', 'array'],
             'referencias_comerciais.*.empresa' => ['nullable', 'string', 'max:255'],
@@ -43,6 +45,9 @@ class UpdatePipelineRequest extends FormRequest
             'parecer_juridico.string' => 'O parecer juridico deve ser um texto valido.',
             'analise_risco.string' => 'A analise de risco deve ser um texto valido.',
             'analise_contabil.string' => 'A analise contabil deve ser um texto valido.',
+            'limite_desejado.numeric' => 'O limite desejado deve ser um numero valido.',
+            'limite_desejado.min' => 'O limite desejado nao pode ser negativo.',
+            'parecer_analise.in' => 'O parecer da analise deve ser APROVADO ou REPROVADO.',
             'observacoes_finais.string' => 'As observacoes finais devem ser um texto valido.',
             'referencias_comerciais.array' => 'As referencias comerciais devem ser informadas em uma lista.',
             'referencias_comerciais.*.empresa.string' => 'A empresa da referencia comercial deve ser um texto valido.',
@@ -98,6 +103,7 @@ class UpdatePipelineRequest extends FormRequest
             'parecer_juridico',
             'analise_risco',
             'analise_contabil',
+            'parecer_analise',
             'observacoes_finais',
         ] as $field) {
             if ($this->has($field)) {

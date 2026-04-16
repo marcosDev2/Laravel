@@ -23,7 +23,13 @@ class AnaliseCredito extends BaseModel
         'parecer_juridico',
         'analise_risco',
         'analise_contabil',
+        'limite_desejado',
+        'parecer_analise',
         'observacoes_finais',
+    ];
+
+    protected $casts = [
+        'limite_desejado' => 'decimal:2',
     ];
 
     protected array $uppercaseIgnore = [
@@ -31,6 +37,7 @@ class AnaliseCredito extends BaseModel
         'parecer_juridico',
         'analise_risco',
         'analise_contabil',
+        'limite_desejado',
         'observacoes_finais',
     ];
 

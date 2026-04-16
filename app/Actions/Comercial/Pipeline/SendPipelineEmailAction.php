@@ -7,9 +7,12 @@ use App\Services\Comercial\PipelineEmailPdfService;
 use App\Services\Email\BulkEmailService;
 use DomainException;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 
 class SendPipelineEmailAction
 {
+    private const ALLOWED_MESSAGE_HTML_TAGS = '<p><div><br><strong><b><em><i><u><ul><ol><li>';
+
     public function __construct(
         private readonly PipelineRepository $repository,
         private readonly BulkEmailService $bulkEmailService,
@@ -69,7 +72,7 @@ class SendPipelineEmailAction
             'type' => 'comercial_pipeline',
             'queue' => (string) config('queue.email_queues.transactional', 'mail-transactional'),
             'respect_unsubscribe' => false,
-            'correlation_id' => $this->makeCorrelationId($pipeline->uuid, $subject, $recipient['email'], $attachmentNames),
+            'correlation_id' => (string) Str::uuid(),
             'sender' => [
                 'name' => (string) config('mail.from.name', config('app.name')),
                 'email' => (string) config('mail.from.address', 'no-reply@example.com'),
@@ -163,8 +166,9 @@ class SendPipelineEmailAction
         $message = trim((string) ($payload['mensagem'] ?? ''));
         $name = $this->displayName($pipeline);
         $listaAnexos = implode(', ', $attachmentNames);
-        $messageHtml = $message !== '' ? '<p>' . nl2br(e($message)) . '</p>' : '';
-        $messageText = $message !== '' ? "\n\n{$message}" : '';
+        $formattedMessage = $this->formatMessage($message);
+        $messageHtml = $formattedMessage['html'] !== '' ? $formattedMessage['html'] : '';
+        $messageText = $formattedMessage['text'] !== '' ? "\n\n{$formattedMessage['text']}" : '';
 
         return [
             'html' => sprintf(
@@ -183,28 +187,70 @@ class SendPipelineEmailAction
     }
 
     /**
-     * @param  array<int, string>  $attachmentNames
+     * @return array{html:string,text:string}
      */
-    private function makeCorrelationId(string $pipelineUuid, string $subject, string $email, array $attachmentNames): string
+    private function formatMessage(string $message): array
     {
-        $seed = json_encode([
-            'context' => 'comercial_pipeline_email',
-            'pipeline_uuid' => $pipelineUuid,
-            'subject' => $subject,
-            'email' => mb_strtolower($email),
-            'attachments' => $attachmentNames,
-        ], JSON_THROW_ON_ERROR);
+        if ($message === '') {
+            return [
+                'html' => '',
+                'text' => '',
+            ];
+        }
 
-        $hash = sha1($seed);
+        if (!$this->looksLikeHtml($message)) {
+            return [
+                'html' => '<p>' . nl2br(e($message)) . '</p>',
+                'text' => $message,
+            ];
+        }
 
-        return sprintf(
-            '%08s-%04s-5%03s-%04x-%012s',
-            substr($hash, 0, 8),
-            substr($hash, 8, 4),
-            substr($hash, 13, 3),
-            (hexdec(substr($hash, 16, 4)) & 0x3fff) | 0x8000,
-            substr($hash, 20, 12)
-        );
+        $html = $this->sanitizeMessageHtml($message);
+
+        if ($html === '') {
+            $plainText = trim(strip_tags($message));
+
+            return [
+                'html' => $plainText !== '' ? '<p>' . nl2br(e($plainText)) . '</p>' : '',
+                'text' => $plainText,
+            ];
+        }
+
+        return [
+            'html' => $html,
+            'text' => $this->convertHtmlToText($html),
+        ];
+    }
+
+    private function looksLikeHtml(string $message): bool
+    {
+        return preg_match('/<\s*\/?\s*[a-zA-Z][^>]*>/', $message) === 1;
+    }
+
+    private function sanitizeMessageHtml(string $message): string
+    {
+        $sanitized = preg_replace('#<(script|style)\b[^>]*>.*?</\1>#is', '', $message) ?? $message;
+        $sanitized = preg_replace('/<!--.*?-->/s', '', $sanitized) ?? $sanitized;
+        $sanitized = strip_tags($sanitized, self::ALLOWED_MESSAGE_HTML_TAGS);
+        $sanitized = preg_replace('/<\s*(p|div|strong|b|em|i|u|ul|ol|li)(?:\s+[^>]*)?>/i', '<$1>', $sanitized) ?? $sanitized;
+        $sanitized = preg_replace('/<\s*\/\s*(p|div|strong|b|em|i|u|ul|ol|li)\s*>/i', '</$1>', $sanitized) ?? $sanitized;
+        $sanitized = preg_replace('/<\s*br\s*\/?\s*>/i', '<br>', $sanitized) ?? $sanitized;
+
+        return trim($sanitized);
+    }
+
+    private function convertHtmlToText(string $html): string
+    {
+        $text = preg_replace('/<\s*br\s*\/?\s*>/i', "\n", $html) ?? $html;
+        $text = preg_replace('/<\s*\/\s*(p|div)\s*>/i', "\n\n", $text) ?? $text;
+        $text = preg_replace('/<\s*li\s*>/i', '- ', $text) ?? $text;
+        $text = preg_replace('/<\s*\/\s*li\s*>/i', "\n", $text) ?? $text;
+        $text = strip_tags($text);
+        $text = html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $text = preg_replace("/[ \t]+\n/u", "\n", $text) ?? $text;
+        $text = preg_replace("/\n{3,}/u", "\n\n", $text) ?? $text;
+
+        return trim($text);
     }
 
     private function displayName(object $pipeline): string

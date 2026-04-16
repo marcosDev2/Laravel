@@ -4,15 +4,19 @@ namespace App\Services\Comercial;
 
 use App\Models\Comercial\Pipeline\Pipeline;
 use App\Services\Reports\PdfGenerator;
+use App\Services\Reports\PdfPageAppender;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\View;
 
 class PipelineEmailPdfService
 {
-    private const APRESENTACAO_BASE_FILENAME = 'APRESENTAÇÃO COMERCIAL POSTO APROMSNET.pdf';
+    private const APRESENTACAO_POSTO_BASE_FILENAME = 'Apresentação Aproms Posto.pdf';
+
+    private const APRESENTACAO_TRANSPORTADORA_BASE_FILENAME = 'Apresentação Aproms Transportadora.pdf';
 
     public function __construct(
         private readonly PdfGenerator $pdfGenerator,
+        private readonly PdfPageAppender $pdfPageAppender,
     ) {
     }
 
@@ -54,11 +58,17 @@ class PipelineEmailPdfService
         $html = View::make('comercial.pipeline-email.apresentacao-comercial-pdf', [
             'emitido_em' => now(),
             'pipeline' => $pipeline,
-            'apresentacao_base_filename' => self::APRESENTACAO_BASE_FILENAME,
-            'proposta_blocos' => $this->propostaBlocos(),
+            'apresentacao_base_filename' => $this->resolveApresentacaoBaseFilename($pipeline),
+            'cliente_nome' => $this->displayName($pipeline),
+            'tipo_cliente' => $this->isTransportadora($pipeline) ? 'Transportadora' : 'Posto',
+            'produtos' => $this->propostaProdutos($pipeline),
+            'observacoes' => $this->propostaObservacoes($pipeline),
         ])->render();
 
-        return $this->pdfGenerator->generate($html);
+        return $this->pdfPageAppender->appendPage(
+            $this->resolveApresentacaoBasePath($pipeline),
+            $this->pdfGenerator->generate($html)
+        );
     }
 
     /**
@@ -95,31 +105,98 @@ class PipelineEmailPdfService
     }
 
     /**
-     * @return array<int, array{titulo:string,linhas:array<int,string>,observacao:string}>
+     * @return array<int, array{
+     *     nome:string,
+     *     tipo_faturamento:string,
+     *     taxa:string,
+     *     taxa_pagamento_agencia:string,
+     *     planos_pagamento:string
+     * }>
      */
-    private function propostaBlocos(): array
+    private function propostaProdutos(Pipeline $pipeline): array
     {
-        return [
-            [
-                'titulo' => 'Proposta Comercial Carta frete Convencional',
-                'linhas' => [
-                    'Pagamento para o posto 2x por semana (quarta e sexta-feira).',
-                    'Taxa de 0,5% (meio por cento) sobre a movimentacao.',
-                    'Envio de documentos para a associacao 1x por semana via malote ou correio.',
-                ],
-                'observacao' => 'Lembramos que nao existem custos para credenciamento, nem mensalidade ou fidelidade. Os unicos custos que o posto tera sao: taxa de 0,5% e custos de envio de correio (se houver).',
-            ],
-            [
-                'titulo' => 'Proposta Comercial Meio de Pagamento eletronico',
-                'linhas' => [
-                    'Pagamento para o posto 2x por semana (terca e quinta-feira).',
-                    'Taxa de 0,6% sobre a movimentacao.',
-                    'Envio de documentos para a associacao 1x por semana via malote ou correio.',
-                    'Garantimos o pagamento do Meio de Pagamento Eletronico Aproms Net.',
-                ],
-                'observacao' => 'Lembramos que nao existem custos para credenciamento, nem mensalidade ou fidelidade. Os unicos custos que o posto tera sao: taxa de 0,6% e custos de envio de correio (se houver).',
-            ],
+        return collect($pipeline->produtos ?? [])
+            ->sortBy(fn ($produto) => $produto->produtoServico?->nome ?? '')
+            ->values()
+            ->map(function ($produto): array {
+                $detalhe = $produto->detalhe;
+                $dias = collect($detalhe?->tipoFaturamento?->dias ?? [])
+                    ->map(function ($dia): ?string {
+                        $planoNome = trim((string) ($dia->planoPagamento?->nome ?? ''));
+
+                        if ($planoNome === '') {
+                            return null;
+                        }
+
+                        return sprintf('%s (%s dias)', $planoNome, (int) $dia->dias);
+                    })
+                    ->filter()
+                    ->values()
+                    ->implode(', ');
+
+                return [
+                    'nome' => (string) ($produto->produtoServico?->nome ?? 'Produto sem nome'),
+                    'tipo_faturamento' => (string) ($detalhe?->tipoFaturamento?->nome ?? '-'),
+                    'taxa' => $this->formatPercentual($detalhe?->taxa),
+                    'taxa_pagamento_agencia' => $this->formatPercentual($detalhe?->taxa_pagamento_agencia),
+                    'planos_pagamento' => $dias !== '' ? $dias : '-',
+                ];
+            })
+            ->all();
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function propostaObservacoes(Pipeline $pipeline): array
+    {
+        $observacoes = [
+            'Esta pagina foi gerada dinamicamente e complementa a apresentacao comercial base sem alterar o PDF original.',
+            'Os dados listados abaixo refletem a configuracao atual da proposta registrada na pipeline no momento do envio.',
+            'Os planos de pagamento exibidos seguem o cadastro ativo do tipo de faturamento vinculado a cada produto.',
         ];
+
+        if ($this->isTransportadora($pipeline)) {
+            $observacoes[] = 'Para transportadora, a taxa de pagamento de agencia apresentada na tabela segue a configuracao individual de cada produto.';
+        } else {
+            $observacoes[] = 'Para posto, a taxa de pagamento de agencia so aparece quando houver configuracao especifica no produto da proposta.';
+        }
+
+        return $observacoes;
+    }
+
+    private function resolveApresentacaoBasePath(Pipeline $pipeline): string
+    {
+        return base_path($this->resolveApresentacaoBaseFilename($pipeline));
+    }
+
+    private function resolveApresentacaoBaseFilename(Pipeline $pipeline): string
+    {
+        return $this->isTransportadora($pipeline)
+            ? self::APRESENTACAO_TRANSPORTADORA_BASE_FILENAME
+            : self::APRESENTACAO_POSTO_BASE_FILENAME;
+    }
+
+    private function isTransportadora(Pipeline $pipeline): bool
+    {
+        return (bool) ($pipeline->pessoa?->transportadora ?? false);
+    }
+
+    private function formatPercentual(mixed $value): string
+    {
+        if ($value === null || $value === '') {
+            return '-';
+        }
+
+        return number_format((float) $value, 2, ',', '.') . '%';
+    }
+
+    private function displayName(Pipeline $pipeline): string
+    {
+        return (string) ($pipeline->pessoa?->juridica?->nome_fantasia
+            ?: $pipeline->pessoa?->nome
+            ?: $pipeline->nome_contato
+            ?: 'cliente');
     }
 
     /**

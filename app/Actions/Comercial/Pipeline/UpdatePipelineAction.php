@@ -150,6 +150,8 @@ class UpdatePipelineAction
             'parecer_juridico',
             'analise_risco',
             'analise_contabil',
+            'limite_desejado',
+            'parecer_analise',
             'observacoes_finais',
         ] as $field) {
             if (array_key_exists($field, $data)) {
@@ -167,6 +169,8 @@ class UpdatePipelineAction
             'parecer_juridico',
             'analise_risco',
             'analise_contabil',
+            'limite_desejado',
+            'parecer_analise',
             'observacoes_finais',
             'referencias_comerciais',
         ] as $field) {

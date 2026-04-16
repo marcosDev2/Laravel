@@ -631,6 +631,10 @@ Faz soft delete do tipo.
 
 ## Pipelines
 
+Documentacao dedicada para SLA:
+
+- [SLA por Funil no Comercial](./comercial-sla-funil-frontend.md)
+
 ### GET `/api/comercial/pipelines/pessoa`
 
 Lista as pessoas elegiveis para criacao de pipeline.
@@ -685,7 +689,9 @@ Lista pipelines paginados em formato de card para o kanban.
   "cnpj": "05037623000152",
   "tipo_empresa": "P",
   "descricao": "CIOT | Taxa: 5.25% | Fat: 2 | Plan. Pag.: TESTE",
-  "previsao_termino": null,
+  "previsao_termino": "2026-04-19",
+  "sla_dias": 4,
+  "status_sla": "NO_PRAZO",
   "funil": 2,
   "pronto": false
 }
@@ -697,7 +703,9 @@ Lista pipelines paginados em formato de card para o kanban.
 - `funil` deve estar entre `1` e `8`
 - `pessoa_uuid`, `consultor_venda_uuid` e `canal_origem_uuid` filtram por igualdade
 - `nome_contato` usa busca parcial
-- `previsao_termino` sai `null` por enquanto
+- `previsao_termino` depende do SLA configurado para o funil atual
+- `sla_dias` informa o SLA do funil atual
+- `status_sla` pode ser `NO_PRAZO`, `ATRASADO` ou `null`
 - `pronto` sai `false` por enquanto
 - exige autenticacao
 
@@ -747,6 +755,25 @@ Retorna o detalhe completo da pipeline.
     "funil": 4,
     "funil_titulo": "Analise de Credito",
     "ativo": true,
+    "sla": {
+      "funil": 4,
+      "funil_titulo": "Analise de Credito",
+      "dias": 5,
+      "data_inicio": "2026-04-10",
+      "previsao_termino": "2026-04-15",
+      "status": "ATRASADO",
+      "historico_funis": [
+        {
+          "funil": 1,
+          "funil_titulo": "Prospeccao",
+          "dias": 2,
+          "data_inicio": "2026-04-01",
+          "data_fim": "2026-04-03",
+          "previsao_termino": "2026-04-03",
+          "status": "CONCLUIDO_NO_PRAZO"
+        }
+      ]
+    },
     "canal_origem": {},
     "pessoa": {},
     "consultor_venda": {},
@@ -854,6 +881,8 @@ Retorna o detalhe completo da pipeline.
 - `historico[].destacado` fica `true` quando a anotacao pertence ao funil atual da pipeline
 - `historico[].inline` so aparece quando a anotacao tiver anexos inline e devolve `name` e `uuid`
 - `historico[].anexo` so aparece quando a anotacao tiver anexos soltos e devolve somente os `uuid`
+- `sla.historico_funis` devolve no maximo uma entrada por funil
+- se a pipeline passou mais de uma vez pelo mesmo funil, o backend preserva somente a passagem mais recente
 - este endpoint nao retorna a lista completa de logs, anotacoes e transacoes
 - para isso, o front deve usar as rotas especificas abaixo
 - exige autenticacao
