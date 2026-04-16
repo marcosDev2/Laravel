@@ -4,6 +4,7 @@ namespace Tests\Feature\Comercial;
 
 use App\Enums\HistoricoTipo;
 use App\Jobs\Email\SendEmailJob;
+use App\Services\Docusign\DocusignService;
 use App\Models\Crm\Cidade;
 use App\Models\Crm\Estado;
 use App\Models\Faturamento\ParametroFatura;
@@ -16,9 +17,11 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Mockery;
 use Tests\TestCase;
 
 class PipelineCrudTest extends TestCase
@@ -1534,6 +1537,53 @@ class PipelineCrudTest extends TestCase
             ->assertJsonPath('message', 'O preview do e-mail comercial so pode ser gerado quando a pipeline estiver no funil 2.');
     }
 
+    public function test_funil_5_preview_contrato_pdf_returns_inline_pdf(): void
+    {
+        $fakePdfGenerator = $this->fakePdfGenerator();
+        $this->app->instance(PdfGenerator::class, $fakePdfGenerator);
+
+        $user = $this->createAuthenticatedUser();
+        $pessoaUuid = $this->createPessoaCard([
+            'nome' => 'CLIENTE CONTRATO PREVIEW',
+            'posto' => true,
+            'transportadora' => false,
+        ]);
+        $pipelineUuid = $this->createPipelineRow([
+            'pessoa_uuid' => $pessoaUuid,
+            'funil' => 5,
+        ]);
+        $this->createPessoaEmail($pessoaUuid, 'principal@example.com', true);
+        $socioUuid = $this->createSocioPessoa('SOCIO CONTRATO PREVIEW');
+        $this->createPessoaEmail($socioUuid, 'socio@example.com', true);
+        $this->createSocioVinculo($pessoaUuid, $socioUuid, 50);
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->get("/api/comercial/pipelines/{$pipelineUuid}/contrato/preview");
+
+        $response->assertOk();
+        $response->assertHeader('Content-Type', 'application/pdf');
+        $response->assertHeader('Content-Disposition', "inline; filename=\"contrato-pipeline-{$pipelineUuid}.pdf\"");
+        $this->assertStringContainsString('Contrato Comercial', (string) $response->getContent());
+        $this->assertStringContainsString('CLIENTE CONTRATO PREVIEW', (string) $response->getContent());
+        $this->assertStringContainsString('SOCIO CONTRATO PREVIEW', (string) $response->getContent());
+        $this->assertStringContainsString('/assinatura_1/', (string) $response->getContent());
+    }
+
+    public function test_funil_5_preview_contrato_pdf_returns_422_when_pipeline_is_not_in_funil_5(): void
+    {
+        $fakePdfGenerator = $this->fakePdfGenerator();
+        $this->app->instance(PdfGenerator::class, $fakePdfGenerator);
+
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline();
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->get("/api/comercial/pipelines/{$pipelineUuid}/contrato/preview");
+
+        $response->assertStatus(422)
+            ->assertJsonPath('message', 'O preview do contrato so pode ser gerado quando a pipeline estiver no funil 5.');
+    }
+
     public function test_funil_2_enviar_email_accepts_only_relacao_clientes_pdf(): void
     {
         Queue::fake();
@@ -2519,6 +2569,147 @@ class PipelineCrudTest extends TestCase
             ->assertJsonPath('message', 'A pipeline so pode voltar de funil ate a etapa de Analise de Credito.');
     }
 
+    public function test_funil_5_enviar_contrato_envia_para_docusign_e_persiste_registro(): void
+    {
+        Storage::fake((string) config('filesystems.default', 'local'));
+
+        $fakePdfGenerator = $this->fakePdfGenerator();
+        $this->app->instance(PdfGenerator::class, $fakePdfGenerator);
+
+        $docusign = Mockery::mock(DocusignService::class);
+        $docusign->shouldReceive('createEnvelope')
+            ->once()
+            ->withArgs(function (string $pdfBinary, string $filename, string $subject, array $signatarios): bool {
+                $this->assertStringContainsString('Contrato Comercial', $pdfBinary);
+                $this->assertSame(2, count($signatarios));
+                $this->assertSame('cliente.principal@example.com', $signatarios[0]['email']);
+                $this->assertSame('socio.principal@example.com', $signatarios[1]['email']);
+                $this->assertSame('contrato-pipeline-', substr($filename, 0, 18));
+                $this->assertStringContainsString('Contrato Comercial', $subject);
+
+                return true;
+            })
+            ->andReturn([
+                'envelope_id' => 'env-contrato-001',
+                'status' => 'sent',
+            ]);
+        $this->app->instance(DocusignService::class, $docusign);
+
+        $user = $this->createAuthenticatedUser();
+        $pessoaUuid = $this->createPessoaCard([
+            'nome' => 'CLIENTE CONTRATO',
+            'posto' => true,
+            'transportadora' => false,
+        ]);
+        $pipelineUuid = $this->createPipelineRow([
+            'pessoa_uuid' => $pessoaUuid,
+            'funil' => 5,
+        ]);
+
+        $this->createPessoaEmail($pessoaUuid, 'cliente.principal@example.com', true);
+        $socioUuid = $this->createSocioPessoa('SOCIO ASSINANTE');
+        $this->createPessoaEmail($socioUuid, 'socio.principal@example.com', true);
+        $this->createSocioVinculo($pessoaUuid, $socioUuid, 25);
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->postJson("/api/comercial/pipelines/{$pipelineUuid}/contrato/enviar");
+
+        $response->assertOk()
+            ->assertJsonPath('data.pipeline_uuid', $pipelineUuid)
+            ->assertJsonPath('data.envelope_id', 'env-contrato-001')
+            ->assertJsonPath('data.status', 'sent');
+
+        $this->assertDatabaseHas('comercial.pipeline_contrato', [
+            'pipeline_uuid' => $pipelineUuid,
+            'envelope_id' => 'env-contrato-001',
+            'status' => 'sent',
+        ]);
+
+        $arquivoPath = DB::table('comercial.pipeline_contrato')
+            ->where('pipeline_uuid', $pipelineUuid)
+            ->value('arquivo_path');
+
+        Storage::disk((string) config('filesystems.default', 'local'))
+            ->assertExists($arquivoPath);
+    }
+
+    public function test_funil_5_enviar_contrato_returns_422_when_pipeline_is_not_in_funil_5(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline();
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->postJson("/api/comercial/pipelines/{$pipelineUuid}/contrato/enviar");
+
+        $response->assertStatus(422)
+            ->assertJsonPath('message', 'O contrato so pode ser enviado quando a pipeline estiver no funil 5.');
+    }
+
+    public function test_docusign_webhook_completed_updates_contract_and_advances_pipeline_to_funil_6(): void
+    {
+        Http::fake();
+
+        $pipelineUuid = $this->createPipelineRow([
+            'funil' => 5,
+        ]);
+        $contratoUuid = $this->createPipelineContratoRow($pipelineUuid, [
+            'envelope_id' => 'env-webhook-001',
+            'status' => 'sent',
+            'assinado_em' => null,
+        ]);
+
+        $response = $this->postJson('/api/comercial/docusign/webhook', [
+            'envelopeId' => 'env-webhook-001',
+            'status' => 'completed',
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('data.updated', true)
+            ->assertJsonPath('data.pipeline_uuid', $pipelineUuid)
+            ->assertJsonPath('data.status', 'completed');
+
+        $this->assertDatabaseHas('comercial.pipeline_contrato', [
+            'uuid' => $contratoUuid,
+            'pipeline_uuid' => $pipelineUuid,
+            'status' => 'completed',
+        ]);
+
+        $this->assertNotNull(
+            DB::table('comercial.pipeline_contrato')->where('uuid', $contratoUuid)->value('assinado_em')
+        );
+
+        $this->assertDatabaseHas('comercial.pipeline', [
+            'uuid' => $pipelineUuid,
+            'funil' => 6,
+        ]);
+
+        $this->assertDatabaseHas('comercial.transacoes_funil', [
+            'pipeline_uuid' => $pipelineUuid,
+            'funil' => 6,
+        ]);
+    }
+
+    public function test_show_returns_contrato_block_when_pipeline_has_contract(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipelineRow([
+            'funil' => 5,
+        ]);
+        $signedAt = Carbon::parse('2026-04-16 14:30:00');
+
+        $this->createPipelineContratoRow($pipelineUuid, [
+            'status' => 'completed',
+            'assinado_em' => $signedAt,
+        ]);
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->getJson("/api/comercial/pipelines/{$pipelineUuid}");
+
+        $response->assertOk()
+            ->assertJsonPath('data.contrato.status', 'completed')
+            ->assertJsonPath('data.contrato.assinado_em', $signedAt->toISOString());
+    }
+
     public function test_funil_4_parecer_route_requires_motivo_reprovacao_and_inactivates_pipeline_when_reprovado(): void
     {
         $user = $this->createAuthenticatedUser();
@@ -3336,6 +3527,25 @@ HTML;
             'nome_contato' => 'CARD PIPELINE',
             'ativo' => true,
             'visualizada' => false,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ], $overrides));
+
+        return $uuid;
+    }
+
+    private function createPipelineContratoRow(string $pipelineUuid, array $overrides = []): string
+    {
+        $uuid = (string) Str::uuid();
+        $now = now();
+
+        DB::table('comercial.pipeline_contrato')->insert(array_merge([
+            'uuid' => $uuid,
+            'pipeline_uuid' => $pipelineUuid,
+            'envelope_id' => 'env-' . Str::lower(Str::random(10)),
+            'status' => 'sent',
+            'arquivo_path' => sprintf('comercial/pipeline-contrato/%s/contrato.pdf', $pipelineUuid),
+            'assinado_em' => null,
             'created_at' => $now,
             'updated_at' => $now,
         ], $overrides));

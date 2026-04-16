@@ -13,6 +13,11 @@ O foco aqui e uso pratico:
 
 Esta documentacao reflete o codigo atual em **18/03/2026**.
 
+## Documentacoes complementares
+
+- SLA por funil: [docs/comercial-sla-funil-frontend.md](/home/vinao/api-laravel/docs/comercial-sla-funil-frontend.md)
+- Contrato digital no funil 5: [docs/comercial-contrato-frontend.md](/home/vinao/api-laravel/docs/comercial-contrato-frontend.md)
+
 ## Prefixo base
 
 Todas as rotas do modulo usam o prefixo:
