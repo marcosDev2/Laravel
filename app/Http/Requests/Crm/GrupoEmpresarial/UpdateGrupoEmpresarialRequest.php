@@ -22,7 +22,9 @@ class UpdateGrupoEmpresarialRequest extends FormRequest
                 'required',
                 'string',
                 'max:100',
-                Rule::unique('grupo_empresarial', 'nome')->ignore($uuid, 'uuid'),
+                Rule::unique('grupo_empresarial', 'nome')
+                    ->withoutTrashed()
+                    ->ignore($uuid, 'uuid'),
             ],
             'ativo' => ['required', 'boolean'],
         ];

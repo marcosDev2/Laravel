@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Autorizacao\PermissaoGrupo;
 
 use App\Rules\Autorizacao\NivelAcessoPermitidoParaUsuario;
+use App\Services\Autorizacao\PermissaoGrupoAccessService;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -10,7 +11,7 @@ class UpdatePermissaoGrupoRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        return app(PermissaoGrupoAccessService::class)->currentUserIsSuperAdmin();
     }
 
     public function rules(): array
@@ -21,6 +22,7 @@ class UpdatePermissaoGrupoRequest extends FormRequest
                 'string',
                 'max:255',
                 Rule::unique(config('database.default') . '.autorizacao.permissao_grupo', 'grupo_nome')
+                    ->withoutTrashed()
                     ->ignore($this->route('id'), 'uuid'),
             ],
             'tipo_pessoa_permitido_uuid' => [
@@ -35,7 +37,7 @@ class UpdatePermissaoGrupoRequest extends FormRequest
                 'nullable',
                 'integer',
                 'min:1',
-                'max:5',
+                'max:4',
                 new NivelAcessoPermitidoParaUsuario(),
             ],
         ];
@@ -62,7 +64,7 @@ class UpdatePermissaoGrupoRequest extends FormRequest
             'grupo_nome.unique' => 'O nome do grupo de permissão já está em uso.',
             'nivel_acesso.integer' => 'O nível de acesso deve ser um número inteiro.',
             'nivel_acesso.min' => 'O nível de acesso não pode ser menor que 1.',
-            'nivel_acesso.max' => 'O nível de acesso não pode ser maior que 5.',
+            'nivel_acesso.max' => 'O nível de acesso não pode ser maior que 4.',
             'tipo_pessoa_permitido_uuid.uuid' => 'O tipo de pessoa permitido deve ser um UUID válido.',
             'tipo_pessoa_permitido_uuid.exists' => 'O tipo de pessoa permitido informado não existe ou não está ativo.',
         ];

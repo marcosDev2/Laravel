@@ -2,6 +2,9 @@
 
 namespace App\Http\Requests\Auth\User;
 
+use App\Rules\Autorizacao\GrupoEmpresarialDisponivelParaUsuario;
+use App\Models\User;
+use App\Services\Autorizacao\PermissaoGrupoAccessService;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -9,6 +12,16 @@ class SyncGruposEmpresariaisRequest extends FormRequest
 {
     public function authorize(): bool
     {
+        $actor = $this->user();
+        $target = User::query()->with('gruposPermissao')->where('uuid', $this->route('id'))->first();
+
+        if ($actor instanceof User && $target instanceof User) {
+            abort_unless(
+                app(PermissaoGrupoAccessService::class)->userPodeAcessarUsuario($actor, $target),
+                404
+            );
+        }
+
         return true;
     }
 
@@ -22,6 +35,7 @@ class SyncGruposEmpresariaisRequest extends FormRequest
                 'distinct',
                 Rule::exists(config('database.default') . '.autorizacao.grupo_empresarial_grupo', 'uuid')
                     ->where(fn($query) => $query->whereNull('deleted_at')),
+                new GrupoEmpresarialDisponivelParaUsuario(),
             ],
         ];
     }

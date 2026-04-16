@@ -5,6 +5,7 @@ namespace App\Http\Requests\Autorizacao\GrupoEmpresarialGrupo;
 use App\Rules\Autorizacao\PessoaPodeVincularGrupoEmpresarial;
 use App\Rules\Autorizacao\TipoPessoaPermitidoDisponivel;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreGrupoEmpresarialGrupoRequest extends FormRequest
 {
@@ -16,7 +17,13 @@ class StoreGrupoEmpresarialGrupoRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'nome' => ['required', 'string', 'max:255', 'unique:' . config('database.default') . '.autorizacao.grupo_empresarial_grupo,nome'],
+            'nome' => [
+                'required',
+                'string',
+                'max:255',
+                Rule::unique(config('database.default') . '.autorizacao.grupo_empresarial_grupo', 'nome')
+                    ->withoutTrashed(),
+            ],
             'tipo_pessoa_permitido_uuid' => [
                 'required',
                 'uuid',

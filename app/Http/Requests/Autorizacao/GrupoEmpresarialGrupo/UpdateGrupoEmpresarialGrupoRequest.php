@@ -22,6 +22,7 @@ class UpdateGrupoEmpresarialGrupoRequest extends FormRequest
                 'string',
                 'max:255',
                 Rule::unique(config('database.default') . '.autorizacao.grupo_empresarial_grupo', 'nome')
+                    ->withoutTrashed()
                     ->ignore($this->route('id'), 'uuid'),
             ],
             'tipo_pessoa_permitido_uuid' => [

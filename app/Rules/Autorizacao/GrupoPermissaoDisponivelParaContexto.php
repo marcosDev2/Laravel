@@ -21,12 +21,32 @@ class GrupoPermissaoDisponivelParaContexto implements ValidationRule
         }
 
         $accessService = $this->accessService ?? app(PermissaoGrupoAccessService::class);
+        $nivelAtual = $accessService->currentUserNivelMaximoReal();
+
+        if ($nivelAtual >= 4) {
+            return;
+        }
+
+        if ($nivelAtual >= 3) {
+            $disponivelParaRoot = PermissaoGrupo::query()
+                ->where('uuid', $value)
+                ->whereNull('deleted_at')
+                ->where('nivel_acesso', '<=', 3)
+                ->exists();
+
+            if (! $disponivelParaRoot) {
+                $fail('O grupo de permissão informado não está disponível para o contexto ativo ou para o nível de acesso do usuário.');
+            }
+
+            return;
+        }
+
         $contextoTipoPessoa = $accessService->currentContextTipoPessoa();
 
         $query = PermissaoGrupo::query()
             ->where('uuid', $value)
             ->whereNull('deleted_at')
-            ->where('nivel_acesso', '<=', $accessService->currentUserNivelMaximo());
+            ->where('nivel_acesso', '<', $nivelAtual);
 
         if (filled($contextoTipoPessoa)) {
             $query->where(function ($subQuery) use ($contextoTipoPessoa): void {

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Auth\User;
 
+use App\Rules\Autorizacao\GrupoEmpresarialDisponivelParaUsuario;
 use App\Rules\Autorizacao\GrupoPermissaoDisponivelParaContexto;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -53,6 +54,7 @@ class StoreUserRequest extends FormRequest
                 'distinct',
                 Rule::exists(config('database.default').'.autorizacao.grupo_empresarial_grupo', 'uuid')
                     ->where(fn ($query) => $query->whereNull('deleted_at')),
+                new GrupoEmpresarialDisponivelParaUsuario(),
             ],
             'usuario_permissao_grupo' => ['sometimes', 'array'],
             'usuario_permissao_grupo.*' => [

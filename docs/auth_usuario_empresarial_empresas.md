@@ -1,5 +1,7 @@
 # Auth - Empresas por Grupo Empresarial
 
+> Documento legado. As rotas com `empresarial` no caminho foram removidas e a area de usuarios ficou concentrada em `/api/usuarios`.
+
 ## Objetivo
 
 Retornar apenas as empresas vinculadas a um grupo empresarial selecionado na gestao de usuarios.
