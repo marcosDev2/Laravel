@@ -8,6 +8,7 @@ use App\Models\Comercial\Pipeline\Anotacao;
 use App\Models\Comercial\Pipeline\AnotacaoAnexo;
 use App\Models\Comercial\Pipeline\ParecerAltaDirecao;
 use App\Models\Comercial\Pipeline\Pipeline;
+use App\Models\Comercial\Pipeline\PipelineContrato;
 use App\Models\Comercial\Pipeline\PipelineDocumento;
 use App\Models\Comercial\Pipeline\PipelineProduto;
 use App\Models\Comercial\Pipeline\PipelineProdutoDetalhe;
@@ -144,9 +145,36 @@ class PipelineRepository
         return $pipeline->documentos()->create($data);
     }
 
+    public function createContrato(Pipeline $pipeline, array $data): PipelineContrato
+    {
+        return $pipeline->contrato()->create($data);
+    }
+
     public function createAnotacaoAnexo(Anotacao $anotacao, array $data): AnotacaoAnexo
     {
         return $anotacao->anexos()->create($data);
+    }
+
+    public function findContratoByPipelineUuid(string $pipelineUuid): ?PipelineContrato
+    {
+        return PipelineContrato::query()
+            ->where('pipeline_uuid', $pipelineUuid)
+            ->first();
+    }
+
+    public function findContratoByEnvelopeId(string $envelopeId): ?PipelineContrato
+    {
+        return PipelineContrato::query()
+            ->where('envelope_id', $envelopeId)
+            ->first();
+    }
+
+    public function updateContrato(PipelineContrato $contrato, array $data): PipelineContrato
+    {
+        $contrato->fill($data);
+        $contrato->save();
+
+        return $contrato->refresh();
     }
 
     public function findAnotacaoForPipelineOrFail(string $pipelineUuid, string $anotacaoUuid): Anotacao
@@ -511,6 +539,7 @@ class PipelineRepository
             'anotacoes.anexos',
             'documentos.tipo',
             'documentos.usuario',
+            'contrato',
             'transacoesFunil.slaFunil',
         ];
     }

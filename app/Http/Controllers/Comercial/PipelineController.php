@@ -20,8 +20,10 @@ use App\Actions\Comercial\Pipeline\ListPipelineDocumentosAction;
 use App\Actions\Comercial\Pipeline\ListPipelineLogsAction;
 use App\Actions\Comercial\Pipeline\ListPipelinePessoaAction;
 use App\Actions\Comercial\Pipeline\ListTransacoesFunilAction;
+use App\Actions\Comercial\Pipeline\PreviewPipelineContratoPdfAction;
 use App\Actions\Comercial\Pipeline\PreviewPipelineEmailPdfAction;
 use App\Actions\Comercial\Pipeline\SendPipelineEmailAction;
+use App\Actions\Comercial\Pipeline\SendPipelineContratoAction;
 use App\Actions\Comercial\Pipeline\ShowPipelineAction;
 use App\Actions\Comercial\Pipeline\ShowPipelineAnotacaoAction;
 use App\Actions\Comercial\Pipeline\UpsertPipelineParecerAltaDirecaoAction;
@@ -60,8 +62,10 @@ class PipelineController extends Controller
         private readonly ListPipelineDocumentosAction $listDocumentosAction,
         private readonly ShowPipelineAnotacaoAction $showAnotacaoAction,
         private readonly CreatePipelineAnotacaoAction $createAnotacaoAction,
+        private readonly PreviewPipelineContratoPdfAction $previewPipelineContratoPdfAction,
         private readonly PreviewPipelineEmailPdfAction $previewPipelineEmailPdfAction,
         private readonly SendPipelineEmailAction $sendPipelineEmailAction,
+        private readonly SendPipelineContratoAction $sendPipelineContratoAction,
         private readonly DownloadPipelineAnaliseCreditoAnexoAction $downloadAnaliseCreditoAnexoAction,
         private readonly DownloadPipelineAnotacaoAnexoAction $downloadAnotacaoAnexoAction,
         private readonly CreatePipelineDocumentoAction $createDocumentoAction,
@@ -188,6 +192,24 @@ class PipelineController extends Controller
             return response()->json([
                 'data' => $this->sendPipelineEmailAction->execute($uuid, $request->validated()),
             ]);
+        } catch (DomainException $e) {
+            return response()->json(['message' => $e->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+    }
+
+    public function enviarContrato(string $uuid): JsonResponse
+    {
+        try {
+            return response()->json($this->sendPipelineContratoAction->execute($uuid));
+        } catch (DomainException $e) {
+            return response()->json(['message' => $e->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+    }
+
+    public function previewContratoPdf(string $uuid)
+    {
+        try {
+            return $this->previewPipelineContratoPdfAction->execute($uuid);
         } catch (DomainException $e) {
             return response()->json(['message' => $e->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
         }

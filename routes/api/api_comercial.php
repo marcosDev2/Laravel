@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Comercial\ComercialModuleController;
+use App\Http\Controllers\Comercial\DocusignWebhookController;
 use App\Http\Controllers\Comercial\PipelineController;
 use App\Http\Controllers\Comercial\PipelineDocumentoTipoController;
 use App\Http\Controllers\Comercial\PessoaSocioController;
@@ -14,6 +15,10 @@ use App\Http\Controllers\Comercial\TabelaDeApoio\PlanoPagamentoController;
 use App\Http\Controllers\Comercial\TabelaDeApoio\ProdutoServicoController;
 use App\Http\Controllers\Comercial\TabelaDeApoio\TipoFaturamentoController;
 use Illuminate\Support\Facades\Route;
+
+Route::prefix('comercial')->group(function () {
+    Route::post('docusign/webhook', [DocusignWebhookController::class, 'handle']);
+});
 
 Route::middleware('auth:sanctum')->prefix('comercial')->group(function () {
     Route::get('health', [ComercialModuleController::class, 'health']);
@@ -48,6 +53,8 @@ Route::middleware('auth:sanctum')->prefix('comercial')->group(function () {
     Route::get('pipelines/{uuid}/logs', [PipelineController::class, 'logs']);
     Route::get('pipelines/{uuid}/documentos', [PipelineController::class, 'documentos']);
     Route::post('pipelines/{uuid}/documentos', [PipelineController::class, 'storeDocumento']);
+    Route::get('pipelines/{uuid}/contrato/preview', [PipelineController::class, 'previewContratoPdf']);
+    Route::post('pipelines/{uuid}/contrato/enviar', [PipelineController::class, 'enviarContrato']);
     Route::get('pipelines/{uuid}/enviar-email/preview/{tipo}', [PipelineController::class, 'previewEmailPdf']);
     Route::post('pipelines/{uuid}/enviar-email', [PipelineController::class, 'enviarEmail']);
     Route::delete('pipelines/{uuid}/documentos/{documento}', [PipelineController::class, 'destroyDocumento']);

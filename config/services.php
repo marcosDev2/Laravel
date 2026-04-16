@@ -35,4 +35,16 @@ return [
         ],
     ],
 
+    'docusign' => [
+        'base_uri' => env('DOCUSIGN_BASE_URI', 'https://demo.docusign.net/restapi'),
+        'oauth_base_uri' => env('DOCUSIGN_OAUTH_BASE_URI', 'account-d.docusign.com'),
+        'account_id' => env('DOCUSIGN_ACCOUNT_ID'),
+        'user_id' => env('DOCUSIGN_USER_ID'),
+        'integration_key' => env('DOCUSIGN_INTEGRATION_KEY'),
+        'private_key' => env('DOCUSIGN_PRIVATE_KEY'),
+        'private_key_path' => env('DOCUSIGN_PRIVATE_KEY_PATH'),
+        'jwt_expires_in' => (int) env('DOCUSIGN_JWT_EXPIRES_IN', 3600),
+        'contract_storage_disk' => env('PIPELINE_CONTRATO_DISK', env('FILESYSTEM_DISK', 'local')),
+    ],
+
 ];

@@ -77,6 +77,7 @@ trait FormatsPipeline
         return array_merge(
             $this->formatPipelineSummary($pipeline),
             [
+                'contrato' => $this->formatPipelineContrato($pipeline),
                 'produtos' => $pipeline->produtos
                     ->sortBy(fn (PipelineProduto $produto) => $produto->produtoServico?->nome ?? '')
                     ->values()
@@ -97,6 +98,7 @@ trait FormatsPipeline
             $this->formatPipelineSummary($pipeline),
             [
                 'sla' => $this->resolvePipelineSla($pipeline, true),
+                'contrato' => $this->formatPipelineContrato($pipeline),
                 'produtos' => $pipeline->produtos
                     ->sortBy(fn (PipelineProduto $produto) => $produto->produtoServico?->nome ?? '')
                     ->values()
@@ -131,6 +133,20 @@ trait FormatsPipeline
                     ? (string) $produto->detalhe->taxa_pagamento_agencia
                     : null,
             ] : null,
+        ];
+    }
+
+    protected function formatPipelineContrato(Pipeline $pipeline): ?array
+    {
+        $contrato = $pipeline->contrato;
+
+        if ($contrato === null) {
+            return null;
+        }
+
+        return [
+            'status' => $contrato->status,
+            'assinado_em' => $contrato->assinado_em?->toISOString(),
         ];
     }
 
