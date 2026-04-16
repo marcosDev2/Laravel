@@ -887,7 +887,7 @@ class FaturaGenerationTest extends TestCase
         DB::table('lancamento.lancamento_item')->insert([
             'uuid' => $uuid,
             'valor' => $valor,
-            'data' => $data,
+            'data' => $now,
             'peso_chegada' => '0.000',
             'lancamento_beneficiario_status' => 'A',
             'lancamento_status' => 'A',

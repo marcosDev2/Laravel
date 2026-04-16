@@ -14,6 +14,8 @@ class ShowLancamentoAction
             ->leftJoin('comercial.produto_servicos as ps', 'ps.uuid', '=', 'l.produto_uuid')
             ->join('crm.empresa as emp', 'emp.uuid', '=', 'li.empresa_uuid')
             ->join('crm.pessoa as beneficiario', 'beneficiario.uuid', '=', 'emp.pessoa_uuid')
+            ->leftJoin('crm.transportadora as transp', 'transp.pessoa_uuid', '=', 'li.transportadora_uuid')
+            ->leftJoin('crm.pessoa as transportadora', 'transportadora.uuid', '=', 'transp.pessoa_uuid')
             ->where('li.uuid', $uuid)
             ->select([
                 'li.uuid',
@@ -36,6 +38,8 @@ class ShowLancamentoAction
                 'l.produto_uuid',
                 'ps.nome as produto_nome',
                 'beneficiario.uuid as beneficiario_uuid',
+                'transportadora.nome as razao_social_transportadora',
+                'transportadora.cpf_cnpj as cpf_cnpj_transportadora',
             ])
             ->selectSub(function ($query) {
                 $query->from('lancamento.operacoes as op')
@@ -65,7 +69,7 @@ class ShowLancamentoAction
             'data' => [
                 'uuid' => $base->uuid,
                 'valor' => $this->formatMoney($base->valor),
-                'data' => $this->formatDate($base->data),
+                'data' => $this->formatDateTime($base->data),
                 'peso_chegada' => $this->formatNumberNullable($base->peso_chegada, 3),
                 'numero_doc' => $base->numero_doc,
                 'produto_uuid' => $base->produto_uuid,
@@ -77,6 +81,8 @@ class ShowLancamentoAction
                 'empresa_uuid' => $base->empresa_uuid,
                 'beneficiario_uuid' => $base->beneficiario_uuid,
                 'transportadora_uuid' => $base->transportadora_uuid,
+                'razao_social_transportadora' => $base->razao_social_transportadora,
+                'cpf_cnpj_transportadora' => $base->cpf_cnpj_transportadora,
                 'tipo_documento_uuid' => $base->tipo_documento_uuid,
                 'motivo_reprovacao_uuid' => $base->motivo_reprovacao_uuid,
                 'faturado_transportadora' => (bool) $base->faturado_transportadora,
@@ -112,8 +118,8 @@ class ShowLancamentoAction
         return number_format((float) $value, $decimals, '.', '');
     }
 
-    private function formatDate($date): string
+    private function formatDateTime($date): string
     {
-        return Carbon::parse($date)->toDateString();
+        return Carbon::parse($date)->toDateTimeString();
     }
 }

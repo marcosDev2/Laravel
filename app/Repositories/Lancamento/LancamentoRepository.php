@@ -42,6 +42,14 @@ class LancamentoRepository
             ->first();
     }
 
+    public function findProdutoServicoByCodigo(string $codigo): ?object
+    {
+        return DB::table('comercial.produto_servicos')
+            ->select(['uuid', 'nome', 'codigo', 'ativo'])
+            ->whereRaw('upper(codigo) = ?', [strtoupper(trim($codigo))])
+            ->first();
+    }
+
     public function existsDuplicate(string $transportadoraUuid, string $numeroDoc, string $tipoDocumentoUuid, ?float $valor = null, bool $isRodobras = false): ?string
     {
         if ($isRodobras && $valor === null) {
