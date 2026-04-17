@@ -225,7 +225,6 @@ class AnexarArquivosLancamentoTest extends TestCase
             'nome' => 'FRETE DOC '.Str::upper(Str::random(8)),
             'codigo' => 'FRETE',
             'ativo' => true,
-            'empresa_uuid' => $pessoaUuid,
             'created_at' => now(),
             'updated_at' => now(),
         ]);

@@ -2,6 +2,7 @@
 
 namespace App\Actions\Lancamento;
 
+use App\Actions\Lancamento\Validators\ValidarCancelamentoLancamentoPadraoAction;
 use App\Enums\LancamentoStatus;
 use App\Repositories\Faturamento\ConferenciaLogRepository;
 use App\Repositories\Lancamento\LancamentoItemRepository;
@@ -13,6 +14,7 @@ class CancelarLancamentoAction
 {
     public function __construct(
         private readonly LancamentoItemRepository $lancamentoItemRepository,
+        private readonly ValidarCancelamentoLancamentoPadraoAction $validator,
         private readonly ConferenciaLogRepository $logRepository,
     ) {
     }
@@ -27,17 +29,7 @@ class CancelarLancamentoAction
             throw new HttpException(404, 'Lancamento nao encontrado.');
         }
 
-        if ($lancamento->lancamento_status === LancamentoStatus::CANCELADO->value) {
-            throw new HttpException(422, 'Lancamento ja cancelado.');
-        }
-
-        if ((bool) $lancamento->conferido) {
-            throw new HttpException(422, 'Lancamento ja conferido.');
-        }
-
-        if ($lancamento->lancamento_status !== LancamentoStatus::LANCADO->value) {
-            throw new HttpException(422, 'Status atual nao permite cancelamento.');
-        }
+        $this->validator->execute($lancamento);
 
         DB::transaction(function () use ($lancamentoItemUuid, $lancamento, $usuarioUuid, $motivoReprovacaoUuid, &$motivoReprovacaoPersistido): void {
             $updated = $this->lancamentoItemRepository->updateConferenciaByUuidAndStatus(
