@@ -14,8 +14,8 @@ class ReplicarOperacaoPadraoEmpresaAction
     {
         return [
             'data' => $this->service->replicateFromEmpresaBase(
-                $payload['empresa_base_uuid'],
-                $payload['empresa_destino_uuid']
+                $payload['uuid_pessoa_base'],
+                $payload['uuid_pessoa_destino']
             ),
         ];
     }

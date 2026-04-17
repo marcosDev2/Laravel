@@ -40,7 +40,7 @@ class UpdateOperacaoPadraoAction
                 }
             }
 
-            return $operacao->fresh()->load('empresas.empresa');
+            return $operacao->fresh()->load('empresas.empresa.pessoa');
         });
     }
 }

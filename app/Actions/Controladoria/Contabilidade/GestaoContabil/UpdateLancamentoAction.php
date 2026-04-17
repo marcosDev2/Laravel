@@ -33,9 +33,9 @@ class UpdateLancamentoAction
             throw new DomainException('Lançamento não encontrado.');
         }
 
-        $empresaUuid = $payload['empresa_uuid'] ?? $lancamento->empresa_uuid;
-        if (isset($payload['empresa_uuid'])) {
-            $empresaUuid = $this->resolveEmpresa($payload['empresa_uuid']);
+        $empresaUuid = $lancamento->empresa_uuid;
+        if (array_key_exists('uuid_pessoa', $payload)) {
+            $empresaUuid = $this->resolveEmpresa($payload['uuid_pessoa']);
         }
 
         $pessoaUuid = $payload['pessoa_uuid'] ?? $lancamento->pessoa_uuid;

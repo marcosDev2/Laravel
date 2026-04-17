@@ -5,8 +5,10 @@ namespace Tests\Unit\Actions\Controladoria\Historico;
 use App\Actions\Controladoria\Historico\ShowHistoricoAction;
 use App\Models\Controladoria\Historico as HistoricoModel;
 use App\Models\Controladoria\PlanoDeContas as PlanoDeContasModel;
+use App\Models\Crm\Empresa as EmpresaModel;
 use App\Repositories\Controladoria\HistoricoRepository;
 use DomainException;
+use Illuminate\Database\Eloquent\Relations\Pivot;
 use PHPUnit\Framework\TestCase;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 
@@ -195,5 +197,21 @@ class ShowHistoricoActionTest extends TestCase
         $this->assertArrayHasKey('conta_credito_indice', $res['data']);
         $this->assertArrayNotHasKey('conta_debito_id', $res['data']);
         $this->assertArrayNotHasKey('conta_credito_id', $res['data']);
+    }
+
+    public function test_execute_returns_uuid_pessoas_from_empresa_when_pivot_uuid_pessoa_is_missing(): void
+    {
+        $historico = new HistoricoModel(); $historico->uuid = 'u12';
+        $historico->setRelation('contaDebito', null); $historico->setRelation('contaCredito', null);
+
+        $empresa = new EmpresaModel(); $empresa->uuid = 'empresa-1'; $empresa->pessoa_uuid = 'pessoa-1';
+        $empresa->setRelation('pivot', new Pivot(['ativo' => true]));
+        $historico->setRelation('empresas', new EloquentCollection([$empresa]));
+
+        $repo = $this->createMock(HistoricoRepository::class);
+        $repo->method('findByUuid')->willReturn($historico);
+
+        $res = (new ShowHistoricoAction($repo))->execute('u12');
+        $this->assertSame(['pessoa-1'], $res['data']['uuid_pessoas']);
     }
 }

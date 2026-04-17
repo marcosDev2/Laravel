@@ -25,26 +25,27 @@ class CreatePlanoDeContasAction
 
     public function execute(array $data): array
     {
-        $uuidsEmpresa = $this->normalizeEmpresas($data);
+        $uuidPessoas = $this->normalizeEmpresas($data);
 
-        return DB::transaction(function () use ($data, $uuidsEmpresa) {
+        return DB::transaction(function () use ($data, $uuidPessoas) {
             $plano = $this->getOrCreatePlano($data);
 
             $vinculos = [];
-            foreach ($uuidsEmpresa as $uuidEmpresa) {
-                $empresa = $this->getEmpresaOrFail($uuidEmpresa);
+            foreach ($uuidPessoas as $uuidPessoa) {
+                $empresa = $this->getEmpresaOrFail($uuidPessoa);
 
-                $vinculo = $this->getOrCreateVinculoAtivo($empresa->uuid, $plano->uuid);
+                $vinculo = $this->getOrCreateVinculoAtivo($empresa->uuid, $plano->uuid, $empresa->pessoa_uuid);
 
                 $this->applySaldosIniciais(
                     vinculoUuid: $vinculo->uuid,
-                    uuidEmpresa: $uuidEmpresa,
+                    empresaUuid: $empresa->uuid,
+                    uuidPessoa: $empresa->pessoa_uuid,
                     saldosIniciais: $data['saldos_iniciais'] ?? []
                 );
 
                 $vinculos[] = [
+                    'uuid_pessoa' => $empresa->pessoa_uuid,
                     'empresa_uuid' => $empresa->uuid,
-                    'uuid_empresa' => $uuidEmpresa,
                     'empresa_plano_de_contas_uuid' => $vinculo->uuid,
                 ];
             }
@@ -60,10 +61,10 @@ class CreatePlanoDeContasAction
 
     private function normalizeEmpresas(array $data): array
     {
-        $uuids = $data['uuid_empresa'] ?? null;
+        $uuids = $data['uuid_pessoas'] ?? null;
 
         if (empty($uuids)) {
-            throw new DomainException('uuid_empresa é obrigatório.');
+            throw new DomainException('uuid_pessoas é obrigatório.');
         }
 
         $uuids = is_array($uuids) ? $uuids : [$uuids];
@@ -72,7 +73,7 @@ class CreatePlanoDeContasAction
         $uuids = array_values(array_unique(array_filter($uuids)));
 
         if (empty($uuids)) {
-            throw new DomainException('uuid_empresa é obrigatório.');
+            throw new DomainException('uuid_pessoas é obrigatório.');
         }
 
         return $uuids;
@@ -104,20 +105,14 @@ class CreatePlanoDeContasAction
         ]);
     }
 
-    private function getEmpresaOrFail(string $uuidEmpresa)
+    private function getEmpresaOrFail(string $uuidPessoa)
     {
-        $empresa = $this->empresaRepo->findByUuid($uuidEmpresa);
-
-        if (!$empresa) {
-            throw new DomainException("Empresa não encontrada para uuid_empresa: {$uuidEmpresa}");
-        }
-
-        return $empresa;
+        return $this->empresaRepo->getByPessoaUuid($uuidPessoa);
     }
 
-    private function getOrCreateVinculoAtivo(string $empresaUuid, string $planoUuid)
+    private function getOrCreateVinculoAtivo(string $empresaUuid, string $planoUuid, string $uuidPessoa)
     {
-        $vinculo = $this->vinculoRepo->firstOrCreateByEmpresaAndPlano($empresaUuid, $planoUuid);
+        $vinculo = $this->vinculoRepo->firstOrCreateByEmpresaAndPlano($empresaUuid, $planoUuid, $uuidPessoa);
 
         if (!$vinculo->ativo) {
             $vinculo->ativo = true;
@@ -127,14 +122,19 @@ class CreatePlanoDeContasAction
         return $vinculo;
     }
 
-    private function applySaldosIniciais(string $vinculoUuid, string $uuidEmpresa, array $saldosIniciais): void
+    private function applySaldosIniciais(
+        string $vinculoUuid,
+        string $empresaUuid,
+        string $uuidPessoa,
+        array $saldosIniciais
+    ): void
     {
         if (empty($saldosIniciais)) {
             return;
         }
 
         foreach ($saldosIniciais as $item) {
-            if (($item['uuid_empresa'] ?? null) !== $uuidEmpresa) {
+            if (($item['uuid_pessoa'] ?? null) !== $uuidPessoa) {
                 continue;
             }
 
@@ -151,7 +151,8 @@ class CreatePlanoDeContasAction
                 $vinculoUuid,
                 (float) $valor,
                 $date,
-                $uuidEmpresa
+                $empresaUuid,
+                $uuidPessoa
             );
         }
     }

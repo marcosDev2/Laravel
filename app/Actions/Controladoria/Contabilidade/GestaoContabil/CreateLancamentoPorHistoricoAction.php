@@ -27,7 +27,7 @@ class CreateLancamentoPorHistoricoAction
 
     public function execute(array $payload): array
     {
-        $empresaUuid = $this->resolveEmpresa($payload['empresa_uuid'] ?? null);
+        $empresaUuid = $this->resolveEmpresa($payload['uuid_pessoa'] ?? null);
         $pessoaUuid = $this->resolvePessoa($payload['pessoa_uuid'] ?? null);
 
         $historico = $this->historicoRepo->findByUuid($payload['historico_uuid'] ?? '');

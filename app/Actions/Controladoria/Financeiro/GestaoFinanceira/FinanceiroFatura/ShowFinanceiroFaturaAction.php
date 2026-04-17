@@ -56,7 +56,7 @@ class ShowFinanceiroFaturaAction
             'fatura_remanescente' => $faturaRemanescente,
             'fatura_origem_uuid' => $faturaOrigemUuid,
             'fatura_origem_serial' => $faturaOrigemSerial,
-            'empresa_uuid' => $fatura->empresa?->uuid,
+            'uuid_pessoa' => $fatura->uuid_pessoa ?: $fatura->empresa?->pessoa_uuid,
             'pessoa_uuid' => $fatura->pessoa?->uuid,
             'historico_uuid' => $fatura->historico?->uuid,
             'categoria_financeira_uuid' => $fatura->categoriaFinanceira?->uuid,

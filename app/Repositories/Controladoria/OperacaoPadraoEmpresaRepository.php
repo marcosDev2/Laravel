@@ -60,6 +60,22 @@ class OperacaoPadraoEmpresaRepository
             ->get();
     }
 
+    public function listByUuidPessoa(string $uuidPessoa): Collection
+    {
+        return OperacaoPadraoEmpresa::query()
+            ->with([
+                'operacao',
+                'historico',
+                'centroDeCusto',
+                'contaDebito',
+                'contaCredito',
+                'contaFluxo',
+            ])
+            ->where('uuid_pessoa', $uuidPessoa)
+            ->orderByDesc('created_at')
+            ->get();
+    }
+
     public function update(OperacaoPadraoEmpresa $model, array $data): OperacaoPadraoEmpresa
     {
         $model->fill($data);

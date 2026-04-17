@@ -26,8 +26,8 @@ class ShowCentroDeCustoAction
         return [
             'data' => [
                 'uuid' => $item->uuid,
-                'empresa_uuids' => $empresasAtivas
-                    ->map(fn ($pivot) => $pivot->empresa->uuid)
+                'uuid_pessoas' => $empresasAtivas
+                    ->map(fn ($pivot) => $pivot->uuid_pessoa ?: $pivot->empresa->pessoa_uuid)
                     ->values()
                     ->all(),
                 'empresa_nomes' => $empresasAtivas

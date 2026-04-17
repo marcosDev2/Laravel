@@ -30,7 +30,7 @@ class ListFinanceiroFaturaActionTest extends TestCase
 
         $fatura = new FinanceiroFatura();
         $fatura->uuid = 'fatura-uuid-1';
-        $fatura->empresa_uuid = 'empresa-uuid-1';
+        $fatura->uuid_pessoa = 'empresa-pessoa-uuid-1';
         $fatura->pessoa_uuid = 'pessoa-uuid-1';
         $fatura->conta_fluxo_uuid = 'fluxo-uuid-1';
         $fatura->status = FaturaStatus::PAGA;
@@ -56,9 +56,9 @@ class ListFinanceiroFaturaActionTest extends TestCase
 
         $paramRepo = $this->createMock(ParametroPorEmpresaRepository::class);
         $paramRepo->expects($this->once())
-            ->method('getTaxasByEmpresaUuids')
-            ->with(['empresa-uuid-1'])
-            ->willReturn(['empresa-uuid-1' => ['taxa_juros' => 2.5, 'taxa_multa' => 1.0]]);
+            ->method('getTaxasByUuidPessoas')
+            ->with(['empresa-pessoa-uuid-1'])
+            ->willReturn(['empresa-pessoa-uuid-1' => ['taxa_juros' => 2.5, 'taxa_multa' => 1.0]]);
 
         $action = new ListFinanceiroFaturaAction($repo, $paramRepo);
         $response = $action->execute(['per_page' => 50]);
@@ -83,7 +83,7 @@ class ListFinanceiroFaturaActionTest extends TestCase
 
         $fatura = new FinanceiroFatura();
         $fatura->uuid = 'fatura-uuid-2';
-        $fatura->empresa_uuid = 'empresa-uuid-2';
+        $fatura->uuid_pessoa = 'empresa-pessoa-uuid-2';
         $fatura->pessoa_uuid = 'pessoa-uuid-2';
         $fatura->conta_fluxo_uuid = 'fluxo-uuid-2';
         $fatura->status = FaturaStatus::ABERTA;
@@ -109,8 +109,8 @@ class ListFinanceiroFaturaActionTest extends TestCase
 
         $paramRepo = $this->createMock(ParametroPorEmpresaRepository::class);
         $paramRepo->expects($this->once())
-            ->method('getTaxasByEmpresaUuids')
-            ->with(['empresa-uuid-2'])
+            ->method('getTaxasByUuidPessoas')
+            ->with(['empresa-pessoa-uuid-2'])
             ->willReturn([]);
 
         $action = new ListFinanceiroFaturaAction($repo, $paramRepo);
@@ -132,7 +132,7 @@ class ListFinanceiroFaturaActionTest extends TestCase
     {
         $fatura = new FinanceiroFatura();
         $fatura->uuid = 'fatura-uuid-3';
-        $fatura->empresa_uuid = 'empresa-uuid-3';
+        $fatura->uuid_pessoa = 'empresa-pessoa-uuid-3';
         $fatura->pessoa_uuid = 'pessoa-uuid-3';
         $fatura->conta_fluxo_uuid = 'fluxo-uuid-3';
         $fatura->status = FaturaStatus::ABERTA;
@@ -158,9 +158,9 @@ class ListFinanceiroFaturaActionTest extends TestCase
 
         $paramRepo = $this->createMock(ParametroPorEmpresaRepository::class);
         $paramRepo->expects($this->once())
-            ->method('getTaxasByEmpresaUuids')
-            ->with(['empresa-uuid-3'])
-            ->willReturn(['empresa-uuid-3' => ['taxa_juros' => 2.5, 'taxa_multa' => 1.0]]);
+            ->method('getTaxasByUuidPessoas')
+            ->with(['empresa-pessoa-uuid-3'])
+            ->willReturn(['empresa-pessoa-uuid-3' => ['taxa_juros' => 2.5, 'taxa_multa' => 1.0]]);
 
         $action = new ListFinanceiroFaturaAction($repo, $paramRepo);
         $response = $action->execute();
@@ -183,7 +183,7 @@ class ListFinanceiroFaturaActionTest extends TestCase
 
         $fatura = new FinanceiroFatura();
         $fatura->uuid = 'fatura-uuid-4';
-        $fatura->empresa_uuid = 'empresa-uuid-4';
+        $fatura->uuid_pessoa = 'empresa-pessoa-uuid-4';
         $fatura->pessoa_uuid = 'pessoa-uuid-4';
         $fatura->conta_fluxo_uuid = 'fluxo-uuid-4';
         $fatura->status = FaturaStatus::ABERTA;
@@ -207,8 +207,8 @@ class ListFinanceiroFaturaActionTest extends TestCase
 
         $paramRepo = $this->createMock(ParametroPorEmpresaRepository::class);
         $paramRepo->expects($this->once())
-            ->method('getTaxasByEmpresaUuids')
-            ->with(['empresa-uuid-4'])
+            ->method('getTaxasByUuidPessoas')
+            ->with(['empresa-pessoa-uuid-4'])
             ->willReturn([]);
 
         $action = new ListFinanceiroFaturaAction($repo, $paramRepo);
@@ -228,7 +228,7 @@ class ListFinanceiroFaturaActionTest extends TestCase
 
         $fatura = new FinanceiroFatura();
         $fatura->uuid = 'fatura-uuid-5';
-        $fatura->empresa_uuid = 'empresa-uuid-5';
+        $fatura->uuid_pessoa = 'empresa-pessoa-uuid-5';
         $fatura->pessoa_uuid = 'pessoa-uuid-5';
         $fatura->conta_fluxo_uuid = 'fluxo-uuid-5';
         $fatura->status = FaturaStatus::ABERTA;
@@ -252,8 +252,8 @@ class ListFinanceiroFaturaActionTest extends TestCase
 
         $paramRepo = $this->createMock(ParametroPorEmpresaRepository::class);
         $paramRepo->expects($this->once())
-            ->method('getTaxasByEmpresaUuids')
-            ->with(['empresa-uuid-5'])
+            ->method('getTaxasByUuidPessoas')
+            ->with(['empresa-pessoa-uuid-5'])
             ->willReturn([]);
 
         $action = new ListFinanceiroFaturaAction($repo, $paramRepo);
@@ -273,7 +273,7 @@ class ListFinanceiroFaturaActionTest extends TestCase
 
         $fatura = new FinanceiroFatura();
         $fatura->uuid = 'fatura-uuid-6';
-        $fatura->empresa_uuid = 'empresa-uuid-6';
+        $fatura->uuid_pessoa = 'empresa-pessoa-uuid-6';
         $fatura->pessoa_uuid = 'pessoa-uuid-6';
         $fatura->conta_fluxo_uuid = 'fluxo-uuid-6';
         $fatura->status = FaturaStatus::ABERTA;
@@ -297,8 +297,8 @@ class ListFinanceiroFaturaActionTest extends TestCase
 
         $paramRepo = $this->createMock(ParametroPorEmpresaRepository::class);
         $paramRepo->expects($this->once())
-            ->method('getTaxasByEmpresaUuids')
-            ->with(['empresa-uuid-6'])
+            ->method('getTaxasByUuidPessoas')
+            ->with(['empresa-pessoa-uuid-6'])
             ->willReturn([]);
 
         $action = new ListFinanceiroFaturaAction($repo, $paramRepo);

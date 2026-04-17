@@ -31,8 +31,8 @@ class ShowPrevisaoDespesaAction
     {
         return [
             'uuid' => $previsao->uuid,
+            'uuid_pessoa' => $previsao->uuid_pessoa,
             'pessoa_uuid' => $previsao->pessoa_uuid,
-            'empresa_uuid' => $previsao->empresa_uuid,
             'historico_uuid' => $previsao->historico_uuid,
             'categoria_financeira_uuid' => $previsao->categoria_financeira_uuid,
             'centro_custo_uuid' => $previsao->centro_custo_uuid,

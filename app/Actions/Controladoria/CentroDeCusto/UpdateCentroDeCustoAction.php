@@ -6,15 +6,12 @@ use App\Models\Controladoria\EmpresaCentroDeCusto;
 use App\Repositories\Controladoria\CentroDeCustoRepository;
 use App\Repositories\Crm\EmpresaRepository;
 use App\Repositories\Shared\CampoPadraoRepository;
-use App\Support\Concerns\HandlesEmpresaUuidInput;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class UpdateCentroDeCustoAction
 {
-    use HandlesEmpresaUuidInput;
-
     public function __construct(
         private CentroDeCustoRepository $repo,
         private EmpresaRepository $empresaRepo,
@@ -54,7 +51,12 @@ class UpdateCentroDeCustoAction
                 $model->refresh();
             }
 
-            $incoming = $this->resolveEmpresaUuidsFromPayload($data);
+            $incoming = array_key_exists('uuid_pessoas', $data)
+                ? array_values(array_unique(array_filter(
+                    (array) $data['uuid_pessoas'],
+                    static fn ($uuid): bool => is_string($uuid) && trim($uuid) !== ''
+                )))
+                : null;
 
             if ($incoming === null) {
                 return $model;
@@ -70,30 +72,30 @@ class UpdateCentroDeCustoAction
 
             $empresaUuids = [];
             foreach ($incoming as $empresaUuid) {
-                $empresa = $this->empresaRepo->findByUuid($empresaUuid);
+                $empresa = $this->empresaRepo->findByPessoaUuid($empresaUuid);
                 if (!$empresa) {
-                    throw new DomainException("Empresa não encontrada: {$empresaUuid}");
+                    throw new DomainException("Empresa não encontrada para uuid_pessoa: {$empresaUuid}");
                 }
-                $empresaUuids[] = $empresa->uuid;
+                $empresaUuids[$empresa->uuid] = $empresa->pessoa_uuid;
             }
-
-            $empresaUuids = array_values(array_unique($empresaUuids));
 
             $existing = EmpresaCentroDeCusto::where('centro_de_custo_uuid', $model->uuid)
                 ->get()
                 ->keyBy('empresa_uuid');
 
-            foreach ($empresaUuids as $empresaUuid) {
+            foreach ($empresaUuids as $empresaUuid => $uuidPessoa) {
                 if ($existing->has($empresaUuid)) {
                     $pivot = $existing->get($empresaUuid);
                     if (!$pivot->ativo) {
                         $pivot->ativo = true;
-                        $pivot->save();
                     }
+                    $pivot->uuid_pessoa = $uuidPessoa;
+                    $pivot->save();
                 } else {
                     EmpresaCentroDeCusto::create([
                         'uuid' => (string) Str::uuid(),
                         'empresa_uuid' => $empresaUuid,
+                        'uuid_pessoa' => $uuidPessoa,
                         'centro_de_custo_uuid' => $model->uuid,
                         'ativo' => true,
                     ]);
@@ -101,7 +103,7 @@ class UpdateCentroDeCustoAction
             }
 
             EmpresaCentroDeCusto::where('centro_de_custo_uuid', $model->uuid)
-                ->whereNotIn('empresa_uuid', $empresaUuids)
+                ->whereNotIn('empresa_uuid', array_keys($empresaUuids))
                 ->where('ativo', true)
                 ->update(['ativo' => false]);
 

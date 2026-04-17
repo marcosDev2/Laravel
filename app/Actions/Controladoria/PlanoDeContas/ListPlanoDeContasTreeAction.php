@@ -107,7 +107,7 @@ class ListPlanoDeContasTreeAction
     {
         return [
             'uuid' => $row->uuid,
-            'uuid_empresa' => [],
+            'uuid_pessoas' => [],
             'saldos_iniciais' => [],
             'ativo' => (bool) $row->ativo,
             'indice' => $row->indice,
@@ -124,23 +124,23 @@ class ListPlanoDeContasTreeAction
 
     private function appendAggregations(array &$node, $row): void
     {
-        $uuidEmp = $row->uuid_empresa ?? null;
-        if ($uuidEmp && !in_array($uuidEmp, $node['uuid_empresa'], true)) {
-            $node['uuid_empresa'][] = $uuidEmp;
+        $uuidPessoa = $row->uuid_pessoa ?? null;
+        if ($uuidPessoa && !in_array($uuidPessoa, $node['uuid_pessoas'], true)) {
+            $node['uuid_pessoas'][] = $uuidPessoa;
         }
 
-        if (!$uuidEmp) {
+        if (!$uuidPessoa) {
             return;
         }
 
         foreach ($node['saldos_iniciais'] as $saldo) {
-            if ($saldo['uuid_empresa'] === $uuidEmp) {
+            if ($saldo['uuid_pessoa'] === $uuidPessoa) {
                 return;
             }
         }
 
         $node['saldos_iniciais'][] = [
-            'uuid_empresa' => $uuidEmp,
+            'uuid_pessoa' => $uuidPessoa,
             'saldo_inicial' => isset($row->saldo_inicial) ? (float) $row->saldo_inicial : 0.0,
             'data_saldo_inicial' => $row->data_saldo_inicial ?? null,
         ];

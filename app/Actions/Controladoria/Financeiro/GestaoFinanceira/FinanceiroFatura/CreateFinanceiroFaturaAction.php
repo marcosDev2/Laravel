@@ -12,6 +12,7 @@ use App\Models\Controladoria\TabelaDeApoio\FinanceiroCategoria;
 use App\Models\Crm\Empresa;
 use App\Models\Crm\Pessoa;
 use App\Repositories\Controladoria\Financeiro\FinanceiroFaturaRepository;
+use App\Repositories\Crm\EmpresaRepository;
 use App\Services\Arquivos\ArquivoStorageService;
 use App\Services\Controladoria\Contabilidade\GestaoContabil\ContabilizacaoPorHistoricoService;
 use App\Services\Controladoria\Contabilidade\GestaoContabil\ContabilizacaoPorOperacaoPadraoService;
@@ -33,6 +34,7 @@ class CreateFinanceiroFaturaAction
         private readonly FinanceiroFaturaRepository $financeiroFaturaRepository,
         private readonly ContabilizacaoPorHistoricoService $contabilizacaoPorHistoricoService,
         private readonly ContabilizacaoPorOperacaoPadraoService $contabilizacaoPorOperacaoPadraoService,
+        private readonly EmpresaRepository $empresaRepository,
     ) {
     }
 
@@ -48,7 +50,7 @@ class CreateFinanceiroFaturaAction
         try {
             return DB::transaction(function () use ($data, $files, &$storedForRollback) {
                 $pessoa = Pessoa::where('uuid', $data['pessoa_uuid'])->firstOrFail();
-                $empresa = Empresa::where('uuid', $data['empresa_uuid'])->firstOrFail();
+                $empresa = $this->resolveEmpresa($data);
                 $historico = Historico::where('uuid', $data['historico_uuid'])->firstOrFail();
                 $centroCusto = CentroDeCusto::where('uuid', $data['centro_custo_uuid'])->firstOrFail();
                 $contaFluxo = PlanoDeContas::where('uuid', $data['conta_fluxo_uuid'])->firstOrFail();
@@ -67,6 +69,7 @@ class CreateFinanceiroFaturaAction
 
                     $fatura = $this->financeiroFaturaRepository->create([
                         'uuid' => (string) Str::uuid(),
+                        'uuid_pessoa' => $empresa->pessoa_uuid,
                         'pessoa_uuid' => $pessoa->uuid,
                         'empresa_uuid' => $empresa->uuid,
                         'historico_uuid' => $historico->uuid,
@@ -92,7 +95,7 @@ class CreateFinanceiroFaturaAction
                     $createdFaturas->push($fatura);
 
                     $contabilizacaoPayload = [
-                        'empresa_uuid' => $empresa->uuid,
+                        'uuid_pessoa' => $empresa->pessoa_uuid,
                         'pessoa_uuid' => $pessoa->uuid,
                         'valor' => $parcela['valor'],
                         'data_lancamento' => $data['data_lancamento'],
@@ -193,6 +196,17 @@ class CreateFinanceiroFaturaAction
     private function filterFiles(array $files): array
     {
         return array_values(array_filter($files, static fn($file) => $file instanceof UploadedFile));
+    }
+
+    private function resolveEmpresa(array $data): Empresa
+    {
+        $uuidPessoa = trim((string) ($data['uuid_pessoa'] ?? ''));
+
+        if ($uuidPessoa === '') {
+            throw new DomainException('uuid_pessoa é obrigatório.');
+        }
+
+        return $this->empresaRepository->getByPessoaUuid($uuidPessoa);
     }
 
     private function handleAnotacoes(FinanceiroFatura $fatura, array $anotacoes, ?string $defaultUsuario = null): void

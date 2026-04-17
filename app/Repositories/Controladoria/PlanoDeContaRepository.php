@@ -60,7 +60,7 @@ class PlanoDeContaRepository
             ->where('controladoria.plano_de_contas.indice', 'like', $indiceRaiz . '.%')
             ->select(
                 'controladoria.plano_de_contas.*',
-                'e.uuid as uuid_empresa',
+                DB::raw('coalesce(sic.uuid_pessoa, ep.uuid_pessoa, e.pessoa_uuid) as uuid_pessoa'),
                 'ep.empresa_uuid',
                 'sic.saldo as saldo_inicial',
                 'sic.data_referencia as data_saldo_inicial'
@@ -99,7 +99,7 @@ class PlanoDeContaRepository
             ->where('p.indice', $indice)
             ->select(
                 'p.*',
-                'e.uuid as uuid_empresa',
+                DB::raw('coalesce(sic.uuid_pessoa, ep.uuid_pessoa, e.pessoa_uuid) as uuid_pessoa'),
                 'ep.empresa_uuid',
                 'sic.saldo as saldo_inicial',
                 'sic.data_referencia as data_saldo_inicial'

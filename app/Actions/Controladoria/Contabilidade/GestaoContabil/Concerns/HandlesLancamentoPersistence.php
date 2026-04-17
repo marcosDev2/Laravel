@@ -124,18 +124,13 @@ trait HandlesLancamentoPersistence
             || array_key_exists('valor', $payload);
     }
 
-    protected function resolveEmpresa(?string $uuid): string
+    protected function resolveEmpresa(?string $uuidPessoa): string
     {
-        if (!$uuid) {
-            throw new DomainException('Empresa obrigatória.');
+        if (!$uuidPessoa) {
+            throw new DomainException('uuid_pessoa é obrigatório.');
         }
 
-        $empresa = $this->empresaRepo->findByUuid($uuid);
-        if (!$empresa) {
-            throw new DomainException('Empresa não encontrada.');
-        }
-
-        return $empresa->uuid;
+        return $this->empresaRepo->getByPessoaUuid($uuidPessoa)->uuid;
     }
 
     protected function resolvePessoa(?string $uuid): ?string

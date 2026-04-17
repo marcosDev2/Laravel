@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Controladoria\Financeiro\GestaoFinanceira\PrevisaoDespesa;
 
 use App\Models\Controladoria\Financeiro\StatusFaturaPersonalizado;
+use App\Rules\Crm\ExistsEmpresaPessoaUuid;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -21,7 +22,7 @@ class UpdatePrevisaoDespesaRequest extends FormRequest
             'categoria_financeira_uuid' => ['required', 'uuid'],
             'centro_custo_uuid' => ['required', 'uuid'],
             'conta_fluxo_uuid' => ['required', 'uuid'],
-            'empresa_uuid' => ['sometimes', 'uuid', Rule::exists('empresa', 'uuid')],
+            'uuid_pessoa' => ['sometimes', 'uuid', new ExistsEmpresaPessoaUuid()],
             'status_fatura_personalizado_uuid' => [
                 'nullable',
                 'uuid',

@@ -122,17 +122,14 @@ class OperacaoPadraoEmpresaService
         return $data->toArray();
     }
 
-    public function getResumoByEmpresaUuid(string $empresaUuid): array
+    public function getResumoByUuidPessoa(string $uuidPessoa): array
     {
-        $empresa = $this->resolveEmpresaByIdentifier($empresaUuid);
-        if (!$empresa) {
-            throw new DomainException('Empresa não encontrada.');
-        }
+        $empresa = $this->empresaRepo->getByPessoaUuid($uuidPessoa);
 
-        $pivots = $this->pivotRepo->listByEmpresaUuid($empresa->uuid);
+        $pivots = $this->pivotRepo->listByUuidPessoa($empresa->pessoa_uuid);
 
         return [
-            'empresa_uuid' => $empresa->uuid,
+            'uuid_pessoa' => $empresa->pessoa_uuid,
             'empresa_nome' => $this->resolveEmpresaNome($empresa),
             'total_operacoes' => $pivots->count(),
             'contas_debito' => $this->extractPlanosUnicos($pivots, 'historico_conta_debito_uuid', 'contaDebito'),
@@ -160,23 +157,17 @@ class OperacaoPadraoEmpresaService
         ];
     }
 
-    public function replicateFromEmpresaBase(string $empresaBaseUuid, string $empresaDestinoUuid): array
+    public function replicateFromEmpresaBase(string $uuidPessoaBase, string $uuidPessoaDestino): array
     {
-        $empresaBase = $this->resolveEmpresaByIdentifier($empresaBaseUuid);
-        if (!$empresaBase) {
-            throw new DomainException('Empresa base não encontrada.');
-        }
+        $empresaBase = $this->empresaRepo->getByPessoaUuid($uuidPessoaBase);
 
-        $empresaDestino = $this->resolveEmpresaByIdentifier($empresaDestinoUuid);
-        if (!$empresaDestino) {
-            throw new DomainException('Empresa destino não encontrada.');
-        }
+        $empresaDestino = $this->empresaRepo->getByPessoaUuid($uuidPessoaDestino);
 
         if ((string) $empresaBase->uuid === (string) $empresaDestino->uuid) {
             throw new DomainException('Empresa base e empresa destino devem ser diferentes.');
         }
 
-        $pivotsBase = $this->pivotRepo->listByEmpresaUuid($empresaBase->uuid);
+        $pivotsBase = $this->pivotRepo->listByUuidPessoa($empresaBase->pessoa_uuid);
         if ($pivotsBase->isEmpty()) {
             throw new DomainException('Empresa base não possui operações para replicação.');
         }
@@ -206,6 +197,7 @@ class OperacaoPadraoEmpresaService
                     'uuid' => (string) Str::uuid(),
                     'operacao_padrao_uuid' => $pivotBase->operacao_padrao_uuid,
                     'empresa_uuid' => $empresaDestino->uuid,
+                    'uuid_pessoa' => $empresaDestino->pessoa_uuid,
                 ]));
                 $acao = 'criado';
             }
@@ -230,9 +222,9 @@ class OperacaoPadraoEmpresaService
         }
 
         return [
-            'empresa_base_uuid' => $empresaBase->uuid,
+            'uuid_pessoa_base' => $empresaBase->pessoa_uuid,
             'empresa_base_nome' => $this->resolveEmpresaNome($empresaBase),
-            'empresa_destino_uuid' => $empresaDestino->uuid,
+            'uuid_pessoa_destino' => $empresaDestino->pessoa_uuid,
             'empresa_destino_nome' => $this->resolveEmpresaNome($empresaDestino),
             'total_replicadas' => count($replicadas),
             'operacoes' => $replicadas,
@@ -248,8 +240,7 @@ class OperacaoPadraoEmpresaService
 
         return [
             'uuid' => $pivot->uuid,
-            'empresa_uuid' => $pivot->empresa?->uuid,
-            'pessoa_uuid' => $pivot->empresa?->pessoa?->uuid,
+            'uuid_pessoa' => $pivot->uuid_pessoa ?: $pivot->empresa?->pessoa?->uuid,
             'empresa_nome' => $pivot->empresa?->pessoa?->nome,
             'historico_uuid' => $pivot->historico?->uuid,
             'historico_nome' => $pivot->historico?->descricao,
@@ -344,6 +335,7 @@ class OperacaoPadraoEmpresaService
             'uuid' => (string) Str::uuid(),
             'operacao_padrao_uuid' => $operacao->uuid,
             'empresa_uuid' => $empresa->uuid,
+            'uuid_pessoa' => $empresa->pessoa_uuid,
         ]));
     }
 
@@ -447,36 +439,11 @@ class OperacaoPadraoEmpresaService
 
     private function resolveEmpresaFromPayload(array $payload): Empresa
     {
-        $empresaUuid = trim((string) ($payload['empresa_uuid'] ?? ''));
-        if ($empresaUuid !== '') {
-            $empresa = $this->empresaRepo->findByUuid($empresaUuid);
-            if ($empresa) {
-                return $empresa;
-            }
-
-            throw new DomainException('Empresa não encontrada.');
+        $uuidPessoa = trim((string) ($payload['uuid_pessoa'] ?? ''));
+        if ($uuidPessoa === '') {
+            throw new DomainException('uuid_pessoa é obrigatório para novos vínculos.');
         }
 
-        $pessoaUuid = trim((string) ($payload['pessoa_uuid'] ?? ''));
-        if ($pessoaUuid !== '') {
-            $empresa = $this->empresaRepo->findByPessoaUuid($pessoaUuid);
-            if ($empresa) {
-                return $empresa;
-            }
-
-            throw new DomainException('Empresa não encontrada para a pessoa informada.');
-        }
-
-        throw new DomainException('Pessoa ou empresa obrigatória para novos vínculos.');
-    }
-
-    private function resolveEmpresaByIdentifier(string $identifier): ?Empresa
-    {
-        $empresa = $this->empresaRepo->findByUuid($identifier);
-        if ($empresa) {
-            return $empresa;
-        }
-
-        return $this->empresaRepo->findByPessoaUuid($identifier);
+        return $this->empresaRepo->getByPessoaUuid($uuidPessoa);
     }
 }

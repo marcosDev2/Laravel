@@ -20,10 +20,10 @@ class ListHistoricoAction
     }
 
     /**
-     * @param string|array|null $empresaUuid single uuid, comma-separated string, or array of uuids
+     * @param string|array|null $uuidPessoa single uuid, comma-separated string, or array of uuids
      */
     public function execute(
-        $empresaUuid = null,
+        $uuidPessoa = null,
         int $perPage = 15,
         $tipo = null,
         ?string $descricao = null,
@@ -36,30 +36,29 @@ class ListHistoricoAction
 
         // Normalize uuids
         $uuids = null;
-        if ($empresaUuid) {
-            if (is_array($empresaUuid)) {
-                $uuids = $empresaUuid;
-            } elseif (is_string($empresaUuid) && str_contains($empresaUuid, ',')) {
-                $uuids = array_filter(array_map('trim', explode(',', $empresaUuid)));
+        if ($uuidPessoa) {
+            if (is_array($uuidPessoa)) {
+                $uuids = $uuidPessoa;
+            } elseif (is_string($uuidPessoa) && str_contains($uuidPessoa, ',')) {
+                $uuids = array_filter(array_map('trim', explode(',', $uuidPessoa)));
             } else {
-                $uuids = [$empresaUuid];
+                $uuids = [$uuidPessoa];
             }
         }
 
-        // Validate provided empresa UUIDs
-        $empresaUuids = null;
+        $uuidPessoas = null;
         if (!empty($uuids)) {
-            $empresaUuids = [];
+            $uuidPessoas = [];
             foreach ($uuids as $uuid) {
-                $empresa = $this->empresaRepo->findByUuid($uuid);
+                $empresa = $this->empresaRepo->findByPessoaUuid($uuid);
                 if (!$empresa) {
-                    throw new DomainException("Empresa não encontrada: {$uuid}");
+                    throw new DomainException("Empresa não encontrada para uuid_pessoa: {$uuid}");
                 }
-                $empresaUuids[] = $empresa->uuid;
+                $uuidPessoas[] = $uuid;
             }
         }
 
-        $paginator = $this->repo->paginate($empresaUuids, $perPage, $tipoFilter, $descricaoFilter, $ativoFilter);
+        $paginator = $this->repo->paginate($uuidPessoas, $perPage, $tipoFilter, $descricaoFilter, $ativoFilter);
         // Try to eager-load empresas.pessoa for the whole collection so names are available.
         // Wrap in try/catch to avoid failures in mock-only test environments.
         try {
@@ -120,7 +119,11 @@ class ListHistoricoAction
 
         return [
             'uuid' => $historico->uuid,
-            'empresa_uuids' => $active->pluck('uuid')->all(),
+            'uuid_pessoas' => $active
+                ->map(fn ($e) => $e->pivot->uuid_pessoa ?: $e->pessoa_uuid)
+                ->filter()
+                ->values()
+                ->all(),
             'empresa_nomes' => $active->map(function ($e) {
                 if ($e->relationLoaded('pessoa')) {
                     $p = $e->getRelation('pessoa');

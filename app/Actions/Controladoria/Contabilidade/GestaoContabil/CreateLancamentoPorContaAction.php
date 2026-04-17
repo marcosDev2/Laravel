@@ -27,7 +27,7 @@ class CreateLancamentoPorContaAction
 
     public function execute(array $payload): array
     {
-        $empresaUuid = $this->resolveEmpresa($payload['empresa_uuid'] ?? null);
+        $empresaUuid = $this->resolveEmpresa($payload['uuid_pessoa'] ?? null);
         $pessoaUuid = $this->resolvePessoa($payload['pessoa_uuid'] ?? null);
 
         $historicoUuid = null;

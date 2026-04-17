@@ -18,6 +18,7 @@ class SaldoInicialConta extends BaseModel
     protected $fillable = [
         'uuid',
         'empresa_uuid',
+        'uuid_pessoa',
         'empresa_plano_de_contas_uuid',
         'saldo',
         'data_referencia',

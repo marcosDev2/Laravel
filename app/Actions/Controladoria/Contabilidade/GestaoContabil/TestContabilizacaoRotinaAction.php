@@ -21,7 +21,7 @@ class TestContabilizacaoRotinaAction
         $operacaoPadraoUuid = $this->resolveOperacaoPadraoUuid();
 
         $lancamento = $this->contabilizacaoService->contabilizar([
-            'empresa_uuid' => $payload['empresa_uuid'],
+            'uuid_pessoa' => $payload['uuid_pessoa'],
             'pessoa_uuid' => $payload['pessoa_uuid'] ?? null,
             'operacao_padrao_empresa_uuid' => $operacaoPadraoUuid,
             'valor' => (float) $payload['valor_a_contabilizar'],
@@ -29,7 +29,9 @@ class TestContabilizacaoRotinaAction
             'documento' => $payload['documento'] ?? null,
         ]);
 
-        $lancamento->loadMissing('detalhes');
+        if (!$lancamento->relationLoaded('detalhes')) {
+            $lancamento->loadMissing('detalhes');
+        }
 
         $debito = $lancamento->detalhes->firstWhere('tipo_lancamento_detalhado', LancamentoDetalhado::TIPO_DEBITO);
         $credito = $lancamento->detalhes->firstWhere('tipo_lancamento_detalhado', LancamentoDetalhado::TIPO_CREDITO);
@@ -41,7 +43,9 @@ class TestContabilizacaoRotinaAction
         return [
             'data' => [
                 'operacao_padrao_uuid_utilizada' => $operacaoPadraoUuid,
-                'empresa_uuid' => $lancamento->empresa_uuid,
+                'uuid_pessoa' => $lancamento->relationLoaded('empresa') && $lancamento->empresa
+                    ? $lancamento->empresa->pessoa_uuid
+                    : ($payload['uuid_pessoa'] ?? null),
                 'lancamento_uuid' => $lancamento->uuid,
                 'valor_a_contabilizar' => (float) $payload['valor_a_contabilizar'],
                 'historico_uuid_utilizado' => $debito->historico_uuid,

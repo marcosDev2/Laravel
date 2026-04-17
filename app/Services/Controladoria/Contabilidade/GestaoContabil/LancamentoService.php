@@ -28,7 +28,7 @@ class LancamentoService
 
     public function createFromHistorico(array $payload): Lancamento
     {
-        $empresaUuid = $this->resolveEmpresa($payload['empresa_uuid'] ?? null);
+        $empresaUuid = $this->resolveEmpresa($payload['uuid_pessoa'] ?? null);
         $pessoaUuid = $this->resolvePessoa($payload['pessoa_uuid'] ?? null);
 
         $historico = $this->historicoRepo->findByUuid($payload['historico_uuid'] ?? '');
@@ -54,7 +54,7 @@ class LancamentoService
 
     public function createFromContas(array $payload): Lancamento
     {
-        $empresaUuid = $this->resolveEmpresa($payload['empresa_uuid'] ?? null);
+        $empresaUuid = $this->resolveEmpresa($payload['uuid_pessoa'] ?? null);
         $pessoaUuid = $this->resolvePessoa($payload['pessoa_uuid'] ?? null);
 
         $historicoUuid = null;
@@ -102,9 +102,9 @@ class LancamentoService
             throw new DomainException('Lançamento não encontrado.');
         }
 
-        $empresaUuid = $payload['empresa_uuid'] ?? $lancamento->empresa_uuid;
-        if (isset($payload['empresa_uuid'])) {
-            $empresaUuid = $this->resolveEmpresa($payload['empresa_uuid']);
+        $empresaUuid = $lancamento->empresa_uuid;
+        if (array_key_exists('uuid_pessoa', $payload)) {
+            $empresaUuid = $this->resolveEmpresa($payload['uuid_pessoa']);
         }
 
         $pessoaUuid = $payload['pessoa_uuid'] ?? $lancamento->pessoa_uuid;
@@ -461,18 +461,13 @@ class LancamentoService
             || array_key_exists('valor', $payload);
     }
 
-    private function resolveEmpresa(?string $uuid): string
+    private function resolveEmpresa(?string $uuidPessoa): string
     {
-        if (!$uuid) {
-            throw new DomainException('Empresa obrigatória.');
+        if (!$uuidPessoa) {
+            throw new DomainException('uuid_pessoa é obrigatório.');
         }
 
-        $empresa = $this->empresaRepo->findByUuid($uuid);
-        if (!$empresa) {
-            throw new DomainException('Empresa não encontrada.');
-        }
-
-        return $empresa->uuid;
+        return $this->empresaRepo->getByPessoaUuid($uuidPessoa)->uuid;
     }
 
     private function resolvePessoa(?string $uuid): ?string

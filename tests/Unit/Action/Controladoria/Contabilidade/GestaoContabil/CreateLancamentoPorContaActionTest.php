@@ -23,7 +23,7 @@ class CreateLancamentoPorContaActionTest extends TestCase
     {
         $empresaRepo = $this->createMock(EmpresaRepository::class);
         $empresaRepo->expects($this->once())
-            ->method('findByUuid')
+            ->method('getByPessoaUuid')
             ->with('empresa-in')
             ->willReturn($this->makeEmpresa('empresa-resolved'));
 
@@ -75,7 +75,7 @@ class CreateLancamentoPorContaActionTest extends TestCase
         $action = $this->makeAction($lancamentoRepo, $empresaRepo, $pessoaRepo, $historicoRepo, $planoRepo);
 
         $result = $action->execute([
-            'empresa_uuid' => 'empresa-in',
+            'uuid_pessoa' => 'empresa-in',
             'pessoa_uuid' => 'pessoa-in',
             'valor' => 150.25,
             'data_lancamento' => '2025-02-01',
@@ -92,7 +92,7 @@ class CreateLancamentoPorContaActionTest extends TestCase
     {
         $empresaRepo = $this->createMock(EmpresaRepository::class);
         $empresaRepo->expects($this->once())
-            ->method('findByUuid')
+            ->method('getByPessoaUuid')
             ->with('empresa-custom')
             ->willReturn($this->makeEmpresa('empresa-custom'));
 
@@ -135,7 +135,7 @@ class CreateLancamentoPorContaActionTest extends TestCase
         $action = $this->makeAction($lancamentoRepo, $empresaRepo, $pessoaRepo, $historicoRepo, $planoRepo);
 
         $result = $action->execute([
-            'empresa_uuid' => 'empresa-custom',
+            'uuid_pessoa' => 'empresa-custom',
             'data_lancamento' => '2025-02-05',
             'historico_uuid' => 'hist-default',
             'detalhes' => [
@@ -159,7 +159,7 @@ class CreateLancamentoPorContaActionTest extends TestCase
     {
         $empresaRepo = $this->createMock(EmpresaRepository::class);
         $empresaRepo->expects($this->once())
-            ->method('findByUuid')
+            ->method('getByPessoaUuid')
             ->with('empresa-uuid')
             ->willReturn($this->makeEmpresa('empresa-uuid'));
 
@@ -178,7 +178,7 @@ class CreateLancamentoPorContaActionTest extends TestCase
 
         $this->expectException(DomainException::class);
         $action->execute([
-            'empresa_uuid' => 'empresa-uuid',
+            'uuid_pessoa' => 'empresa-uuid',
             'historico_uuid' => 'missing-hist',
             'conta_debito_uuid' => 'debito',
             'conta_credito_uuid' => 'credito',

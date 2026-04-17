@@ -21,11 +21,9 @@ class EmpresaController extends Controller
         $empresas = ($user
             ? $this->repository->allForUser($user)
             : $this->repository->all()
-        )->map(fn ($empresa) => [
-            'uuid' => $empresa->uuid,
-            'name' => $empresa->pessoa->nome ?? $empresa->nome ?? null,
-            'nome_fantasia' => $empresa->pessoa?->juridica?->nome_fantasia,
-        ])->filter(fn ($empresa) => ! empty($empresa['uuid']) && ! empty($empresa['name']))->values();
+        )->map(fn ($empresa) => $this->transformEmpresa($empresa))
+            ->filter(fn ($empresa) => ! empty($empresa['uuid']) && ! empty($empresa['name']))
+            ->values();
 
         return response()->json(['data' => $empresas]);
     }
@@ -34,8 +32,20 @@ class EmpresaController extends Controller
     {
         $user = $request->user();
 
-        return DataResponse::make(
-            $user ? $this->repository->findByUuidOrFailForUser($user, $uuid) : $this->repository->findByUuidOrFail($uuid)
-        );
+        $empresa = $user
+            ? $this->repository->findByIdentifierOrFailForUser($user, $uuid)
+            : $this->repository->findByIdentifierOrFail($uuid);
+
+        return DataResponse::make($this->transformEmpresa($empresa));
+    }
+
+    private function transformEmpresa($empresa): array
+    {
+        return [
+            'uuid' => $empresa->pessoa_uuid,
+            'empresa_uuid' => $empresa->uuid,
+            'name' => $empresa->pessoa->nome ?? $empresa->nome ?? null,
+            'nome_fantasia' => $empresa->pessoa?->juridica?->nome_fantasia,
+        ];
     }
 }
