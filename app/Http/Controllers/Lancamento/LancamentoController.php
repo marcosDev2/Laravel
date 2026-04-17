@@ -2,11 +2,15 @@
 
 namespace App\Http\Controllers\Lancamento;
 
+use App\Actions\Lancamento\CancelarLancamentoAction;
 use App\Actions\Lancamento\ConsumirLancamentosAction;
 use App\Actions\Lancamento\DTOs\ConsumoLancamentoData;
+use App\Actions\Lancamento\EditarLancamentoAction;
 use App\Actions\Lancamento\GerarLancamentosAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Lancamento\AnexarArquivosLancamentoRequest;
+use App\Http\Requests\Lancamento\CancelarLancamentoRequest;
+use App\Http\Requests\Lancamento\EditarLancamentoRequest;
 use App\Http\Requests\Lancamento\GerarLancamentoRequest;
 use Illuminate\Http\JsonResponse;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -17,6 +21,8 @@ class LancamentoController extends Controller
     public function __construct(
         private readonly GerarLancamentosAction $action,
         private readonly ConsumirLancamentosAction $consumirAction,
+        private readonly CancelarLancamentoAction $cancelAction,
+        private readonly EditarLancamentoAction $editarAction,
     ) {}
 
     public function store(GerarLancamentoRequest $request): JsonResponse
@@ -43,5 +49,23 @@ class LancamentoController extends Controller
 
             throw new HttpException(422, $exception->getMessage(), $exception);
         }
+    }
+
+    public function cancelar(CancelarLancamentoRequest $request, string $lancamentoItemUuid): JsonResponse
+    {
+        return response()->json($this->cancelAction->execute(
+            $lancamentoItemUuid,
+            $request->validated()['motivo_reprovacao_uuid'] ?? null
+        ));
+    }
+
+    public function editar(EditarLancamentoRequest $request, string $lancamentoItemUuid): JsonResponse
+    {
+        return response()->json($this->editarAction->execute(
+            $lancamentoItemUuid,
+            (string) $request->user()->currentAccessToken()->contexto_pessoa_uuid,
+            $request->validated(),
+            $request->file('arquivos', [])
+        ));
     }
 }

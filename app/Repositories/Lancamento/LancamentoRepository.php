@@ -50,7 +50,14 @@ class LancamentoRepository
             ->first();
     }
 
-    public function existsDuplicate(string $transportadoraUuid, string $numeroDoc, string $tipoDocumentoUuid, ?float $valor = null, bool $isRodobras = false): ?string
+    public function existsDuplicate(
+        string $transportadoraUuid,
+        string $numeroDoc,
+        string $tipoDocumentoUuid,
+        ?float $valor = null,
+        bool $isRodobras = false,
+        ?string $ignoreLancamentoItemUuid = null,
+    ): ?string
     {
         if ($isRodobras && $valor === null) {
             return null;
@@ -62,6 +69,10 @@ class LancamentoRepository
             ->where('l.numero_doc', $numeroDoc)
             ->where('li.tipo_documento_uuid', $tipoDocumentoUuid)
             ->whereIn('li.lancamento_status', [LancamentoStatus::APROVADO->value, LancamentoStatus::LANCADO->value]);
+
+        if (is_string($ignoreLancamentoItemUuid) && $ignoreLancamentoItemUuid !== '') {
+            $query->where('li.uuid', '<>', $ignoreLancamentoItemUuid);
+        }
 
         if ($isRodobras && $valor !== null) {
             $query->where('li.valor', $valor);

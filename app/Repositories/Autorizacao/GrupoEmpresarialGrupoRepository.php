@@ -140,6 +140,10 @@ class GrupoEmpresarialGrupoRepository
             ->where('ativo', true)
             ->where('pf_pj', 'PJ')
             ->where($tipo->coluna_validacao, true)
+            ->when(
+                $this->requiresActiveEmpresa($tipo->tipo),
+                fn ($query) => $query->whereHas('pessoaEmpresa', fn ($empresaQuery) => $empresaQuery->where('ativo', true))
+            )
             ->when($q, function ($query) use ($q) {
                 $query->where(function ($subQuery) use ($q) {
                     $subQuery->where('nome', 'ilike', "%{$q}%")
@@ -159,6 +163,11 @@ class GrupoEmpresarialGrupoRepository
             ])
             ->values()
             ->all();
+    }
+
+    private function requiresActiveEmpresa(string $tipoPessoa): bool
+    {
+        return in_array(mb_strtolower($tipoPessoa), ['empresa', 'posto'], true);
     }
 
     private function formatGrupoWithEmpresas(GrupoEmpresarialGrupo $grupo): array

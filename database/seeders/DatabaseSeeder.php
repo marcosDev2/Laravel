@@ -78,6 +78,9 @@ class DatabaseSeeder extends Seeder
             UsuariosAuthSeeder::class,
             AdminPermissaoSeeder::class,
             PostoConsultaLancamentoSeeder::class,
+
+            // Garantia final para ambiente seedado: toda pessoa PJ deve ter especializacao de empresa.
+            EmpresaSeeder::class,
         ]);
     }
 }
