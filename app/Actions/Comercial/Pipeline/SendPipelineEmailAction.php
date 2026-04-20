@@ -24,6 +24,7 @@ class SendPipelineEmailAction
     {
         $pipeline = $this->repository->findByUuidWithDetailsOrFail($uuid);
         $pipeline->loadMissing([
+            'consultorVenda',
             'pessoa.juridica',
             'pessoa.emails',
             'pessoa.enderecos.cidade.estado',
@@ -44,6 +45,13 @@ class SendPipelineEmailAction
             throw new DomainException('Selecione ao menos um PDF para envio.');
         }
 
+        $relacaoClientesOptions = $sendRelacaoClientesPdf
+            ? $this->pipelineEmailPdfService->resolveRelacaoClientesOptions($payload)
+            : [
+                'incluir_postos' => true,
+                'incluir_transportadoras' => true,
+            ];
+
         $recipient = $this->resolveRecipient($pipeline);
 
         if ($recipient === null) {
@@ -54,7 +62,10 @@ class SendPipelineEmailAction
         $attachmentNames = [];
 
         if ($sendRelacaoClientesPdf) {
-            $attachment = $this->pipelineEmailPdfService->makeRelacaoClientesAttachment();
+            $attachment = $this->pipelineEmailPdfService->makeRelacaoClientesAttachment(
+                $relacaoClientesOptions['incluir_postos'],
+                $relacaoClientesOptions['incluir_transportadoras']
+            );
             $attachments[] = $attachment;
             $attachmentNames[] = $attachment['filename'];
         }
@@ -99,6 +110,8 @@ class SendPipelineEmailAction
             'anexos' => [
                 'enviar_relacao_clientes_pdf' => $sendRelacaoClientesPdf,
                 'enviar_apresentacao_comercial_pdf' => $sendApresentacaoComercialPdf,
+                'relacao_clientes_incluir_postos' => $relacaoClientesOptions['incluir_postos'],
+                'relacao_clientes_incluir_transportadoras' => $relacaoClientesOptions['incluir_transportadoras'],
                 'arquivos' => $attachmentNames,
             ],
             'envio' => $summary,
@@ -172,18 +185,62 @@ class SendPipelineEmailAction
 
         return [
             'html' => sprintf(
-                '<p>Olá, %s.</p><p>Segue o material comercial solicitado em anexo: %s.</p>%s<p>Este envio foi gerado pelo módulo Comercial.</p>',
+                '<p>Olá, %s.</p><p>Segue o material comercial solicitado em anexo: %s.</p>%s<p>Este envio foi gerado pelo módulo Comercial.</p>%s',
                 e($name),
                 e($listaAnexos),
-                $messageHtml
+                $messageHtml,
+                $this->consultorSignatureHtml($pipeline)
             ),
             'text' => sprintf(
-                "Olá, %s.\n\nSegue o material comercial solicitado em anexo: %s.%s\n\nEste envio foi gerado pelo módulo Comercial.",
+                "Olá, %s.\n\nSegue o material comercial solicitado em anexo: %s.%s\n\nEste envio foi gerado pelo módulo Comercial.%s",
                 $name,
                 $listaAnexos,
-                $messageText
+                $messageText,
+                $this->consultorSignatureText($pipeline)
             ),
         ];
+    }
+
+    private function consultorSignatureHtml(object $pipeline): string
+    {
+        $consultor = $pipeline->consultorVenda;
+
+        if ($consultor === null) {
+            return '';
+        }
+
+        $lines = [sprintf('<strong>%s</strong>', e((string) $consultor->nome))];
+
+        if (trim((string) $consultor->email) !== '') {
+            $lines[] = e((string) $consultor->email);
+        }
+
+        if (trim((string) $consultor->telefone) !== '') {
+            $lines[] = e((string) $consultor->telefone);
+        }
+
+        return sprintf('<p>Assinado por:<br>%s</p>', implode('<br>', $lines));
+    }
+
+    private function consultorSignatureText(object $pipeline): string
+    {
+        $consultor = $pipeline->consultorVenda;
+
+        if ($consultor === null) {
+            return '';
+        }
+
+        $lines = [(string) $consultor->nome];
+
+        if (trim((string) $consultor->email) !== '') {
+            $lines[] = (string) $consultor->email;
+        }
+
+        if (trim((string) $consultor->telefone) !== '') {
+            $lines[] = (string) $consultor->telefone;
+        }
+
+        return "\n\nAssinado por:\n" . implode("\n", $lines);
     }
 
     /**

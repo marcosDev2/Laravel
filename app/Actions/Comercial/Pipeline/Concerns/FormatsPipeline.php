@@ -5,6 +5,7 @@ namespace App\Actions\Comercial\Pipeline\Concerns;
 use App\Models\Comercial\Pipeline\AnaliseCredito;
 use App\Models\Comercial\Pipeline\Anotacao;
 use App\Models\Comercial\Pipeline\Pipeline;
+use App\Models\Comercial\Pipeline\PipelineContratoParticipante;
 use App\Models\Comercial\Pipeline\PipelineDocumento;
 use App\Models\Comercial\Pipeline\PipelineDocumentoTipo;
 use App\Models\Comercial\Pipeline\PipelineLog;
@@ -136,18 +137,40 @@ trait FormatsPipeline
         ];
     }
 
-    protected function formatPipelineContrato(Pipeline $pipeline): ?array
+    protected function formatPipelineContrato(Pipeline $pipeline): array
     {
         $contrato = $pipeline->contrato;
 
-        if ($contrato === null) {
-            return null;
-        }
-
         return [
-            'status' => $contrato->status,
-            'assinado_em' => $contrato->assinado_em?->toISOString(),
+            'status' => $contrato?->status,
+            'assinado_em' => $contrato?->assinado_em?->toISOString(),
+            'participantes' => $this->formatPipelineContratoParticipantes($pipeline),
         ];
+    }
+
+    protected function formatPipelineContratoParticipantes(Pipeline $pipeline): array
+    {
+        $tipoOrder = [
+            'REPRESENTANTE_LEGAL' => 0,
+            'FIADOR' => 1,
+        ];
+
+        return collect($pipeline->contratoParticipantes ?? [])
+            ->sortBy(fn (PipelineContratoParticipante $participante): string => sprintf(
+                '%02d-%s',
+                $tipoOrder[$participante->tipo] ?? 99,
+                $participante->nome
+            ))
+            ->values()
+            ->map(fn (PipelineContratoParticipante $participante): array => [
+                'uuid' => $participante->uuid,
+                'pessoa_uuid' => $participante->pessoa_uuid,
+                'tipo' => $participante->tipo,
+                'nome' => $participante->nome,
+                'cpf_cnpj' => $participante->cpf_cnpj,
+                'email' => $participante->email,
+            ])
+            ->all();
     }
 
     protected function formatPipelineSocios(?Pessoa $pessoa): array
@@ -182,6 +205,7 @@ trait FormatsPipeline
                     ],
                     'qualificacao' => [
                         'uuid' => $vinculo->qualificacaoSocio?->uuid,
+                        'codigo' => $vinculo->qualificacaoSocio?->codigo,
                         'nome' => $vinculo->qualificacaoSocio?->nome,
                     ],
                 ];

@@ -120,29 +120,39 @@
         <table>
             <thead>
                 <tr>
+                    <th>Tipo</th>
                     <th>Nome</th>
+                    <th>CPF/CNPJ</th>
                     <th>E-mail</th>
                 </tr>
             </thead>
             <tbody>
-                @foreach ($signatarios as $signatario)
+                @forelse ($signatarios as $signatario)
                     <tr>
+                        <td>{{ ($signatario['tipo'] ?? '') === 'FIADOR' ? 'Fiador' : 'Representante legal' }}</td>
                         <td>{{ $signatario['name'] }}</td>
+                        <td>{{ $signatario['cpf_cnpj'] ?? '-' }}</td>
                         <td>{{ $signatario['email'] ?: '-' }}</td>
                     </tr>
-                @endforeach
+                @empty
+                    <tr>
+                        <td colspan="4">Nenhum participante cadastrado para o contrato.</td>
+                    </tr>
+                @endforelse
             </tbody>
         </table>
     </div>
 
     <div class="signatures">
         <h2>Assinaturas</h2>
-        @foreach ($signatarios as $signatario)
+        @forelse ($signatarios as $signatario)
             <div class="signature-box">
-                <div>Assinatura de {{ $signatario['name'] }}</div>
+                <div>Assinatura de {{ $signatario['name'] }} ({{ ($signatario['tipo'] ?? '') === 'FIADOR' ? 'Fiador' : 'Representante legal' }})</div>
                 <div class="anchor">{{ $signatario['anchor'] }}</div>
             </div>
-        @endforeach
+        @empty
+            <div>Nenhum participante cadastrado para assinatura.</div>
+        @endforelse
     </div>
 </body>
 </html>

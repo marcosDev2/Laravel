@@ -34,7 +34,7 @@ class SendPipelineContratoAction
         $pipeline->loadMissing([
             'pessoa.juridica',
             'pessoa.emails',
-            'pessoa.sociosVinculos.pessoaSocio.emails',
+            'contratoParticipantes.pessoa',
             'produtos.produtoServico',
             'produtos.detalhe.tipoFaturamento',
         ]);
@@ -135,5 +135,13 @@ class SendPipelineContratoAction
         Storage::disk($disk)->put($path, $binary);
 
         return $path;
+    }
+
+    private function displayName(Pipeline $pipeline): string
+    {
+        return (string) ($pipeline->pessoa?->juridica?->nome_fantasia
+            ?: $pipeline->pessoa?->nome
+            ?: $pipeline->nome_contato
+            ?: 'cliente');
     }
 }

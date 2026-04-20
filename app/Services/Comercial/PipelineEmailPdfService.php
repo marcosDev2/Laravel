@@ -5,6 +5,7 @@ namespace App\Services\Comercial;
 use App\Models\Comercial\Pipeline\Pipeline;
 use App\Services\Reports\PdfGenerator;
 use App\Services\Reports\PdfPageAppender;
+use DomainException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\View;
 
@@ -23,11 +24,11 @@ class PipelineEmailPdfService
     /**
      * @return array{filename:string,mime:string,content_base64:string}
      */
-    public function makeRelacaoClientesAttachment(): array
+    public function makeRelacaoClientesAttachment(bool $includePostos = true, bool $includeTransportadoras = true): array
     {
         return $this->makeAttachment(
             'relacao-clientes-ativos.pdf',
-            $this->buildRelacaoClientesPdf()
+            $this->buildRelacaoClientesPdf($includePostos, $includeTransportadoras)
         );
     }
 
@@ -42,15 +43,39 @@ class PipelineEmailPdfService
         );
     }
 
-    public function buildRelacaoClientesPdf(): string
+    public function buildRelacaoClientesPdf(bool $includePostos = true, bool $includeTransportadoras = true): string
     {
         $html = View::make('comercial.pipeline-email.relacao-clientes-pdf', [
             'emitido_em' => now(),
-            'postos' => $this->fetchClientesByTipo('posto'),
-            'transportadoras' => $this->fetchClientesByTipo('transportadora'),
+            'mostrar_postos' => $includePostos,
+            'mostrar_transportadoras' => $includeTransportadoras,
+            'postos' => $includePostos ? $this->fetchClientesByTipo('posto') : [],
+            'transportadoras' => $includeTransportadoras ? $this->fetchClientesByTipo('transportadora') : [],
         ])->render();
 
         return $this->pdfGenerator->generate($html);
+    }
+
+    /**
+     * @return array{incluir_postos:bool,incluir_transportadoras:bool}
+     */
+    public function resolveRelacaoClientesOptions(array $payload): array
+    {
+        $includePostos = array_key_exists('relacao_clientes_incluir_postos', $payload)
+            ? (bool) $payload['relacao_clientes_incluir_postos']
+            : true;
+        $includeTransportadoras = array_key_exists('relacao_clientes_incluir_transportadoras', $payload)
+            ? (bool) $payload['relacao_clientes_incluir_transportadoras']
+            : true;
+
+        if (!$includePostos && !$includeTransportadoras) {
+            throw new DomainException('Selecione ao menos um tipo de cliente para a relacao de clientes.');
+        }
+
+        return [
+            'incluir_postos' => $includePostos,
+            'incluir_transportadoras' => $includeTransportadoras,
+        ];
     }
 
     public function buildApresentacaoComercialPdf(Pipeline $pipeline): string

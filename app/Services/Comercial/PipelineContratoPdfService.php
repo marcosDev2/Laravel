@@ -14,7 +14,7 @@ class PipelineContratoPdfService
     }
 
     /**
-     * @param  array<int, array{name:string,email:string,anchor:string}>  $signatarios
+     * @param  array<int, array{name:string,email:string,anchor:string,tipo?:string,cpf_cnpj?:string}>  $signatarios
      * @return array{filename:string,binary:string}
      */
     public function makeContrato(Pipeline $pipeline, array $signatarios): array

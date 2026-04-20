@@ -41,6 +41,10 @@ Preview da relacao de clientes:
 
 `GET /api/comercial/pipelines/{uuid}/enviar-email/preview/relacao-clientes`
 
+Preview da relacao apenas com postos:
+
+`GET /api/comercial/pipelines/{uuid}/enviar-email/preview/relacao-clientes?relacao_clientes_incluir_postos=1&relacao_clientes_incluir_transportadoras=0`
+
 Preview da apresentacao comercial:
 
 `GET /api/comercial/pipelines/{uuid}/enviar-email/preview/apresentacao-comercial`
@@ -54,7 +58,9 @@ Preview da apresentacao comercial:
   "assunto": "Apresentacao Comercial - Cliente XPTO",
   "mensagem": "Segue o material comercial conforme alinhado.",
   "enviar_relacao_clientes_pdf": true,
-  "enviar_apresentacao_comercial_pdf": true
+  "enviar_apresentacao_comercial_pdf": true,
+  "relacao_clientes_incluir_postos": true,
+  "relacao_clientes_incluir_transportadoras": true
 }
 ```
 
@@ -76,19 +82,31 @@ Preview da apresentacao comercial:
   - opcional
   - boolean
   - controla o anexo `apresentacao-comercial-proposta.pdf`
+- `relacao_clientes_incluir_postos`
+  - opcional
+  - boolean
+  - controla se o PDF `relacao-clientes-ativos.pdf` inclui a secao `Postos ativos`
+- `relacao_clientes_incluir_transportadoras`
+  - opcional
+  - boolean
+  - controla se o PDF `relacao-clientes-ativos.pdf` inclui a secao `Transportadoras ativas`
 
 ## Comportamento padrão
 
 - se `enviar_relacao_clientes_pdf` nao for informado, o backend assume `true`
 - se `enviar_apresentacao_comercial_pdf` nao for informado, o backend assume `true`
+- se `relacao_clientes_incluir_postos` nao for informado, o backend assume `true`
+- se `relacao_clientes_incluir_transportadoras` nao for informado, o backend assume `true`
 - se as duas flags forem omitidas, o backend envia os dois PDFs
 - se as duas flags forem `false`, o backend retorna `422`
+- se `enviar_relacao_clientes_pdf = true` e as duas flags de tipo da relacao forem `false`, o backend retorna `422`
+- se `enviar_relacao_clientes_pdf = false`, as flags de tipo da relacao sao ignoradas
 
 ## PDFs gerados pelo backend
 
 ### 1. `relacao-clientes-ativos.pdf`
 
-Inclui duas secoes:
+Pode incluir uma ou duas secoes, conforme as flags de tipo da relacao:
 
 - `Postos ativos`
 - `Transportadoras ativas`
@@ -119,6 +137,16 @@ O backend resolve automaticamente:
 
 Se nao existir e-mail principal ativo, a rota retorna `422`.
 
+## Assinatura do e-mail
+
+O corpo do e-mail inclui, ao final, uma assinatura `Assinado por:` com os dados do `consultor_venda` vinculado a pipeline:
+
+- `nome`
+- `email`, quando cadastrado
+- `telefone`, quando cadastrado
+
+Essa assinatura aparece apenas no corpo HTML/texto do e-mail. O PDF `apresentacao-comercial-proposta.pdf` nao recebe dados do consultor.
+
 ## Exemplo de chamadas
 
 ### Enviar os dois PDFs
@@ -132,7 +160,9 @@ Se nao existir e-mail principal ativo, a rota retorna `422`.
 ```json
 {
   "enviar_relacao_clientes_pdf": true,
-  "enviar_apresentacao_comercial_pdf": false
+  "enviar_apresentacao_comercial_pdf": false,
+  "relacao_clientes_incluir_postos": true,
+  "relacao_clientes_incluir_transportadoras": true
 }
 ```
 
@@ -142,6 +172,28 @@ Se nao existir e-mail principal ativo, a rota retorna `422`.
 {
   "enviar_relacao_clientes_pdf": false,
   "enviar_apresentacao_comercial_pdf": true
+}
+```
+
+### Enviar relacao apenas com postos
+
+```json
+{
+  "enviar_relacao_clientes_pdf": true,
+  "enviar_apresentacao_comercial_pdf": false,
+  "relacao_clientes_incluir_postos": true,
+  "relacao_clientes_incluir_transportadoras": false
+}
+```
+
+### Enviar relacao apenas com transportadoras
+
+```json
+{
+  "enviar_relacao_clientes_pdf": true,
+  "enviar_apresentacao_comercial_pdf": false,
+  "relacao_clientes_incluir_postos": false,
+  "relacao_clientes_incluir_transportadoras": true
 }
 ```
 
@@ -170,6 +222,8 @@ Se nao existir e-mail principal ativo, a rota retorna `422`.
     "anexos": {
       "enviar_relacao_clientes_pdf": true,
       "enviar_apresentacao_comercial_pdf": false,
+      "relacao_clientes_incluir_postos": true,
+      "relacao_clientes_incluir_transportadoras": true,
       "arquivos": [
         "relacao-clientes-ativos.pdf"
       ]
@@ -225,6 +279,16 @@ Se nao existir e-mail principal ativo, a rota retorna `422`.
 ```json
 {
   "message": "Selecione ao menos um PDF para envio."
+}
+```
+
+### Nenhum tipo selecionado na relacao de clientes
+
+`422 Unprocessable Entity`
+
+```json
+{
+  "message": "Selecione ao menos um tipo de cliente para a relacao de clientes."
 }
 ```
 

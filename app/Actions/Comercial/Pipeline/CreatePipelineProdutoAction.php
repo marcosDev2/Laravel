@@ -25,6 +25,7 @@ class CreatePipelineProdutoAction
         $this->authenticatedUser();
 
         $pipeline = $this->repository->findByUuidOrFail($pipelineUuid);
+        $pipeline->loadMissing('pessoa');
         $this->assertCanManageProdutos($pipeline);
         $this->assertForeignKeys($pipeline->uuid, $data);
 
@@ -36,7 +37,9 @@ class CreatePipelineProdutoAction
             $detalhe = $this->repository->createPipelineProdutoDetalhe($produto, [
                 'tipo_faturamento_uuid' => $data['tipo_faturamento_uuid'],
                 'taxa' => $data['taxa'],
-                'taxa_pagamento_agencia' => $data['taxa_pagamento_agencia'] ?? null,
+                'taxa_pagamento_agencia' => $pipeline->pessoa?->transportadora
+                    ? ($data['taxa_pagamento_agencia'] ?? null)
+                    : null,
             ]);
 
             $this->auditLogger->log($pipeline->uuid, 'create', 'pipeline_produto', $produto->uuid, null, $produto->toArray());
