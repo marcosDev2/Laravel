@@ -19,16 +19,21 @@ class EmpresaPlanoDeContasSeeder extends Seeder
 
         foreach ($empresas as $empresa) {
             foreach ($planos as $plano) {
-                EmpresaPlanoDeContas::query()->updateOrCreate(
-                    [
-                        'empresa_uuid' => $empresa->uuid,
-                        'plano_de_contas_uuid' => $plano->uuid,
-                    ],
-                    [
-                        'uuid' => (string) Str::uuid(),
-                        'ativo' => true,
-                    ]
-                );
+                $vinculo = EmpresaPlanoDeContas::query()->firstOrNew([
+                    'empresa_uuid' => $empresa->uuid,
+                    'plano_de_contas_uuid' => $plano->uuid,
+                ]);
+
+                if (! $vinculo->exists) {
+                    $vinculo->uuid = (string) Str::uuid();
+                }
+
+                $vinculo->fill([
+                    'uuid_pessoa' => $empresa->pessoa_uuid,
+                    'ativo' => true,
+                ]);
+
+                $vinculo->save();
             }
         }
     }
