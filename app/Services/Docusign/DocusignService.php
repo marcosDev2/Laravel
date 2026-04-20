@@ -19,7 +19,7 @@ use RuntimeException;
 class DocusignService
 {
     /**
-     * @param  array<int, array{name:string,email:string,recipient_id:string,anchor:string}>  $signatarios
+     * @param  array<int, array{name:string,email:string,recipient_id:string,anchor:string,tipo?:string,cpf_cnpj?:string}>  $signatarios
      * @return array{envelope_id:string,status:string}
      */
     public function createEnvelope(
@@ -202,7 +202,7 @@ class DocusignService
     }
 
     /**
-     * @param  array{name:string,email:string,recipient_id:string,anchor:string}  $signatario
+     * @param  array{name:string,email:string,recipient_id:string,anchor:string,tipo?:string,cpf_cnpj?:string}  $signatario
      */
     private function makeSigner(array $signatario): Signer
     {

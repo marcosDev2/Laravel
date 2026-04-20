@@ -540,6 +540,7 @@ class PipelineRepository
             'documentos.tipo',
             'documentos.usuario',
             'contrato',
+            'contratoParticipantes.pessoa',
             'transacoesFunil.slaFunil',
         ];
     }

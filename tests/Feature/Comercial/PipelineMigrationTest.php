@@ -140,6 +140,23 @@ class PipelineMigrationTest extends TestCase
             'updated_at',
         ]));
 
+        $this->assertTrue(Schema::hasColumns('comercial.pipeline_contrato_participante', [
+            'uuid',
+            'pipeline_uuid',
+            'pessoa_uuid',
+            'tipo',
+            'nome',
+            'cpf_cnpj',
+            'email',
+            'created_at',
+            'updated_at',
+        ]));
+
+        $this->assertTrue(Schema::hasColumns('crm.pessoa', [
+            'fiador',
+            'representante_legal',
+        ]));
+
         $this->assertTrue(Schema::hasColumns('comercial.tipo_faturamento_dias', [
             'uuid',
             'tipo_faturamento_uuid',

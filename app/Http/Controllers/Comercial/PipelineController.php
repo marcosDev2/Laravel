@@ -16,6 +16,7 @@ use App\Actions\Comercial\Pipeline\DownloadPipelineAnotacaoAnexoAction;
 use App\Actions\Comercial\Pipeline\DownloadPipelineDocumentoAction;
 use App\Actions\Comercial\Pipeline\ListPipelineAction;
 use App\Actions\Comercial\Pipeline\ListPipelineAnotacoesAction;
+use App\Actions\Comercial\Pipeline\ListPipelineContratoParticipantesAction;
 use App\Actions\Comercial\Pipeline\ListPipelineDocumentosAction;
 use App\Actions\Comercial\Pipeline\ListPipelineLogsAction;
 use App\Actions\Comercial\Pipeline\ListPipelinePessoaAction;
@@ -26,6 +27,7 @@ use App\Actions\Comercial\Pipeline\SendPipelineEmailAction;
 use App\Actions\Comercial\Pipeline\SendPipelineContratoAction;
 use App\Actions\Comercial\Pipeline\ShowPipelineAction;
 use App\Actions\Comercial\Pipeline\ShowPipelineAnotacaoAction;
+use App\Actions\Comercial\Pipeline\UpsertPipelineContratoParticipantesAction;
 use App\Actions\Comercial\Pipeline\UpsertPipelineParecerAltaDirecaoAction;
 use App\Actions\Comercial\Pipeline\UpdatePipelineAction;
 use App\Http\Controllers\Controller;
@@ -37,6 +39,7 @@ use App\Http\Requests\Comercial\Pipeline\StorePipelineDocumentoRequest;
 use App\Http\Requests\Comercial\Pipeline\StorePipelineAnotacaoRequest;
 use App\Http\Requests\Comercial\Pipeline\StorePipelineProdutoRequest;
 use App\Http\Requests\Comercial\Pipeline\StorePipelineRequest;
+use App\Http\Requests\Comercial\Pipeline\UpsertPipelineContratoParticipantesRequest;
 use App\Http\Requests\Comercial\Pipeline\UpsertPipelineParecerAltaDirecaoRequest;
 use App\Http\Requests\Comercial\Pipeline\UpdatePipelineRequest;
 use App\Http\Responses\PaginatedResponse;
@@ -60,12 +63,14 @@ class PipelineController extends Controller
         private readonly ListPipelineLogsAction $listLogsAction,
         private readonly ListPipelineAnotacoesAction $listAnotacoesAction,
         private readonly ListPipelineDocumentosAction $listDocumentosAction,
+        private readonly ListPipelineContratoParticipantesAction $listContratoParticipantesAction,
         private readonly ShowPipelineAnotacaoAction $showAnotacaoAction,
         private readonly CreatePipelineAnotacaoAction $createAnotacaoAction,
         private readonly PreviewPipelineContratoPdfAction $previewPipelineContratoPdfAction,
         private readonly PreviewPipelineEmailPdfAction $previewPipelineEmailPdfAction,
         private readonly SendPipelineEmailAction $sendPipelineEmailAction,
         private readonly SendPipelineContratoAction $sendPipelineContratoAction,
+        private readonly UpsertPipelineContratoParticipantesAction $upsertContratoParticipantesAction,
         private readonly DownloadPipelineAnaliseCreditoAnexoAction $downloadAnaliseCreditoAnexoAction,
         private readonly DownloadPipelineAnotacaoAnexoAction $downloadAnotacaoAnexoAction,
         private readonly CreatePipelineDocumentoAction $createDocumentoAction,
@@ -164,6 +169,22 @@ class PipelineController extends Controller
     public function documentos(string $uuid): JsonResponse
     {
         return response()->json($this->listDocumentosAction->execute($uuid));
+    }
+
+    public function contratoParticipantes(string $uuid): JsonResponse
+    {
+        return response()->json($this->listContratoParticipantesAction->execute($uuid));
+    }
+
+    public function upsertContratoParticipantes(
+        UpsertPipelineContratoParticipantesRequest $request,
+        string $uuid
+    ): JsonResponse {
+        try {
+            return response()->json($this->upsertContratoParticipantesAction->execute($uuid, $request->validated()));
+        } catch (DomainException $e) {
+            return response()->json(['message' => $e->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
     }
 
     public function storeAnotacao(StorePipelineAnotacaoRequest $request, string $uuid): JsonResponse
