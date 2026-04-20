@@ -153,7 +153,7 @@ class GenerateFaturaAction
                         $this->faturaItemRepository->insertMany($preview['items']);
                         $fatura = $this->faturaRepository->findByUuidOrFail($fatura->uuid, [
                             'parametroFatura',
-                            'produtoServico.empresa',
+                            'pessoa.pessoaEmpresa',
                             'planoPagamento',
                         ]);
                         $this->integrateFinanceiroFaturaAction->execute($fatura);

@@ -5,6 +5,7 @@ namespace App\Repositories\Faturamento;
 use App\Models\Faturamento\Fatura;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 
 class FaturaRepository
 {
@@ -104,6 +105,27 @@ class FaturaRepository
         }
 
         return $query->paginate($perPage);
+    }
+
+    public function listForDebug(array $filters = [], array $relations = self::DEFAULT_RELATIONS): Collection
+    {
+        $query = $this->queryWithRelations($relations)
+            ->orderBy('data')
+            ->orderBy('created_at');
+
+        if (!empty($filters['pessoa_uuid'])) {
+            $query->where('pessoa_uuid', $filters['pessoa_uuid']);
+        }
+
+        if (!empty($filters['produto_servicos_uuid'])) {
+            $query->where('produto_servicos_uuid', $filters['produto_servicos_uuid']);
+        }
+
+        if (!empty($filters['data'])) {
+            $query->whereDate('data', $filters['data']);
+        }
+
+        return $query->get();
     }
 
     private function queryWithRelations(array $relations): Builder

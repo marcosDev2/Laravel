@@ -48,6 +48,7 @@ return [
         'service_account_json' => env('FIREBASE_SERVICE_ACCOUNT_JSON'),
         'token_uri' => env('FIREBASE_TOKEN_URI', 'https://oauth2.googleapis.com/token'),
         'timeout' => env('FIREBASE_TIMEOUT_SECONDS', 15),
+    ],
     'docusign' => [
         'base_uri' => env('DOCUSIGN_BASE_URI', 'https://demo.docusign.net/restapi'),
         'oauth_base_uri' => env('DOCUSIGN_OAUTH_BASE_URI', 'account-d.docusign.com'),
