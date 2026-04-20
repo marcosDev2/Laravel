@@ -1029,6 +1029,7 @@ Cria um produto especifico da proposta no funil `2`.
 - `taxa` e obrigatoria e deve estar entre `0` e `100`
 - `taxa_pagamento_agencia` deve estar entre `0` e `100` quando informada
 - para pipeline de `transportadora`, `taxa_pagamento_agencia` tambem e obrigatoria
+- para pipeline de `posto`, `taxa_pagamento_agencia` e ignorada pelo backend e persistida como `null`, mesmo quando enviada
 - `tipo_faturamento_uuid` precisa possuir `plano_pagamento_uuid` configurado em todos os itens de `dias`
 - retorna o item criado no mesmo shape achatado usado em `GET /api/comercial/pipelines/{uuid}`
 
@@ -1141,8 +1142,13 @@ Preview dos PDFs:
 - `enviar_relacao_clientes_pdf` e `enviar_apresentacao_comercial_pdf` sao opcionais
 - quando as flags nao sao informadas, ambas assumem `true`
 - se ambas forem `false`, o backend retorna `422`
-- o PDF de relacao inclui `Postos ativos` e `Transportadoras ativas`
+- o corpo do e-mail termina com assinatura `Assinado por:` usando nome, e-mail e telefone do `consultor_venda` vinculado a pipeline
+- o PDF de relacao inclui `Postos ativos` e/ou `Transportadoras ativas` conforme `relacao_clientes_incluir_postos` e `relacao_clientes_incluir_transportadoras`
+- se as flags de tipo da relacao nao forem informadas, ambas assumem `true`
+- se `enviar_relacao_clientes_pdf = true` e as duas flags de tipo da relacao forem `false`, o backend retorna `422`
+- o preview `GET /api/comercial/pipelines/{uuid}/enviar-email/preview/relacao-clientes` aceita as mesmas flags de tipo via query string
 - o PDF de apresentacao inclui a proposta comercial no mesmo anexo gerado pelo backend
+- o PDF de apresentacao nao recebe dados do consultor de venda
 - a resposta informa destinatario, fila, resumo do dispatch e anexos efetivamente enviados
 
 ### DELETE `/api/comercial/pipelines/{uuid}/documentos/{documento}`

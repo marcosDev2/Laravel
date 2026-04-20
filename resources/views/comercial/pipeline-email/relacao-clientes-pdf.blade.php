@@ -59,56 +59,60 @@
     <h1>Relacao de Clientes Ativos</h1>
     <p>Emitido em {{ $emitido_em->format('d/m/Y H:i') }}</p>
 
-    <h2>Postos ativos</h2>
-    @if ($postos === [])
-        <p class="empty">Nenhum posto ativo encontrado.</p>
-    @else
-        <table>
-            <thead>
-                <tr>
-                    <th>Nome</th>
-                    <th>CNPJ</th>
-                    <th>Cidade</th>
-                    <th>Estado</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach ($postos as $posto)
+    @if ($mostrar_postos)
+        <h2>Postos ativos</h2>
+        @if ($postos === [])
+            <p class="empty">Nenhum posto ativo encontrado.</p>
+        @else
+            <table>
+                <thead>
                     <tr>
-                        <td>{{ $posto['nome'] }}</td>
-                        <td>{{ $posto['cnpj'] }}</td>
-                        <td>{{ $posto['cidade'] }}</td>
-                        <td>{{ $posto['estado'] }}</td>
+                        <th>Nome</th>
+                        <th>CNPJ</th>
+                        <th>Cidade</th>
+                        <th>Estado</th>
                     </tr>
-                @endforeach
-            </tbody>
-        </table>
+                </thead>
+                <tbody>
+                    @foreach ($postos as $posto)
+                        <tr>
+                            <td>{{ $posto['nome'] }}</td>
+                            <td>{{ $posto['cnpj'] }}</td>
+                            <td>{{ $posto['cidade'] }}</td>
+                            <td>{{ $posto['estado'] }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        @endif
     @endif
 
-    <h2>Transportadoras ativas</h2>
-    @if ($transportadoras === [])
-        <p class="empty">Nenhuma transportadora ativa encontrada.</p>
-    @else
-        <table>
-            <thead>
-                <tr>
-                    <th>Nome</th>
-                    <th>CNPJ</th>
-                    <th>Cidade</th>
-                    <th>Estado</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach ($transportadoras as $transportadora)
+    @if ($mostrar_transportadoras)
+        <h2>Transportadoras ativas</h2>
+        @if ($transportadoras === [])
+            <p class="empty">Nenhuma transportadora ativa encontrada.</p>
+        @else
+            <table>
+                <thead>
                     <tr>
-                        <td>{{ $transportadora['nome'] }}</td>
-                        <td>{{ $transportadora['cnpj'] }}</td>
-                        <td>{{ $transportadora['cidade'] }}</td>
-                        <td>{{ $transportadora['estado'] }}</td>
+                        <th>Nome</th>
+                        <th>CNPJ</th>
+                        <th>Cidade</th>
+                        <th>Estado</th>
                     </tr>
-                @endforeach
-            </tbody>
-        </table>
+                </thead>
+                <tbody>
+                    @foreach ($transportadoras as $transportadora)
+                        <tr>
+                            <td>{{ $transportadora['nome'] }}</td>
+                            <td>{{ $transportadora['cnpj'] }}</td>
+                            <td>{{ $transportadora['cidade'] }}</td>
+                            <td>{{ $transportadora['estado'] }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        @endif
     @endif
 </body>
 </html>

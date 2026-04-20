@@ -45,6 +45,7 @@ use App\Http\Requests\Comercial\Pipeline\UpdatePipelineRequest;
 use App\Http\Responses\PaginatedResponse;
 use DomainException;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 class PipelineController extends Controller
@@ -236,10 +237,18 @@ class PipelineController extends Controller
         }
     }
 
-    public function previewEmailPdf(string $uuid, string $tipo)
+    public function previewEmailPdf(Request $request, string $uuid, string $tipo)
     {
+        $payload = $request->validate([
+            'relacao_clientes_incluir_postos' => ['nullable', 'boolean'],
+            'relacao_clientes_incluir_transportadoras' => ['nullable', 'boolean'],
+        ], [
+            'relacao_clientes_incluir_postos.boolean' => 'A flag de postos da relacao de clientes deve ser verdadeira ou falsa.',
+            'relacao_clientes_incluir_transportadoras.boolean' => 'A flag de transportadoras da relacao de clientes deve ser verdadeira ou falsa.',
+        ]);
+
         try {
-            return $this->previewPipelineEmailPdfAction->execute($uuid, $tipo);
+            return $this->previewPipelineEmailPdfAction->execute($uuid, $tipo, $payload);
         } catch (DomainException $e) {
             return response()->json(['message' => $e->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
