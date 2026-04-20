@@ -32,8 +32,7 @@ class ShowOperacaoPadraoAction
 
                     return [
                         'uuid' => $pivot->uuid,
-                        'empresa_uuid' => $pivot->empresa?->uuid,
-                        'pessoa_uuid' => $pivot->empresa?->pessoa?->uuid,
+                        'uuid_pessoa' => $pivot->uuid_pessoa ?: $pivot->empresa?->pessoa?->uuid,
                         'empresa_nome' => $pivot->empresa?->pessoa?->nome,
                         'historico_uuid' => $pivot->historico?->uuid,
                         'historico_nome' => $pivot->historico?->descricao,

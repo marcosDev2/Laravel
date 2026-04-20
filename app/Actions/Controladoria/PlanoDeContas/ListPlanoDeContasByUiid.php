@@ -23,17 +23,17 @@ class ListPlanoDeContasByUiid
         // busca vínculos (empresas + saldos) para este índice
         $vinculos = $this->repo->getVinculosByIndice($plano->indice);
 
-        $uuidsEmpresa = [];
+        $uuidPessoas = [];
         $saldosIniciais = [];
 
         foreach ($vinculos as $row) {
-            if (!empty($row->uuid_empresa) && !in_array($row->uuid_empresa, $uuidsEmpresa, true)) {
-                $uuidsEmpresa[] = $row->uuid_empresa;
+            if (!empty($row->uuid_pessoa) && !in_array($row->uuid_pessoa, $uuidPessoas, true)) {
+                $uuidPessoas[] = $row->uuid_pessoa;
             }
 
-            if (!empty($row->uuid_empresa) && isset($row->saldo_inicial)) {
+            if (!empty($row->uuid_pessoa) && isset($row->saldo_inicial)) {
                 $saldosIniciais[] = [
-                    'uuid_empresa' => $row->uuid_empresa,
+                    'uuid_pessoa' => $row->uuid_pessoa,
                     'saldo_inicial' => (float) $row->saldo_inicial,
                     'data_saldo_inicial' => $row->data_saldo_inicial ?? null,
                 ];
@@ -60,7 +60,7 @@ class ListPlanoDeContasByUiid
 
         $data = [
             'uuid' => $plano->uuid,
-            'uuid_empresa' => $uuidsEmpresa,
+            'uuid_pessoas' => $uuidPessoas,
             'natureza_da_conta' => (int) $plano->natureza_da_conta,
             'indice' => $plano->indice,
             'indice_cosif' => $plano->indice_cosif,

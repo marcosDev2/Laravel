@@ -24,19 +24,16 @@ class OperacaoPadraoRepository
         $perPage = (int) ($params['per_page'] ?? 15);
         $perPage = $perPage > 0 ? min($perPage, 100) : 15;
 
-        $pessoaUuid = trim((string) ($params['pessoa_uuid'] ?? ''));
+        $uuidPessoa = trim((string) ($params['uuid_pessoa'] ?? ''));
         $search = trim((string) ($params['search'] ?? ''));
 
         return OperacaoPadrao::query()
             ->with([
-                'empresas' => function ($query) use ($pessoaUuid) {
+                'empresas' => function ($query) use ($uuidPessoa) {
                     $query->with(['empresa.pessoa', 'historico'])
                         ->when(
-                            $pessoaUuid !== '',
-                            fn ($subQuery) => $subQuery->whereHas(
-                                'empresa',
-                                fn ($empresaQuery) => $empresaQuery->where('pessoa_uuid', $pessoaUuid)
-                            )
+                            $uuidPessoa !== '',
+                            fn ($subQuery) => $subQuery->where('uuid_pessoa', $uuidPessoa)
                         );
                 },
             ])

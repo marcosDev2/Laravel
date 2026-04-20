@@ -20,7 +20,7 @@ class OperacaoPadraoController
     public function index(Request $request, ListOperacaoPadraoAction $action): JsonResponse
     {
         $validated = $request->validate([
-            'pessoa_uuid' => ['required', 'uuid'],
+            'uuid_pessoa' => ['required', 'uuid'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
             'search' => ['nullable', 'string'],
         ]);
@@ -28,7 +28,7 @@ class OperacaoPadraoController
         try {
             $paginator = $action->execute([
                 'per_page' => (int) ($validated['per_page'] ?? 15),
-                'pessoa_uuid' => $validated['pessoa_uuid'],
+                'uuid_pessoa' => $validated['uuid_pessoa'],
                 'search' => $validated['search'] ?? null,
             ]);
             return PaginatedResponse::make($paginator);

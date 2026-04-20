@@ -11,6 +11,7 @@ use App\Repositories\Controladoria\HistoricoRepository;
 use App\Repositories\Crm\EmpresaRepository;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+use Illuminate\Database\Eloquent\Relations\Pivot;
 use PHPUnit\Framework\TestCase;
 use DomainException;
 
@@ -34,7 +35,7 @@ class ListHistoricoActionTest extends TestCase
     public function test_execute_with_single_empresa_uuid_string_normalizes_to_array()
     {
         $empresaRepo = $this->createMock(EmpresaRepository::class);
-            $empresaRepo->expects($this->once())->method('findByUuid')->with('u1')->willReturn((function(){ $m = new EmpresaModel(); $m->id = 101; $m->uuid = 'u1'; return $m; })());
+            $empresaRepo->expects($this->once())->method('findByPessoaUuid')->with('u1')->willReturn((function(){ $m = new EmpresaModel(); $m->id = 101; $m->uuid = 'empresa-u1'; $m->pessoa_uuid = 'u1'; return $m; })());
 
         $repo = $this->createMock(HistoricoRepository::class);
             $repo->expects($this->once())->method('paginate')->with(['u1'], 15, $this->isNull())->willReturn($this->makePaginator([]));
@@ -46,7 +47,7 @@ class ListHistoricoActionTest extends TestCase
     public function test_execute_with_empresa_uuid_array_uses_array_as_is()
     {
         $empresaRepo = $this->createMock(EmpresaRepository::class);
-            $empresaRepo->expects($this->exactly(2))->method('findByUuid')->willReturnOnConsecutiveCalls((function(){ $m=new EmpresaModel(); $m->id=201; $m->uuid='a'; return $m; })(), (function(){ $m=new EmpresaModel(); $m->id=202; $m->uuid='b'; return $m; })());
+            $empresaRepo->expects($this->exactly(2))->method('findByPessoaUuid')->willReturnOnConsecutiveCalls((function(){ $m=new EmpresaModel(); $m->id=201; $m->uuid='empresa-a'; $m->pessoa_uuid = 'a'; return $m; })(), (function(){ $m=new EmpresaModel(); $m->id=202; $m->uuid='empresa-b'; $m->pessoa_uuid = 'b'; return $m; })());
 
         $repo = $this->createMock(HistoricoRepository::class);
             $repo->expects($this->once())->method('paginate')->with(['a','b'], 15, $this->isNull())->willReturn($this->makePaginator([]));
@@ -60,10 +61,10 @@ class ListHistoricoActionTest extends TestCase
         $expected = ['x','y'];
         $call = 0;
         $empresaRepo = $this->createMock(EmpresaRepository::class);
-        $empresaRepo->expects($this->exactly(2))->method('findByUuid')->willReturnCallback(function ($uuid) use (&$call, $expected) {
+        $empresaRepo->expects($this->exactly(2))->method('findByPessoaUuid')->willReturnCallback(function ($uuid) use (&$call, $expected) {
             // ensure the incoming uuids are trimmed and in order
             TestCase::assertEquals($expected[$call], $uuid);
-            $m = new EmpresaModel(); $m->id = 301 + $call; $m->uuid = $uuid; $call++; return $m;
+            $m = new EmpresaModel(); $m->id = 301 + $call; $m->uuid = 'empresa-' . $uuid; $m->pessoa_uuid = $uuid; $call++; return $m;
         });
 
         $repo = $this->createMock(HistoricoRepository::class);
@@ -85,7 +86,7 @@ class ListHistoricoActionTest extends TestCase
     public function test_execute_resolves_empresa_ids_from_uuids()
     {
         $empresaRepo = $this->createMock(EmpresaRepository::class);
-            $empresaRepo->expects($this->exactly(2))->method('findByUuid')->willReturnOnConsecutiveCalls((function(){ $m=new EmpresaModel(); $m->id=11; $m->uuid='u1'; return $m; })(), (function(){ $m=new EmpresaModel(); $m->id=12; $m->uuid='u2'; return $m; })());
+            $empresaRepo->expects($this->exactly(2))->method('findByPessoaUuid')->willReturnOnConsecutiveCalls((function(){ $m=new EmpresaModel(); $m->id=11; $m->uuid='empresa-u1'; $m->pessoa_uuid = 'u1'; return $m; })(), (function(){ $m=new EmpresaModel(); $m->id=12; $m->uuid='empresa-u2'; $m->pessoa_uuid = 'u2'; return $m; })());
 
         $repo = $this->createMock(HistoricoRepository::class);
             $repo->expects($this->once())->method('paginate')->with(['u1','u2'], 15, $this->isNull())->willReturn($this->makePaginator([]));
@@ -94,14 +95,14 @@ class ListHistoricoActionTest extends TestCase
         $action->execute(['u1','u2']);
     }
 
-    public function test_execute_calls_find_by_uuid_for_each_empresa_uuid()
+    public function test_execute_calls_find_by_pessoa_uuid_for_each_empresa_uuid()
     {
         $expected = ['a','b','c'];
         $call = 0;
         $empresaRepo = $this->createMock(EmpresaRepository::class);
-            $empresaRepo->expects($this->exactly(3))->method('findByUuid')->willReturnCallback(function ($uuid) use (&$call, $expected) {
+            $empresaRepo->expects($this->exactly(3))->method('findByPessoaUuid')->willReturnCallback(function ($uuid) use (&$call, $expected) {
                 TestCase::assertEquals($expected[$call], $uuid);
-                $m = new EmpresaModel(); $m->id = $call + 1; $m->uuid = $uuid; $call++; return $m;
+                $m = new EmpresaModel(); $m->id = $call + 1; $m->uuid = 'empresa-' . $uuid; $m->pessoa_uuid = $uuid; $call++; return $m;
         });
 
         $repo = $this->createMock(HistoricoRepository::class);
@@ -114,7 +115,7 @@ class ListHistoricoActionTest extends TestCase
     public function test_execute_throws_domain_exception_when_empresa_not_found()
     {
         $empresaRepo = $this->createMock(EmpresaRepository::class);
-        $empresaRepo->expects($this->once())->method('findByUuid')->willReturn(null);
+        $empresaRepo->expects($this->once())->method('findByPessoaUuid')->willReturn(null);
 
         $this->expectException(DomainException::class);
         $repo = $this->createMock(HistoricoRepository::class);
@@ -127,7 +128,7 @@ class ListHistoricoActionTest extends TestCase
     public function test_execute_calls_repository_paginate_with_empresa_ids_and_per_page()
     {
         $empresaRepo = $this->createMock(EmpresaRepository::class);
-            $empresaRepo->expects($this->once())->method('findByUuid')->willReturn((function(){ $m=new EmpresaModel(); $m->id=5; $m->uuid='u'; return $m; })());
+            $empresaRepo->expects($this->once())->method('findByPessoaUuid')->willReturn((function(){ $m=new EmpresaModel(); $m->id=5; $m->uuid='empresa-u'; $m->pessoa_uuid = 'u'; return $m; })());
 
         $repo = $this->createMock(HistoricoRepository::class);
             $repo->expects($this->once())->method('paginate')->with(['u'], 30, $this->isNull())->willReturn($this->makePaginator([] , 30));
@@ -236,6 +237,8 @@ class ListHistoricoActionTest extends TestCase
             'conta_debito',
             'conta_credito_uuid',
             'conta_credito',
+            'tipo',
+            'tipo_label',
             'ativo',
         ], array_keys($item));
     }
@@ -379,5 +382,24 @@ class ListHistoricoActionTest extends TestCase
 
         $res = $action->execute();
         $this->assertIsArray($res->getCollection()->first());
+    }
+
+    public function test_execute_returns_uuid_pessoas_from_empresa_when_pivot_uuid_pessoa_is_missing(): void
+    {
+        $historico = new HistoricoModel(); $historico->uuid = 'hist-1'; $historico->descricao = 'Historico'; $historico->ativo = true;
+        $historico->setRelation('contaDebito', null); $historico->setRelation('contaCredito', null);
+
+        $empresa = new EmpresaModel(); $empresa->uuid = 'empresa-1'; $empresa->pessoa_uuid = 'pessoa-1';
+        $empresa->setRelation('pivot', new Pivot(['ativo' => true]));
+        $historico->setRelation('empresas', new EloquentCollection([$empresa]));
+
+        $repo = $this->createMock(HistoricoRepository::class);
+        $repo->method('paginate')->willReturn($this->makePaginator([$historico]));
+
+        $action = new ListHistoricoAction($repo, $this->createMock(EmpresaRepository::class));
+        $response = $action->execute();
+
+        $item = $response->getCollection()->first();
+        $this->assertSame(['pessoa-1'], $item['uuid_pessoas']);
     }
 }

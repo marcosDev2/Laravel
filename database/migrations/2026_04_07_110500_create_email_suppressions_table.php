@@ -9,6 +9,10 @@ return new class extends Migration
 {
     public function up(): void
     {
+        if (Schema::hasTable('email.suppressions')) {
+            return;
+        }
+
         Schema::create('email.suppressions', function (Blueprint $table) {
             $table->id();
             $table->uuid('uuid')->unique()->default(DB::raw('gen_random_uuid()'));

@@ -35,6 +35,19 @@ return [
         ],
     ],
 
+    'meta_webhook' => [
+        'base_url' => env('URL_WHATS'),
+        'jwt_key' => env('JWT_KEY_WEB_HOOK_META'),
+        'token_ttl_seconds' => env('META_WEBHOOK_TOKEN_TTL_SECONDS', 86400),
+        'timeout' => env('META_WEBHOOK_TIMEOUT_SECONDS', 15),
+    ],
+
+    'firebase' => [
+        'project_id' => env('FIREBASE_PROJECT_ID'),
+        'credentials_path' => env('FIREBASE_CREDENTIALS'),
+        'service_account_json' => env('FIREBASE_SERVICE_ACCOUNT_JSON'),
+        'token_uri' => env('FIREBASE_TOKEN_URI', 'https://oauth2.googleapis.com/token'),
+        'timeout' => env('FIREBASE_TIMEOUT_SECONDS', 15),
     'docusign' => [
         'base_uri' => env('DOCUSIGN_BASE_URI', 'https://demo.docusign.net/restapi'),
         'oauth_base_uri' => env('DOCUSIGN_OAUTH_BASE_URI', 'account-d.docusign.com'),

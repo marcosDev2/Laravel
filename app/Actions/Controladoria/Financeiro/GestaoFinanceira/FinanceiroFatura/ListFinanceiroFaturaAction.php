@@ -24,12 +24,12 @@ class ListFinanceiroFaturaAction
         $paginator = $this->repository->paginate($params);
         $seriaisOrigemRemanescente = $this->resolveSeriaisOrigemRemanescente($paginator);
 
-        $empresaUuids = $paginator->getCollection()
-            ->pluck('empresa_uuid')
+        $uuidPessoasEmpresa = $paginator->getCollection()
+            ->pluck('uuid_pessoa')
             ->filter(static fn ($uuid) => is_string($uuid) && trim($uuid) !== '')
             ->values()
             ->all();
-        $taxasPorEmpresa = $this->parametroPorEmpresaRepository->getTaxasByEmpresaUuids($empresaUuids);
+        $taxasPorEmpresa = $this->parametroPorEmpresaRepository->getTaxasByUuidPessoas($uuidPessoasEmpresa);
 
         $pessoaUuids = $paginator->getCollection()
             ->pluck('pessoa_uuid')
@@ -49,8 +49,8 @@ class ListFinanceiroFaturaAction
             [$faturaRemanescente, $faturaOrigemUuid, $faturaOrigemSerial] = $this->resolveOrigemRemanescente($fatura->observacao);
             $faturaOrigemSerial = $faturaOrigemSerial
                 ?? ($faturaOrigemUuid !== null ? ($seriaisOrigemRemanescente[strtolower($faturaOrigemUuid)] ?? null) : null);
-            $parametrosEmpresa = is_string($fatura->empresa_uuid)
-                ? ($taxasPorEmpresa[$fatura->empresa_uuid] ?? null)
+            $parametrosEmpresa = is_string($fatura->uuid_pessoa)
+                ? ($taxasPorEmpresa[$fatura->uuid_pessoa] ?? null)
                 : null;
             $taxaJuros = is_array($parametrosEmpresa) ? ($parametrosEmpresa['taxa_juros'] ?? null) : null;
             $taxaMulta = is_array($parametrosEmpresa) ? ($parametrosEmpresa['taxa_multa'] ?? null) : null;
@@ -58,6 +58,7 @@ class ListFinanceiroFaturaAction
             return [
                 'id' => $fatura->parcelamento_serial,
                 'uuid' => $fatura->uuid,
+                'uuid_pessoa' => $fatura->uuid_pessoa,
                 'pessoa_uuid' => $fatura->pessoa_uuid,
                 'numero_fatura' => $fatura->serial !== null ? (int) $fatura->serial : null,
                 'parcelamento_serial' => $fatura->parcelamento_serial,
@@ -123,7 +124,11 @@ class ListFinanceiroFaturaAction
                 ?? ($empresa->relationLoaded('pessoa') ? $empresa->pessoa?->nome : null);
         }
 
-        return $fatura->historico?->descricao ?? $fatura->uuid;
+        if ($fatura->relationLoaded('historico') && $fatura->historico) {
+            return $fatura->historico->descricao;
+        }
+
+        return $fatura->uuid;
     }
 
     private function resolveStatus(FinanceiroFatura $fatura, bool $isAtrasada): ?string
@@ -188,7 +193,11 @@ class ListFinanceiroFaturaAction
             return 'pago';
         }
 
-        return $fatura->statusPersonalizado?->descricao;
+        if ($fatura->relationLoaded('statusPersonalizado') && $fatura->statusPersonalizado) {
+            return $fatura->statusPersonalizado->descricao;
+        }
+
+        return null;
     }
 
     /**

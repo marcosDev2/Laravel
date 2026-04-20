@@ -62,6 +62,7 @@ class IntegrateFinanceiroFaturaAction
 
             $financeiroFatura = $this->financeiroFaturaRepository->create([
                 'empresa_uuid' => $fatura->produtoServico->empresa->uuid,
+                'uuid_pessoa' => $fatura->produtoServico->empresa->pessoa_uuid,
                 'pessoa_uuid' => $fatura->pessoa_uuid,
                 'historico_uuid' => $fatura->parametroFatura->{"historico_uuid_{$suffix}"},
                 'categoria_financeira_uuid' => $fatura->parametroFatura->{"categoria_financeira_uuid_{$suffix}"},

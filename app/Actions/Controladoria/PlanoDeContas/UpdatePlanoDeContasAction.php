@@ -31,19 +31,18 @@ class UpdatePlanoDeContasAction
     public function execute(string $uuidPlano, array $data): void
     {
         DB::transaction(function () use ($uuidPlano, $data) {
-            $uuids = isset($data['uuid_empresa']) ? (array) $data['uuid_empresa'] : [];
+            $uuids = isset($data['uuid_pessoas']) ? (array) $data['uuid_pessoas'] : [];
             $uuids = array_values(array_unique(array_filter($uuids)));
 
-            // resolve empresas EXISTENTES (NÃO CRIAR). se faltar, aborta.
-            $empresaUuids = [];
+            $empresaMap = [];
             $missing = [];
             foreach ($uuids as $u) {
-                $empresa = $this->empresaRepo->findByUuid($u);
+                $empresa = $this->empresaRepo->findByPessoaUuid($u);
                 if (!$empresa) {
                     $missing[] = $u;
                     continue;
                 }
-                $empresaUuids[] = $empresa->uuid;
+                $empresaMap[$empresa->uuid] = $empresa->pessoa_uuid;
             }
             if (!empty($missing)) {
                 throw new DomainException('Empresas não encontradas: ' . implode(', ', $missing));
@@ -96,7 +95,7 @@ class UpdatePlanoDeContasAction
             }
 
             // usa repository para sincronizar vínculos e remover os não informados
-            $removedVinculos = $this->vinculoRepo->syncByPlanoUuid($plano->uuid, $empresaUuids);
+            $removedVinculos = $this->vinculoRepo->syncByPlanoUuid($plano->uuid, $empresaMap);
 
             if (!empty($removedVinculos)) {
                 $this->saldoRepo->deleteByEmpresaPlanoDeContasUuids($removedVinculos);
@@ -124,24 +123,33 @@ class UpdatePlanoDeContasAction
             // tratar saldos iniciais por empresa (array de objetos) usando repositories
             if (!empty($data['saldos_iniciais']) && is_array($data['saldos_iniciais'])) {
                 foreach ($data['saldos_iniciais'] as $item) {
-                    $uuidEmpresa = $item['uuid_empresa'] ?? null;
+                    $uuidPessoa = $item['uuid_pessoa'] ?? null;
                     $valor = $item['saldo_inicial'] ?? null;
                     $dataRef = $item['data_saldo_inicial'] ?? null;
 
-                    if (empty($uuidEmpresa) || $valor === null || empty($dataRef)) {
+                    if (empty($uuidPessoa) || $valor === null || empty($dataRef)) {
                         continue;
                     }
 
-                    $empresa = $this->empresaRepo->findByUuid($uuidEmpresa);
+                    $empresa = $this->empresaRepo->findByPessoaUuid($uuidPessoa);
                     if (!$empresa) {
-                        throw new DomainException("Empresa não encontrada para saldo inicial: {$uuidEmpresa}");
+                        throw new DomainException("Empresa não encontrada para saldo inicial: {$uuidPessoa}");
                     }
 
-                    // garante vínculo (repo) e obtém id
-                    $vinculo = $this->vinculoRepo->firstOrCreateByEmpresaAndPlano($empresa->uuid, $plano->uuid);
+                    $vinculo = $this->vinculoRepo->firstOrCreateByEmpresaAndPlano(
+                        $empresa->uuid,
+                        $plano->uuid,
+                        $empresa->pessoa_uuid
+                    );
 
                     $date = Carbon::parse($dataRef)->toDateString();
-                    $this->saldoRepo->upsertByEmpresaPlanoUuid($vinculo->uuid, (float) $valor, $date, $empresa->uuid);
+                    $this->saldoRepo->upsertByEmpresaPlanoUuid(
+                        $vinculo->uuid,
+                        (float) $valor,
+                        $date,
+                        $empresa->uuid,
+                        $empresa->pessoa_uuid
+                    );
                 }
             }
         });

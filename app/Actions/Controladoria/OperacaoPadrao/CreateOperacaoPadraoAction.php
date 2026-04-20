@@ -27,6 +27,6 @@ class CreateOperacaoPadraoAction
             $this->empresaService->create($operacao, $empresaData);
         }
 
-        return $operacao->load('empresas.empresa');
+        return $operacao->load('empresas.empresa.pessoa');
     }
 }

@@ -21,7 +21,7 @@ class ParametroPorEmpresaController
     {
         try {
             $perPage = (int) $request->query('per_page', 15);
-            return PaginatedResponse::make($action->execute($perPage));
+            return PaginatedResponse::make($action->execute($perPage, $request->query('uuid_pessoa')));
         } catch (DomainException $e) {
             return response()->json(['message' => $e->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
         }

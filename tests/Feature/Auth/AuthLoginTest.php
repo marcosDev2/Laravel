@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Models\Auth\TermsOfUse;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -21,6 +22,15 @@ class AuthLoginTest extends TestCase
 
     public function test_login_with_valid_credentials_returns_success(): void
     {
+        $term = TermsOfUse::create([
+            'uuid' => (string) Str::uuid(),
+            'titulo' => 'Termo App',
+            'versao' => 'v1',
+            'conteudo' => 'Conteudo do termo.',
+            'ativo' => true,
+            'vigente_em' => now()->subMinute(),
+        ]);
+
         $user = User::create([
             'id' => (string) Str::uuid(),
             'cpf' => '11144477735',
@@ -40,9 +50,12 @@ class AuthLoginTest extends TestCase
                 'token_type',
                 'expires_in',
                 'refresh_expires_in',
-                'user' => ['id'],
+                'user' => ['uuid'],
+                'termos_uso' => ['aceitou_ultimo_termo', 'pendente_aceite', 'ultimo_termo'],
             ])
             ->assertJson(['token_type' => 'Bearer'])
+            ->assertJsonPath('termos_uso.aceitou_ultimo_termo', false)
+            ->assertJsonPath('termos_uso.ultimo_termo.uuid', $term->uuid)
             ->assertCookie('access_token')
             ->assertCookie('refresh_token');
     }

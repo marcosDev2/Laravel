@@ -14,6 +14,7 @@ class EmpresaCentroDeCusto extends BaseModel
     protected $fillable = [
         'uuid',
         'empresa_uuid',
+        'uuid_pessoa',
         'centro_de_custo_uuid',
         'ativo',
     ];

@@ -14,6 +14,7 @@ class RenegociarFinanceiroFaturaAction
 {
     private const CONTEXT_KEYS = [
         'empresa_uuid',
+        'uuid_pessoa',
         'pessoa_uuid',
         'historico_uuid',
         'categoria_financeira_uuid',
@@ -96,6 +97,7 @@ class RenegociarFinanceiroFaturaAction
                 $faturasNovas[] = $this->repository->create([
                     'uuid' => (string) Str::uuid(),
                     'empresa_uuid' => $faturaBase->empresa_uuid,
+                    'uuid_pessoa' => $faturaBase->uuid_pessoa,
                     'pessoa_uuid' => $faturaBase->pessoa_uuid,
                     'historico_uuid' => $faturaBase->historico_uuid,
                     'categoria_financeira_uuid' => $faturaBase->categoria_financeira_uuid,

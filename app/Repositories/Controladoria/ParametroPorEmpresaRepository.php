@@ -8,9 +8,10 @@ use Illuminate\Support\Facades\DB;
 
 class ParametroPorEmpresaRepository
 {
-    public function paginate(int $perPage = 15): LengthAwarePaginator
+    public function paginate(int $perPage = 15, ?string $uuidPessoa = null): LengthAwarePaginator
     {
         return ParametroPorEmpresa::query()
+            ->when($uuidPessoa, fn ($query) => $query->where('uuid_pessoa', $uuidPessoa))
             ->orderByDesc('created_at')
             ->paginate($perPage);
     }
@@ -23,33 +24,33 @@ class ParametroPorEmpresaRepository
     }
 
     /**
-     * @param  array<int, string>  $empresaUuids
+     * @param  array<int, string>  $uuidPessoas
      * @return array<string, array{taxa_juros: float|null, taxa_multa: float|null}>
      */
-    public function getTaxasByEmpresaUuids(array $empresaUuids): array
+    public function getTaxasByUuidPessoas(array $uuidPessoas): array
     {
-        $empresaUuids = array_values(array_unique(array_filter(
-            $empresaUuids,
+        $uuidPessoas = array_values(array_unique(array_filter(
+            $uuidPessoas,
             static fn ($uuid) => is_string($uuid) && trim($uuid) !== ''
         )));
 
-        if ($empresaUuids === []) {
+        if ($uuidPessoas === []) {
             return [];
         }
 
         $rows = ParametroPorEmpresa::query()
-            ->select(['empresa_uuid', 'taxa_juros', 'taxa_multa'])
-            ->whereIn('empresa_uuid', $empresaUuids)
+            ->select(['uuid_pessoa', 'taxa_juros', 'taxa_multa'])
+            ->whereIn('uuid_pessoa', $uuidPessoas)
             ->get();
 
         $result = [];
 
         foreach ($rows as $row) {
-            if (!is_string($row->empresa_uuid) || trim($row->empresa_uuid) === '') {
+            if (!is_string($row->uuid_pessoa) || trim($row->uuid_pessoa) === '') {
                 continue;
             }
 
-            $result[$row->empresa_uuid] = [
+            $result[$row->uuid_pessoa] = [
                 'taxa_juros' => $row->taxa_juros !== null ? (float) $row->taxa_juros : null,
                 'taxa_multa' => $row->taxa_multa !== null ? (float) $row->taxa_multa : null,
             ];

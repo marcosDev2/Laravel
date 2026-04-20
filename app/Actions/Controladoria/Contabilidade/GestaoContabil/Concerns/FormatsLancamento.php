@@ -19,7 +19,7 @@ trait FormatsLancamento
         return [
             'id' => $lancamento->id,
             'uuid' => $lancamento->uuid,
-            'empresa_uuid' => $lancamento->empresa_uuid,
+            'uuid_pessoa' => $lancamento->empresa?->pessoa_uuid,
             'empresa_nome' => $lancamento->empresa?->pessoa?->nome,
             'pessoa_uuid' => $lancamento->pessoa?->uuid,
             'pessoa_nome' => $lancamento->pessoa?->nome,

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Controladoria\PlanoDeContas;
 
+use App\Rules\Crm\ExistsEmpresaPessoaUuid;
 use App\Rules\Controladoria\ValidPlanoIndice;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -16,8 +17,8 @@ class UpdatePlanoDeContasRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'uuid_empresa' => ['nullable', 'array'],
-            'uuid_empresa.*' => ['uuid'],
+            'uuid_pessoas' => ['nullable', 'array'],
+            'uuid_pessoas.*' => ['uuid', new ExistsEmpresaPessoaUuid()],
 
             'natureza_da_conta' => ['required', 'integer', 'between:1,4'],
             'indice' => [
@@ -39,7 +40,7 @@ class UpdatePlanoDeContasRequest extends FormRequest
             'data_saldo_inicial' => ['nullable', 'date'],
 
             'saldos_iniciais' => ['nullable', 'array'],
-            'saldos_iniciais.*.uuid_empresa' => ['required', 'uuid'],
+            'saldos_iniciais.*.uuid_pessoa' => ['required', 'uuid', new ExistsEmpresaPessoaUuid()],
             'saldos_iniciais.*.saldo_inicial' => ['required', 'numeric'],
             'saldos_iniciais.*.data_saldo_inicial' => ['required', 'date'],
 

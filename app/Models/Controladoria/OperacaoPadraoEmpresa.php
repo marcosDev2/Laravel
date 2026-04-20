@@ -17,6 +17,7 @@ class OperacaoPadraoEmpresa extends BaseModel
         'uuid',
         'operacao_padrao_uuid',
         'empresa_uuid',
+        'uuid_pessoa',
         'historico_uuid',
         'historico_conta_debito_uuid',
         'historico_conta_credito_uuid',

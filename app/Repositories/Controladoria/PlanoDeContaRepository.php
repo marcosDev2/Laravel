@@ -20,12 +20,21 @@ class PlanoDeContaRepository
         return PlanoDeContas::query()->where('indice', $indice)->first();
     }
 
-    public function paginateRaizes(?string $q, int $perPage = 15): LengthAwarePaginator
+    public function paginateRaizes(?string $q, int $perPage = 15, array $uuidPessoas = []): LengthAwarePaginator
     {
+        $uuidPessoas = $this->normalizeUuidPessoas($uuidPessoas);
+
         // pega somente as raizes (sem join) — evita perder/duplicar empresas aqui.
         return PlanoDeContas::query()
             ->whereRaw("controladoria.plano_de_contas.indice ~ '^[0-9]+(\\.[0-9]+)?$'")
             ->when($q, fn($qb) => $qb->where('controladoria.plano_de_contas.descricao', 'ilike', "%{$q}%"))
+            ->when(
+                $uuidPessoas !== [],
+                fn ($query) => $query->whereRaw(
+                    $this->matchingTreeUuidPessoasSql($uuidPessoas),
+                    [...$uuidPessoas, count($uuidPessoas)]
+                )
+            )
             ->select('controladoria.plano_de_contas.*')
             ->orderBy('controladoria.plano_de_contas.indice')
             ->paginate($perPage);
@@ -44,8 +53,10 @@ class PlanoDeContaRepository
             ->first();
     }
 
-    public function getSubContas(string $indiceRaiz): Collection
+    public function getSubContas(string $indiceRaiz, array $uuidPessoas = []): Collection
     {
+        $uuidPessoas = $this->normalizeUuidPessoas($uuidPessoas);
+
         return PlanoDeContas::query()
             ->leftJoin('controladoria.empresa_plano_de_contas as ep', function ($join) {
                 $join->on('ep.plano_de_contas_uuid', '=', 'controladoria.plano_de_contas.uuid');
@@ -58,9 +69,13 @@ class PlanoDeContaRepository
                 $join->whereNull('sic.deleted_at');
             })
             ->where('controladoria.plano_de_contas.indice', 'like', $indiceRaiz . '.%')
+            ->when(
+                $uuidPessoas !== [],
+                fn ($query) => $query->whereIn(DB::raw('coalesce(sic.uuid_pessoa, ep.uuid_pessoa, e.pessoa_uuid)'), $uuidPessoas)
+            )
             ->select(
                 'controladoria.plano_de_contas.*',
-                'e.uuid as uuid_empresa',
+                DB::raw('coalesce(sic.uuid_pessoa, ep.uuid_pessoa, e.pessoa_uuid) as uuid_pessoa'),
                 'ep.empresa_uuid',
                 'sic.saldo as saldo_inicial',
                 'sic.data_referencia as data_saldo_inicial'
@@ -83,8 +98,10 @@ class PlanoDeContaRepository
      * @param string $indice
      * @return Collection|\Illuminate\Support\Collection
      */
-    public function getVinculosByIndice(string $indice)
+    public function getVinculosByIndice(string $indice, array $uuidPessoas = [])
     {
+        $uuidPessoas = $this->normalizeUuidPessoas($uuidPessoas);
+
         return DB::table('controladoria.plano_de_contas as p')
             ->leftJoin('controladoria.empresa_plano_de_contas as ep', function ($join) {
                 $join->on('ep.plano_de_contas_uuid', '=', 'p.uuid');
@@ -97,9 +114,13 @@ class PlanoDeContaRepository
                 $join->whereNull('sic.deleted_at');
             })
             ->where('p.indice', $indice)
+            ->when(
+                $uuidPessoas !== [],
+                fn ($query) => $query->whereIn(DB::raw('coalesce(sic.uuid_pessoa, ep.uuid_pessoa, e.pessoa_uuid)'), $uuidPessoas)
+            )
             ->select(
                 'p.*',
-                'e.uuid as uuid_empresa',
+                DB::raw('coalesce(sic.uuid_pessoa, ep.uuid_pessoa, e.pessoa_uuid) as uuid_pessoa'),
                 'ep.empresa_uuid',
                 'sic.saldo as saldo_inicial',
                 'sic.data_referencia as data_saldo_inicial'
@@ -144,5 +165,57 @@ class PlanoDeContaRepository
             ->whereIn('plano_de_contas_uuid', $uuids)
             ->orderBy('created_at')
             ->get();
+    }
+
+    /**
+     * @param  array<int, string>  $uuidPessoas
+     */
+    public function supportsAllUuidPessoas(string $planoUuid, array $uuidPessoas, ?bool $requireContaFluxo = null): bool
+    {
+        $uuidPessoas = $this->normalizeUuidPessoas($uuidPessoas);
+        if ($uuidPessoas === []) {
+            return true;
+        }
+
+        $query = DB::table('controladoria.empresa_plano_de_contas as ep')
+            ->join('controladoria.plano_de_contas as p', 'p.uuid', '=', 'ep.plano_de_contas_uuid')
+            ->where('ep.plano_de_contas_uuid', $planoUuid)
+            ->whereNull('ep.deleted_at')
+            ->where('ep.ativo', true)
+            ->whereIn('ep.uuid_pessoa', $uuidPessoas);
+
+        if ($requireContaFluxo !== null) {
+            $query->where('p.conta_fluxo', $requireContaFluxo);
+        }
+
+        return $query->selectRaw('count(distinct ep.uuid_pessoa) as total')->value('total') === count($uuidPessoas);
+    }
+
+    /**
+     * @param  array<int, string>  $uuidPessoas
+     */
+    private function matchingTreeUuidPessoasSql(array $uuidPessoas): string
+    {
+        return '(select count(distinct ep.uuid_pessoa)
+            from controladoria.plano_de_contas p2
+            join controladoria.empresa_plano_de_contas ep
+              on ep.plano_de_contas_uuid = p2.uuid
+             and ep.deleted_at is null
+             and ep.ativo = true
+            where (p2.indice = controladoria.plano_de_contas.indice or p2.indice like controladoria.plano_de_contas.indice || \'.%\')
+              and ep.uuid_pessoa in (' . implode(', ', array_fill(0, count($uuidPessoas), '?')) . ')
+        ) = ?';
+    }
+
+    /**
+     * @param  array<int, string>|null  $uuidPessoas
+     * @return array<int, string>
+     */
+    private function normalizeUuidPessoas(?array $uuidPessoas): array
+    {
+        return array_values(array_unique(array_filter(
+            (array) $uuidPessoas,
+            static fn ($uuid): bool => is_string($uuid) && trim($uuid) !== ''
+        )));
     }
 }

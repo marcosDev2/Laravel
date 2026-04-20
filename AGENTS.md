@@ -14,6 +14,11 @@ Este arquivo centraliza os agentes do projeto e quando cada um deve ser usado.
 - Antes de alterar upload, download, remocao ou armazenamento de arquivos, revisar `agent-docs/arquivos-storage-service.md`.
 - Antes de alterar o envio de e-mail de faturas, revisar `agent-docs/faturamento-email-flow.md`.
 - Antes de alterar o vinculo empresarial do usuario, revisar `docs/auth_usuario_empresarial_empresas.md` e os testes em `tests/Feature/Auth/UserCrudTest.php`.
+- Antes de alterar o onboarding mobile de motorista, revisar `docs/mobile-register-init-prd.md`.
+- Em alteracoes do fluxo mobile que disparem WhatsApp/webhook Meta, reutilizar `App\Services\WhatsApp\MetaWebhookService` e a configuracao em `config/services.php`; nao criar cliente HTTP paralelo nem usar `curl` direto em controller/action.
+- No port do fluxo `MobileRegisterInit`, preservar compatibilidade explicita com o legado enquanto nao houver alinhamento funcional para mudar contrato, especialmente em `multipart/form-data` com campo `json`, validacao de token desacoplada do cadastro e semantica real de `usuariosPendentes`.
+- Para novos modulos e novos contratos HTTP que representem vinculo empresarial, usar `uuid_pessoa` como identificador externo canonico; nao criar novas chaves derivadas para o mesmo conceito, como `empresa_uuid` ou `pessoa_uuid`, salvo quando houver exigencia de compatibilidade com contrato legado ja publicado.
+- Quando um modulo novo precisar manter compatibilidade com legado, tratar `empresa_uuid` e `pessoa_uuid` apenas como aliases de entrada/saida e documentar `uuid_pessoa` como chave preferencial do contrato.
 
 
 ## Agentes Disponíveis
@@ -37,6 +42,18 @@ Este arquivo centraliza os agentes do projeto e quando cada um deve ser usado.
 4. `test-suite-generator` (garantir cobertura mínima e regressão)
 5. `documentation-writer` (registrar contrato e decisões)
 6. `arquivos-storage-service` (padronizar uso de storage, anexos e download de arquivos)
+
+## Regras da Feature MobileRegisterInit
+
+- O PRD de referencia do port esta em `docs/mobile-register-init-prd.md`.
+- Para envios de WhatsApp do fluxo mobile, usar `App\Services\WhatsApp\MetaWebhookService`.
+- O client do webhook Meta deve usar:
+  - base URL em `URL_WHATS`
+  - bearer JWT assinado com `JWT_KEY_WEB_HOOK_META`
+  - body JSON
+  - POST para a rota logica remota
+- Os chamadores continuam responsaveis por montar o telefone com prefixo `55`, conforme compatibilidade do legado.
+- Ao portar o fluxo, evitar side effects no `__construct`; instanciar o service nao deve disparar requisicao externa.
 
 ## Governanca de IA
 

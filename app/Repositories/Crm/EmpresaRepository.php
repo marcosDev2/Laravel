@@ -78,11 +78,40 @@ class EmpresaRepository
             ->firstOrFail();
     }
 
+    public function findByIdentifierOrFail(string $identifier): Empresa
+    {
+        return Empresa::query()
+            ->with('pessoa.juridica')
+            ->where(function ($query) use ($identifier) {
+                $query->where('uuid', $identifier)
+                    ->orWhere('pessoa_uuid', $identifier);
+            })
+            ->firstOrFail();
+    }
+
+    public function findByIdentifierOrFailForUser(User $user, string $identifier): Empresa
+    {
+        return $this->scopedQueryForUser($user)
+            ->where(function ($query) use ($identifier) {
+                $query->where('uuid', $identifier)
+                    ->orWhere('pessoa_uuid', $identifier);
+            })
+            ->firstOrFail();
+    }
+
     public function getByUuids(array $uuids): Collection
     {
         return Empresa::query()
             ->with('pessoa.juridica')
             ->whereIn('uuid', $uuids)
+            ->get();
+    }
+
+    public function getByPessoaUuids(array $pessoaUuids): Collection
+    {
+        return Empresa::query()
+            ->with('pessoa.juridica')
+            ->whereIn('pessoa_uuid', $pessoaUuids)
             ->get();
     }
 
@@ -125,7 +154,16 @@ class EmpresaRepository
 
     public function findByPessoaUuid(string $pessoaUuid): ?Empresa
     {
-        return Empresa::where('pessoa_uuid', $pessoaUuid)->first();
+        return Empresa::query()
+            ->with('pessoa.juridica')
+            ->where('pessoa_uuid', $pessoaUuid)
+            ->first();
+    }
+
+    public function getByPessoaUuid(string $pessoaUuid): Empresa
+    {
+        return $this->findByPessoaUuid($pessoaUuid)
+            ?? throw new DomainException("Empresa não encontrada para uuid_pessoa: {$pessoaUuid}");
     }
 
     public function delete(Empresa $empresa): void

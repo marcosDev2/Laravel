@@ -16,6 +16,8 @@
 /public/build
 /public/hot
 /public/storage
+/storage/app/secure/*
+!/storage/app/secure/.gitignore
 /storage/*.key
 /storage/pail
 /vendor

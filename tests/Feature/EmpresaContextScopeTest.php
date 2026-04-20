@@ -127,7 +127,12 @@ class EmpresaContextScopeTest extends TestCase
         $responseShared = $this->actingAs($user, 'sanctum')->getJson('/api/shared/empresas');
 
         $responseCrm->assertOk()->assertJsonCount(1, 'data')->assertJsonFragment(['uuid' => $empresaAtiva['uuid']]);
-        $responseShared->assertOk()->assertJsonCount(1, 'data')->assertJsonFragment(['uuid' => $empresaAtiva['uuid']]);
+        $responseShared->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonFragment([
+                'uuid' => $pessoaAtiva['uuid'],
+                'empresa_uuid' => $empresaAtiva['uuid'],
+            ]);
         $this->assertFalse($responseCrm->json('data.0.uuid') === $empresaInativa['uuid']);
     }
 
@@ -147,5 +152,31 @@ class EmpresaContextScopeTest extends TestCase
         $this->actingAs($user, 'sanctum')
             ->getJson("/api/crm/empresas/{$empresa['uuid']}")
             ->assertNotFound();
+    }
+
+    public function test_shared_show_accepts_empresa_uuid_or_pessoa_uuid_and_returns_pessoa_uuid_as_uuid(): void
+    {
+        $user = $this->createUser();
+
+        $pessoa = $this->createPessoaJuridica('Empresa Ativa');
+        $empresa = $this->createEmpresa($pessoa['uuid'], true);
+
+        $this->relateUserToPessoa($user, $pessoa['uuid']);
+
+        $this->actingAs($user, 'sanctum')
+            ->getJson("/api/shared/empresas/{$empresa['uuid']}")
+            ->assertOk()
+            ->assertJsonFragment([
+                'uuid' => $pessoa['uuid'],
+                'empresa_uuid' => $empresa['uuid'],
+            ]);
+
+        $this->actingAs($user, 'sanctum')
+            ->getJson("/api/shared/empresas/{$pessoa['uuid']}")
+            ->assertOk()
+            ->assertJsonFragment([
+                'uuid' => $pessoa['uuid'],
+                'empresa_uuid' => $empresa['uuid'],
+            ]);
     }
 }

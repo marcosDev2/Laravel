@@ -67,7 +67,7 @@ class UpdateLancamentoActionTest extends TestCase
 
         $empresaRepo = $this->createMock(EmpresaRepository::class);
         $empresaRepo->expects($this->once())
-            ->method('findByUuid')
+            ->method('getByPessoaUuid')
             ->with('empresa-new')
             ->willReturn($this->makeEmpresa('empresa-new-resolved'));
 
@@ -116,7 +116,7 @@ class UpdateLancamentoActionTest extends TestCase
         $action = $this->makeAction($lancamentoRepo, $empresaRepo, $pessoaRepo, $historicoRepo, $planoRepo);
 
         $result = $action->execute('lanc-uuid', [
-            'empresa_uuid' => 'empresa-new',
+            'uuid_pessoa' => 'empresa-new',
             'pessoa_uuid' => 'pessoa-new',
             'valor' => 200,
             'data_lancamento' => '2025-03-10',
@@ -193,7 +193,7 @@ class UpdateLancamentoActionTest extends TestCase
 
     private function makeEmpresa(string $uuid): Empresa
     {
-        return $this->hydrateModel(Empresa::class, ['uuid' => $uuid]);
+        return $this->hydrateModel(Empresa::class, ['uuid' => $uuid, 'pessoa_uuid' => $uuid]);
     }
 
     private function makePessoa(string $uuid): Pessoa

@@ -22,6 +22,7 @@ class ParametroPorEmpresa extends BaseModel
     protected $fillable = [
         'uuid',
         'empresa_uuid',
+        'uuid_pessoa',
         'conta_fluxo_uuid',
         'taxa_juros',
         'taxa_multa',

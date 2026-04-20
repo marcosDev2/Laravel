@@ -6,13 +6,14 @@ use App\Repositories\Controladoria\PlanoDeContaRepository;
 class ListPlanoDeContasTreeAction
 {
     public function __construct(
-        private PlanoDeContaRepository $repo
+        private PlanoDeContaRepository $repo,
     ) {
     }
 
-    public function execute(?string $q, int $perPage = 15): array
+    public function execute(?string $q, int $perPage = 15, mixed $uuidPessoas = null): array
     {
-        $raizes = $this->repo->paginateRaizes($q, $perPage);
+        $uuidPessoas = $this->normalizeUuidPessoas($uuidPessoas);
+        $raizes = $this->repo->paginateRaizes($q, $perPage, $uuidPessoas);
 
         // para cada raiz, carrega suas subcontas e monta árvore
         $items = collect($raizes->items())
@@ -24,7 +25,7 @@ class ListPlanoDeContasTreeAction
                 return $raiz->natureza_do_indice ?? $raiz->natureza_da_conta;
             })
             ->sortKeys(SORT_NUMERIC)
-            ->map(function ($raizesDaNatureza, $natureza) {
+            ->map(function ($raizesDaNatureza, $natureza) use ($uuidPessoas) {
                 $naturezaInt = (int) $natureza;
                 // evitar criar várias entradas para o mesmo indice (vém duplicado por empresa)
                 $raizesUnicas = collect($raizesDaNatureza)->unique('indice')->values();
@@ -35,12 +36,19 @@ class ListPlanoDeContasTreeAction
                 });
 
                 $contas = $raizesFiltradas
-                    ->flatMap(function ($raiz) use ($naturezaInt) {
-                        $tree = $this->buildTreeFromRoot($raiz);
+                    ->flatMap(function ($raiz) use ($naturezaInt, $uuidPessoas) {
+                        $tree = $this->buildTreeFromRoot($raiz, $uuidPessoas);
 
                         $indiceNatureza = $this->extractNaturezaFromIndice($tree['indice']);
                         if ($indiceNatureza !== null && $indiceNatureza !== $naturezaInt) {
                             return [];
+                        }
+
+                        if ($uuidPessoas !== []) {
+                            $tree = $this->filterTreeByUuidPessoas($tree, $uuidPessoas);
+                            if ($tree === null) {
+                                return [];
+                            }
                         }
 
                         if ($this->matchesNatureza($tree['indice'], $naturezaInt)) {
@@ -65,13 +73,13 @@ class ListPlanoDeContasTreeAction
         ];
     }
 
-    private function buildTreeFromRoot($raiz): array
+    private function buildTreeFromRoot($raiz, array $uuidPessoas = []): array
     {
         // busca TODAS subcontas dessa raiz
-        $subs = $this->repo->getSubContas($raiz->indice);
+        $subs = $this->repo->getSubContas($raiz->indice, $uuidPessoas);
 
         // busca vínculos (empresas + saldos) apenas para a raiz
-        $vinculosRaiz = $this->repo->getVinculosByIndice($raiz->indice);
+        $vinculosRaiz = $this->repo->getVinculosByIndice($raiz->indice, $uuidPessoas);
 
         // junta raiz + vínculos da raiz + subs numa coleção só
         $all = collect([$raiz])->merge($vinculosRaiz)->merge($subs)->sortBy('indice')->values();
@@ -107,7 +115,7 @@ class ListPlanoDeContasTreeAction
     {
         return [
             'uuid' => $row->uuid,
-            'uuid_empresa' => [],
+            'uuid_pessoas' => [],
             'saldos_iniciais' => [],
             'ativo' => (bool) $row->ativo,
             'indice' => $row->indice,
@@ -124,23 +132,23 @@ class ListPlanoDeContasTreeAction
 
     private function appendAggregations(array &$node, $row): void
     {
-        $uuidEmp = $row->uuid_empresa ?? null;
-        if ($uuidEmp && !in_array($uuidEmp, $node['uuid_empresa'], true)) {
-            $node['uuid_empresa'][] = $uuidEmp;
+        $uuidPessoa = $row->uuid_pessoa ?? null;
+        if ($uuidPessoa && !in_array($uuidPessoa, $node['uuid_pessoas'], true)) {
+            $node['uuid_pessoas'][] = $uuidPessoa;
         }
 
-        if (!$uuidEmp) {
+        if (!$uuidPessoa) {
             return;
         }
 
         foreach ($node['saldos_iniciais'] as $saldo) {
-            if ($saldo['uuid_empresa'] === $uuidEmp) {
+            if ($saldo['uuid_pessoa'] === $uuidPessoa) {
                 return;
             }
         }
 
         $node['saldos_iniciais'][] = [
-            'uuid_empresa' => $uuidEmp,
+            'uuid_pessoa' => $uuidPessoa,
             'saldo_inicial' => isset($row->saldo_inicial) ? (float) $row->saldo_inicial : 0.0,
             'data_saldo_inicial' => $row->data_saldo_inicial ?? null,
         ];
@@ -180,6 +188,26 @@ class ListPlanoDeContasTreeAction
         }, $childIndices);
 
         return $node;
+    }
+
+    private function filterTreeByUuidPessoas(array $node, array $uuidPessoas): ?array
+    {
+        $children = [];
+        foreach ($node['sub_contas'] as $child) {
+            $filteredChild = $this->filterTreeByUuidPessoas($child, $uuidPessoas);
+            if ($filteredChild !== null) {
+                $children[] = $filteredChild;
+            }
+        }
+
+        $node['sub_contas'] = $children;
+
+        $matches = count(array_intersect($uuidPessoas, $node['uuid_pessoas'])) === count($uuidPessoas);
+        if ($matches || $children !== []) {
+            return $node;
+        }
+
+        return null;
     }
 
     private function extractParentIndice(string $indice): ?string
@@ -254,5 +282,27 @@ class ListPlanoDeContasTreeAction
         }
 
         return (int) $prefix;
+    }
+
+    private function normalizeUuidPessoas(mixed $input): array
+    {
+        if ($input === null) {
+            return [];
+        }
+
+        if (is_string($input)) {
+            $input = str_contains($input, ',')
+                ? array_map('trim', explode(',', $input))
+                : [trim($input)];
+        }
+
+        if (!is_array($input)) {
+            return [];
+        }
+
+        return array_values(array_unique(array_filter(
+            $input,
+            static fn ($uuid): bool => is_string($uuid) && trim($uuid) !== ''
+        )));
     }
 }

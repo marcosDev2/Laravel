@@ -9,6 +9,7 @@ use App\Repositories\Controladoria\HistoricoRepository;
 use App\Repositories\Controladoria\PlanoDeContaRepository;
 use App\Repositories\Crm\EmpresaRepository;
 use App\Repositories\Crm\PessoaRepository;
+use App\Services\Controladoria\EmpresaCadastroCompatibilityService;
 use DomainException;
 use Illuminate\Support\Arr;
 
@@ -23,6 +24,7 @@ class UpdateLancamentoAction
         private PessoaRepository $pessoaRepo,
         private HistoricoRepository $historicoRepo,
         private PlanoDeContaRepository $planoRepo,
+        private EmpresaCadastroCompatibilityService $compatibilityService,
     ) {
     }
 
@@ -33,9 +35,13 @@ class UpdateLancamentoAction
             throw new DomainException('Lançamento não encontrado.');
         }
 
-        $empresaUuid = $payload['empresa_uuid'] ?? $lancamento->empresa_uuid;
-        if (isset($payload['empresa_uuid'])) {
-            $empresaUuid = $this->resolveEmpresa($payload['empresa_uuid']);
+        $empresaUuid = $lancamento->empresa_uuid;
+        $empresaPessoaUuid = $lancamento->relationLoaded('empresa')
+            ? (string) ($lancamento->empresa?->pessoa_uuid ?? '')
+            : '';
+        if (array_key_exists('uuid_pessoa', $payload)) {
+            $empresaUuid = $this->resolveEmpresa($payload['uuid_pessoa']);
+            $empresaPessoaUuid = (string) ($payload['uuid_pessoa'] ?? '');
         }
 
         $pessoaUuid = $payload['pessoa_uuid'] ?? $lancamento->pessoa_uuid;
@@ -67,6 +73,7 @@ class UpdateLancamentoAction
 
         $lancamentoData = [
             'empresa_uuid' => $empresaUuid,
+            'uuid_pessoa' => $empresaPessoaUuid,
             'pessoa_uuid' => $pessoaUuid,
             'valor' => $this->normalizeValor($valor),
             'data_lancamento' => Arr::get($payload, 'data_lancamento', $lancamento->data_lancamento),
@@ -88,6 +95,12 @@ class UpdateLancamentoAction
         if ($this->shouldUpdateDetalhes($payload)) {
             $lancamento->loadMissing('detalhes');
             [$contaDebitoUuid, $contaCreditoUuid, $historicoUuid] = $this->resolveDetalheContas($lancamento, $payload);
+
+            if ($historicoUuid) {
+                $this->compatibilityService->assertHistoricoSupportsEmpresas($historicoUuid, [$empresaPessoaUuid]);
+            }
+            $this->compatibilityService->assertPlanoSupportsEmpresas($contaDebitoUuid, [$empresaPessoaUuid], 'Conta de débito');
+            $this->compatibilityService->assertPlanoSupportsEmpresas($contaCreditoUuid, [$empresaPessoaUuid], 'Conta de crédito');
 
             $detalhesPayload = $this->buildDetalhesPayload(
                 valor: $lancamentoData['valor'],

@@ -12,6 +12,6 @@ class GetResumoOperacaoPadraoEmpresaAction
 
     public function execute(string $uuidPessoa): array
     {
-        return ['data' => $this->service->getResumoByEmpresaUuid($uuidPessoa)];
+        return ['data' => $this->service->getResumoByUuidPessoa($uuidPessoa)];
     }
 }

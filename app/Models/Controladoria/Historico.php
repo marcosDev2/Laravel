@@ -53,7 +53,7 @@ class Historico extends BaseModel
             'uuid',
             'uuid'
         )
-            ->withPivot('ativo')
+            ->withPivot(['ativo', 'uuid_pessoa'])
             ->withTimestamps();
     }
 

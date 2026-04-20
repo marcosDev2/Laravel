@@ -14,8 +14,8 @@ class ReplicarOperacaoPadraoEmpresaRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'empresa_base_uuid' => ['required', 'uuid', 'different:empresa_destino_uuid'],
-            'empresa_destino_uuid' => ['required', 'uuid', 'different:empresa_base_uuid'],
+            'uuid_pessoa_base' => ['required', 'uuid', 'different:uuid_pessoa_destino'],
+            'uuid_pessoa_destino' => ['required', 'uuid', 'different:uuid_pessoa_base'],
         ];
     }
 }

@@ -11,6 +11,10 @@ return new class extends Migration
     {
         DB::statement('CREATE SCHEMA IF NOT EXISTS email');
 
+        if (Schema::hasTable('email.templates')) {
+            return;
+        }
+
         Schema::create('email.templates', function (Blueprint $table) {
             $table->id();
             $table->uuid('uuid')->unique()->default(DB::raw('gen_random_uuid()'));

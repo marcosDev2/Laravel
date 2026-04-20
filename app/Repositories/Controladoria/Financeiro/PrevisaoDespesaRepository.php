@@ -38,8 +38,8 @@ class PrevisaoDespesaRepository
                 fn($query) => $query->where('pessoa_uuid', $params['pessoa_uuid'])
             )
             ->when(
-                !empty($params['empresa_uuid']),
-                fn($query) => $query->where('empresa_uuid', $params['empresa_uuid'])
+                !empty($params['uuid_pessoa']),
+                fn($query) => $query->where('uuid_pessoa', $params['uuid_pessoa'])
             )
             ->latest('created_at')
             ->paginate($perPage);

@@ -12,6 +12,8 @@ Route::prefix('auth')->group(function () {
     Route::middleware('auth:sanctum')->post('/logout', [AuthController::class, 'logout']);
     Route::middleware('auth:sanctum')->get('/me', [AuthController::class, 'me']);
     Route::middleware('auth:sanctum')->match(['put', 'patch'], '/me', [AuthController::class, 'updateMe']);
+    Route::middleware('auth:sanctum')->get('/termos-uso/atual', [AuthController::class, 'termoUsoAtual']);
+    Route::middleware('auth:sanctum')->post('/termos-uso/aceite', [AuthController::class, 'aceitarTermoUso']);
     Route::middleware('auth:sanctum')->get('/contextos-disponiveis', [AuthController::class, 'contextosDisponiveis']);
     Route::middleware('auth:sanctum')->post('/contexto-ativo', [AuthController::class, 'contextoAtivo']);
 });

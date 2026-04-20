@@ -160,6 +160,7 @@ class BaixaFinanceiroFaturaAction
         return [
             'uuid' => (string) Str::uuid(),
             'empresa_uuid' => $fatura->empresa_uuid,
+            'uuid_pessoa' => $fatura->uuid_pessoa,
             'pessoa_uuid' => $fatura->pessoa_uuid,
             'historico_uuid' => $fatura->historico_uuid,
             'categoria_financeira_uuid' => $fatura->categoria_financeira_uuid,

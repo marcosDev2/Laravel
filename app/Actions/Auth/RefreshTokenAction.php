@@ -6,6 +6,7 @@ use App\Models\Auth\PersonalAccessToken;
 use App\Models\User;
 use App\Repositories\Auth\AuthRepository;
 use App\Services\Auth\AuthTokenService;
+use App\Services\Auth\TermsOfUseService;
 use App\Services\Auth\UserAuthContextService;
 use Illuminate\Validation\ValidationException;
 
@@ -14,6 +15,7 @@ class RefreshTokenAction
     public function __construct(
         private readonly AuthRepository $repository,
         private readonly AuthTokenService $tokenService,
+        private readonly TermsOfUseService $termsOfUseService,
         private readonly UserAuthContextService $contextService,
     ) {
     }
@@ -57,10 +59,14 @@ class RefreshTokenAction
 
         $token->delete();
 
+        $userData = $this->repository->getUserData($user);
+
         return $this->tokenService->issueTokenPair(
             $user,
             $contexto,
             [
+                'cadastro_app' => $userData['cadastro_app'],
+                'termos_uso' => $this->termsOfUseService->summaryForUser($user),
                 'contexto_login' => $this->contextService->buildContextPayload(
                     $user,
                     $contexto['contexto_tipo_pessoa'] ?? null,

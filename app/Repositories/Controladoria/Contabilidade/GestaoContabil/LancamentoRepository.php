@@ -21,7 +21,10 @@ class LancamentoRepository
                 'detalhes.historico',
                 'detalhes.conta',
             ])
-            ->when($filters['empresa_uuid'] ?? null, fn($query, $empresaUuid) => $query->where('empresa_uuid', $empresaUuid))
+            ->when(
+                $filters['uuid_pessoa'] ?? null,
+                fn($query, $uuidPessoa) => $query->whereHas('empresa', fn($empresaQuery) => $empresaQuery->where('pessoa_uuid', $uuidPessoa))
+            )
             ->when($filters['pessoa_uuid'] ?? null, fn($query, $pessoaUuid) => $query->where('pessoa_uuid', $pessoaUuid))
             ->when($filters['data_inicio'] ?? null, fn($query, $dataInicio) => $query->whereDate('data_lancamento', '>=', $dataInicio))
             ->when($filters['data_fim'] ?? null, fn($query, $dataFim) => $query->whereDate('data_lancamento', '<=', $dataFim))

@@ -29,6 +29,7 @@ class PrevisaoDespesa extends BaseModel
     protected $fillable = [
         'uuid',
         'empresa_uuid',
+        'uuid_pessoa',
         'pessoa_uuid',
         'historico_uuid',
         'categoria_financeira_uuid',

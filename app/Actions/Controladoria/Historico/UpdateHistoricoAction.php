@@ -17,38 +17,30 @@ class UpdateHistoricoAction
         private FinanceiroCategoriaRepository $financeiroCategoriaRepo,
         private OperacaoPadraoEmpresaRepository $operacaoPadraoEmpresaRepo,
         private EmpresaRepository $empresaRepo,
-        private PlanoDeContaRepository $planoRepo
+        private PlanoDeContaRepository $planoRepo,
     ) {
     }
 
     public function execute(string $uuid, array $data)
     {
         $work = function () use ($uuid, $data) {
-            // accept multiple input key variants: empresa_uuids, empresa_uuid (legacy), uuid_empresa
-            if (isset($data['empresa_uuids'])) {
-                $uuids = (array) $data['empresa_uuids'];
-            } elseif (isset($data['empresa_uuid'])) {
-                $uuids = (array) $data['empresa_uuid'];
-            } elseif (isset($data['uuid_empresa'])) {
-                $uuids = (array) $data['uuid_empresa'];
-            } else {
-                $uuids = [];
-            }
+            $uuidPessoas = array_values(array_unique(array_filter(
+                (array) ($data['uuid_pessoas'] ?? []),
+                static fn ($uuid): bool => is_string($uuid) && trim($uuid) !== ''
+            )));
 
-            $uuids = array_values(array_unique(array_filter($uuids)));
-
-            $empresaUuids = [];
+            $empresaMap = [];
             $missing = [];
-            foreach ($uuids as $u) {
-                $empresa = $this->empresaRepo->findByUuid($u);
+            foreach ($uuidPessoas as $uuidPessoa) {
+                $empresa = $this->empresaRepo->findByPessoaUuid($uuidPessoa);
                 if (!$empresa) {
-                    $missing[] = $u;
+                    $missing[] = $uuidPessoa;
                     continue;
                 }
-                $empresaUuids[] = $empresa->uuid;
+                $empresaMap[$empresa->uuid] = $uuidPessoa;
             }
             if (!empty($missing)) {
-                throw new DomainException('Empresas não encontradas: ' . implode(', ', $missing));
+                throw new DomainException('Empresas não encontradas para uuid_pessoa: ' . implode(', ', $missing));
             }
 
             $historico = $this->repo->findByUuid($uuid);
@@ -75,6 +67,7 @@ class UpdateHistoricoAction
                         throw new DomainException("Conta débito não encontrada: {$data['conta_debito_indice']}");
                     }
                     $contaDebitoUuid = $plano->uuid;
+                    $this->assertPlanoSupportsEmpresas($contaDebitoUuid, $uuidPessoas, 'Conta débito');
                 }
             }
 
@@ -87,6 +80,7 @@ class UpdateHistoricoAction
                         throw new DomainException("Conta crédito não encontrada: {$data['conta_credito_indice']}");
                     }
                     $contaCreditoUuid = $plano->uuid;
+                    $this->assertPlanoSupportsEmpresas($contaCreditoUuid, $uuidPessoas, 'Conta crédito');
                 }
             }
 
@@ -111,7 +105,7 @@ class UpdateHistoricoAction
             $updated = $this->repo->updateByUuid($uuid, $payload);
 
             // synchronize empresas' ativo flags according to provided uuids
-            $this->repo->syncEmpresasAtivo($updated, $empresaUuids);
+            $this->repo->syncEmpresasAtivo($updated, $empresaMap);
 
             return $updated;
         };
@@ -120,6 +114,21 @@ class UpdateHistoricoAction
             return DB::transaction($work);
         } catch (\RuntimeException $e) {
             return $work();
+        }
+    }
+
+    private function assertPlanoSupportsEmpresas(string $planoUuid, array $uuidPessoas, string $label): void
+    {
+        if ($uuidPessoas === []) {
+            return;
+        }
+
+        if (!$this->planoRepo->supportsAllUuidPessoas($planoUuid, $uuidPessoas)) {
+            $mensagem = count($uuidPessoas) > 1
+                ? "{$label} informada não é compatível com todas as empresas selecionadas."
+                : "{$label} informada não é compatível com a empresa selecionada.";
+
+            throw new DomainException($mensagem);
         }
     }
 }
