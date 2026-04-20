@@ -4,6 +4,7 @@ namespace App\Actions\Controladoria\ParametroPorEmpresa;
 
 use App\Repositories\Controladoria\ParametroPorEmpresaRepository;
 use App\Repositories\Crm\EmpresaRepository;
+use App\Services\Controladoria\EmpresaCadastroCompatibilityService;
 use Illuminate\Support\Str;
 
 class CreateParametroPorEmpresaAction
@@ -11,6 +12,7 @@ class CreateParametroPorEmpresaAction
     public function __construct(
         private ParametroPorEmpresaRepository $repo,
         private EmpresaRepository $empresaRepo,
+        private EmpresaCadastroCompatibilityService $compatibilityService,
     )
     {
     }
@@ -18,6 +20,9 @@ class CreateParametroPorEmpresaAction
     public function execute(array $data)
     {
         $empresa = $this->empresaRepo->getByPessoaUuid($data['uuid_pessoa']);
+        if (!empty($data['conta_fluxo_uuid'])) {
+            $this->compatibilityService->assertPlanoSupportsEmpresas($data['conta_fluxo_uuid'], [$empresa->pessoa_uuid], 'Conta de fluxo', true);
+        }
 
         return $this->repo->create([
             'uuid' => (string) Str::uuid(),

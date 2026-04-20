@@ -8,9 +8,10 @@ use Illuminate\Support\Facades\DB;
 
 class ParametroPorEmpresaRepository
 {
-    public function paginate(int $perPage = 15): LengthAwarePaginator
+    public function paginate(int $perPage = 15, ?string $uuidPessoa = null): LengthAwarePaginator
     {
         return ParametroPorEmpresa::query()
+            ->when($uuidPessoa, fn ($query) => $query->where('uuid_pessoa', $uuidPessoa))
             ->orderByDesc('created_at')
             ->paginate($perPage);
     }

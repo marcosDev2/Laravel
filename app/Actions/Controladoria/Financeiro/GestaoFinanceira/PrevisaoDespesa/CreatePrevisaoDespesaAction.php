@@ -16,6 +16,7 @@ use App\Models\Crm\Empresa;
 use App\Models\Crm\Pessoa;
 use App\Repositories\Controladoria\Financeiro\PrevisaoDespesaRepository;
 use App\Repositories\Crm\EmpresaRepository;
+use App\Services\Controladoria\EmpresaCadastroCompatibilityService;
 use Carbon\CarbonImmutable;
 use DomainException;
 use Illuminate\Support\Facades\Auth;
@@ -28,6 +29,7 @@ class CreatePrevisaoDespesaAction
     public function __construct(
         private readonly PrevisaoDespesaRepository $repository,
         private readonly EmpresaRepository $empresaRepository,
+        private readonly EmpresaCadastroCompatibilityService $compatibilityService,
     ) {
     }
 
@@ -96,6 +98,10 @@ class CreatePrevisaoDespesaAction
             throw new DomainException('Categoria financeira informada deve ser do tipo SAÍDA.');
         }
 
+        $this->compatibilityService->assertHistoricoSupportsEmpresas($historico->uuid, [$empresa->pessoa_uuid]);
+        $this->compatibilityService->assertPlanoSupportsEmpresas($historico->conta_debito_uuid, [$empresa->pessoa_uuid], 'Conta de débito');
+        $this->compatibilityService->assertPlanoSupportsEmpresas($historico->conta_credito_uuid, [$empresa->pessoa_uuid], 'Conta de crédito');
+
         if (!empty($categoria->historico_uuid) && (string) $categoria->historico_uuid !== (string) $historico->uuid) {
             throw new DomainException('Categoria financeira informada não é compatível com o histórico.');
         }
@@ -103,10 +109,12 @@ class CreatePrevisaoDespesaAction
         if (!CentroDeCusto::query()->where('uuid', $data['centro_custo_uuid'])->exists()) {
             throw new DomainException('Centro de custo não encontrado.');
         }
+        $this->compatibilityService->assertCentroDeCustoSupportsEmpresas($data['centro_custo_uuid'], [$empresa->pessoa_uuid]);
 
         if (!PlanoDeContas::query()->where('uuid', $data['conta_fluxo_uuid'])->exists()) {
             throw new DomainException('Conta de fluxo não encontrada.');
         }
+        $this->compatibilityService->assertPlanoSupportsEmpresas($data['conta_fluxo_uuid'], [$empresa->pessoa_uuid], 'Conta de fluxo', true);
 
         if (
             !empty($data['status_fatura_personalizado_uuid']) &&

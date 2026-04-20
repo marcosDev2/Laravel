@@ -9,6 +9,7 @@ use App\Repositories\Controladoria\HistoricoRepository;
 use App\Repositories\Controladoria\PlanoDeContaRepository;
 use App\Repositories\Crm\EmpresaRepository;
 use App\Repositories\Crm\PessoaRepository;
+use App\Services\Controladoria\EmpresaCadastroCompatibilityService;
 use DomainException;
 
 class CreateLancamentoPorHistoricoAction
@@ -22,12 +23,14 @@ class CreateLancamentoPorHistoricoAction
         private PessoaRepository $pessoaRepo,
         private HistoricoRepository $historicoRepo,
         private PlanoDeContaRepository $planoRepo,
+        private EmpresaCadastroCompatibilityService $compatibilityService,
     ) {
     }
 
     public function execute(array $payload): array
     {
         $empresaUuid = $this->resolveEmpresa($payload['uuid_pessoa'] ?? null);
+        $empresaPessoaUuid = (string) ($payload['uuid_pessoa'] ?? '');
         $pessoaUuid = $this->resolvePessoa($payload['pessoa_uuid'] ?? null);
 
         $historico = $this->historicoRepo->findByUuid($payload['historico_uuid'] ?? '');
@@ -39,9 +42,14 @@ class CreateLancamentoPorHistoricoAction
             throw new DomainException('Histórico precisa ter contas de débito e crédito.');
         }
 
+        $this->compatibilityService->assertHistoricoSupportsEmpresas($historico->uuid, [$empresaPessoaUuid]);
+        $this->compatibilityService->assertPlanoSupportsEmpresas($historico->conta_debito_uuid, [$empresaPessoaUuid], 'Conta de débito');
+        $this->compatibilityService->assertPlanoSupportsEmpresas($historico->conta_credito_uuid, [$empresaPessoaUuid], 'Conta de crédito');
+
         $lancamentoData = $this->buildLancamentoData(
             $payload,
             $empresaUuid,
+            $empresaPessoaUuid,
             $pessoaUuid
         );
 

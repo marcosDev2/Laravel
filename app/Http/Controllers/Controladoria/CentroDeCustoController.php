@@ -21,7 +21,8 @@ class CentroDeCustoController
     {
         try {
             $perPage = (int) $request->query('per_page', 15);
-            $paginator = $action->execute($perPage);
+            $uuidPessoas = $request->query('uuid_pessoas', $request->query('uuid_pessoa'));
+            $paginator = $action->execute($uuidPessoas, $perPage);
             return PaginatedResponse::make($paginator);
         } catch (DomainException $e) {
             return response()->json(['message' => $e->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);

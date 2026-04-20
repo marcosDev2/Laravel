@@ -14,12 +14,14 @@ trait HandlesLancamentoPersistence
     protected function buildLancamentoData(
         array $payload,
         string $empresaUuid,
+        string $empresaPessoaUuid,
         ?string $pessoaUuid
     ): array
     {
         return [
             'uuid' => (string) Str::uuid(),
             'empresa_uuid' => $empresaUuid,
+            'uuid_pessoa' => $empresaPessoaUuid,
             'pessoa_uuid' => $pessoaUuid,
             'valor' => $this->normalizeValor($payload['valor'] ?? 0),
             'data_lancamento' => $payload['data_lancamento'],

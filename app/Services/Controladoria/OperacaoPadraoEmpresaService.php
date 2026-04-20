@@ -10,7 +10,6 @@ use App\Repositories\Controladoria\HistoricoRepository;
 use App\Repositories\Controladoria\OperacaoPadraoEmpresaRepository;
 use App\Repositories\Controladoria\PlanoDeContaRepository;
 use App\Repositories\Controladoria\OperacaoPadraoRepository;
-
 use App\Repositories\Crm\EmpresaRepository;
 use DomainException;
 use Illuminate\Support\Arr;
@@ -406,6 +405,15 @@ class OperacaoPadraoEmpresaService
             throw new DomainException('Histórico precisa ter contas de débito e crédito.');
         }
 
+        $uuidPessoa = trim((string) ($payload['uuid_pessoa'] ?? ''));
+        if ($uuidPessoa === '' && !empty($payload['empresa_uuid'])) {
+            $uuidPessoa = $this->empresaRepo->getByUuid((string) $payload['empresa_uuid'])->pessoa_uuid;
+        }
+
+        $this->assertHistoricoSupportsEmpresas($historico->uuid, [$uuidPessoa]);
+        $this->assertPlanoSupportsEmpresas($historico->conta_debito_uuid, [$uuidPessoa], 'Conta de débito');
+        $this->assertPlanoSupportsEmpresas($historico->conta_credito_uuid, [$uuidPessoa], 'Conta de crédito');
+
         $centroUuid = null;
         if (!empty($payload['centro_de_custo_uuid'])) {
             $centro = $this->centroRepo->findByUuid($payload['centro_de_custo_uuid']);
@@ -413,6 +421,7 @@ class OperacaoPadraoEmpresaService
                 throw new DomainException('Centro de custo não encontrado.');
             }
             $centroUuid = $centro->uuid;
+            $this->assertCentroDeCustoSupportsEmpresas($centroUuid, [$uuidPessoa]);
         }
 
         $contaFluxoUuid = null;
@@ -424,6 +433,7 @@ class OperacaoPadraoEmpresaService
                     throw new DomainException('Conta fluxo não encontrada.');
                 }
                 $contaFluxoUuid = $plano->uuid;
+                $this->assertPlanoSupportsEmpresas($contaFluxoUuid, [$uuidPessoa], 'Conta fluxo', true);
             }
         }
 
@@ -445,5 +455,30 @@ class OperacaoPadraoEmpresaService
         }
 
         return $this->empresaRepo->getByPessoaUuid($uuidPessoa);
+    }
+
+    private function assertHistoricoSupportsEmpresas(string $historicoUuid, array $uuidPessoas): void
+    {
+        if (!$this->historicoRepo->supportsAllUuidPessoas($historicoUuid, $uuidPessoas)) {
+            throw new DomainException('Histórico informado não é compatível com a empresa selecionada.');
+        }
+    }
+
+    private function assertCentroDeCustoSupportsEmpresas(string $centroUuid, array $uuidPessoas): void
+    {
+        if (!$this->centroRepo->supportsAllUuidPessoas($centroUuid, $uuidPessoas)) {
+            throw new DomainException('Centro de custo informado não é compatível com a empresa selecionada.');
+        }
+    }
+
+    private function assertPlanoSupportsEmpresas(
+        string $planoUuid,
+        array $uuidPessoas,
+        string $label,
+        ?bool $requireContaFluxo = null
+    ): void {
+        if (!$this->planoRepo->supportsAllUuidPessoas($planoUuid, $uuidPessoas, $requireContaFluxo)) {
+            throw new DomainException("{$label} informada não é compatível com a empresa selecionada.");
+        }
     }
 }

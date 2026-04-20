@@ -14,7 +14,7 @@ class CreateHistoricoAction
     public function __construct(
         private HistoricoRepository $repo,
         private EmpresaRepository $empresaRepo,
-        private PlanoDeContaRepository $planoRepo
+        private PlanoDeContaRepository $planoRepo,
     ) {
     }
 
@@ -36,6 +36,7 @@ class CreateHistoricoAction
                 throw new DomainException("Conta débito não encontrada: {$data['conta_debito_indice']}");
             }
             $contaDebitoUuid = $plano->uuid;
+            $this->assertPlanoSupportsEmpresas($contaDebitoUuid, $uuidPessoas, 'Conta débito');
         }
 
         $contaCreditoUuid = null;
@@ -45,6 +46,7 @@ class CreateHistoricoAction
                 throw new DomainException("Conta crédito não encontrada: {$data['conta_credito_indice']}");
             }
             $contaCreditoUuid = $plano->uuid;
+            $this->assertPlanoSupportsEmpresas($contaCreditoUuid, $uuidPessoas, 'Conta crédito');
         }
 
         $basePayload = [
@@ -84,5 +86,20 @@ class CreateHistoricoAction
         }
 
         return $historico;
+    }
+
+    private function assertPlanoSupportsEmpresas(string $planoUuid, array $uuidPessoas, string $label): void
+    {
+        if ($uuidPessoas === []) {
+            return;
+        }
+
+        if (!$this->planoRepo->supportsAllUuidPessoas($planoUuid, $uuidPessoas)) {
+            $mensagem = count($uuidPessoas) > 1
+                ? "{$label} informada não é compatível com todas as empresas selecionadas."
+                : "{$label} informada não é compatível com a empresa selecionada.";
+
+            throw new DomainException($mensagem);
+        }
     }
 }

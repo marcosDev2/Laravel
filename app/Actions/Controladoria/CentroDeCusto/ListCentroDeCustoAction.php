@@ -15,9 +15,12 @@ class ListCentroDeCustoAction
     ) {
     }
 
-    public function execute(int $perPage = 15): LengthAwarePaginator
+    public function execute(mixed $uuidPessoas = null, int $perPage = 15): LengthAwarePaginator
     {
-        $paginator = $this->repo->paginate($perPage);
+        $paginator = $this->repo->paginate(
+            $this->normalizeUuidPessoas($uuidPessoas),
+            $perPage
+        );
 
         $collection = $paginator->getCollection();
         $collection->loadMissing('empresaCentroDeCustos.empresa.pessoa');
@@ -62,5 +65,27 @@ class ListCentroDeCustoAction
             ?? $empresa->nome_fantasia
             ?? $empresa->razao_social
             ?? $empresa->uuid;
+    }
+
+    private function normalizeUuidPessoas(mixed $input): array
+    {
+        if ($input === null) {
+            return [];
+        }
+
+        if (is_string($input)) {
+            $input = str_contains($input, ',')
+                ? array_map('trim', explode(',', $input))
+                : [trim($input)];
+        }
+
+        if (!is_array($input)) {
+            return [];
+        }
+
+        return array_values(array_unique(array_filter(
+            $input,
+            static fn ($uuid): bool => is_string($uuid) && trim($uuid) !== ''
+        )));
     }
 }

@@ -29,6 +29,7 @@ class LancamentoService
     public function createFromHistorico(array $payload): Lancamento
     {
         $empresaUuid = $this->resolveEmpresa($payload['uuid_pessoa'] ?? null);
+        $empresaPessoaUuid = (string) ($payload['uuid_pessoa'] ?? '');
         $pessoaUuid = $this->resolvePessoa($payload['pessoa_uuid'] ?? null);
 
         $historico = $this->historicoRepo->findByUuid($payload['historico_uuid'] ?? '');
@@ -40,7 +41,7 @@ class LancamentoService
             throw new DomainException('Histórico precisa ter contas de débito e crédito.');
         }
 
-        $lancamentoData = $this->buildLancamentoData($payload, $empresaUuid, $pessoaUuid);
+        $lancamentoData = $this->buildLancamentoData($payload, $empresaUuid, $empresaPessoaUuid, $pessoaUuid);
 
         $detalhes = $this->buildDetalhesPayload(
             valor: $lancamentoData['valor'],
@@ -55,6 +56,7 @@ class LancamentoService
     public function createFromContas(array $payload): Lancamento
     {
         $empresaUuid = $this->resolveEmpresa($payload['uuid_pessoa'] ?? null);
+        $empresaPessoaUuid = (string) ($payload['uuid_pessoa'] ?? '');
         $pessoaUuid = $this->resolvePessoa($payload['pessoa_uuid'] ?? null);
 
         $historicoUuid = null;
@@ -76,7 +78,7 @@ class LancamentoService
             $payload['valor'] = $detalhesData['valor_total'];
         }
 
-        $lancamentoData = $this->buildLancamentoData($payload, $empresaUuid, $pessoaUuid);
+        $lancamentoData = $this->buildLancamentoData($payload, $empresaUuid, $empresaPessoaUuid, $pessoaUuid);
 
         if ($detalhesData) {
             $detalhes = $detalhesData['detalhes'];
@@ -103,8 +105,10 @@ class LancamentoService
         }
 
         $empresaUuid = $lancamento->empresa_uuid;
+        $empresaPessoaUuid = (string) ($lancamento->uuid_pessoa ?? '');
         if (array_key_exists('uuid_pessoa', $payload)) {
             $empresaUuid = $this->resolveEmpresa($payload['uuid_pessoa']);
+            $empresaPessoaUuid = (string) ($payload['uuid_pessoa'] ?? '');
         }
 
         $pessoaUuid = $payload['pessoa_uuid'] ?? $lancamento->pessoa_uuid;
@@ -136,6 +140,7 @@ class LancamentoService
 
         $lancamentoData = [
             'empresa_uuid' => $empresaUuid,
+            'uuid_pessoa' => $empresaPessoaUuid,
             'pessoa_uuid' => $pessoaUuid,
             'valor' => $this->normalizeValor($valor),
             'data_lancamento' => Arr::get($payload, 'data_lancamento', $lancamento->data_lancamento),
@@ -177,11 +182,17 @@ class LancamentoService
         $this->lancamentoRepo->deleteByUuid($uuid);
     }
 
-    private function buildLancamentoData(array $payload, string $empresaUuid, ?string $pessoaUuid): array
+    private function buildLancamentoData(
+        array $payload,
+        string $empresaUuid,
+        string $empresaPessoaUuid,
+        ?string $pessoaUuid
+    ): array
     {
         return [
             'uuid' => (string) Str::uuid(),
             'empresa_uuid' => $empresaUuid,
+            'uuid_pessoa' => $empresaPessoaUuid,
             'pessoa_uuid' => $pessoaUuid,
             'valor' => $this->normalizeValor($payload['valor'] ?? 0),
             'data_lancamento' => $payload['data_lancamento'],

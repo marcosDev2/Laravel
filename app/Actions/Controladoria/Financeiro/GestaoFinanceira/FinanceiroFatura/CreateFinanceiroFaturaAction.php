@@ -16,6 +16,7 @@ use App\Repositories\Crm\EmpresaRepository;
 use App\Services\Arquivos\ArquivoStorageService;
 use App\Services\Controladoria\Contabilidade\GestaoContabil\ContabilizacaoPorHistoricoService;
 use App\Services\Controladoria\Contabilidade\GestaoContabil\ContabilizacaoPorOperacaoPadraoService;
+use App\Services\Controladoria\EmpresaCadastroCompatibilityService;
 use DomainException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
@@ -35,6 +36,7 @@ class CreateFinanceiroFaturaAction
         private readonly ContabilizacaoPorHistoricoService $contabilizacaoPorHistoricoService,
         private readonly ContabilizacaoPorOperacaoPadraoService $contabilizacaoPorOperacaoPadraoService,
         private readonly EmpresaRepository $empresaRepository,
+        private readonly EmpresaCadastroCompatibilityService $compatibilityService,
     ) {
     }
 
@@ -55,6 +57,12 @@ class CreateFinanceiroFaturaAction
                 $centroCusto = CentroDeCusto::where('uuid', $data['centro_custo_uuid'])->firstOrFail();
                 $contaFluxo = PlanoDeContas::where('uuid', $data['conta_fluxo_uuid'])->firstOrFail();
                 $categoriaFinanceira = FinanceiroCategoria::where('uuid', $data['categoria_financeira_uuid'])->firstOrFail();
+
+                $this->compatibilityService->assertHistoricoSupportsEmpresas($historico->uuid, [$empresa->pessoa_uuid]);
+                $this->compatibilityService->assertPlanoSupportsEmpresas($historico->conta_debito_uuid, [$empresa->pessoa_uuid], 'Conta de débito');
+                $this->compatibilityService->assertPlanoSupportsEmpresas($historico->conta_credito_uuid, [$empresa->pessoa_uuid], 'Conta de crédito');
+                $this->compatibilityService->assertCentroDeCustoSupportsEmpresas($centroCusto->uuid, [$empresa->pessoa_uuid]);
+                $this->compatibilityService->assertPlanoSupportsEmpresas($contaFluxo->uuid, [$empresa->pessoa_uuid], 'Conta de fluxo', true);
 
                 $tipoValue = $data['tipo'] ?? $historico->tipo;
                 $tipoValue = $tipoValue === null ? null : HistoricoTipo::from((int) $tipoValue)->value;

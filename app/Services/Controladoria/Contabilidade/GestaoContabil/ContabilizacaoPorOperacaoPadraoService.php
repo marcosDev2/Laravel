@@ -118,6 +118,7 @@ class ContabilizacaoPorOperacaoPadraoService
         $lancamentoData = [
             'uuid' => (string) Str::uuid(),
             'empresa_uuid' => $empresaUuid,
+            'uuid_pessoa' => (string) ($payload['uuid_pessoa'] ?? ''),
             'pessoa_uuid' => $pessoaUuid,
             'valor' => $valor,
             'data_lancamento' => $payload['data_lancamento'],

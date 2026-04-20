@@ -9,6 +9,7 @@ use App\Repositories\Controladoria\HistoricoRepository;
 use App\Repositories\Controladoria\PlanoDeContaRepository;
 use App\Repositories\Crm\EmpresaRepository;
 use App\Repositories\Crm\PessoaRepository;
+use App\Services\Controladoria\EmpresaCadastroCompatibilityService;
 use DomainException;
 
 class CreateLancamentoPorContaAction
@@ -22,12 +23,14 @@ class CreateLancamentoPorContaAction
         private PessoaRepository $pessoaRepo,
         private HistoricoRepository $historicoRepo,
         private PlanoDeContaRepository $planoRepo,
+        private EmpresaCadastroCompatibilityService $compatibilityService,
     ) {
     }
 
     public function execute(array $payload): array
     {
         $empresaUuid = $this->resolveEmpresa($payload['uuid_pessoa'] ?? null);
+        $empresaPessoaUuid = (string) ($payload['uuid_pessoa'] ?? '');
         $pessoaUuid = $this->resolvePessoa($payload['pessoa_uuid'] ?? null);
 
         $historicoUuid = null;
@@ -37,6 +40,7 @@ class CreateLancamentoPorContaAction
                 throw new DomainException('Histórico não encontrado.');
             }
             $historicoUuid = $historico->uuid;
+            $this->compatibilityService->assertHistoricoSupportsEmpresas($historicoUuid, [$empresaPessoaUuid]);
         }
 
         $detalhesData = null;
@@ -52,6 +56,7 @@ class CreateLancamentoPorContaAction
         $lancamentoData = $this->buildLancamentoData(
             $payload,
             $empresaUuid,
+            $empresaPessoaUuid,
             $pessoaUuid
         );
 
@@ -60,6 +65,8 @@ class CreateLancamentoPorContaAction
         } else {
             $contaDebitoUuid = $this->resolvePlanoUuid($payload['conta_debito_uuid'] ?? null, 'Conta de débito');
             $contaCreditoUuid = $this->resolvePlanoUuid($payload['conta_credito_uuid'] ?? null, 'Conta de crédito');
+            $this->compatibilityService->assertPlanoSupportsEmpresas($contaDebitoUuid, [$empresaPessoaUuid], 'Conta de débito');
+            $this->compatibilityService->assertPlanoSupportsEmpresas($contaCreditoUuid, [$empresaPessoaUuid], 'Conta de crédito');
 
             $detalhes = $this->buildDetalhesPayload(
                 valor: $lancamentoData['valor'],

@@ -17,7 +17,7 @@ class UpdateHistoricoAction
         private FinanceiroCategoriaRepository $financeiroCategoriaRepo,
         private OperacaoPadraoEmpresaRepository $operacaoPadraoEmpresaRepo,
         private EmpresaRepository $empresaRepo,
-        private PlanoDeContaRepository $planoRepo
+        private PlanoDeContaRepository $planoRepo,
     ) {
     }
 
@@ -67,6 +67,7 @@ class UpdateHistoricoAction
                         throw new DomainException("Conta débito não encontrada: {$data['conta_debito_indice']}");
                     }
                     $contaDebitoUuid = $plano->uuid;
+                    $this->assertPlanoSupportsEmpresas($contaDebitoUuid, $uuidPessoas, 'Conta débito');
                 }
             }
 
@@ -79,6 +80,7 @@ class UpdateHistoricoAction
                         throw new DomainException("Conta crédito não encontrada: {$data['conta_credito_indice']}");
                     }
                     $contaCreditoUuid = $plano->uuid;
+                    $this->assertPlanoSupportsEmpresas($contaCreditoUuid, $uuidPessoas, 'Conta crédito');
                 }
             }
 
@@ -112,6 +114,21 @@ class UpdateHistoricoAction
             return DB::transaction($work);
         } catch (\RuntimeException $e) {
             return $work();
+        }
+    }
+
+    private function assertPlanoSupportsEmpresas(string $planoUuid, array $uuidPessoas, string $label): void
+    {
+        if ($uuidPessoas === []) {
+            return;
+        }
+
+        if (!$this->planoRepo->supportsAllUuidPessoas($planoUuid, $uuidPessoas)) {
+            $mensagem = count($uuidPessoas) > 1
+                ? "{$label} informada não é compatível com todas as empresas selecionadas."
+                : "{$label} informada não é compatível com a empresa selecionada.";
+
+            throw new DomainException($mensagem);
         }
     }
 }
