@@ -26,7 +26,7 @@ class IntegrateFinanceiroFaturaAction
     {
         $fatura->loadMissing([
             'parametroFatura',
-            'produtoServico.empresa',
+            'pessoa.pessoaEmpresa',
             'planoPagamento',
         ]);
 
@@ -34,8 +34,8 @@ class IntegrateFinanceiroFaturaAction
             throw new DomainException('Parametro de faturamento nao encontrado para integracao financeira.');
         }
 
-        if (!$fatura->produtoServico?->empresa?->uuid) {
-            throw new DomainException('Empresa financeira nao encontrada para o produto/servico da fatura.');
+        if (!$fatura->pessoa?->pessoaEmpresa?->uuid) {
+            throw new DomainException('Empresa financeira nao encontrada para a pessoa faturada.');
         }
 
         if (!$fatura->planoPagamento) {
@@ -54,6 +54,8 @@ class IntegrateFinanceiroFaturaAction
         $baseDate = Carbon::parse($fatura->data)->startOfDay();
         $primeiraParcela = null;
 
+        $empresaFinanceira = $fatura->pessoa->pessoaEmpresa;
+
         foreach ($valoresParcelas as $index => $valorParcela) {
             $numeroParcela = $index + 1;
             $vencimento = $baseDate->copy()
@@ -61,8 +63,8 @@ class IntegrateFinanceiroFaturaAction
                 ->toDateString();
 
             $financeiroFatura = $this->financeiroFaturaRepository->create([
-                'empresa_uuid' => $fatura->produtoServico->empresa->uuid,
-                'uuid_pessoa' => $fatura->produtoServico->empresa->pessoa_uuid,
+                'empresa_uuid' => $empresaFinanceira->uuid,
+                'uuid_pessoa' => $empresaFinanceira->pessoa_uuid,
                 'pessoa_uuid' => $fatura->pessoa_uuid,
                 'historico_uuid' => $fatura->parametroFatura->{"historico_uuid_{$suffix}"},
                 'categoria_financeira_uuid' => $fatura->parametroFatura->{"categoria_financeira_uuid_{$suffix}"},

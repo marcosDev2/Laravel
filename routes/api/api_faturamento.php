@@ -30,5 +30,6 @@ Route::middleware('auth:sanctum')->prefix('faturamento')->group(function () {
     Route::get('faturas', [FaturaController::class, 'index']);
     Route::get('faturas/{uuid}', [FaturaController::class, 'show']);
     Route::post('faturas/gerar', [FaturaController::class, 'gerar']);
+    Route::post('faturas/debug/checklist', [FaturaController::class, 'debugChecklist']);
     Route::post('faturas/{uuid}/enviar-email', [FaturaController::class, 'enviarEmail']);
 });

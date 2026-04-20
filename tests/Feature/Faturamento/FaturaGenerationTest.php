@@ -178,7 +178,11 @@ class FaturaGenerationTest extends TestCase
         $tipoDocumentoUuid = $this->createTipoDocumento('PARCELADO', 'PC');
         $tipoFaturamentoUuid = $this->createTipoFaturamentoComAgenda(
             'PARCELADO',
-            [['dia' => 1, 'execucao_dias' => [1, 2, 3, 4, 5, 6, 7]]],
+            [[
+                'dia' => 1,
+                'plano_pagamento_uuid' => $planoUuid,
+                'execucao_dias' => [1, 2, 3, 4, 5, 6, 7],
+            ]],
             [['nome_origem' => 'EMISSAO', 'documentos_uuid' => [$tipoDocumentoUuid]]]
         );
 
@@ -488,7 +492,7 @@ class FaturaGenerationTest extends TestCase
         $this->assertDatabaseCount('faturamento.fatura', 0);
     }
 
-    private function createPessoa(string $nome): string
+    private function createPessoa(string $nome, ?string $nomeFantasia = null): string
     {
         $this->sequence++;
 
@@ -741,8 +745,8 @@ class FaturaGenerationTest extends TestCase
             'uuid' => $uuid,
             'tipo' => $tipo->value,
             'descricao' => 'HISTORICO '.Str::upper($label).' '.Str::upper(Str::random(4)),
-            'conta_debito_id' => null,
-            'conta_credito_id' => null,
+            'conta_debito_uuid' => null,
+            'conta_credito_uuid' => null,
             'created_by' => null,
             'ativo' => true,
             'created_at' => $now,
@@ -887,7 +891,7 @@ class FaturaGenerationTest extends TestCase
         DB::table('lancamento.lancamento_item')->insert([
             'uuid' => $uuid,
             'valor' => $valor,
-            'data' => $now,
+            'data' => $data,
             'peso_chegada' => '0.000',
             'lancamento_beneficiario_status' => 'A',
             'lancamento_status' => 'A',
