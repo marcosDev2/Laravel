@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Actions\Auth\LoginAction;
 use App\Actions\Auth\LogoutAction;
-use App\Actions\Auth\MePermissoesAction;
+use App\Actions\Auth\MePermisosesAction;
 use App\Actions\Auth\AcceptTermsOfUseAction;
 use App\Actions\Auth\GetCurrentTermsOfUseAction;
 use App\Actions\Auth\RefreshTokenAction;

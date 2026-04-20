@@ -8,6 +8,7 @@ use App\Models\Comercial\Pipeline\Anotacao;
 use App\Models\Comercial\Pipeline\AnotacaoAnexo;
 use App\Models\Comercial\Pipeline\ParecerAltaDirecao;
 use App\Models\Comercial\Pipeline\Pipeline;
+use App\Models\Comercial\Pipeline\PipelineContrato;
 use App\Models\Comercial\Pipeline\PipelineDocumento;
 use App\Models\Comercial\Pipeline\PipelineProduto;
 use App\Models\Comercial\Pipeline\PipelineProdutoDetalhe;
@@ -15,7 +16,6 @@ use App\Models\Comercial\Pipeline\ReferenciaComercial;
 use App\Models\Comercial\Pipeline\TransacaoFunil;
 use App\Models\Comercial\TabelaDeApoio\CanalOrigem;
 use App\Models\Comercial\TabelaDeApoio\ConsultorVenda;
-use App\Models\Comercial\TabelaDeApoio\PlanoPagamento;
 use App\Models\Comercial\TabelaDeApoio\ProdutoServico;
 use App\Models\Comercial\TabelaDeApoio\TipoFaturamento;
 use App\Models\Crm\Pessoa;
@@ -32,13 +32,18 @@ class PipelineRepository
             ->select('comercial.pipeline.*')
             ->leftJoin('crm.pessoa as pessoa_pipeline', 'pessoa_pipeline.uuid', '=', 'comercial.pipeline.pessoa_uuid')
             ->with([
+                'canalOrigem',
                 'pessoa.contatos',
                 'pessoa.telefones',
                 'pessoa.emails',
+                'slaFunil',
                 'produtos.produtoServico',
-                'produtos.detalhe.planoPagamento',
-                'produtos.detalhe.tipoFaturamento.dias',
+                'produtos.detalhe.tipoFaturamento.dias.planoPagamento',
                 'analiseCredito.parecerAltaDirecao',
+                'transacoesFunil',
+            ])
+            ->withCount([
+                'documentos as total_documentos',
             ]);
 
         if (!empty($params['nome_contato'])) {
@@ -74,6 +79,11 @@ class PipelineRepository
     public function findByUuidOrFail(string $uuid): Pipeline
     {
         return Pipeline::query()->where('uuid', $uuid)->firstOrFail();
+    }
+
+    public function findByUuid(string $uuid): ?Pipeline
+    {
+        return Pipeline::query()->where('uuid', $uuid)->first();
     }
 
     public function findByUuidWithDetailsOrFail(string $uuid): Pipeline
@@ -135,9 +145,36 @@ class PipelineRepository
         return $pipeline->documentos()->create($data);
     }
 
+    public function createContrato(Pipeline $pipeline, array $data): PipelineContrato
+    {
+        return $pipeline->contrato()->create($data);
+    }
+
     public function createAnotacaoAnexo(Anotacao $anotacao, array $data): AnotacaoAnexo
     {
         return $anotacao->anexos()->create($data);
+    }
+
+    public function findContratoByPipelineUuid(string $pipelineUuid): ?PipelineContrato
+    {
+        return PipelineContrato::query()
+            ->where('pipeline_uuid', $pipelineUuid)
+            ->first();
+    }
+
+    public function findContratoByEnvelopeId(string $envelopeId): ?PipelineContrato
+    {
+        return PipelineContrato::query()
+            ->where('envelope_id', $envelopeId)
+            ->first();
+    }
+
+    public function updateContrato(PipelineContrato $contrato, array $data): PipelineContrato
+    {
+        $contrato->fill($data);
+        $contrato->save();
+
+        return $contrato->refresh();
     }
 
     public function findAnotacaoForPipelineOrFail(string $pipelineUuid, string $anotacaoUuid): Anotacao
@@ -204,6 +241,14 @@ class PipelineRepository
             ->exists();
     }
 
+    public function findActivePipelineDocumentoByTipo(string $pipelineUuid, string $tipoUuid): ?PipelineDocumento
+    {
+        return PipelineDocumento::query()
+            ->where('pipeline_uuid', $pipelineUuid)
+            ->where('pipeline_documento_tipo_uuid', $tipoUuid)
+            ->first();
+    }
+
     public function deleteDocumento(PipelineDocumento $documento): void
     {
         $documento->delete();
@@ -264,17 +309,9 @@ class PipelineRepository
 
             $detalhe = $produto->detalhe;
             $detalhePayload = [
-                'plano_pagamento_uuid' => $item['detalhe']['plano_pagamento_uuid'],
                 'tipo_faturamento_uuid' => $item['detalhe']['tipo_faturamento_uuid'],
                 'taxa' => $item['detalhe']['taxa'],
-                'historico_uuid_lancamento' => $item['detalhe']['historico_uuid_lancamento'],
-                'categoria_financeira_uuid_lancamento' => $item['detalhe']['categoria_financeira_uuid_lancamento'],
-                'centro_custo_uuid_lancamento' => $item['detalhe']['centro_custo_uuid_lancamento'],
-                'conta_fluxo_uuid_lancamento' => $item['detalhe']['conta_fluxo_uuid_lancamento'],
-                'historico_uuid_consumo' => $item['detalhe']['historico_uuid_consumo'],
-                'categoria_financeira_uuid_consumo' => $item['detalhe']['categoria_financeira_uuid_consumo'],
-                'centro_custo_uuid_consumo' => $item['detalhe']['centro_custo_uuid_consumo'],
-                'conta_fluxo_uuid_consumo' => $item['detalhe']['conta_fluxo_uuid_consumo'],
+                'taxa_pagamento_agencia' => $item['detalhe']['taxa_pagamento_agencia'] ?? null,
             ];
 
             if ($detalhe) {
@@ -422,6 +459,17 @@ class PipelineRepository
             ->exists();
     }
 
+    public function findBlockingPipelineForPessoa(string $pessoaUuid): ?Pipeline
+    {
+        return Pipeline::query()
+            ->where('pessoa_uuid', $pessoaUuid)
+            ->where('ativo', true)
+            ->whereBetween('funil', [1, 4])
+            ->orderByDesc('funil')
+            ->orderByDesc('created_at')
+            ->first();
+    }
+
     public function listEligiblePessoas(?string $nome = null): Collection
     {
         return Pessoa::query()
@@ -443,14 +491,19 @@ class PipelineRepository
         return ProdutoServico::query()->where('uuid', $uuid)->where('ativo', true)->exists();
     }
 
-    public function planoPagamentoAtivoExists(string $uuid): bool
-    {
-        return PlanoPagamento::query()->where('uuid', $uuid)->where('ativo', true)->exists();
-    }
-
     public function tipoFaturamentoAtivoExists(string $uuid): bool
     {
         return TipoFaturamento::query()->where('uuid', $uuid)->where('ativo', true)->exists();
+    }
+
+    public function tipoFaturamentoAtivoHasPlanoConfiguradoEmTodosDias(string $uuid): bool
+    {
+        return TipoFaturamento::query()
+            ->where('uuid', $uuid)
+            ->where('ativo', true)
+            ->whereHas('dias')
+            ->whereDoesntHave('dias', fn ($query) => $query->whereNull('plano_pagamento_uuid'))
+            ->exists();
     }
 
     public function loadSummary(Pipeline $pipeline): Pipeline
@@ -459,6 +512,8 @@ class PipelineRepository
             'canalOrigem',
             'pessoa',
             'consultorVenda',
+            'slaFunil',
+            'transacoesFunil',
         ])->loadCount([
             'produtos as total_produtos',
             'anotacoes as total_anotacoes',
@@ -470,10 +525,13 @@ class PipelineRepository
         return [
             'canalOrigem',
             'pessoa',
+            'pessoa.sociosVinculos.pessoaSocio',
+            'pessoa.sociosVinculos.pessoaSocio.socio.documentos',
+            'pessoa.sociosVinculos.qualificacaoSocio',
             'consultorVenda',
+            'slaFunil',
             'produtos.produtoServico',
-            'produtos.detalhe.planoPagamento',
-            'produtos.detalhe.tipoFaturamento',
+            'produtos.detalhe.tipoFaturamento.dias.planoPagamento',
             'analiseCredito.anexos',
             'analiseCredito.referenciasComerciais',
             'analiseCredito.parecerAltaDirecao',
@@ -481,7 +539,8 @@ class PipelineRepository
             'anotacoes.anexos',
             'documentos.tipo',
             'documentos.usuario',
-            'transacoesFunil',
+            'contrato',
+            'transacoesFunil.slaFunil',
         ];
     }
 

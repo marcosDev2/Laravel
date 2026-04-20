@@ -13,6 +13,18 @@ Centralizar apenas as regras de negócio do módulo `Comercial`, para orientar m
 
 ## Tabelas de Apoio: Regras Centrais
 
+### `CategoriaProdutoServicos`
+
+- E um cadastro simples de apoio com `nome` unico global e flag `ativo`.
+- Categoria inativa nao pode ser usada para cadastrar ou atualizar `ProdutoServico`.
+
+### `ProdutoServico`
+
+- No Comercial, `store` e `update` exigem `categoria_produto_servicos_uuid`.
+- `ProdutoServico` nao deve mais carregar `empresa_uuid` no schema nem no contrato da API.
+- O contrato do Comercial expõe a categoria como objeto `categoria_produto_servicos`.
+- O contrato de `api/shared/produto-servicos` nao deve passar a expor categoria por efeito colateral.
+
 ### `MotivoReprovacao`
 
 - No Comercial, o campo de negócio é `nome`.
@@ -25,12 +37,16 @@ Centralizar apenas as regras de negócio do módulo `Comercial`, para orientar m
 - Cada origem precisa receber ao menos um `documentos_uuid`.
 - O mesmo `tipo_documento_uuid` não pode aparecer em duas origens do mesmo tipo.
 - `nome` é único globalmente dentro do cadastro.
+- Cada item de `dias` precisa informar `plano_pagamento_uuid`.
+- Tipos legados sem `plano_pagamento_uuid` em todos os dias não podem ser usados em proposta, aprovação ou faturamento.
 - O catálogo de `documentos_uuid` vem do Faturamento.
 
 ### `DocumentoTipo`
 
 - O catálogo do Comercial diferencia tipos comuns e tipos exclusivos de transportadora.
 - Tipos marcados como `somente_transportadora` não podem ser usados em pipeline apenas de posto.
+- A `ordem` relevante do catálogo vale apenas para registros ativos e não deletados.
+- Ao criar, ativar, mover, inativar ou excluir um tipo ativo, a sequência ativa deve ser reordenada para permanecer única e contínua.
 
 ## Pipeline: Regras de Fluxo
 
@@ -39,15 +55,21 @@ Centralizar apenas as regras de negócio do módulo `Comercial`, para orientar m
 - Pipeline só pode ser alterada ou avançar de funil quando estiver `ativa`.
 - O avanço normal de funil é sempre sequencial.
 - O funil `4` não fecha via avanço normal; depende do parecer da alta direção.
+- Não pode ser criado novo card de prospecção para pessoa que já esteja em pipeline ativa nos funis `1` a `4`.
+- Pipeline nova nasce com `visualizada = false` e a consulta detalhada marca `visualizada = true`.
 
 ### Funil `2` - Proposta
 
 - Produtos da proposta só podem ser gerenciados pelas rotas específicas de produto.
 - Não é permitido repetir o mesmo `produto_servicos_uuid` ativo na mesma pipeline.
 - Cada produto precisa manter detalhe com:
-  - `plano_pagamento_uuid`
   - `tipo_faturamento_uuid`
   - `taxa`
+  - `taxa_pagamento_agencia`
+- O envio de e-mail comercial da proposta é manual, via rota específica.
+- O envio só pode ocorrer para pipeline ativa no funil `2`.
+- O destinatário padrão é o e-mail principal ativo da pessoa da pipeline.
+- O plano de pagamento deixa de ser informado diretamente na proposta e passa a ser resolvido pelo `tipo_faturamento_dia` aplicável.
 
 ### Funil `3` - Documentação
 
@@ -77,7 +99,9 @@ Centralizar apenas as regras de negócio do módulo `Comercial`, para orientar m
 - `APROVADO`
   - move a pipeline para o funil `5`
   - exige ao menos um produto ativo com detalhe completo
-  - exige que todos os produtos ativos tenham `plano_pagamento_uuid`, `tipo_faturamento_uuid` e `taxa`
+  - exige que todos os produtos ativos tenham `tipo_faturamento_uuid` e `taxa`
+  - para pipeline de `transportadora`, exige tambem `taxa_pagamento_agencia`
+  - exige que o `tipo_faturamento_uuid` de cada produto possua `plano_pagamento_uuid` configurado em todos os dias
   - efetiva os produtos em `faturamento.parametros_fatura`
 - `ALTERAR`
   - `ALTERACAO_PRODUTO` volta para funil `2`
@@ -96,7 +120,8 @@ Centralizar apenas as regras de negócio do módulo `Comercial`, para orientar m
 - O mapeamento de negócio é:
   - `pessoa_uuid` <- pessoa da pipeline
   - `produto_servicos_uuid` <- produto da proposta
-  - `plano_pagamento_uuid`, `tipo_faturamento_uuid`, `taxa` <- detalhe do produto
+  - `tipo_faturamento_uuid`, `taxa`, `taxa_pagamento_agencia` <- detalhe do produto
+  - `plano_pagamento_uuid` <- resolvido no faturamento pelo `tipo_faturamento_dia` casado na execução
 - Se já existir registro ativo da mesma combinação `pessoa + produto`, o anterior é inativado e o novo passa a ser o ativo.
 - `ALTERAR` e `REPROVADO` não devem tocar em `parametros_fatura`.
 

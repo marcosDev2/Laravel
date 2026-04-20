@@ -27,39 +27,66 @@ class PermissaoGrupoContextFilterTest extends TestCase
 
     public function test_index_filters_groups_by_current_context_tipo_pessoa(): void
     {
-        $user = $this->createUser();
+        $user = $this->createSuperAdmin();
         $tokens = $this->issueTokens($user, 'posto');
 
         $this->createGroup('GRUPO GLOBAL');
         $this->createGroup('GRUPO POSTO', $this->tipoPessoaPermitidoUuid('posto'));
+        $this->createGroup('GRUPO EMPRESA', $this->tipoPessoaPermitidoUuid('empresa'));
+
+        $response = $this->withToken($tokens['access_token'])
+            ->getJson('/api/autorizacao/grupos-permissoes?contexto_tipo_pessoa=posto');
+
+        $response->assertOk()
+            ->assertJsonCount(3, 'data')
+            ->assertJsonFragment(['grupo_nome' => 'ADMIN'])
+            ->assertJsonFragment(['grupo_nome' => 'GRUPO GLOBAL'])
+            ->assertJsonFragment(['grupo_nome' => 'GRUPO POSTO'])
+            ->assertJsonPath('data.2.tipo_pessoa_permitido.tipo', 'posto')
+            ->assertJsonMissing(['grupo_nome' => 'GRUPO EMPRESA']);
+    }
+
+    public function test_index_returns_all_groups_for_super_admin_without_context_filter(): void
+    {
+        $user = $this->createSuperAdmin();
+        $tokens = $this->issueTokens($user, 'posto');
+
+        $this->createGroup('GRUPO GLOBAL');
+        $tipoPostoUuid = $this->tipoPessoaPermitidoUuid('posto');
+        $this->createGroup('GRUPO POSTO', $tipoPostoUuid);
         $this->createGroup('GRUPO EMPRESA', $this->tipoPessoaPermitidoUuid('empresa'));
 
         $response = $this->withToken($tokens['access_token'])
             ->getJson('/api/autorizacao/grupos-permissoes');
 
         $response->assertOk()
-            ->assertJsonCount(2, 'data')
+            ->assertJsonCount(4, 'data')
+            ->assertJsonFragment(['grupo_nome' => 'ADMIN'])
             ->assertJsonFragment(['grupo_nome' => 'GRUPO GLOBAL'])
             ->assertJsonFragment(['grupo_nome' => 'GRUPO POSTO'])
-            ->assertJsonMissing(['grupo_nome' => 'GRUPO EMPRESA']);
+            ->assertJsonFragment(['grupo_nome' => 'GRUPO EMPRESA']);
     }
 
     public function test_select_filters_groups_by_current_context_tipo_pessoa(): void
     {
-        $user = $this->createUser();
+        $user = $this->createSuperAdmin();
         $tokens = $this->issueTokens($user, 'posto');
 
         $this->createGroup('GRUPO GLOBAL');
-        $this->createGroup('GRUPO POSTO', $this->tipoPessoaPermitidoUuid('posto'));
+        $tipoPostoUuid = $this->tipoPessoaPermitidoUuid('posto');
+        $this->createGroup('GRUPO POSTO', $tipoPostoUuid);
         $this->createGroup('GRUPO EMPRESA', $this->tipoPessoaPermitidoUuid('empresa'));
 
         $response = $this->withToken($tokens['access_token'])
-            ->getJson('/api/autorizacao/grupos-permissoes/select');
+            ->getJson('/api/autorizacao/grupos-permissoes/select?contexto_tipo_pessoa=posto');
 
         $response->assertOk()
-            ->assertJsonCount(2)
+            ->assertJsonCount(3)
+            ->assertJsonFragment(['label' => 'ADMIN'])
             ->assertJsonFragment(['label' => 'GRUPO GLOBAL'])
             ->assertJsonFragment(['label' => 'GRUPO POSTO'])
+            ->assertJsonFragment(['tipo_pessoa_permitido_uuid' => $tipoPostoUuid])
+            ->assertJsonFragment(['tipo_pessoa_permitido_tipo' => 'posto'])
             ->assertJsonMissing(['label' => 'GRUPO EMPRESA']);
     }
 
@@ -73,6 +100,19 @@ class PermissaoGrupoContextFilterTest extends TestCase
             'nome' => 'Usuário Teste',
             'status' => true,
         ]);
+    }
+
+    private function createSuperAdmin(): User
+    {
+        $user = $this->createUser();
+        $group = PermissaoGrupo::create([
+            'grupo_nome' => 'ADMIN',
+            'nivel_acesso' => 3,
+        ]);
+
+        $user->gruposPermissao()->sync([$group->uuid]);
+
+        return $user;
     }
 
     private function issueTokens(User $user, string $contextoTipoPessoa): array

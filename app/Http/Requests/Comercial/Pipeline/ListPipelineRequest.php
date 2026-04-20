@@ -26,6 +26,12 @@ class ListPipelineRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        if (!$this->has('ativo')) {
+            $this->merge([
+                'ativo' => true,
+            ]);
+        }
+
         if ($this->has('nome_contato')) {
             $this->merge([
                 'nome_contato' => trim((string) $this->input('nome_contato')),

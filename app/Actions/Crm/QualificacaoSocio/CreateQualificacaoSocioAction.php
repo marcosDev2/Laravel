@@ -11,7 +11,7 @@ class CreateQualificacaoSocioAction
     {
         return QualificacaoSocio::create([
             'uuid' => (string) Str::uuid(),
-            'codigo' => '???', //sla oq é, valota nao sabe nem eu (Boa sorte vinissao com isso)
+            'codigo' => $data['codigo'],
             'nome' => $data['nome'],
             'ativo' => $data['ativo'] ?? true,
         ]);

@@ -64,7 +64,7 @@ class ListConferenciaAction
                 $beneficiarios[$beneficiarioKey]['transportadoras'][$transportadoraKey] = [
                     'transportadora_uuid' => $row->transportadora_uuid,
                     'razao_social_transportadora' => $row->razao_social_transportadora,
-                    'cnpj_transportadora' => $row->cnpj_transportadora,
+                    'cpf_cnpj_transportadora' => $row->cpf_cnpj_transportadora,
                     'totais' => [
                         'total_valor_transportadora' => '0.00',
                         'total_valor_aprovado_transportadora' => '0.00',
@@ -194,7 +194,7 @@ class ListConferenciaAction
                 'beneficiario.cpf_cnpj as cnpj_beneficiario',
                 'li.transportadora_uuid as transportadora_uuid',
                 'transportadora.nome as razao_social_transportadora',
-                'transportadora.cpf_cnpj as cnpj_transportadora',
+                'transportadora.cpf_cnpj as cpf_cnpj_transportadora',
             ])
             ->selectSub(function ($query) {
                 $query->from('lancamento.operacoes as op')

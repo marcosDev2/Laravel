@@ -1,0 +1,12 @@
+**
+!docker/
+!docker/laravel/
+!docker/laravel/Dockerfile
+!vendor/
+!vendor/laravel/
+!vendor/laravel/sail/
+!vendor/laravel/sail/runtimes/
+!vendor/laravel/sail/runtimes/8.4/
+!vendor/laravel/sail/runtimes/8.4/php.ini
+!vendor/laravel/sail/runtimes/8.4/start-container
+!vendor/laravel/sail/runtimes/8.4/supervisord.conf

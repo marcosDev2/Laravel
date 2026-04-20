@@ -81,7 +81,7 @@ class UpdateLancamentoItemAction
             'data' => [
                 'uuid' => $item->uuid,
                 'valor' => number_format((float) $item->valor, 2, '.', ''),
-                'data' => $item->data?->toDateString(),
+                'data' => $item->data?->toDateTimeString(),
                 'peso_chegada' => $item->peso_chegada !== null ? number_format((float) $item->peso_chegada, 3, '.', '') : null,
                 'lancamento_status' => $item->lancamento_status,
                 'lancamento_beneficiario_status' => $item->lancamento_beneficiario_status,

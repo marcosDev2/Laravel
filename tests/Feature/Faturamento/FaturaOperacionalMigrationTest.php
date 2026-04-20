@@ -63,6 +63,7 @@ class FaturaOperacionalMigrationTest extends TestCase
     public function test_faturamento_parametros_and_financeiro_link_tables_include_financial_columns(): void
     {
         $this->assertTrue(Schema::hasColumns('faturamento.parametros_fatura', [
+            'taxa_pagamento_agencia',
             'historico_uuid_lancamento',
             'categoria_financeira_uuid_lancamento',
             'centro_custo_uuid_lancamento',

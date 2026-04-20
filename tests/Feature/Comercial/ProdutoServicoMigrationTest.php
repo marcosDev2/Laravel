@@ -4,6 +4,7 @@ namespace Tests\Feature\Comercial;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -21,6 +22,7 @@ class ProdutoServicoMigrationTest extends TestCase
         $updatedAt = now();
 
         DB::statement('DROP TABLE IF EXISTS comercial.produto_servicos CASCADE');
+        DB::statement('DROP TABLE IF EXISTS comercial.categoria_produto_servicos CASCADE');
 
         DB::table('faturamento.produto_servicos')->insert([
             'uuid' => $legacyUuid,
@@ -36,13 +38,47 @@ class ProdutoServicoMigrationTest extends TestCase
         $codigoMigration = require base_path('database/migrations/2026_03_30_090000_add_codigo_to_comercial_produto_servicos_table.php');
         $codigoMigration->up();
 
+        $categoriaMigration = require base_path(
+            'database/migrations/2026_04_07_130000_create_comercial_categoria_produto_servicos_table.php'
+        );
+        $categoriaMigration->up();
+
+        $categoriaUuidMigration = require base_path(
+            'database/migrations/2026_04_07_131000_add_categoria_produto_servicos_uuid_to_comercial_produto_servicos_table.php'
+        );
+        $categoriaUuidMigration->up();
+
+        $dropEmpresaUuidMigration = require base_path(
+            'database/migrations/2026_04_07_170000_drop_empresa_uuid_from_comercial_produto_servicos_table.php'
+        );
+        $dropEmpresaUuidMigration->up();
+
         $this->assertDatabaseHas('comercial.produto_servicos', [
             'uuid' => $legacyUuid,
             'nome' => 'CIOT',
             'codigo' => 'CIOT',
             'ativo' => true,
-            'empresa_uuid' => $empresa['pessoa_uuid'],
+            'categoria_produto_servicos_uuid' => null,
         ]);
+
+        $this->assertFalse(Schema::hasColumn('comercial.produto_servicos', 'empresa_uuid'));
+    }
+
+    public function test_migration_creates_categoria_produto_servicos_table_and_removes_empresa_uuid_column(): void
+    {
+        $this->assertTrue(Schema::hasTable('comercial.categoria_produto_servicos'));
+        $this->assertTrue(
+            Schema::hasColumn('comercial.categoria_produto_servicos', 'nome')
+        );
+        $this->assertTrue(
+            Schema::hasColumn('comercial.categoria_produto_servicos', 'ativo')
+        );
+        $this->assertTrue(
+            Schema::hasColumn('comercial.produto_servicos', 'categoria_produto_servicos_uuid')
+        );
+        $this->assertFalse(
+            Schema::hasColumn('comercial.produto_servicos', 'empresa_uuid')
+        );
     }
 
     private function createEmpresa(): array

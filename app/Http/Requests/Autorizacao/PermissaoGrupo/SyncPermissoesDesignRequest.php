@@ -2,13 +2,14 @@
 
 namespace App\Http\Requests\Autorizacao\PermissaoGrupo;
 
+use App\Services\Autorizacao\PermissaoGrupoAccessService;
 use Illuminate\Foundation\Http\FormRequest;
 
 class SyncPermissoesDesignRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        return app(PermissaoGrupoAccessService::class)->currentUserIsSuperAdmin();
     }
 
     public function rules(): array

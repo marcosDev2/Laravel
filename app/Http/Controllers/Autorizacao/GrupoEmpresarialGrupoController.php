@@ -7,6 +7,7 @@ use App\Actions\Autorizacao\GrupoEmpresarialGrupo\DeleteGrupoEmpresarialGrupoAct
 use App\Actions\Autorizacao\GrupoEmpresarialGrupo\SyncEmpresasAction;
 use App\Actions\Autorizacao\GrupoEmpresarialGrupo\UpdateGrupoEmpresarialGrupoAction;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Autorizacao\GrupoEmpresarialGrupo\ListEmpresasPorGruposEmpresariaisRequest;
 use App\Http\Requests\Autorizacao\GrupoEmpresarialGrupo\ListEmpresasDisponiveisRequest;
 use App\Http\Requests\Autorizacao\GrupoEmpresarialGrupo\StoreGrupoEmpresarialGrupoRequest;
 use App\Http\Requests\Autorizacao\GrupoEmpresarialGrupo\SyncEmpresasRequest;
@@ -14,6 +15,7 @@ use App\Http\Requests\Autorizacao\GrupoEmpresarialGrupo\UpdateGrupoEmpresarialGr
 use App\Http\Responses\DataResponse;
 use App\Http\Responses\PaginatedResponse;
 use App\Repositories\Autorizacao\GrupoEmpresarialGrupoRepository;
+use App\Repositories\Crm\EmpresaRepository;
 use Illuminate\Http\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -21,6 +23,7 @@ class GrupoEmpresarialGrupoController extends Controller
 {
     public function __construct(
         private readonly GrupoEmpresarialGrupoRepository $repository,
+        private readonly EmpresaRepository $empresaRepository,
         private readonly CreateGrupoEmpresarialGrupoAction $createAction,
         private readonly UpdateGrupoEmpresarialGrupoAction $updateAction,
         private readonly DeleteGrupoEmpresarialGrupoAction $deleteAction,
@@ -90,8 +93,13 @@ class GrupoEmpresarialGrupoController extends Controller
         return DataResponse::make($result);
     }
 
-    public function showEmpresas(string $id): JsonResponse
+    public function empresasPorGruposEmpresariais(ListEmpresasPorGruposEmpresariaisRequest $request): JsonResponse
     {
-        return DataResponse::make($this->repository->findByIdWithEmpresas($id));
+        $grupoUuids = $request->validated()['grupo_uuids'];
+        $user = $request->user();
+
+        return DataResponse::make(
+            $user ? $this->empresaRepository->listEmpresasForGruposEmpresariaisForUser($user, $grupoUuids) : $this->empresaRepository->listEmpresasForGruposEmpresariais($grupoUuids)
+        );
     }
 }

@@ -27,7 +27,15 @@ class CreatePipelineDocumentoTipoAction
             'ativo' => array_key_exists('ativo', $data) ? (bool) $data['ativo'] : true,
         ];
 
-        $tipo = DB::transaction(fn () => $this->repository->create($payload));
+        $tipo = DB::transaction(function () use ($payload) {
+            $tipo = $this->repository->create($payload);
+
+            if (! $tipo->ativo) {
+                return $tipo;
+            }
+
+            return $this->repository->insertIntoActiveOrder($tipo, (int) $payload['ordem']);
+        });
 
         return ['data' => $tipo];
     }

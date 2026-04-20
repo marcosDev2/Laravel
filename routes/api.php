@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 
+require __DIR__.'/api/reports.php';
 require __DIR__.'/api/api_crm.php';
 require __DIR__.'/api/api_controladoria.php';
 require __DIR__.'/api/api_faturamento.php';

@@ -46,9 +46,12 @@ class PermissaoCatalogAndGrupoTest extends TestCase
 
     public function test_store_group_requires_permission_ids(): void
     {
-        $response = $this->postJson('/api/autorizacao/grupos-permissoes', [
-            'grupo_nome' => 'Administrador',
-        ]);
+        $admin = $this->createSuperAdmin();
+
+        $response = $this->actingAs($admin, 'sanctum')
+            ->postJson('/api/autorizacao/grupos-permissoes', [
+                'grupo_nome' => 'Administrador',
+            ]);
 
         $response->assertStatus(422)
             ->assertJsonValidationErrors(['permissao_ids']);
@@ -56,13 +59,15 @@ class PermissaoCatalogAndGrupoTest extends TestCase
 
     public function test_store_group_accepts_nome_and_creates_links_with_permissions(): void
     {
+        $admin = $this->createSuperAdmin();
         $permissionOne = $this->createPermissao('CONFIGURACAO/GRUPOS-PERMISSAO', 'GET');
         $permissionTwo = $this->createPermissao('CONFIGURACAO/GRUPOS-PERMISSAO', 'POST');
 
-        $response = $this->postJson('/api/autorizacao/grupos-permissoes', [
-            'nome' => 'Administrador',
-            'permissao_ids' => [$permissionOne, $permissionTwo],
-        ]);
+        $response = $this->actingAs($admin, 'sanctum')
+            ->postJson('/api/autorizacao/grupos-permissoes', [
+                'nome' => 'Administrador',
+                'permissao_ids' => [$permissionOne, $permissionTwo],
+            ]);
 
         $response->assertStatus(201)
             ->assertJsonPath('grupo_nome', 'ADMINISTRADOR')
@@ -90,40 +95,101 @@ class PermissaoCatalogAndGrupoTest extends TestCase
 
     public function test_store_group_accepts_nivel_acesso_and_persists_it(): void
     {
+        $admin = $this->createSuperAdmin();
         $permissionOne = $this->createPermissao('CONFIGURACAO/GRUPOS-PERMISSAO', 'GET');
 
-        $response = $this->postJson('/api/autorizacao/grupos-permissoes', [
-            'grupo_nome' => 'Grupo Hierarquia',
-            'nivel_acesso' => 5,
-            'permissao_ids' => [$permissionOne],
-        ]);
+        $response = $this->actingAs($admin, 'sanctum')
+            ->postJson('/api/autorizacao/grupos-permissoes', [
+                'grupo_nome' => 'Grupo Hierarquia',
+                'nivel_acesso' => 3,
+                'permissao_ids' => [$permissionOne],
+            ]);
 
         $response->assertStatus(201)
-            ->assertJsonPath('nivel_acesso', 5);
+            ->assertJsonPath('nivel_acesso', 3);
 
         $groupUuid = (string) $response->json('uuid');
 
         $this->assertDatabaseHas('autorizacao.permissao_grupo', [
             'uuid' => $groupUuid,
-            'nivel_acesso' => 5,
+            'nivel_acesso' => 3,
         ]);
     }
 
     public function test_update_group_can_change_nivel_acesso(): void
     {
+        $admin = $this->createSuperAdmin();
         $permissionOne = $this->createPermissao('CONFIGURACAO/GRUPOS-PERMISSAO', 'GET');
         $groupUuid = $this->createGrupoWithPermissoes('Grupo Atualizavel', [$permissionOne], 1);
 
-        $response = $this->patchJson("/api/autorizacao/grupos-permissoes/{$groupUuid}", [
-            'nivel_acesso' => 4,
-        ]);
+        $response = $this->actingAs($admin, 'sanctum')
+            ->patchJson("/api/autorizacao/grupos-permissoes/{$groupUuid}", [
+                'nivel_acesso' => 3,
+            ]);
 
         $response->assertStatus(200)
-            ->assertJsonPath('nivel_acesso', 4);
+            ->assertJsonPath('nivel_acesso', 3);
 
         $this->assertDatabaseHas('autorizacao.permissao_grupo', [
             'uuid' => $groupUuid,
-            'nivel_acesso' => 4,
+            'nivel_acesso' => 3,
+        ]);
+    }
+
+    public function test_delete_group_allows_super_admin_group(): void
+    {
+        $admin = $this->createSuperAdmin();
+        $groupUuid = $this->createGrupoWithPermissoes('SUPER ADMIN', [], 3);
+
+        $response = $this->actingAs($admin, 'sanctum')
+            ->deleteJson("/api/autorizacao/grupos-permissoes/{$groupUuid}");
+
+        $response->assertOk();
+
+        $this->assertSoftDeleted('autorizacao.permissao_grupo', [
+            'uuid' => $groupUuid,
+        ]);
+    }
+
+    public function test_store_group_allows_reusing_name_after_soft_delete(): void
+    {
+        $admin = $this->createSuperAdmin();
+        $permissionOne = $this->createPermissao('CONFIGURACAO/GRUPOS-PERMISSAO', 'GET');
+        $payload = [
+            'grupo_nome' => 'Grupo Reutilizavel',
+            'permissao_ids' => [$permissionOne],
+        ];
+
+        $first = $this->actingAs($admin, 'sanctum')
+            ->postJson('/api/autorizacao/grupos-permissoes', $payload);
+
+        $first->assertCreated();
+
+        $groupUuid = (string) $first->json('uuid');
+
+        $this->actingAs($admin, 'sanctum')
+            ->deleteJson("/api/autorizacao/grupos-permissoes/{$groupUuid}")
+            ->assertOk();
+
+        $second = $this->actingAs($admin, 'sanctum')
+            ->postJson('/api/autorizacao/grupos-permissoes', $payload);
+
+        $second->assertCreated();
+    }
+
+    public function test_super_admin_cannot_delete_root_admin_group(): void
+    {
+        $admin = $this->createSuperAdmin();
+        $groupUuid = $this->createGrupoWithPermissoes('ROOT ADMIN', [], 4);
+
+        $response = $this->actingAs($admin, 'sanctum')
+            ->deleteJson("/api/autorizacao/grupos-permissoes/{$groupUuid}");
+
+        $response->assertNotFound();
+
+        $this->assertDatabaseHas('autorizacao.permissao_grupo', [
+            'uuid' => $groupUuid,
+            'deleted_at' => null,
         ]);
     }
 
@@ -135,24 +201,25 @@ class PermissaoCatalogAndGrupoTest extends TestCase
         $response = $this->actingAs($admin, 'sanctum')
             ->postJson('/api/autorizacao/grupos-permissoes', [
                 'grupo_nome' => 'Grupo Restrito',
-                'nivel_acesso' => 5,
+                'nivel_acesso' => 3,
                 'permissao_ids' => [$permissionOne],
             ]);
 
-        $response->assertStatus(422)
-            ->assertJsonValidationErrors(['nivel_acesso']);
+        $response->assertForbidden();
     }
 
     public function test_store_group_accepts_tipo_pessoa_permitido_uuid(): void
     {
+        $admin = $this->createSuperAdmin();
         $permissionOne = $this->createPermissao('CONFIGURACAO/GRUPOS-PERMISSAO', 'GET');
         $tipoUuid = $this->tipoPessoaPermitidoUuid('empresa');
 
-        $response = $this->postJson('/api/autorizacao/grupos-permissoes', [
-            'grupo_nome' => 'Grupo Empresa',
-            'tipo_pessoa_permitido_uuid' => $tipoUuid,
-            'permissao_ids' => [$permissionOne],
-        ]);
+        $response = $this->actingAs($admin, 'sanctum')
+            ->postJson('/api/autorizacao/grupos-permissoes', [
+                'grupo_nome' => 'Grupo Empresa',
+                'tipo_pessoa_permitido_uuid' => $tipoUuid,
+                'permissao_ids' => [$permissionOne],
+            ]);
 
         $response->assertStatus(201)
             ->assertJsonPath('tipo_pessoa_permitido_uuid', $tipoUuid);
@@ -167,6 +234,7 @@ class PermissaoCatalogAndGrupoTest extends TestCase
 
     public function test_store_group_rejects_inactive_tipo_pessoa_permitido_uuid(): void
     {
+        $admin = $this->createSuperAdmin();
         $permissionOne = $this->createPermissao('CONFIGURACAO/GRUPOS-PERMISSAO', 'GET');
         $tipoUuid = $this->tipoPessoaPermitidoUuid('posto');
 
@@ -177,11 +245,12 @@ class PermissaoCatalogAndGrupoTest extends TestCase
                 'updated_at' => now(),
             ]);
 
-        $response = $this->postJson('/api/autorizacao/grupos-permissoes', [
-            'grupo_nome' => 'Grupo Posto',
-            'tipo_pessoa_permitido_uuid' => $tipoUuid,
-            'permissao_ids' => [$permissionOne],
-        ]);
+        $response = $this->actingAs($admin, 'sanctum')
+            ->postJson('/api/autorizacao/grupos-permissoes', [
+                'grupo_nome' => 'Grupo Posto',
+                'tipo_pessoa_permitido_uuid' => $tipoUuid,
+                'permissao_ids' => [$permissionOne],
+            ]);
 
         $response->assertStatus(422)
             ->assertJsonValidationErrors(['tipo_pessoa_permitido_uuid']);
@@ -189,13 +258,15 @@ class PermissaoCatalogAndGrupoTest extends TestCase
 
     public function test_update_group_can_change_tipo_pessoa_permitido_uuid(): void
     {
+        $admin = $this->createSuperAdmin();
         $permissionOne = $this->createPermissao('CONFIGURACAO/GRUPOS-PERMISSAO', 'GET');
         $tipoUuid = $this->tipoPessoaPermitidoUuid('transportadora');
         $groupUuid = $this->createGrupoWithPermissoes('Grupo Atualizavel', [$permissionOne], 1);
 
-        $response = $this->patchJson("/api/autorizacao/grupos-permissoes/{$groupUuid}", [
-            'tipo_pessoa_permitido_uuid' => $tipoUuid,
-        ]);
+        $response = $this->actingAs($admin, 'sanctum')
+            ->patchJson("/api/autorizacao/grupos-permissoes/{$groupUuid}", [
+                'tipo_pessoa_permitido_uuid' => $tipoUuid,
+            ]);
 
         $response->assertStatus(200)
             ->assertJsonPath('tipo_pessoa_permitido_uuid', $tipoUuid);
@@ -208,6 +279,7 @@ class PermissaoCatalogAndGrupoTest extends TestCase
 
     public function test_preview_permissions_from_selected_groups_returns_consolidated_tree(): void
     {
+        $admin = $this->createSuperAdmin();
         $firstGet = $this->createPermissao('CONFIGURACAO/USUARIOS', 'GET');
         $firstPost = $this->createPermissao('CONFIGURACAO/USUARIOS', 'POST');
         $secondGet = $this->createPermissao('CRM/PESSOAS', 'GET');
@@ -215,9 +287,10 @@ class PermissaoCatalogAndGrupoTest extends TestCase
         $groupOne = $this->createGrupoWithPermissoes('Grupo 1', [$firstGet, $firstPost]);
         $groupTwo = $this->createGrupoWithPermissoes('Grupo 2', [$firstPost, $secondGet]);
 
-        $response = $this->postJson('/api/autorizacao/grupos-permissoes/permissoes-preview', [
-            'grupo_ids' => [$groupOne, $groupTwo],
-        ]);
+        $response = $this->actingAs($admin, 'sanctum')
+            ->postJson('/api/autorizacao/grupos-permissoes/permissoes-preview', [
+                'grupo_ids' => [$groupOne, $groupTwo],
+            ]);
 
         $response->assertStatus(200)
             ->assertJsonPath('meta.total_permissions', 3)
@@ -313,6 +386,13 @@ class PermissaoCatalogAndGrupoTest extends TestCase
             'created_at' => now(),
             'updated_at' => now(),
         ]);
+
+        return $user;
+    }
+
+    private function createSuperAdmin(): User
+    {
+        $user = $this->createUserWithPermissionGroupLevel(3);
 
         return $user;
     }

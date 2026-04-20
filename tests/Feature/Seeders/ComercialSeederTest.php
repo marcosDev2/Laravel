@@ -79,6 +79,7 @@ class ComercialSeederTest extends TestCase
         $this->assertDatabaseHas('comercial.tipo_faturamento_dias', [
             'uuid' => ComercialSeedHelper::uuid('comercial.tipo_faturamento.semanal.emissao.dia-2'),
             'tipo_faturamento_uuid' => ComercialSeedHelper::uuid('comercial.tipo_faturamento.semanal.emissao'),
+            'plano_pagamento_uuid' => ComercialSeedHelper::uuid('comercial.plano_pagamento.30-dias'),
             'dias' => 2,
         ]);
 
@@ -104,6 +105,7 @@ class ComercialSeederTest extends TestCase
             'uuid' => ComercialSeedHelper::uuid('comercial.pipeline.analise.produto.doc-frete.detalhe'),
             'pipeline_produto_uuid' => $pipelineProdutoUuid,
             'taxa' => 3.25,
+            'taxa_pagamento_agencia' => 1.10,
         ]);
 
         $this->assertDatabaseHas('comercial.transacoes_funil', [

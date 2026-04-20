@@ -40,6 +40,7 @@ class CreatePipelineDocumentoAction
         $documentos = $this->normalizeDocumentos($data['documentos'] ?? []);
         $preparedDocumentos = $this->prepareDocumentos($pipeline, $documentos);
         $storedFiles = [];
+        $replacedDocumentos = [];
 
         try {
             $storedFiles = $this->arquivoStorageService->storeMany(
@@ -55,10 +56,28 @@ class CreatePipelineDocumentoAction
                 (bool) config('arquivos.default_private', true)
             );
 
-            DB::transaction(function () use ($pipeline, $preparedDocumentos, $storedFiles, $user) {
+            $replacedDocumentos = DB::transaction(function () use ($pipeline, $preparedDocumentos, $storedFiles, $user) {
+                $replaced = [];
+
                 foreach ($preparedDocumentos as $index => $preparedDocumento) {
                     $meta = $storedFiles[$index];
                     $tipo = $preparedDocumento['tipo'];
+                    $documentoExistente = $preparedDocumento['documento_existente'];
+
+                    if ($documentoExistente !== null) {
+                        $replaced[] = $documentoExistente;
+
+                        $this->auditLogger->log(
+                            $pipeline->uuid,
+                            'delete',
+                            'pipeline_documento',
+                            $documentoExistente->uuid,
+                            $documentoExistente->toArray(),
+                            null
+                        );
+
+                        $this->repository->deleteDocumento($documentoExistente);
+                    }
 
                     $documento = $this->repository->createDocumento($pipeline, [
                         'pipeline_documento_tipo_uuid' => $tipo->uuid,
@@ -77,12 +96,16 @@ class CreatePipelineDocumentoAction
                         $documento->toArray()
                     );
                 }
+
+                return $replaced;
             });
         } catch (Throwable $exception) {
             $this->cleanupStoredFiles($storedFiles);
 
             throw $exception;
         }
+
+        $this->cleanupDocumentosSubstituidos($replacedDocumentos);
 
         $pipeline = $this->repository->findByUuidWithDetailsOrFail($pipeline->uuid);
         $pipeline->setRelation(
@@ -113,7 +136,7 @@ class CreatePipelineDocumentoAction
 
     /**
      * @param  array<string, UploadedFile>  $documentos
-     * @return array<int, array{tipo: PipelineDocumentoTipo, arquivo: UploadedFile}>
+     * @return array<int, array{tipo: PipelineDocumentoTipo, arquivo: UploadedFile, documento_existente: ?\App\Models\Comercial\Pipeline\PipelineDocumento}>
      */
     private function prepareDocumentos(Pipeline $pipeline, array $documentos): array
     {
@@ -126,15 +149,10 @@ class CreatePipelineDocumentoAction
                 throw new DomainException('Este tipo de documento e exclusivo para pipelines de transportadora.');
             }
 
-            if ($this->repository->pipelineHasDocumentoTipo($pipeline->uuid, $tipo->uuid)) {
-                throw new DomainException(
-                    'Ja existe um documento ativo para este tipo na pipeline. Exclua o atual antes de enviar outro.'
-                );
-            }
-
             $preparedDocumentos[] = [
                 'tipo' => $tipo,
                 'arquivo' => $this->extractArquivo($arquivo),
+                'documento_existente' => $this->repository->findActivePipelineDocumentoByTipo($pipeline->uuid, $tipo->uuid),
             ];
         }
 
@@ -171,6 +189,20 @@ class CreatePipelineDocumentoAction
 
             try {
                 $this->arquivoStorageService->deleteByPath($storedFile['disk'], $storedFile['path']);
+            } catch (Throwable) {
+                // ignore cleanup errors
+            }
+        }
+    }
+
+    /**
+     * @param array<int, \App\Models\Comercial\Pipeline\PipelineDocumento> $documentos
+     */
+    private function cleanupDocumentosSubstituidos(array $documentos): void
+    {
+        foreach ($documentos as $documento) {
+            try {
+                $this->arquivoStorageService->deleteByPath((string) $documento->disk, (string) $documento->pasta);
             } catch (Throwable) {
                 // ignore cleanup errors
             }

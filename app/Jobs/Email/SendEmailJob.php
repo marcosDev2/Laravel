@@ -14,7 +14,6 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -48,6 +47,7 @@ class SendEmailJob implements ShouldQueue
      *     sender:array{name?:string|null,email:string,reply_to_email?:string|null},
      *     subject:string,
      *     content:array{html?:string|null,text?:string|null},
+     *     attachments?:array<int, array{filename:string,mime?:string|null,content_base64:string}>,
      *     recipient:array{id?:int|null,email:string,normalized_email:string,domain:string,name?:string|null,metadata?:array}
      * }  $payload
      */
@@ -295,7 +295,7 @@ class SendEmailJob implements ShouldQueue
      */
     private function acquireJobLock(int $campaignRecipientId): ?Lock
     {
-        $lock = Cache::store('redis')->lock("email:job:send:{$campaignRecipientId}", $this->timeout + 30);
+        $lock = $this->cacheStore()->lock("email:job:send:{$campaignRecipientId}", $this->timeout + 30);
 
         return $lock->get() ? $lock : null;
     }
@@ -383,26 +383,22 @@ class SendEmailJob implements ShouldQueue
         }
 
         $counterKey = "email:campaign:concurrency:{$campaignRecipient->campaign_id}";
-        $lock = Cache::store('redis')->lock("{$counterKey}:lock", 5);
+        $lock = $this->cacheStore()->lock("{$counterKey}:lock", 5);
 
         if ($lock->get() === false) {
             return false;
         }
 
         try {
-            $current = (int) (Redis::get($counterKey) ?? 0);
+            $current = $this->counterValue($counterKey);
 
             if ($current >= $limit) {
                 return false;
             }
 
-            $updated = Redis::incr($counterKey);
+            $updated = $this->incrementCounter($counterKey, $this->timeout + 60);
 
-            if ((int) $updated === 1) {
-                Redis::expire($counterKey, $this->timeout + 60);
-            }
-
-            return true;
+            return $updated >= 1;
         } finally {
             $lock->release();
         }
@@ -414,22 +410,22 @@ class SendEmailJob implements ShouldQueue
     private function releaseCampaignConcurrencyToken(object $campaignRecipient): void
     {
         $counterKey = "email:campaign:concurrency:{$campaignRecipient->campaign_id}";
-        $lock = Cache::store('redis')->lock("{$counterKey}:lock", 5);
+        $lock = $this->cacheStore()->lock("{$counterKey}:lock", 5);
 
         if ($lock->get() === false) {
             return;
         }
 
         try {
-            $current = (int) (Redis::get($counterKey) ?? 0);
+            $current = $this->counterValue($counterKey);
 
             if ($current <= 1) {
-                Redis::del($counterKey);
+                $this->forgetCounter($counterKey);
 
                 return;
             }
 
-            Redis::decr($counterKey);
+            $this->decrementCounter($counterKey, $this->timeout + 60);
         } finally {
             $lock->release();
         }
@@ -473,10 +469,16 @@ class SendEmailJob implements ShouldQueue
     {
         $window = now()->format('YmdHi');
         $key = "{$baseKey}:{$window}";
-        $current = (int) Redis::incr($key);
+        $lock = $this->cacheStore()->lock("{$key}:lock", 5);
 
-        if ($current === 1) {
-            Redis::expire($key, 70);
+        if ($lock->get() === false) {
+            return $this->shortDelay();
+        }
+
+        try {
+            $current = $this->incrementCounter($key, 70);
+        } finally {
+            $lock->release();
         }
 
         if ($current <= $limit) {
@@ -546,6 +548,22 @@ class SendEmailJob implements ShouldQueue
 
             if ($text !== null && trim((string) $text) !== '') {
                 $symfonyMessage->text((string) $text);
+            }
+
+            foreach (($this->payload['attachments'] ?? []) as $attachment) {
+                $content = base64_decode((string) ($attachment['content_base64'] ?? ''), true);
+
+                if ($content === false) {
+                    continue;
+                }
+
+                $message->attachData(
+                    $content,
+                    (string) ($attachment['filename'] ?? 'anexo.bin'),
+                    array_filter([
+                        'mime' => $attachment['mime'] ?? null,
+                    ])
+                );
             }
         });
     }
@@ -792,5 +810,53 @@ class SendEmailJob implements ShouldQueue
     private function secondsUntilNextMinute(): int
     {
         return 60 - (int) now()->format('s');
+    }
+
+    private function cacheStore()
+    {
+        return Cache::store(config('cache.default'));
+    }
+
+    private function counterValue(string $key): int
+    {
+        return (int) ($this->cacheStore()->get($key, 0) ?? 0);
+    }
+
+    private function incrementCounter(string $key, int $ttlSeconds): int
+    {
+        $store = $this->cacheStore();
+
+        $store->add($key, 0, $ttlSeconds);
+
+        $updated = $store->increment($key);
+
+        return is_numeric($updated) ? (int) $updated : $this->counterValue($key);
+    }
+
+    private function decrementCounter(string $key, int $ttlSeconds): int
+    {
+        $store = $this->cacheStore();
+        $current = $this->counterValue($key);
+
+        if ($current <= 1) {
+            $store->forget($key);
+
+            return 0;
+        }
+
+        $updated = $store->decrement($key);
+
+        if (! is_numeric($updated)) {
+            $store->put($key, $current - 1, $ttlSeconds);
+
+            return $current - 1;
+        }
+
+        return max(0, (int) $updated);
+    }
+
+    private function forgetCounter(string $key): void
+    {
+        $this->cacheStore()->forget($key);
     }
 }

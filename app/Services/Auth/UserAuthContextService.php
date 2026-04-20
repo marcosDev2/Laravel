@@ -174,6 +174,7 @@ class UserAuthContextService
                 $query->with([
                     'tipoPessoaPermitido',
                     'empresas.pessoa.juridica',
+                    'empresas.pessoa.pessoaEmpresa',
                 ]);
             },
             'pessoasJuridicasNegadas',
@@ -199,6 +200,10 @@ class UserAuthContextService
             return false;
         }
 
+        if (! $this->hasActiveEmpresaForContext($pessoa, (string) $tipo->tipo)) {
+            return false;
+        }
+
         $colunaValidacao = $tipo->coluna_validacao;
 
         if (! is_string($colunaValidacao) || $colunaValidacao === '') {
@@ -206,6 +211,23 @@ class UserAuthContextService
         }
 
         return (bool) data_get($pessoa, $colunaValidacao, false);
+    }
+
+    private function hasActiveEmpresaForContext(mixed $pessoa, string $tipoPessoa): bool
+    {
+        $tipoPessoa = mb_strtolower($tipoPessoa);
+
+        if (! in_array($tipoPessoa, ['empresa', 'posto'], true)) {
+            return true;
+        }
+
+        $empresa = data_get($pessoa, 'pessoaEmpresa');
+
+        if (! is_object($empresa)) {
+            return false;
+        }
+
+        return (bool) ($empresa->ativo ?? false);
     }
 
     private function resolveActiveContext(array $flatOptions, ?string $tipo, ?string $pessoaUuid): ?array

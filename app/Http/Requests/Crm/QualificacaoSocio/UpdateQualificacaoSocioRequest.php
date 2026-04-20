@@ -17,6 +17,11 @@ class UpdateQualificacaoSocioRequest extends FormRequest
         $uuid = $this->route('uuid');
         return [
             'qualificacao_socio' => ['required', 'uuid'],
+            'codigo' => [
+                'required',
+                'string',
+                'max:10',
+            ],
             'nome' => [
                 'required',
                 'string',
@@ -32,6 +37,8 @@ class UpdateQualificacaoSocioRequest extends FormRequest
         return [
             'qualificacao_socio.required' => 'O identificador é obrigatório.',
             'qualificacao_socio.uuid' => 'O identificador deve ser um UUID válido.',
+            'codigo.required' => 'O codigo e obrigatorio.',
+            'codigo.max' => 'O codigo deve ter no maximo 10 caracteres.',
             'nome.required' => 'O nome é obrigatório.',
             'nome.max' => 'O nome deve ter no máximo 100 caracteres.',
             'nome.unique' => 'Já existe um registro com esse nome.',
@@ -42,7 +49,10 @@ class UpdateQualificacaoSocioRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $this->merge(['nome' => trim($this->nome)]);
+        $this->merge([
+            'codigo' => trim((string) $this->codigo),
+            'nome' => trim((string) $this->nome),
+        ]);
     }
 
     public function validationData(): array

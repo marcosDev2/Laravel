@@ -39,7 +39,6 @@ class FaturaOperacionalSeeder extends Seeder
     private function seedProdutoServicos(): void
     {
         $now = now();
-        $empresaPessoaUuid = ComercialSeedHelper::resolveEmpresaPessoaUuid();
         $hasCodigoColumn = Schema::hasColumn('comercial.produto_servicos', 'codigo');
         $hasDeletedAtColumn = Schema::hasColumn('comercial.produto_servicos', 'deleted_at');
 
@@ -48,7 +47,6 @@ class FaturaOperacionalSeeder extends Seeder
                 'uuid' => ConferenciaSeedHelper::PRODUTO_CIOT,
                 'nome' => 'CIOT',
                 'ativo' => true,
-                'empresa_uuid' => $empresaPessoaUuid,
                 'created_at' => $now,
                 'updated_at' => $now,
             ],
@@ -56,7 +54,6 @@ class FaturaOperacionalSeeder extends Seeder
                 'uuid' => ConferenciaSeedHelper::PRODUTO_FRETE_DIGITAL,
                 'nome' => 'FRETE DIGITAL',
                 'ativo' => true,
-                'empresa_uuid' => $empresaPessoaUuid,
                 'created_at' => $now,
                 'updated_at' => $now,
             ],
@@ -64,7 +61,6 @@ class FaturaOperacionalSeeder extends Seeder
                 'uuid' => ConferenciaSeedHelper::PRODUTO_DOC_FRETE,
                 'nome' => 'DOCUMENTO DE FRETE',
                 'ativo' => true,
-                'empresa_uuid' => $empresaPessoaUuid,
                 'created_at' => $now,
                 'updated_at' => $now,
             ],
@@ -83,7 +79,7 @@ class FaturaOperacionalSeeder extends Seeder
             unset($row);
         }
 
-        $updateColumns = ['nome', 'ativo', 'empresa_uuid', 'updated_at'];
+        $updateColumns = ['nome', 'ativo', 'updated_at'];
 
         if ($hasCodigoColumn) {
             $updateColumns[] = 'codigo';
@@ -110,10 +106,10 @@ class FaturaOperacionalSeeder extends Seeder
                 [
                     'uuid' => FaturaOperacionalSeedHelper::uuid(FaturaOperacionalSeedHelper::PARAMETRO_EMISSAO),
                     'pessoa_uuid' => ConferenciaSeedHelper::BENEFICIARIO_A,
-                    'plano_pagamento_uuid' => \Database\Seeders\Comercial\ComercialSeedHelper::uuid('comercial.plano_pagamento.30-dias'),
                     'produto_servicos_uuid' => ConferenciaSeedHelper::PRODUTO_DOC_FRETE,
                     'tipo_faturamento_uuid' => \Database\Seeders\Comercial\ComercialSeedHelper::uuid('comercial.tipo_faturamento.semanal.emissao'),
                     'taxa' => '2.50',
+                    'taxa_pagamento_agencia' => '1.25',
                     'historico_uuid_lancamento' => $emissaoConfig['historico_uuid_lancamento'],
                     'categoria_financeira_uuid_lancamento' => $emissaoConfig['categoria_financeira_uuid_lancamento'],
                     'centro_custo_uuid_lancamento' => $emissaoConfig['centro_custo_uuid_lancamento'],
@@ -127,10 +123,10 @@ class FaturaOperacionalSeeder extends Seeder
                 [
                     'uuid' => FaturaOperacionalSeedHelper::uuid(FaturaOperacionalSeedHelper::PARAMETRO_CONSUMO),
                     'pessoa_uuid' => ConferenciaSeedHelper::BENEFICIARIO_B,
-                    'plano_pagamento_uuid' => \Database\Seeders\Comercial\ComercialSeedHelper::uuid('comercial.plano_pagamento.30-60'),
                     'produto_servicos_uuid' => ConferenciaSeedHelper::PRODUTO_CIOT,
                     'tipo_faturamento_uuid' => \Database\Seeders\Comercial\ComercialSeedHelper::uuid('comercial.tipo_faturamento.semanal.consumo'),
                     'taxa' => '3.75',
+                    'taxa_pagamento_agencia' => '1.80',
                     'historico_uuid_lancamento' => $consumoConfig['historico_uuid_lancamento'],
                     'categoria_financeira_uuid_lancamento' => $consumoConfig['categoria_financeira_uuid_lancamento'],
                     'centro_custo_uuid_lancamento' => $consumoConfig['centro_custo_uuid_lancamento'],
@@ -145,10 +141,10 @@ class FaturaOperacionalSeeder extends Seeder
             ['uuid'],
             [
                 'pessoa_uuid',
-                'plano_pagamento_uuid',
                 'produto_servicos_uuid',
                 'tipo_faturamento_uuid',
                 'taxa',
+                'taxa_pagamento_agencia',
                 'historico_uuid_lancamento',
                 'categoria_financeira_uuid_lancamento',
                 'centro_custo_uuid_lancamento',

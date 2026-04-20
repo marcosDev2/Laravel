@@ -40,6 +40,7 @@ Route::middleware('auth:sanctum')->prefix('autorizacao')->group(function () {
     Route::prefix('grupos-empresariais')->group(function () {
         Route::get('/', [GrupoEmpresarialGrupoController::class, 'index']);
         Route::get('/select', [GrupoEmpresarialGrupoController::class, 'lista']);
+        Route::post('/empresas', [GrupoEmpresarialGrupoController::class, 'empresasPorGruposEmpresariais']);
         Route::prefix('tipos-pessoas')->group(function () {
             Route::get('/', [GrupoEmpresarialTipoPessoaPermitidoController::class, 'index']);
             Route::get('/select', [GrupoEmpresarialTipoPessoaPermitidoController::class, 'lista']);
@@ -54,7 +55,6 @@ Route::middleware('auth:sanctum')->prefix('autorizacao')->group(function () {
         Route::get('/{id}', [GrupoEmpresarialGrupoController::class, 'show']);
         Route::put('/{id}', [GrupoEmpresarialGrupoController::class, 'update']);
         Route::delete('/{id}', [GrupoEmpresarialGrupoController::class, 'destroy']);
-        Route::get('/{id}/empresas', [GrupoEmpresarialGrupoController::class, 'showEmpresas']);
         Route::put('/{id}/empresas', [GrupoEmpresarialGrupoController::class, 'syncEmpresas']);
     });
 

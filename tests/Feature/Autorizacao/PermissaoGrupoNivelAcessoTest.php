@@ -40,24 +40,12 @@ class PermissaoGrupoNivelAcessoTest extends TestCase
         $response = $this->withToken($tokens['access_token'])
             ->getJson('/api/autorizacao/grupos-permissoes');
 
-        $response->assertOk()
-            ->assertJsonCount(3, 'data')
-            ->assertJsonFragment(['grupo_nome' => 'GRUPO CONTROLE'])
-            ->assertJsonFragment(['grupo_nome' => 'GRUPO GLOBAL BASE'])
-            ->assertJsonFragment(['grupo_nome' => 'GRUPO POSTO BASE'])
-            ->assertJsonMissing(['grupo_nome' => 'GRUPO GLOBAL SUPERIOR'])
-            ->assertJsonMissing(['grupo_nome' => 'GRUPO EMPRESA BASE']);
+        $response->assertForbidden();
 
         $selectResponse = $this->withToken($tokens['access_token'])
             ->getJson('/api/autorizacao/grupos-permissoes/select');
 
-        $selectResponse->assertOk()
-            ->assertJsonCount(3)
-            ->assertJsonFragment(['label' => 'GRUPO CONTROLE'])
-            ->assertJsonFragment(['label' => 'GRUPO GLOBAL BASE'])
-            ->assertJsonFragment(['label' => 'GRUPO POSTO BASE'])
-            ->assertJsonMissing(['label' => 'GRUPO GLOBAL SUPERIOR'])
-            ->assertJsonMissing(['label' => 'GRUPO EMPRESA BASE']);
+        $selectResponse->assertForbidden();
     }
 
     private function createUser(): User

@@ -7,6 +7,7 @@ use App\Actions\Comercial\Pipeline\CreatePipelineAction;
 use App\Actions\Comercial\Pipeline\CreatePipelineAnotacaoAction;
 use App\Actions\Comercial\Pipeline\CreatePipelineDocumentoAction;
 use App\Actions\Comercial\Pipeline\CreatePipelineProdutoAction;
+use App\Actions\Comercial\Pipeline\DeactivatePipelineAction;
 use App\Actions\Comercial\Pipeline\DeletePipelineAction;
 use App\Actions\Comercial\Pipeline\DeletePipelineDocumentoAction;
 use App\Actions\Comercial\Pipeline\DeletePipelineProdutoAction;
@@ -19,6 +20,10 @@ use App\Actions\Comercial\Pipeline\ListPipelineDocumentosAction;
 use App\Actions\Comercial\Pipeline\ListPipelineLogsAction;
 use App\Actions\Comercial\Pipeline\ListPipelinePessoaAction;
 use App\Actions\Comercial\Pipeline\ListTransacoesFunilAction;
+use App\Actions\Comercial\Pipeline\PreviewPipelineContratoPdfAction;
+use App\Actions\Comercial\Pipeline\PreviewPipelineEmailPdfAction;
+use App\Actions\Comercial\Pipeline\SendPipelineEmailAction;
+use App\Actions\Comercial\Pipeline\SendPipelineContratoAction;
 use App\Actions\Comercial\Pipeline\ShowPipelineAction;
 use App\Actions\Comercial\Pipeline\ShowPipelineAnotacaoAction;
 use App\Actions\Comercial\Pipeline\UpsertPipelineParecerAltaDirecaoAction;
@@ -27,6 +32,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Comercial\Pipeline\AdvancePipelineFunilRequest;
 use App\Http\Requests\Comercial\Pipeline\ListPipelineRequest;
 use App\Http\Requests\Comercial\Pipeline\ListPipelinePessoaRequest;
+use App\Http\Requests\Comercial\Pipeline\SendPipelineEmailRequest;
 use App\Http\Requests\Comercial\Pipeline\StorePipelineDocumentoRequest;
 use App\Http\Requests\Comercial\Pipeline\StorePipelineAnotacaoRequest;
 use App\Http\Requests\Comercial\Pipeline\StorePipelineProdutoRequest;
@@ -46,6 +52,7 @@ class PipelineController extends Controller
         private readonly CreatePipelineAction $createAction,
         private readonly UpdatePipelineAction $updateAction,
         private readonly UpsertPipelineParecerAltaDirecaoAction $upsertParecerAltaDirecaoAction,
+        private readonly DeactivatePipelineAction $deactivateAction,
         private readonly DeletePipelineAction $deleteAction,
         private readonly AdvancePipelineFunilAction $advanceFunilAction,
         private readonly ListPipelinePessoaAction $listPessoaAction,
@@ -55,6 +62,10 @@ class PipelineController extends Controller
         private readonly ListPipelineDocumentosAction $listDocumentosAction,
         private readonly ShowPipelineAnotacaoAction $showAnotacaoAction,
         private readonly CreatePipelineAnotacaoAction $createAnotacaoAction,
+        private readonly PreviewPipelineContratoPdfAction $previewPipelineContratoPdfAction,
+        private readonly PreviewPipelineEmailPdfAction $previewPipelineEmailPdfAction,
+        private readonly SendPipelineEmailAction $sendPipelineEmailAction,
+        private readonly SendPipelineContratoAction $sendPipelineContratoAction,
         private readonly DownloadPipelineAnaliseCreditoAnexoAction $downloadAnaliseCreditoAnexoAction,
         private readonly DownloadPipelineAnotacaoAnexoAction $downloadAnotacaoAnexoAction,
         private readonly CreatePipelineDocumentoAction $createDocumentoAction,
@@ -72,7 +83,7 @@ class PipelineController extends Controller
 
     public function show(string $uuid): JsonResponse
     {
-        return response()->json($this->showAction->execute($uuid));
+        return response()->json($this->showAction->execute($uuid), 200, [], JSON_UNESCAPED_SLASHES);
     }
 
     public function store(StorePipelineRequest $request): JsonResponse
@@ -109,6 +120,11 @@ class PipelineController extends Controller
         $this->deleteAction->execute($uuid);
 
         return response()->json(null, Response::HTTP_NO_CONTENT);
+    }
+
+    public function deactivate(string $uuid): JsonResponse
+    {
+        return response()->json($this->deactivateAction->execute($uuid));
     }
 
     public function updateFunil(AdvancePipelineFunilRequest $request, string $uuid): JsonResponse
@@ -165,6 +181,44 @@ class PipelineController extends Controller
                 $this->createDocumentoAction->execute($uuid, $request->validated()),
                 Response::HTTP_CREATED
             );
+        } catch (DomainException $e) {
+            return response()->json(['message' => $e->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+    }
+
+    public function enviarEmail(SendPipelineEmailRequest $request, string $uuid): JsonResponse
+    {
+        try {
+            return response()->json([
+                'data' => $this->sendPipelineEmailAction->execute($uuid, $request->validated()),
+            ]);
+        } catch (DomainException $e) {
+            return response()->json(['message' => $e->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+    }
+
+    public function enviarContrato(string $uuid): JsonResponse
+    {
+        try {
+            return response()->json($this->sendPipelineContratoAction->execute($uuid));
+        } catch (DomainException $e) {
+            return response()->json(['message' => $e->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+    }
+
+    public function previewContratoPdf(string $uuid)
+    {
+        try {
+            return $this->previewPipelineContratoPdfAction->execute($uuid);
+        } catch (DomainException $e) {
+            return response()->json(['message' => $e->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+    }
+
+    public function previewEmailPdf(string $uuid, string $tipo)
+    {
+        try {
+            return $this->previewPipelineEmailPdfAction->execute($uuid, $tipo);
         } catch (DomainException $e) {
             return response()->json(['message' => $e->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
         }

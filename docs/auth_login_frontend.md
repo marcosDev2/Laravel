@@ -338,9 +338,9 @@ Se o refresh falhar por contexto invalido, o ideal no frontend e:
 
 ## 7. Consultar permissoes detalhadas
 
-`GET /api/auth/me/permissoes`
+As permissoes detalhadas ja vem em `GET /api/auth/me`.
 
-Esta rota pode ser usada depois do login para montar ACL, menus, botoes e regras de interface.
+Use o payload de `me` para montar ACL, menus, botoes e regras de interface.
 
 #### Resposta resumida
 
@@ -411,8 +411,7 @@ Regras importantes:
 1. `POST /api/auth/login`
 2. receber cookies + `contexto_pendente = false`
 3. `GET /api/auth/me`
-4. `GET /api/auth/me/permissoes`
-5. entrar na aplicacao
+4. entrar na aplicacao
 
 ### Caso 2: login com contexto pendente
 
@@ -422,8 +421,7 @@ Regras importantes:
 4. usuario escolhe grupo e pessoa
 5. `POST /api/auth/contexto-ativo`
 6. `GET /api/auth/me`
-7. `GET /api/auth/me/permissoes`
-8. entrar na aplicacao
+7. entrar na aplicacao
 
 ## Como tratar erro de contexto nas rotas protegidas
 

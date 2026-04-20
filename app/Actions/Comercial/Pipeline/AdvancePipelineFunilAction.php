@@ -20,9 +20,11 @@ class AdvancePipelineFunilAction
     ) {
     }
 
-    public function execute(string $uuid, int $novoFunil): array
+    public function execute(string $uuid, int $novoFunil, bool $skipAuthentication = false): array
     {
-        $this->authenticatedUser();
+        if (!$skipAuthentication) {
+            $this->authenticatedUser();
+        }
 
         $pipeline = $this->repository->findByUuidOrFail($uuid);
         if (!$pipeline->ativo) {
@@ -31,14 +33,18 @@ class AdvancePipelineFunilAction
 
         $funilAtual = (int) $pipeline->funil;
 
-        if ($novoFunil !== $funilAtual + 1) {
-            throw new DomainException('A pipeline so pode avancar para o proximo funil.');
-        }
-
         if ($funilAtual === 4 && $novoFunil === 5) {
             throw new DomainException(
                 'O fechamento da analise de credito deve ser feito pela rota de parecer da alta direcao.'
             );
+        }
+
+        if ($novoFunil === $funilAtual - 1) {
+            if ($funilAtual >= 5) {
+                throw new DomainException('A pipeline so pode voltar de funil ate a etapa de Analise de Credito.');
+            }
+        } elseif ($novoFunil !== $funilAtual + 1) {
+            throw new DomainException('A pipeline so pode mover para o funil anterior ou proximo.');
         }
 
         $pipeline = DB::transaction(function () use ($pipeline, $novoFunil) {

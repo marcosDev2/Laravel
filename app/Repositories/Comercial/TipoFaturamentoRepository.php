@@ -14,7 +14,7 @@ class TipoFaturamentoRepository
     {
         $perPage = $perPage > 0 ? min($perPage, 100) : 15;
 
-        $query = TipoFaturamento::query()->with(['dias.execucaoDias', 'origemDocumentos']);
+        $query = TipoFaturamento::query()->with(['dias.planoPagamento', 'dias.execucaoDias', 'origemDocumentos']);
 
         if (!empty($params['nome'])) {
             $nome = trim((string) $params['nome']);
@@ -41,7 +41,7 @@ class TipoFaturamentoRepository
     public function findByUuidOrFail(string $uuid): TipoFaturamento
     {
         return TipoFaturamento::query()
-            ->with(['dias.execucaoDias', 'origemDocumentos'])
+            ->with(['dias.planoPagamento', 'dias.execucaoDias', 'origemDocumentos'])
             ->where('uuid', $uuid)
             ->firstOrFail();
     }
@@ -84,6 +84,7 @@ class TipoFaturamentoRepository
         foreach ($diasPayload as $diaPayload) {
             $tipoFaturamentoDia = $tipoFaturamento->dias()->create([
                 'dias' => (int) $diaPayload['dia'],
+                'plano_pagamento_uuid' => $diaPayload['plano_pagamento_uuid'],
             ]);
 
             foreach ($diaPayload['execucao_dias'] as $execucaoDia) {
@@ -93,7 +94,7 @@ class TipoFaturamentoRepository
             }
         }
 
-        return $tipoFaturamento->refresh()->load(['dias.execucaoDias', 'origemDocumentos']);
+        return $tipoFaturamento->refresh()->load(['dias.planoPagamento', 'dias.execucaoDias', 'origemDocumentos']);
     }
 
     public function replaceOrigemDocumentos(TipoFaturamento $tipoFaturamento, array $origensPayload): TipoFaturamento
@@ -111,7 +112,7 @@ class TipoFaturamentoRepository
             }
         }
 
-        return $tipoFaturamento->refresh()->load(['dias.execucaoDias', 'origemDocumentos']);
+        return $tipoFaturamento->refresh()->load(['dias.planoPagamento', 'dias.execucaoDias', 'origemDocumentos']);
     }
 
     public function delete(TipoFaturamento $tipoFaturamento): void

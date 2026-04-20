@@ -28,6 +28,10 @@ class ConferenciaProdutoServicoSchemaRegressionTest extends TestCase
         $this->assertNotNull($lancamentos->first()['produto_nome'] ?? null);
         $this->assertContains($lancamentos->first()['produto_nome'], $this->expectedProdutoNames());
         $this->assertNotContains('LEGACY CIOT', $lancamentos->pluck('produto_nome')->all());
+
+        $transportadoras = $this->extractTransportadoras($response->json('data'));
+        $this->assertNotEmpty($transportadoras);
+        $this->assertNotNull($transportadoras->first()['cpf_cnpj_transportadora'] ?? null);
     }
 
     public function test_show_resolves_produto_nome_from_comercial_schema(): void
@@ -81,6 +85,13 @@ class ConferenciaProdutoServicoSchemaRegressionTest extends TestCase
         return collect($data)
             ->flatMap(fn (array $beneficiario) => collect($beneficiario['transportadoras'] ?? []))
             ->flatMap(fn (array $transportadora) => collect($transportadora['lancamentos'] ?? []))
+            ->values();
+    }
+
+    private function extractTransportadoras(array $data): Collection
+    {
+        return collect($data)
+            ->flatMap(fn (array $beneficiario) => collect($beneficiario['transportadoras'] ?? []))
             ->values();
     }
 

@@ -35,6 +35,13 @@ class AdminEmpresarialScopeSeederTest extends TestCase
         $managedGroups = $this->managedGroups();
         $admin = User::query()->where('email', 'admin@example.com')->firstOrFail();
 
+        $this->assertNotNull($admin->pessoa_uuid);
+        $this->assertDatabaseHas('crm.pessoa', [
+            'uuid' => $admin->pessoa_uuid,
+            'cpf_cnpj' => '11144477735',
+            'pf_pj' => 'PF',
+        ]);
+
         $this->assertSame(
             ['E-COMMERCE', 'FILIAIS', 'FRANQUIAS', 'LOGISTICA', 'MATRIZ', 'POSTOS'],
             $managedGroups->keys()->sort()->values()->all()
@@ -233,9 +240,8 @@ class AdminEmpresarialScopeSeederTest extends TestCase
             ->where('usuario_uuid', $adminUuid)
             ->whereIn('grupo_empresarial_uuid', $groupUuids)
             ->orderBy('grupo_empresarial_uuid')
-            ->get(['uuid', 'usuario_uuid', 'grupo_empresarial_uuid'])
+            ->get(['usuario_uuid', 'grupo_empresarial_uuid'])
             ->map(fn (object $row): array => [
-                'uuid' => (string) $row->uuid,
                 'usuario_uuid' => (string) $row->usuario_uuid,
                 'grupo_empresarial_uuid' => (string) $row->grupo_empresarial_uuid,
             ])

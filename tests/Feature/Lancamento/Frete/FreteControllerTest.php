@@ -8,6 +8,7 @@ use App\Models\Crm\Pessoa;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -17,9 +18,17 @@ class FreteControllerTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+
+        parent::tearDown();
+    }
+
     public function test_store_creates_lancamento_with_anexos(): void
     {
         Storage::fake(config('filesystems.default'));
+        Carbon::setTestNow('2026-04-08 14:15:16');
 
         $user = $this->createUser('docfrete1@example.com', '12345678901', 'Usuario Doc Frete 1');
         $empresa = $this->createEmpresa('EMPRESA DOC FRETE');
@@ -56,17 +65,25 @@ class FreteControllerTest extends TestCase
             'empresa_uuid' => $empresa['empresa_uuid'],
             'transportadora_uuid' => $transportadora['pessoa_uuid'],
             'tipo_documento_uuid' => $tipoDocumentoUuid,
+            'data' => '2026-04-08 14:15:16',
         ]);
 
         $this->assertDatabaseHas('lancamento.lancamento_anexos', [
             'parcelamento_serial' => '12345',
         ]);
 
+        $this->assertDatabaseHas('lancamento.operacoes', [
+            'lancamento_item_uuid' => $itemUuid,
+            'valor_utilizado' => '1234.56',
+            'beneficiario_uuid' => $transportadora['pessoa_uuid'],
+            'faturado' => false,
+        ]);
+
         $storedFiles = collect(Storage::disk(config('filesystems.default'))->allFiles())
             ->filter(fn (string $path) => str_starts_with($path, "doc-frete/lancamento-item/{$itemUuid}/"));
 
         $this->assertGreaterThan(0, $storedFiles->count());
-        Storage::disk(config('filesystems.default'))->assertExists($storedFiles->first());
+        $this->assertTrue(Storage::disk(config('filesystems.default'))->exists($storedFiles->first()));
 
         $this->assertDatabaseHas('conferencia_log', [
             'lancamento_item_uuid' => $itemUuid,
@@ -563,7 +580,6 @@ class FreteControllerTest extends TestCase
             'nome' => $nome,
             'codigo' => $codigo,
             'ativo' => true,
-            'empresa_uuid' => $empresaPessoaUuid,
             'created_at' => $now,
             'updated_at' => $now,
         ]);

@@ -26,38 +26,9 @@ class ProdutoServicoSharedTest extends TestCase
         ]);
     }
 
-    private function createEmpresa(): string
-    {
-        $now = now();
-        $pessoaUuid = (string) Str::uuid();
-
-        DB::table('crm.pessoa')->insert([
-            'uuid' => $pessoaUuid,
-            'cpf_cnpj' => Str::random(14),
-            'pf_pj' => 'PJ',
-            'nome' => 'Empresa Teste',
-            'cliente' => false,
-            'fornecedor' => false,
-            'ativo' => true,
-            'created_at' => $now,
-            'updated_at' => $now,
-        ]);
-
-        DB::table('crm.empresa')->insert([
-            'uuid' => (string) Str::uuid(),
-            'pessoa_uuid' => $pessoaUuid,
-            'ativo' => true,
-            'created_at' => $now,
-            'updated_at' => $now,
-        ]);
-
-        return $pessoaUuid;
-    }
-
     public function test_index_returns_paginated_list(): void
     {
         $user = $this->createUser();
-        $empresaUuid = $this->createEmpresa();
         $now = now();
 
         DB::table('comercial.produto_servicos')->insert([
@@ -66,7 +37,6 @@ class ProdutoServicoSharedTest extends TestCase
                 'nome' => 'CIOT',
                 'codigo' => 'CIOT',
                 'ativo' => true,
-                'empresa_uuid' => $empresaUuid,
                 'created_at' => $now,
                 'updated_at' => $now,
             ],
@@ -75,7 +45,6 @@ class ProdutoServicoSharedTest extends TestCase
                 'nome' => 'FRETE DIGITAL',
                 'codigo' => 'FRETE',
                 'ativo' => false,
-                'empresa_uuid' => $empresaUuid,
                 'created_at' => $now,
                 'updated_at' => $now,
             ],
@@ -88,13 +57,13 @@ class ProdutoServicoSharedTest extends TestCase
             ->assertJsonCount(2, 'data')
             ->assertJsonMissingPath('data.0.created_at')
             ->assertJsonMissingPath('data.0.updated_at')
-            ->assertJsonMissingPath('data.0.deleted_at');
+            ->assertJsonMissingPath('data.0.deleted_at')
+            ->assertJsonMissingPath('data.0.empresa_uuid');
     }
 
     public function test_index_filters_by_codigo(): void
     {
         $user = $this->createUser();
-        $empresaUuid = $this->createEmpresa();
         $now = now();
 
         DB::table('comercial.produto_servicos')->insert([
@@ -103,7 +72,6 @@ class ProdutoServicoSharedTest extends TestCase
                 'nome' => 'CIOT',
                 'codigo' => 'CIOT',
                 'ativo' => true,
-                'empresa_uuid' => $empresaUuid,
                 'created_at' => $now,
                 'updated_at' => $now,
             ],
@@ -112,7 +80,6 @@ class ProdutoServicoSharedTest extends TestCase
                 'nome' => 'FRETE DIGITAL',
                 'codigo' => 'FRETE',
                 'ativo' => true,
-                'empresa_uuid' => $empresaUuid,
                 'created_at' => $now,
                 'updated_at' => $now,
             ],
@@ -123,13 +90,13 @@ class ProdutoServicoSharedTest extends TestCase
 
         $response->assertOk()
             ->assertJsonCount(1, 'data')
-            ->assertJsonPath('data.0.codigo', 'FRETE');
+            ->assertJsonPath('data.0.codigo', 'FRETE')
+            ->assertJsonMissingPath('data.0.empresa_uuid');
     }
 
     public function test_show_returns_produto_servico(): void
     {
         $user = $this->createUser();
-        $empresaUuid = $this->createEmpresa();
         $uuid = (string) Str::uuid();
         $now = now();
 
@@ -138,7 +105,6 @@ class ProdutoServicoSharedTest extends TestCase
             'nome' => 'DOCUMENTO DE FRETE',
             'codigo' => 'FRETE',
             'ativo' => true,
-            'empresa_uuid' => $empresaUuid,
             'created_at' => $now,
             'updated_at' => $now,
         ]);
@@ -151,6 +117,7 @@ class ProdutoServicoSharedTest extends TestCase
             ->assertJsonPath('data.data.codigo', 'FRETE')
             ->assertJsonMissingPath('data.data.created_at')
             ->assertJsonMissingPath('data.data.updated_at')
-            ->assertJsonMissingPath('data.data.deleted_at');
+            ->assertJsonMissingPath('data.data.deleted_at')
+            ->assertJsonMissingPath('data.data.empresa_uuid');
     }
 }
