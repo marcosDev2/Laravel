@@ -230,6 +230,8 @@ O detalhe da pipeline inclui o bloco `contrato`, mesmo antes do envio.
     "contrato": {
       "status": "sent",
       "assinado_em": null,
+      "cidade": "Cuiaba",
+      "estado": "MT",
       "participantes": [
         {
           "uuid": "uuid",
@@ -256,11 +258,18 @@ O detalhe da pipeline inclui o bloco `contrato`, mesmo antes do envio.
     "contrato": {
       "status": null,
       "assinado_em": null,
+      "cidade": "Cuiaba",
+      "estado": "MT",
       "participantes": []
     }
   }
 }
 ```
+
+#### Regras do bloco `contrato`
+
+- `cidade` e `estado` representam a cidade e a UF do endereco principal ativo da pessoa da pipeline
+- se a pessoa da pipeline nao tiver endereco principal ativo, `cidade` e `estado` voltam `null`
 
 ## Status do contrato
 
