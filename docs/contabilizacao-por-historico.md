@@ -70,4 +70,4 @@ Hoje ele ja esta integrado em:
 
 - `app/Actions/Controladoria/Financeiro/GestaoFinanceira/FinanceiroFatura/CreateFinanceiroFaturaAction.php`
 
-No cadastro da fatura, para cada parcela criada, o sistema tambem cria o lancamento contabil automaticamente usando o historico da fatura.
+No cadastro da fatura, o sistema cria um unico lancamento contabil com o valor total do titulo usando o historico da fatura, mesmo quando houver parcelamento.

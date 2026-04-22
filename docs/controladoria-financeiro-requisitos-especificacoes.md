@@ -59,10 +59,10 @@ Regras:
 
 ### RF-02: Gerar contabilizacao automatica no cadastro
 
-Para cada parcela criada:
+Para o cadastro do titulo:
 
-- se `adiantamento = false`: contabiliza por historico
-- se `adiantamento = true`: contabiliza por operacao padrao conforme `tipo`
+- se `adiantamento = false`: contabiliza por historico no valor total do titulo
+- se `adiantamento = true`: contabiliza por operacao padrao conforme `tipo`, tambem no valor total do titulo
 
 Mapeamento de operacao padrao para adiantamento:
 
