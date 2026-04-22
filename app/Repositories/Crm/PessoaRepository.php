@@ -13,7 +13,13 @@ class PessoaRepository
     public function paginate(array $searchFilters = [], array $filters = [], int $perPage = 15): LengthAwarePaginator
     {
         return Pessoa::query()
-            ->with(['grupoEmpresarial', 'classificacao', 'regiao'])
+            ->with([
+                'grupoEmpresarial',
+                'classificacao',
+                'regiao',
+                'telefones',
+                'emails',
+            ])
             ->when(!empty($searchFilters['nome']), fn($query) => $query->where('nome', 'ilike', "%{$searchFilters['nome']}%"))
             ->when(!empty($searchFilters['cpf_cnpj']), fn($query) => $query->where('cpf_cnpj', 'ilike', "%{$searchFilters['cpf_cnpj']}%"))
             ->when(!empty($searchFilters['ruc']), fn($query) => $query->where('ruc', 'ilike', "%{$searchFilters['ruc']}%"))

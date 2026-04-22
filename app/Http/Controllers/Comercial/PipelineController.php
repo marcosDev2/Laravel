@@ -9,6 +9,7 @@ use App\Actions\Comercial\Pipeline\CreatePipelineDocumentoAction;
 use App\Actions\Comercial\Pipeline\CreatePipelineProdutoAction;
 use App\Actions\Comercial\Pipeline\DeactivatePipelineAction;
 use App\Actions\Comercial\Pipeline\DeletePipelineAction;
+use App\Actions\Comercial\Pipeline\DeletePipelineContratoParticipanteAction;
 use App\Actions\Comercial\Pipeline\DeletePipelineDocumentoAction;
 use App\Actions\Comercial\Pipeline\DeletePipelineProdutoAction;
 use App\Actions\Comercial\Pipeline\DownloadPipelineAnaliseCreditoAnexoAction;
@@ -58,6 +59,7 @@ class PipelineController extends Controller
         private readonly UpsertPipelineParecerAltaDirecaoAction $upsertParecerAltaDirecaoAction,
         private readonly DeactivatePipelineAction $deactivateAction,
         private readonly DeletePipelineAction $deleteAction,
+        private readonly DeletePipelineContratoParticipanteAction $deleteContratoParticipanteAction,
         private readonly AdvancePipelineFunilAction $advanceFunilAction,
         private readonly ListPipelinePessoaAction $listPessoaAction,
         private readonly ListTransacoesFunilAction $listTransacoesFunilAction,
@@ -285,6 +287,17 @@ class PipelineController extends Controller
     {
         try {
             $this->deleteDocumentoAction->execute($uuid, $documento);
+
+            return response()->json(null, Response::HTTP_NO_CONTENT);
+        } catch (DomainException $e) {
+            return response()->json(['message' => $e->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+    }
+
+    public function destroyContratoParticipante(string $uuid, string $participante): JsonResponse
+    {
+        try {
+            $this->deleteContratoParticipanteAction->execute($uuid, $participante);
 
             return response()->json(null, Response::HTTP_NO_CONTENT);
         } catch (DomainException $e) {

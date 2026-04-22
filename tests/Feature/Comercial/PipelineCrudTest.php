@@ -1805,6 +1805,131 @@ class PipelineCrudTest extends TestCase
             ->assertJsonPath('data.participantes.0.tipo', 'FIADOR');
     }
 
+    public function test_funil_5_deletes_contrato_participante_without_removing_crm_person(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipelineRow(['funil' => 5]);
+        $pessoaUuid = $this->createPessoaCard([
+            'nome' => 'FIADOR DELETE',
+            'cpf_cnpj' => '12345678910',
+            'pf_pj' => 'PF',
+            'fiador' => true,
+        ]);
+        $participanteUuid = $this->createContratoParticipante(
+            $pipelineUuid,
+            'FIADOR',
+            'Fiador Delete',
+            '12345678910',
+            'fiador.delete@example.com',
+            $pessoaUuid
+        );
+
+        $this->actingAs($user, 'sanctum')
+            ->deleteJson("/api/comercial/pipelines/{$pipelineUuid}/contrato/participantes/{$participanteUuid}")
+            ->assertNoContent();
+
+        $this->assertDatabaseMissing('comercial.pipeline_contrato_participante', [
+            'uuid' => $participanteUuid,
+        ]);
+        $this->assertDatabaseHas('crm.pessoa', [
+            'uuid' => $pessoaUuid,
+            'cpf_cnpj' => '12345678910',
+            'fiador' => true,
+        ]);
+        $this->assertDatabaseHas('comercial.pipeline_log', [
+            'pipeline_uuid' => $pipelineUuid,
+            'usuario_uuid' => $user->uuid,
+            'acao' => 'delete',
+            'entidade' => 'pipeline_contrato_participante',
+            'entidade_uuid' => $participanteUuid,
+        ]);
+
+        $this->actingAs($user, 'sanctum')
+            ->getJson("/api/comercial/pipelines/{$pipelineUuid}/contrato/participantes")
+            ->assertOk()
+            ->assertJsonPath('data.pipeline_uuid', $pipelineUuid)
+            ->assertJsonCount(0, 'data.participantes');
+
+        $this->actingAs($user, 'sanctum')
+            ->getJson("/api/comercial/pipelines/{$pipelineUuid}")
+            ->assertOk()
+            ->assertJsonCount(0, 'data.contrato.participantes');
+    }
+
+    public function test_funil_5_delete_contrato_participante_returns_404_when_participant_does_not_belong_to_pipeline(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipelineRow(['funil' => 5]);
+        $otherPipelineUuid = $this->createPipelineRow(['funil' => 5]);
+        $participanteUuid = $this->createContratoParticipante(
+            $otherPipelineUuid,
+            'REPRESENTANTE_LEGAL',
+            'Representante Externo',
+            '12345678912',
+            'representante.externo@example.com'
+        );
+
+        $this->actingAs($user, 'sanctum')
+            ->deleteJson("/api/comercial/pipelines/{$pipelineUuid}/contrato/participantes/{$participanteUuid}")
+            ->assertNotFound();
+    }
+
+    public function test_funil_5_delete_contrato_participante_respects_pipeline_and_contract_status_rules(): void
+    {
+        $user = $this->createAuthenticatedUser();
+
+        $pipelineFunil4 = $this->createPipelineRow(['funil' => 4]);
+        $participanteFunil4 = $this->createContratoParticipante(
+            $pipelineFunil4,
+            'FIADOR',
+            'Fiador Funil 4',
+            '12345678913',
+            'fiador.funil4@example.com'
+        );
+
+        $this->actingAs($user, 'sanctum')
+            ->deleteJson("/api/comercial/pipelines/{$pipelineFunil4}/contrato/participantes/{$participanteFunil4}")
+            ->assertStatus(422)
+            ->assertJsonPath(
+                'message',
+                'Os participantes do contrato so podem ser gerenciados quando a pipeline estiver no funil 5.'
+            );
+
+        $pipelineInativa = $this->createPipelineRow(['funil' => 5, 'ativo' => false]);
+        $participanteInativo = $this->createContratoParticipante(
+            $pipelineInativa,
+            'FIADOR',
+            'Fiador Inativo',
+            '12345678914',
+            'fiador.inativo@example.com'
+        );
+
+        $this->actingAs($user, 'sanctum')
+            ->deleteJson("/api/comercial/pipelines/{$pipelineInativa}/contrato/participantes/{$participanteInativo}")
+            ->assertStatus(422)
+            ->assertJsonPath('message', 'Os participantes do contrato so podem ser gerenciados para pipeline ativa.');
+
+        foreach (['sent' => '12345678915', 'delivered' => '12345678916', 'completed' => '12345678917'] as $status => $cpfCnpj) {
+            $pipelineUuid = $this->createPipelineRow(['funil' => 5]);
+            $participanteUuid = $this->createContratoParticipante(
+                $pipelineUuid,
+                'FIADOR',
+                'Fiador Status ' . $status,
+                $cpfCnpj,
+                'fiador.status.' . $status . '@example.com'
+            );
+            $this->createPipelineContratoRow($pipelineUuid, ['status' => $status]);
+
+            $this->actingAs($user, 'sanctum')
+                ->deleteJson("/api/comercial/pipelines/{$pipelineUuid}/contrato/participantes/{$participanteUuid}")
+                ->assertStatus(422)
+                ->assertJsonPath(
+                    'message',
+                    'Os participantes do contrato nao podem ser alterados enquanto o contrato estiver em andamento ou concluido.'
+                );
+        }
+    }
+
     public function test_show_returns_contrato_participantes_before_contract_is_sent(): void
     {
         $user = $this->createAuthenticatedUser();

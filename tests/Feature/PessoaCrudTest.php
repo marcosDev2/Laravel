@@ -50,6 +50,51 @@ class PessoaCrudTest extends TestCase
         $response->assertStatus(200)->assertJsonStructure(['data', 'links', 'meta']);
     }
 
+    public function test_crm_index_returns_emails_and_telefones(): void
+    {
+        $uuid = (string) Str::uuid();
+        $now = now();
+
+        DB::table('crm.pessoa')->insert([
+            'uuid' => $uuid,
+            'cpf_cnpj' => '12345678901',
+            'pf_pj' => 'PF',
+            'nome' => 'João da Silva',
+            'cliente' => true,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        DB::table('crm.telefone')->insert([
+            'uuid' => (string) Str::uuid(),
+            'pessoa_uuid' => $uuid,
+            'tipo' => 'Comercial',
+            'telefone' => '65999990000',
+            'principal' => true,
+            'ativo' => true,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        DB::table('crm.email')->insert([
+            'uuid' => (string) Str::uuid(),
+            'pessoa_uuid' => $uuid,
+            'tipo' => 'Comercial',
+            'email' => 'joao@example.com',
+            'principal' => true,
+            'ativo' => true,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        $response = $this->getJson('/api/crm/pessoas');
+
+        $response->assertStatus(200)
+            ->assertJsonPath('data.0.uuid', $uuid)
+            ->assertJsonPath('data.0.telefones.0.telefone', '65999990000')
+            ->assertJsonPath('data.0.emails.0.email', 'joao@example.com');
+    }
+
     public function test_list_empresas_returns_expected_structure(): void
     {
         $now = now();
@@ -108,6 +153,51 @@ class PessoaCrudTest extends TestCase
         $response = $this->getJson("/api/shared/pessoas/{$uuid}");
 
         $response->assertStatus(200)->assertJsonFragment(['nome' => 'João da Silva']);
+    }
+
+    public function test_crm_show_returns_emails_and_telefones(): void
+    {
+        $uuid = (string) Str::uuid();
+        $now = now();
+
+        DB::table('crm.pessoa')->insert([
+            'uuid' => $uuid,
+            'cpf_cnpj' => '12345678901',
+            'pf_pj' => 'PF',
+            'nome' => 'João da Silva',
+            'cliente' => true,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        DB::table('crm.telefone')->insert([
+            'uuid' => (string) Str::uuid(),
+            'pessoa_uuid' => $uuid,
+            'tipo' => 'Comercial',
+            'telefone' => '65999990000',
+            'principal' => true,
+            'ativo' => true,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        DB::table('crm.email')->insert([
+            'uuid' => (string) Str::uuid(),
+            'pessoa_uuid' => $uuid,
+            'tipo' => 'Comercial',
+            'email' => 'joao@example.com',
+            'principal' => true,
+            'ativo' => true,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        $response = $this->getJson("/api/crm/pessoas/{$uuid}");
+
+        $response->assertStatus(200)
+            ->assertJsonPath('data.uuid', $uuid)
+            ->assertJsonPath('data.telefones.0.telefone', '65999990000')
+            ->assertJsonPath('data.emails.0.email', 'joao@example.com');
     }
 
     public function test_store_creates_pessoa_fisica(): void

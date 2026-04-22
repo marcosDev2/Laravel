@@ -60,6 +60,10 @@ Route::middleware('auth:sanctum')->prefix('comercial')->group(function () {
     Route::post('pipelines/{uuid}/contrato/enviar', [PipelineController::class, 'enviarContrato']);
     Route::get('pipelines/{uuid}/contrato/participantes', [PipelineController::class, 'contratoParticipantes']);
     Route::put('pipelines/{uuid}/contrato/participantes', [PipelineController::class, 'upsertContratoParticipantes']);
+    Route::delete(
+        'pipelines/{uuid}/contrato/participantes/{participante}',
+        [PipelineController::class, 'destroyContratoParticipante']
+    );
     Route::get('pipelines/{uuid}/enviar-email/preview/{tipo}', [PipelineController::class, 'previewEmailPdf']);
     Route::post('pipelines/{uuid}/enviar-email', [PipelineController::class, 'enviarEmail']);
     Route::delete('pipelines/{uuid}/documentos/{documento}', [PipelineController::class, 'destroyDocumento']);

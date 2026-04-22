@@ -3,19 +3,19 @@
 namespace App\Actions\Comercial\Pipeline;
 
 use App\Actions\Comercial\Pipeline\Concerns\FormatsPipeline;
-use App\Models\Comercial\Pipeline\Pipeline;
+use App\Actions\Comercial\Pipeline\Concerns\ValidatesPipelineContratoParticipantesEditable;
 use App\Models\Comercial\Pipeline\PipelineContratoParticipante;
 use App\Models\Crm\Email;
 use App\Models\Crm\Pessoa;
 use App\Repositories\Comercial\PipelineRepository;
 use App\Services\Comercial\PipelineAuditLogger;
-use DomainException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class UpsertPipelineContratoParticipantesAction
 {
     use FormatsPipeline;
+    use ValidatesPipelineContratoParticipantesEditable;
 
     public function __construct(
         private readonly PipelineRepository $repository,
@@ -26,7 +26,7 @@ class UpsertPipelineContratoParticipantesAction
     public function execute(string $uuid, array $data): array
     {
         $pipeline = $this->repository->findByUuidWithDetailsOrFail($uuid);
-        $this->assertCanEdit($pipeline);
+        $this->assertCanEditContratoParticipantes($pipeline);
 
         $before = $this->formatPipelineContratoParticipantes($pipeline);
 
@@ -69,24 +69,6 @@ class UpsertPipelineContratoParticipantesAction
                 'participantes' => $after,
             ],
         ];
-    }
-
-    private function assertCanEdit(Pipeline $pipeline): void
-    {
-        if (! (bool) $pipeline->ativo) {
-            throw new DomainException('Os participantes do contrato so podem ser gerenciados para pipeline ativa.');
-        }
-
-        if ((int) $pipeline->funil !== 5) {
-            throw new DomainException('Os participantes do contrato so podem ser gerenciados quando a pipeline estiver no funil 5.');
-        }
-
-        if (
-            $pipeline->contrato !== null
-            && in_array($pipeline->contrato->status, ['sent', 'delivered', 'completed'], true)
-        ) {
-            throw new DomainException('Os participantes do contrato nao podem ser alterados enquanto o contrato estiver em andamento ou concluido.');
-        }
     }
 
     private function resolvePessoa(array $participanteData): Pessoa

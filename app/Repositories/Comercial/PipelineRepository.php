@@ -9,6 +9,7 @@ use App\Models\Comercial\Pipeline\AnotacaoAnexo;
 use App\Models\Comercial\Pipeline\ParecerAltaDirecao;
 use App\Models\Comercial\Pipeline\Pipeline;
 use App\Models\Comercial\Pipeline\PipelineContrato;
+use App\Models\Comercial\Pipeline\PipelineContratoParticipante;
 use App\Models\Comercial\Pipeline\PipelineDocumento;
 use App\Models\Comercial\Pipeline\PipelineProduto;
 use App\Models\Comercial\Pipeline\PipelineProdutoDetalhe;
@@ -215,6 +216,16 @@ class PipelineRepository
             ->firstOrFail();
     }
 
+    public function findContratoParticipanteForPipelineOrFail(
+        string $pipelineUuid,
+        string $participanteUuid
+    ): PipelineContratoParticipante {
+        return PipelineContratoParticipante::query()
+            ->where('uuid', $participanteUuid)
+            ->where('pipeline_uuid', $pipelineUuid)
+            ->firstOrFail();
+    }
+
     public function findAnaliseCreditoAnexoForPipelineOrFail(string $pipelineUuid, string $anexoUuid): AnaliseCreditoAnexo
     {
         return AnaliseCreditoAnexo::query()
@@ -252,6 +263,11 @@ class PipelineRepository
     public function deleteDocumento(PipelineDocumento $documento): void
     {
         $documento->delete();
+    }
+
+    public function deleteContratoParticipante(PipelineContratoParticipante $participante): void
+    {
+        $participante->delete();
     }
 
     public function syncProdutos(Pipeline $pipeline, array $produtosPayload): array
