@@ -15,7 +15,7 @@ class LancamentoDetalhado extends BaseModel
 
     use SoftDeletes;
 
-    protected $table = 'lancamento.lancamento_detalhado';
+    protected $table = 'controladoria.lancamento_detalhado';
 
     protected $primaryKey = 'uuid';
 
