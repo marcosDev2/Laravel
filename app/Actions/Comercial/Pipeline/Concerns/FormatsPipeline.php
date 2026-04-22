@@ -140,10 +140,14 @@ trait FormatsPipeline
     protected function formatPipelineContrato(Pipeline $pipeline): array
     {
         $contrato = $pipeline->contrato;
+        $enderecoPrincipal = collect($pipeline->pessoa?->enderecos ?? [])
+            ->first(fn ($endereco) => (bool) ($endereco->principal ?? false) && (bool) ($endereco->ativo ?? false));
 
         return [
             'status' => $contrato?->status,
             'assinado_em' => $contrato?->assinado_em?->toISOString(),
+            'cidade' => $enderecoPrincipal?->cidade?->nome,
+            'estado' => $enderecoPrincipal?->cidade?->estado?->uf,
             'participantes' => $this->formatPipelineContratoParticipantes($pipeline),
         ];
     }

@@ -1805,10 +1805,140 @@ class PipelineCrudTest extends TestCase
             ->assertJsonPath('data.participantes.0.tipo', 'FIADOR');
     }
 
-    public function test_show_returns_contrato_participantes_before_contract_is_sent(): void
+    public function test_funil_5_deletes_contrato_participante_without_removing_crm_person(): void
     {
         $user = $this->createAuthenticatedUser();
         $pipelineUuid = $this->createPipelineRow(['funil' => 5]);
+        $pessoaUuid = $this->createPessoaCard([
+            'nome' => 'FIADOR DELETE',
+            'cpf_cnpj' => '12345678910',
+            'pf_pj' => 'PF',
+            'fiador' => true,
+        ]);
+        $participanteUuid = $this->createContratoParticipante(
+            $pipelineUuid,
+            'FIADOR',
+            'Fiador Delete',
+            '12345678910',
+            'fiador.delete@example.com',
+            $pessoaUuid
+        );
+
+        $this->actingAs($user, 'sanctum')
+            ->deleteJson("/api/comercial/pipelines/{$pipelineUuid}/contrato/participantes/{$participanteUuid}")
+            ->assertNoContent();
+
+        $this->assertDatabaseMissing('comercial.pipeline_contrato_participante', [
+            'uuid' => $participanteUuid,
+        ]);
+        $this->assertDatabaseHas('crm.pessoa', [
+            'uuid' => $pessoaUuid,
+            'cpf_cnpj' => '12345678910',
+            'fiador' => true,
+        ]);
+        $this->assertDatabaseHas('comercial.pipeline_log', [
+            'pipeline_uuid' => $pipelineUuid,
+            'usuario_uuid' => $user->uuid,
+            'acao' => 'delete',
+            'entidade' => 'pipeline_contrato_participante',
+            'entidade_uuid' => $participanteUuid,
+        ]);
+
+        $this->actingAs($user, 'sanctum')
+            ->getJson("/api/comercial/pipelines/{$pipelineUuid}/contrato/participantes")
+            ->assertOk()
+            ->assertJsonPath('data.pipeline_uuid', $pipelineUuid)
+            ->assertJsonCount(0, 'data.participantes');
+
+        $this->actingAs($user, 'sanctum')
+            ->getJson("/api/comercial/pipelines/{$pipelineUuid}")
+            ->assertOk()
+            ->assertJsonCount(0, 'data.contrato.participantes');
+    }
+
+    public function test_funil_5_delete_contrato_participante_returns_404_when_participant_does_not_belong_to_pipeline(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipelineRow(['funil' => 5]);
+        $otherPipelineUuid = $this->createPipelineRow(['funil' => 5]);
+        $participanteUuid = $this->createContratoParticipante(
+            $otherPipelineUuid,
+            'REPRESENTANTE_LEGAL',
+            'Representante Externo',
+            '12345678912',
+            'representante.externo@example.com'
+        );
+
+        $this->actingAs($user, 'sanctum')
+            ->deleteJson("/api/comercial/pipelines/{$pipelineUuid}/contrato/participantes/{$participanteUuid}")
+            ->assertNotFound();
+    }
+
+    public function test_funil_5_delete_contrato_participante_respects_pipeline_and_contract_status_rules(): void
+    {
+        $user = $this->createAuthenticatedUser();
+
+        $pipelineFunil4 = $this->createPipelineRow(['funil' => 4]);
+        $participanteFunil4 = $this->createContratoParticipante(
+            $pipelineFunil4,
+            'FIADOR',
+            'Fiador Funil 4',
+            '12345678913',
+            'fiador.funil4@example.com'
+        );
+
+        $this->actingAs($user, 'sanctum')
+            ->deleteJson("/api/comercial/pipelines/{$pipelineFunil4}/contrato/participantes/{$participanteFunil4}")
+            ->assertStatus(422)
+            ->assertJsonPath(
+                'message',
+                'Os participantes do contrato so podem ser gerenciados quando a pipeline estiver no funil 5.'
+            );
+
+        $pipelineInativa = $this->createPipelineRow(['funil' => 5, 'ativo' => false]);
+        $participanteInativo = $this->createContratoParticipante(
+            $pipelineInativa,
+            'FIADOR',
+            'Fiador Inativo',
+            '12345678914',
+            'fiador.inativo@example.com'
+        );
+
+        $this->actingAs($user, 'sanctum')
+            ->deleteJson("/api/comercial/pipelines/{$pipelineInativa}/contrato/participantes/{$participanteInativo}")
+            ->assertStatus(422)
+            ->assertJsonPath('message', 'Os participantes do contrato so podem ser gerenciados para pipeline ativa.');
+
+        foreach (['sent' => '12345678915', 'delivered' => '12345678916', 'completed' => '12345678917'] as $status => $cpfCnpj) {
+            $pipelineUuid = $this->createPipelineRow(['funil' => 5]);
+            $participanteUuid = $this->createContratoParticipante(
+                $pipelineUuid,
+                'FIADOR',
+                'Fiador Status ' . $status,
+                $cpfCnpj,
+                'fiador.status.' . $status . '@example.com'
+            );
+            $this->createPipelineContratoRow($pipelineUuid, ['status' => $status]);
+
+            $this->actingAs($user, 'sanctum')
+                ->deleteJson("/api/comercial/pipelines/{$pipelineUuid}/contrato/participantes/{$participanteUuid}")
+                ->assertStatus(422)
+                ->assertJsonPath(
+                    'message',
+                    'Os participantes do contrato nao podem ser alterados enquanto o contrato estiver em andamento ou concluido.'
+                );
+        }
+    }
+
+    public function test_show_returns_contrato_participantes_before_contract_is_sent(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pessoaUuid = $this->createPessoaCard();
+        $this->createPessoaEndereco($pessoaUuid, 'Cuiaba', 'MT');
+        $pipelineUuid = $this->createPipelineRow([
+            'funil' => 5,
+            'pessoa_uuid' => $pessoaUuid,
+        ]);
         $participanteUuid = $this->createContratoParticipante(
             $pipelineUuid,
             'REPRESENTANTE_LEGAL',
@@ -1832,6 +1962,8 @@ class PipelineCrudTest extends TestCase
         $response->assertOk()
             ->assertJsonPath('data.contrato.status', null)
             ->assertJsonPath('data.contrato.assinado_em', null)
+            ->assertJsonPath('data.contrato.cidade', 'Cuiaba')
+            ->assertJsonPath('data.contrato.estado', 'MT')
             ->assertJsonPath('data.contrato.participantes.0.uuid', $participanteUuid)
             ->assertJsonPath('data.contrato.participantes.0.tipo', 'REPRESENTANTE_LEGAL')
             ->assertJsonPath('data.contrato.participantes.0.email', 'representante.show@example.com');
@@ -2762,6 +2894,139 @@ class PipelineCrudTest extends TestCase
         $this->assertDatabaseCount('faturamento.parametros_fatura', 0);
     }
 
+    public function test_funil_4_update_notifies_active_responsaveis_alta_direcao_with_analysis_summary(): void
+    {
+        Queue::fake();
+
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline([
+            'nome' => 'POSTO TESTE',
+        ]);
+        $this->advanceFunil($user, $pipelineUuid, 2);
+        $this->advanceFunil($user, $pipelineUuid, 3);
+        $this->advanceFunil($user, $pipelineUuid, 4);
+
+        $this->createResponsavelAltaDirecao([
+            'nome' => 'DIRETORIA UM',
+            'email' => 'diretoria1@example.com',
+        ]);
+        $this->createResponsavelAltaDirecao([
+            'nome' => 'DIRETORIA DOIS',
+            'email' => 'diretoria2@example.com',
+        ]);
+
+        $response = $this->actingAs($user, 'sanctum')->putJson("/api/comercial/pipelines/{$pipelineUuid}", [
+            'limite_desejado' => '150000.00',
+            'parecer_analise' => 'APROVADO',
+            'observacoes_finais' => 'Aguardando deliberacao final da alta direcao.',
+        ]);
+
+        $response->assertOk();
+
+        Queue::assertPushed(SendEmailJob::class, 2);
+        Queue::assertPushed(SendEmailJob::class, function (SendEmailJob $job) use ($pipelineUuid): bool {
+            $html = (string) ($job->payload['content']['html'] ?? '');
+            $text = (string) ($job->payload['content']['text'] ?? '');
+
+            $this->assertStringContainsString('POSTO TESTE', $html);
+            $this->assertStringContainsString($pipelineUuid, $html);
+            $this->assertStringContainsString('150000.00', $html);
+            $this->assertStringContainsString('APROVADO', $html);
+            $this->assertStringContainsString('Aguardando deliberacao final da alta direcao.', $html);
+            $this->assertStringContainsString('POSTO TESTE', $text);
+            $this->assertStringContainsString($pipelineUuid, $text);
+            $this->assertStringContainsString('150000.00', $text);
+            $this->assertStringContainsString('APROVADO', $text);
+            $this->assertStringContainsString('Aguardando deliberacao final da alta direcao.', $text);
+
+            return in_array($job->payload['recipient']['email'], ['diretoria1@example.com', 'diretoria2@example.com'], true);
+        });
+    }
+
+    public function test_funil_4_update_does_not_notify_inactive_responsaveis_alta_direcao(): void
+    {
+        Queue::fake();
+
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline();
+        $this->advanceFunil($user, $pipelineUuid, 2);
+        $this->advanceFunil($user, $pipelineUuid, 3);
+        $this->advanceFunil($user, $pipelineUuid, 4);
+
+        $this->createResponsavelAltaDirecao([
+            'nome' => 'ATIVO',
+            'email' => 'ativo@example.com',
+            'ativo' => true,
+        ]);
+        $this->createResponsavelAltaDirecao([
+            'nome' => 'INATIVO',
+            'email' => 'inativo@example.com',
+            'ativo' => false,
+        ]);
+
+        $response = $this->actingAs($user, 'sanctum')->putJson("/api/comercial/pipelines/{$pipelineUuid}", [
+            'parecer_analise' => 'REPROVADO',
+        ]);
+
+        $response->assertOk();
+
+        Queue::assertPushed(SendEmailJob::class, 1);
+        Queue::assertPushed(SendEmailJob::class, fn (SendEmailJob $job): bool => $job->payload['recipient']['email'] === 'ativo@example.com');
+        Queue::assertNotPushed(SendEmailJob::class, fn (SendEmailJob $job): bool => $job->payload['recipient']['email'] === 'inativo@example.com');
+    }
+
+    public function test_funil_4_update_notifies_again_on_new_update(): void
+    {
+        Queue::fake();
+
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline();
+        $this->advanceFunil($user, $pipelineUuid, 2);
+        $this->advanceFunil($user, $pipelineUuid, 3);
+        $this->advanceFunil($user, $pipelineUuid, 4);
+
+        $this->createResponsavelAltaDirecao([
+            'nome' => 'RESPONSAVEL RECORRENTE',
+            'email' => 'recorrente@example.com',
+        ]);
+
+        $this->actingAs($user, 'sanctum')->putJson("/api/comercial/pipelines/{$pipelineUuid}", [
+            'parecer_analise' => 'APROVADO',
+        ])->assertOk();
+
+        $this->actingAs($user, 'sanctum')->putJson("/api/comercial/pipelines/{$pipelineUuid}", [
+            'observacoes_finais' => 'Segunda atualizacao da analise.',
+        ])->assertOk();
+
+        Queue::assertPushed(SendEmailJob::class, 2);
+    }
+
+    public function test_funil_4_update_with_no_active_responsaveis_does_not_queue_notifications(): void
+    {
+        Queue::fake();
+
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline();
+        $this->advanceFunil($user, $pipelineUuid, 2);
+        $this->advanceFunil($user, $pipelineUuid, 3);
+        $this->advanceFunil($user, $pipelineUuid, 4);
+
+        $this->createResponsavelAltaDirecao([
+            'nome' => 'APENAS INATIVO',
+            'email' => 'apenas-inativo@example.com',
+            'ativo' => false,
+        ]);
+
+        $response = $this->actingAs($user, 'sanctum')->putJson("/api/comercial/pipelines/{$pipelineUuid}", [
+            'limite_desejado' => '99999.99',
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('data.analise_credito.limite_desejado', '99999.99');
+
+        Queue::assertNothingPushed();
+    }
+
     public function test_funil_4_update_returns_422_for_invalid_parecer_analise(): void
     {
         $user = $this->createAuthenticatedUser();
@@ -3090,8 +3355,11 @@ class PipelineCrudTest extends TestCase
     public function test_show_returns_contrato_block_when_pipeline_has_contract(): void
     {
         $user = $this->createAuthenticatedUser();
+        $pessoaUuid = $this->createPessoaCard();
+        $this->createPessoaEndereco($pessoaUuid, 'Rondonopolis', 'MT');
         $pipelineUuid = $this->createPipelineRow([
             'funil' => 5,
+            'pessoa_uuid' => $pessoaUuid,
         ]);
         $signedAt = Carbon::parse('2026-04-16 14:30:00');
 
@@ -3105,7 +3373,9 @@ class PipelineCrudTest extends TestCase
 
         $response->assertOk()
             ->assertJsonPath('data.contrato.status', 'completed')
-            ->assertJsonPath('data.contrato.assinado_em', $signedAt->toISOString());
+            ->assertJsonPath('data.contrato.assinado_em', $signedAt->toISOString())
+            ->assertJsonPath('data.contrato.cidade', 'Rondonopolis')
+            ->assertJsonPath('data.contrato.estado', 'MT');
     }
 
     public function test_funil_4_parecer_route_requires_motivo_reprovacao_and_inactivates_pipeline_when_reprovado(): void
@@ -3995,6 +4265,24 @@ HTML;
             'ativo' => true,
             'telefone' => '65999990000',
             'email' => 'consultor.' . Str::lower(Str::random(5)) . '@example.com',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ], $overrides));
+
+        return $uuid;
+    }
+
+    private function createResponsavelAltaDirecao(array $overrides = []): string
+    {
+        $uuid = (string) Str::uuid();
+        $now = now();
+
+        DB::table('comercial.responsavel_alta_direcao')->insert(array_merge([
+            'uuid' => $uuid,
+            'nome' => 'RESPONSAVEL ' . Str::upper(Str::random(5)),
+            'ativo' => true,
+            'telefone' => '65999991111',
+            'email' => 'responsavel.' . Str::lower(Str::random(5)) . '@example.com',
             'created_at' => $now,
             'updated_at' => $now,
         ], $overrides));

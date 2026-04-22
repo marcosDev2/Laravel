@@ -194,11 +194,52 @@ class DocusignService
         }
 
         $path = trim((string) config('services.docusign.private_key_path'));
-        if ($path !== '' && is_file($path)) {
-            return (string) file_get_contents($path);
+        foreach ($this->candidatePrivateKeyPaths($path) as $candidatePath) {
+            if (is_file($candidatePath)) {
+                return (string) file_get_contents($candidatePath);
+            }
         }
 
         throw new RuntimeException('Nenhuma chave privada da DocuSign foi configurada.');
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function candidatePrivateKeyPaths(string $path): array
+    {
+        if ($path === '') {
+            return [
+                storage_path('docusign-private.key'),
+            ];
+        }
+
+        $candidates = [$path];
+
+        if (!$this->isAbsolutePath($path)) {
+            $candidates[] = base_path($path);
+        }
+
+        $normalizedPath = str_replace('\\', '/', $path);
+        $storageSegment = '/storage/';
+        $storagePosition = strpos($normalizedPath, $storageSegment);
+
+        if ($storagePosition !== false) {
+            $relativeStoragePath = substr($normalizedPath, $storagePosition + strlen($storageSegment));
+            if ($relativeStoragePath !== false && $relativeStoragePath !== '') {
+                $candidates[] = storage_path(str_replace('/', DIRECTORY_SEPARATOR, $relativeStoragePath));
+            }
+        }
+
+        $candidates[] = storage_path('docusign-private.key');
+
+        return array_values(array_unique($candidates));
+    }
+
+    private function isAbsolutePath(string $path): bool
+    {
+        return str_starts_with($path, '/')
+            || preg_match('/^[A-Za-z]:\\\\/', $path) === 1;
     }
 
     /**

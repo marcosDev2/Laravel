@@ -8,6 +8,7 @@ Este arquivo centraliza os agentes do projeto e quando cada um deve ser usado.
 - Evitar criar novo padrão sem necessidade; priorizar convenções já usadas.
 - Sempre que possível, incluir ou atualizar testes no mesmo fluxo da alteração.
 - Quando o ambiente usar Laravel Sail, validar testes com `./vendor/bin/sail test` (ou `./vendor/bin/sail artisan test`) em vez de `php artisan test` local.
+- Nunca executar comandos que alterem o banco de dados, como `db:seed`, `migrate`, `db:fresh`, `db:refresh` ou scripts equivalentes, sem confirmação explícita do usuário.
 - Antes de editar comportamento de domínio, revisar `agent-docs/architecture.md`.
 - Antes de definir comportamento de agente/IA, revisar `agent-docs/ai-agent-governance.md`, principalmente em tarefas com autenticacao, permissao, segredos, seeds, migrations, escritas, exclusoes ou integracoes externas.
 - Antes de alterar o fluxo de lancamento, revisar `agent-docs/lancamento-flow.md`.
