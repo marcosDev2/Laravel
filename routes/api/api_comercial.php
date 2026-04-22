@@ -13,6 +13,7 @@ use App\Http\Controllers\Comercial\TabelaDeApoio\MotivoReprovacaoController;
 use App\Http\Controllers\Comercial\TabelaDeApoio\PipelineSlaFunilController;
 use App\Http\Controllers\Comercial\TabelaDeApoio\PlanoPagamentoController;
 use App\Http\Controllers\Comercial\TabelaDeApoio\ProdutoServicoController;
+use App\Http\Controllers\Comercial\TabelaDeApoio\ResponsavelAltaDirecaoController;
 use App\Http\Controllers\Comercial\TabelaDeApoio\TipoFaturamentoController;
 use Illuminate\Support\Facades\Route;
 
@@ -27,6 +28,8 @@ Route::middleware('auth:sanctum')->prefix('comercial')->group(function () {
         ->parameters(['canais-origem' => 'uuid']);
     Route::apiResource('consultores-venda', ConsultorVendaController::class)
         ->parameters(['consultores-venda' => 'uuid']);
+    Route::apiResource('responsaveis-alta-direcao', ResponsavelAltaDirecaoController::class)
+        ->parameters(['responsaveis-alta-direcao' => 'uuid']);
     Route::apiResource('planos-pagamento', PlanoPagamentoController::class)
         ->parameters(['planos-pagamento' => 'uuid']);
     Route::apiResource('categoria-produto-servicos', CategoriaProdutoServicoController::class)

@@ -2769,6 +2769,139 @@ class PipelineCrudTest extends TestCase
         $this->assertDatabaseCount('faturamento.parametros_fatura', 0);
     }
 
+    public function test_funil_4_update_notifies_active_responsaveis_alta_direcao_with_analysis_summary(): void
+    {
+        Queue::fake();
+
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline([
+            'nome' => 'POSTO TESTE',
+        ]);
+        $this->advanceFunil($user, $pipelineUuid, 2);
+        $this->advanceFunil($user, $pipelineUuid, 3);
+        $this->advanceFunil($user, $pipelineUuid, 4);
+
+        $this->createResponsavelAltaDirecao([
+            'nome' => 'DIRETORIA UM',
+            'email' => 'diretoria1@example.com',
+        ]);
+        $this->createResponsavelAltaDirecao([
+            'nome' => 'DIRETORIA DOIS',
+            'email' => 'diretoria2@example.com',
+        ]);
+
+        $response = $this->actingAs($user, 'sanctum')->putJson("/api/comercial/pipelines/{$pipelineUuid}", [
+            'limite_desejado' => '150000.00',
+            'parecer_analise' => 'APROVADO',
+            'observacoes_finais' => 'Aguardando deliberacao final da alta direcao.',
+        ]);
+
+        $response->assertOk();
+
+        Queue::assertPushed(SendEmailJob::class, 2);
+        Queue::assertPushed(SendEmailJob::class, function (SendEmailJob $job) use ($pipelineUuid): bool {
+            $html = (string) ($job->payload['content']['html'] ?? '');
+            $text = (string) ($job->payload['content']['text'] ?? '');
+
+            $this->assertStringContainsString('POSTO TESTE', $html);
+            $this->assertStringContainsString($pipelineUuid, $html);
+            $this->assertStringContainsString('150000.00', $html);
+            $this->assertStringContainsString('APROVADO', $html);
+            $this->assertStringContainsString('Aguardando deliberacao final da alta direcao.', $html);
+            $this->assertStringContainsString('POSTO TESTE', $text);
+            $this->assertStringContainsString($pipelineUuid, $text);
+            $this->assertStringContainsString('150000.00', $text);
+            $this->assertStringContainsString('APROVADO', $text);
+            $this->assertStringContainsString('Aguardando deliberacao final da alta direcao.', $text);
+
+            return in_array($job->payload['recipient']['email'], ['diretoria1@example.com', 'diretoria2@example.com'], true);
+        });
+    }
+
+    public function test_funil_4_update_does_not_notify_inactive_responsaveis_alta_direcao(): void
+    {
+        Queue::fake();
+
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline();
+        $this->advanceFunil($user, $pipelineUuid, 2);
+        $this->advanceFunil($user, $pipelineUuid, 3);
+        $this->advanceFunil($user, $pipelineUuid, 4);
+
+        $this->createResponsavelAltaDirecao([
+            'nome' => 'ATIVO',
+            'email' => 'ativo@example.com',
+            'ativo' => true,
+        ]);
+        $this->createResponsavelAltaDirecao([
+            'nome' => 'INATIVO',
+            'email' => 'inativo@example.com',
+            'ativo' => false,
+        ]);
+
+        $response = $this->actingAs($user, 'sanctum')->putJson("/api/comercial/pipelines/{$pipelineUuid}", [
+            'parecer_analise' => 'REPROVADO',
+        ]);
+
+        $response->assertOk();
+
+        Queue::assertPushed(SendEmailJob::class, 1);
+        Queue::assertPushed(SendEmailJob::class, fn (SendEmailJob $job): bool => $job->payload['recipient']['email'] === 'ativo@example.com');
+        Queue::assertNotPushed(SendEmailJob::class, fn (SendEmailJob $job): bool => $job->payload['recipient']['email'] === 'inativo@example.com');
+    }
+
+    public function test_funil_4_update_notifies_again_on_new_update(): void
+    {
+        Queue::fake();
+
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline();
+        $this->advanceFunil($user, $pipelineUuid, 2);
+        $this->advanceFunil($user, $pipelineUuid, 3);
+        $this->advanceFunil($user, $pipelineUuid, 4);
+
+        $this->createResponsavelAltaDirecao([
+            'nome' => 'RESPONSAVEL RECORRENTE',
+            'email' => 'recorrente@example.com',
+        ]);
+
+        $this->actingAs($user, 'sanctum')->putJson("/api/comercial/pipelines/{$pipelineUuid}", [
+            'parecer_analise' => 'APROVADO',
+        ])->assertOk();
+
+        $this->actingAs($user, 'sanctum')->putJson("/api/comercial/pipelines/{$pipelineUuid}", [
+            'observacoes_finais' => 'Segunda atualizacao da analise.',
+        ])->assertOk();
+
+        Queue::assertPushed(SendEmailJob::class, 2);
+    }
+
+    public function test_funil_4_update_with_no_active_responsaveis_does_not_queue_notifications(): void
+    {
+        Queue::fake();
+
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline();
+        $this->advanceFunil($user, $pipelineUuid, 2);
+        $this->advanceFunil($user, $pipelineUuid, 3);
+        $this->advanceFunil($user, $pipelineUuid, 4);
+
+        $this->createResponsavelAltaDirecao([
+            'nome' => 'APENAS INATIVO',
+            'email' => 'apenas-inativo@example.com',
+            'ativo' => false,
+        ]);
+
+        $response = $this->actingAs($user, 'sanctum')->putJson("/api/comercial/pipelines/{$pipelineUuid}", [
+            'limite_desejado' => '99999.99',
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('data.analise_credito.limite_desejado', '99999.99');
+
+        Queue::assertNothingPushed();
+    }
+
     public function test_funil_4_update_returns_422_for_invalid_parecer_analise(): void
     {
         $user = $this->createAuthenticatedUser();
@@ -4007,6 +4140,24 @@ HTML;
             'ativo' => true,
             'telefone' => '65999990000',
             'email' => 'consultor.' . Str::lower(Str::random(5)) . '@example.com',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ], $overrides));
+
+        return $uuid;
+    }
+
+    private function createResponsavelAltaDirecao(array $overrides = []): string
+    {
+        $uuid = (string) Str::uuid();
+        $now = now();
+
+        DB::table('comercial.responsavel_alta_direcao')->insert(array_merge([
+            'uuid' => $uuid,
+            'nome' => 'RESPONSAVEL ' . Str::upper(Str::random(5)),
+            'ativo' => true,
+            'telefone' => '65999991111',
+            'email' => 'responsavel.' . Str::lower(Str::random(5)) . '@example.com',
             'created_at' => $now,
             'updated_at' => $now,
         ], $overrides));
