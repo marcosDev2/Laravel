@@ -5,6 +5,7 @@ namespace App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura
 use App\Enums\FaturaStatus;
 use App\Models\Controladoria\Financeiro\GestaoFinaceira\FinanceiroFatura;
 use App\Repositories\Controladoria\Financeiro\FinanceiroFaturaRepository;
+use App\Services\Controladoria\Contabilidade\GestaoContabil\ContabilizacaoBaixaFinanceiroFaturaService;
 use Carbon\CarbonImmutable;
 use DomainException;
 use Illuminate\Support\Facades\DB;
@@ -12,7 +13,10 @@ use Illuminate\Support\Str;
 
 class BaixaFinanceiroFaturaAction
 {
-    public function __construct(private readonly FinanceiroFaturaRepository $repository)
+    public function __construct(
+        private readonly FinanceiroFaturaRepository $repository,
+        private readonly ContabilizacaoBaixaFinanceiroFaturaService $contabilizacaoBaixaService,
+    )
     {
     }
 
@@ -94,6 +98,13 @@ class BaixaFinanceiroFaturaAction
                 }
 
                 $quitada = $this->repository->update($fatura, $payloadAtualizacao);
+                $this->contabilizarBaixaDiretaSeElegivel(
+                    $quitada,
+                    $valorAjustado,
+                    $dataBaixaValue,
+                    $consumosAdiantamento,
+                    $valoresBaixa
+                );
 
                 $this->registrarMovimentacoesAdiantamento($quitada, $consumosAdiantamento);
 
@@ -120,6 +131,13 @@ class BaixaFinanceiroFaturaAction
                 }
 
                 $quitada = $this->repository->update($fatura, $payloadAtualizacao);
+                $this->contabilizarBaixaDiretaSeElegivel(
+                    $quitada,
+                    $valorAjustado,
+                    $dataBaixaValue,
+                    $consumosAdiantamento,
+                    $valoresBaixa
+                );
 
                 $this->registrarMovimentacoesAdiantamento($quitada, $consumosAdiantamento);
 
@@ -143,6 +161,13 @@ class BaixaFinanceiroFaturaAction
             }
 
             $quitada = $this->repository->update($fatura, $payloadAtualizacao);
+            $this->contabilizarBaixaDiretaSeElegivel(
+                $quitada,
+                $valorPagoEfetivo,
+                $dataBaixaValue,
+                $consumosAdiantamento,
+                $valoresBaixa
+            );
 
             $novaFatura = $this->repository->create($this->replicatePayload($quitada, $valorRestante));
             $this->registrarMovimentacoesAdiantamento($quitada, $consumosAdiantamento);
@@ -355,5 +380,33 @@ class BaixaFinanceiroFaturaAction
         }
 
         return array_values($grouped);
+    }
+
+    /**
+     * Nesta primeira etapa, contabilizamos apenas a baixa direta sem
+     * adiantamento nem ajustes, para evitar lançar caixa/liquidação
+     * incorreta enquanto juros, multa e desconto não possuem regra própria.
+     *
+     * @param  array<int, array{fatura: FinanceiroFatura, valor: float, descricao: ?string}>  $consumosAdiantamento
+     */
+    private function contabilizarBaixaDiretaSeElegivel(
+        FinanceiroFatura $fatura,
+        float $valor,
+        string $dataBaixa,
+        array $consumosAdiantamento,
+        array $valoresBaixa
+    ): void {
+        if ($consumosAdiantamento !== [] || $this->hasAjustesNaBaixa($valoresBaixa)) {
+            return;
+        }
+
+        $this->contabilizacaoBaixaService->contabilizarBaixaDireta($fatura, $valor, $dataBaixa);
+    }
+
+    private function hasAjustesNaBaixa(array $valoresBaixa): bool
+    {
+        return round((float) ($valoresBaixa['juros'] ?? 0), 2) !== 0.0
+            || round((float) ($valoresBaixa['multa'] ?? 0), 2) !== 0.0
+            || round((float) ($valoresBaixa['desconto'] ?? 0), 2) !== 0.0;
     }
 }
