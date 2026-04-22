@@ -7,6 +7,43 @@ use Illuminate\Support\Facades\DB;
 
 class ConsultaLancamentoRepository
 {
+    public function summary(array $filters, string $postoPessoaUuid): array
+    {
+        $query = $this->baseQuery($filters, $postoPessoaUuid);
+
+        $totals = (clone $query)
+            ->select([])
+            ->selectRaw('COALESCE(COUNT(*), 0) as total_documentos')
+            ->selectRaw('COALESCE(SUM(li.valor), 0) as total_valor_lancado')
+            ->first();
+
+        $situacoes = (clone $query)
+            ->select([])
+            ->selectRaw('li.lancamento_status as status')
+            ->selectRaw('COUNT(*) as total_documentos')
+            ->selectRaw('COALESCE(SUM(li.valor), 0) as total_valor')
+            ->groupBy('li.lancamento_status')
+            ->get();
+
+        $produtos = (clone $query)
+            ->select([])
+            ->selectRaw('l.produto_uuid as produto_uuid')
+            ->selectRaw('COALESCE(ps.codigo, \'SEM-CODIGO\') as produto_codigo')
+            ->selectRaw('COALESCE(ps.nome, \'Sem produto\') as produto_nome')
+            ->selectRaw('COUNT(*) as quantidade_documentos')
+            ->selectRaw('COALESCE(SUM(li.valor), 0) as total_valor')
+            ->groupBy('l.produto_uuid', 'ps.codigo', 'ps.nome')
+            ->orderByDesc('quantidade_documentos')
+            ->orderBy('produto_nome')
+            ->get();
+
+        return [
+            'totals' => $totals,
+            'situacoes' => $situacoes,
+            'produtos' => $produtos,
+        ];
+    }
+
     public function paginate(array $filters, string $postoPessoaUuid, int $page, int $perPage): LengthAwarePaginator
     {
         $query = $this->baseQuery($filters, $postoPessoaUuid);

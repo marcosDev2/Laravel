@@ -3,6 +3,8 @@
 namespace Database\Seeders\Crm;
 
 use App\Models\User;
+use App\Models\Autorizacao\Permissao;
+use App\Models\Autorizacao\PermissaoGrupo;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -39,12 +41,35 @@ class PostoConsultaLancamentoSeeder extends Seeder
 
     private const LANCAMENTO_ITEM_UUID = 'b8d38cf0-b7f4-47e3-8de7-9c7d7f764d10';
 
+    private const LANCAMENTO_UUID_LANCADO = '8b0bf706-8189-4b7a-87af-8b0a4d6d9f10';
+
+    private const LANCAMENTO_ITEM_UUID_LANCADO = '1cf0ad1b-6a4b-4b25-9a10-2c2dd4e3a111';
+
+    private const LANCAMENTO_UUID_CANCELADO = '5cb17b8e-2cd4-4d56-a8ad-cf0d14fdc222';
+
+    private const LANCAMENTO_ITEM_UUID_CANCELADO = '6f38cb5e-59d0-4e75-bb2d-bd8d5a9c3333';
+
+    private const GRUPO_PERMISSAO_NOME = 'POSTO SEED';
+
+    private const PERMISSOES = [
+        ['base' => 'POSTO/CONSULTA-LANCAMENTO', 'metodo' => 'GET'],
+        ['base' => 'POSTO/CONSULTA-LANCAMENTO/RESUMO', 'metodo' => 'GET'],
+        ['base' => 'POSTO/CONSULTA-LANCAMENTO/LOGS', 'metodo' => 'GET'],
+        ['base' => 'POSTO/TRANSPORTADORAS', 'metodo' => 'GET'],
+        ['base' => 'LANCAMENTO/HEALTH', 'metodo' => 'GET'],
+        ['base' => 'LANCAMENTO', 'metodo' => 'POST'],
+        ['base' => 'LANCAMENTO/EDITAR', 'metodo' => 'PATCH'],
+        ['base' => 'LANCAMENTO/ANEXOS', 'metodo' => 'POST'],
+        ['base' => 'LANCAMENTO/CANCELAR', 'metodo' => 'PATCH'],
+    ];
+
     public function run(): void
     {
         DB::transaction(function (): void {
             $this->seedUser();
             $this->seedPeopleAndBusiness();
             $this->seedAuthContext();
+            $this->seedPermissionAccess();
             $this->seedReferenceData();
             $this->seedLaunch();
         });
@@ -191,6 +216,70 @@ class PostoConsultaLancamentoSeeder extends Seeder
         ], ['usuario_uuid', 'grupo_empresarial_uuid'], ['updated_at']);
     }
 
+    private function seedPermissionAccess(): void
+    {
+        $tipoPostoUuid = $this->ensureTipoPessoaPosto();
+        $grupo = $this->ensurePermissionGroup($tipoPostoUuid);
+
+        $permissionUuids = [];
+
+        foreach (self::PERMISSOES as $payload) {
+            $permissionUuids[] = $this->ensurePermission($payload['base'], $payload['metodo'])->uuid;
+        }
+
+        $grupo->permissoes()->sync($permissionUuids);
+
+        $user = User::query()->where('uuid', self::USER_UUID)->first();
+        if ($user) {
+            $user->gruposPermissao()->syncWithoutDetaching([$grupo->uuid]);
+        }
+    }
+
+    private function ensurePermissionGroup(string $tipoPostoUuid): PermissaoGrupo
+    {
+        $grupo = PermissaoGrupo::withTrashed()
+            ->whereRaw('upper(grupo_nome) = ?', [mb_strtoupper(self::GRUPO_PERMISSAO_NOME)])
+            ->first();
+
+        $attributes = [
+            'grupo_nome' => self::GRUPO_PERMISSAO_NOME,
+            'nivel_acesso' => 1,
+            'tipo_pessoa_permitido_uuid' => $tipoPostoUuid,
+        ];
+
+        if ($grupo) {
+            if ($grupo->trashed()) {
+                $grupo->restore();
+            }
+
+            $grupo->update($attributes);
+
+            return $grupo;
+        }
+
+        return PermissaoGrupo::create(array_merge($attributes, [
+            'uuid' => self::uuid('grupo-permissao-posto-seed'),
+        ]));
+    }
+
+    private function ensurePermission(string $base, string $metodo): Permissao
+    {
+        $permission = Permissao::query()
+            ->where('base', $base)
+            ->where('metodo', $metodo)
+            ->first();
+
+        if ($permission) {
+            return $permission;
+        }
+
+        return Permissao::create([
+            'base' => $base,
+            'metodo' => $metodo,
+            'campo' => null,
+        ]);
+    }
+
     private function seedReferenceData(): void
     {
         $now = now();
@@ -230,6 +319,20 @@ class PostoConsultaLancamentoSeeder extends Seeder
                 'created_at' => $now,
                 'updated_at' => $now,
             ],
+            [
+                'uuid' => self::LANCAMENTO_UUID_LANCADO,
+                'numero_doc' => '00012348',
+                'produto_uuid' => self::PRODUTO_FRETE_UUID,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ],
+            [
+                'uuid' => self::LANCAMENTO_UUID_CANCELADO,
+                'numero_doc' => '00012349',
+                'produto_uuid' => self::PRODUTO_FRETE_UUID,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ],
         ], ['uuid'], ['numero_doc', 'produto_uuid', 'updated_at']);
 
         DB::table('lancamento.lancamento_item')->upsert([
@@ -254,6 +357,56 @@ class PostoConsultaLancamentoSeeder extends Seeder
                 'fatura_transportadora_uuid' => null,
                 'lancamento_uuid' => self::LANCAMENTO_UUID,
                 'data_aprovacao' => $now,
+                'peso_chegada' => null,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ],
+            [
+                'uuid' => self::LANCAMENTO_ITEM_UUID_LANCADO,
+                'valor' => 512.34,
+                'data' => $now->toDateString(),
+                'lancamento_beneficiario_status' => 'L',
+                'lancamento_status' => 'L',
+                'saldo_residual' => 0,
+                'conferido' => false,
+                'valor_taxa_posto_transp' => 0,
+                'valor_taxa_transportadora' => 0,
+                'cnpj_cpf_beneficiario' => self::POSTO_CNPJ,
+                'token' => 'seed-lancamento-posto-l',
+                'motivo_reprovacao_uuid' => null,
+                'tipo_documento_uuid' => self::TIPO_DOCUMENTO_UUID,
+                'complemento_uuid' => null,
+                'empresa_uuid' => self::POSTO_EMPRESA_UUID,
+                'transportadora_uuid' => self::TRANSPORTADORA_PESSOA_UUID,
+                'faturado_transportadora' => false,
+                'fatura_transportadora_uuid' => null,
+                'lancamento_uuid' => self::LANCAMENTO_UUID_LANCADO,
+                'data_aprovacao' => null,
+                'peso_chegada' => null,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ],
+            [
+                'uuid' => self::LANCAMENTO_ITEM_UUID_CANCELADO,
+                'valor' => 213.21,
+                'data' => $now->toDateString(),
+                'lancamento_beneficiario_status' => 'C',
+                'lancamento_status' => 'C',
+                'saldo_residual' => 0,
+                'conferido' => false,
+                'valor_taxa_posto_transp' => 0,
+                'valor_taxa_transportadora' => 0,
+                'cnpj_cpf_beneficiario' => self::POSTO_CNPJ,
+                'token' => 'seed-lancamento-posto-c',
+                'motivo_reprovacao_uuid' => null,
+                'tipo_documento_uuid' => self::TIPO_DOCUMENTO_UUID,
+                'complemento_uuid' => null,
+                'empresa_uuid' => self::POSTO_EMPRESA_UUID,
+                'transportadora_uuid' => self::TRANSPORTADORA_PESSOA_UUID,
+                'faturado_transportadora' => false,
+                'fatura_transportadora_uuid' => null,
+                'lancamento_uuid' => self::LANCAMENTO_UUID_CANCELADO,
+                'data_aprovacao' => null,
                 'peso_chegada' => null,
                 'created_at' => $now,
                 'updated_at' => $now,
