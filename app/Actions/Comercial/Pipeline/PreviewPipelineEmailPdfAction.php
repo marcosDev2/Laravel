@@ -15,7 +15,7 @@ class PreviewPipelineEmailPdfAction
     ) {
     }
 
-    public function execute(string $uuid, string $tipo): Response
+    public function execute(string $uuid, string $tipo, array $payload = []): Response
     {
         $pipeline = $this->repository->findByUuidWithDetailsOrFail($uuid);
         $pipeline->loadMissing([
@@ -28,17 +28,22 @@ class PreviewPipelineEmailPdfAction
 
         $this->assertCanPreview($pipeline);
 
-        [$filename, $content] = match ($tipo) {
-            'relacao-clientes' => [
-                'relacao-clientes-ativos.pdf',
-                $this->pipelineEmailPdfService->buildRelacaoClientesPdf(),
-            ],
-            'apresentacao-comercial' => [
-                'apresentacao-comercial-proposta.pdf',
-                $this->pipelineEmailPdfService->buildApresentacaoComercialPdf($pipeline),
-            ],
-            default => throw new DomainException('O tipo de preview informado e invalido.'),
-        };
+        if ($tipo === 'relacao-clientes') {
+            $relacaoClientesOptions = $this->pipelineEmailPdfService->resolveRelacaoClientesOptions($payload);
+            $filename = 'relacao-clientes-ativos.pdf';
+            $content = $this->pipelineEmailPdfService->buildRelacaoClientesPdf(
+                $relacaoClientesOptions['incluir_postos'],
+                $relacaoClientesOptions['incluir_transportadoras']
+            );
+        } else {
+            [$filename, $content] = match ($tipo) {
+                'apresentacao-comercial' => [
+                    'apresentacao-comercial-proposta.pdf',
+                    $this->pipelineEmailPdfService->buildApresentacaoComercialPdf($pipeline),
+                ],
+                default => throw new DomainException('O tipo de preview informado e invalido.'),
+            };
+        }
 
         return response($content, 200, [
             'Content-Type' => 'application/pdf',

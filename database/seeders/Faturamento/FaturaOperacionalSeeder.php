@@ -161,10 +161,18 @@ class FaturaOperacionalSeeder extends Seeder
     private function seedFinancialDefaults(): void
     {
         foreach (['emissao', 'consumo'] as $prefix) {
-            $this->upsertHistoricoFinanceiro("{$prefix}.lancamento", HistoricoTipo::ENTRADA);
-            $this->upsertHistoricoFinanceiro("{$prefix}.consumo", HistoricoTipo::SAIDA);
-            $this->upsertCategoriaFinanceira("{$prefix}.lancamento", HistoricoTipo::ENTRADA);
-            $this->upsertCategoriaFinanceira("{$prefix}.consumo", HistoricoTipo::SAIDA);
+            $this->upsertHistoricoFinanceiro("{$prefix}.historico.lancamento", HistoricoTipo::ENTRADA);
+            $this->upsertHistoricoFinanceiro("{$prefix}.historico.consumo", HistoricoTipo::SAIDA);
+            $this->upsertCategoriaFinanceira(
+                "{$prefix}.categoria.lancamento",
+                "faturamento.operacional.financeiro.{$prefix}.historico.lancamento",
+                HistoricoTipo::ENTRADA
+            );
+            $this->upsertCategoriaFinanceira(
+                "{$prefix}.categoria.consumo",
+                "faturamento.operacional.financeiro.{$prefix}.historico.consumo",
+                HistoricoTipo::SAIDA
+            );
             $this->upsertCentroCusto($prefix);
             $this->upsertContaFluxo($prefix);
         }
@@ -196,8 +204,8 @@ class FaturaOperacionalSeeder extends Seeder
                 'uuid' => FaturaOperacionalSeedHelper::uuid("faturamento.operacional.financeiro.{$seed}"),
                 'tipo' => $tipo->value,
                 'descricao' => 'HISTORICO '.strtoupper(str_replace('.', ' ', $seed)),
-                'conta_debito_id' => null,
-                'conta_credito_id' => null,
+                'conta_debito_uuid' => null,
+                'conta_credito_uuid' => null,
                 'created_by' => null,
                 'ativo' => true,
                 'deleted_at' => null,
@@ -209,18 +217,14 @@ class FaturaOperacionalSeeder extends Seeder
         );
     }
 
-    private function upsertCategoriaFinanceira(string $seed, HistoricoTipo $tipo): void
+    private function upsertCategoriaFinanceira(string $seed, string $historicoSeed, HistoricoTipo $tipo): void
     {
         $now = now();
-        $historicoSeed = str_contains($seed, 'lancamento') ? 'historico.lancamento' : 'historico.consumo';
 
         DB::table('controladoria.financeiro_categoria')->upsert(
             [[
                 'uuid' => FaturaOperacionalSeedHelper::uuid("faturamento.operacional.financeiro.{$seed}"),
-                'historico_uuid' => FaturaOperacionalSeedHelper::uuid(
-                    'faturamento.operacional.financeiro.'.
-                    explode('.', $seed)[0].'.'.$historicoSeed
-                ),
+                'historico_uuid' => FaturaOperacionalSeedHelper::uuid($historicoSeed),
                 'descricao' => 'CATEGORIA '.strtoupper(str_replace('.', ' ', $seed)),
                 'tipo' => $tipo->value,
                 'ativo' => true,
@@ -276,38 +280,30 @@ class FaturaOperacionalSeeder extends Seeder
     private function seedLancamentos(): void
     {
         $now = now();
+        $rows = [];
+
+        for ($index = 1; $index <= FaturaOperacionalSeedHelper::TOTAL_ITENS_EMISSAO; $index++) {
+            $rows[] = [
+                'uuid' => FaturaOperacionalSeedHelper::uuid(FaturaOperacionalSeedHelper::lancamentoEmissaoSeed($index)),
+                'numero_doc' => sprintf('FAT-EMI-%03d', $index),
+                'produto_uuid' => ConferenciaSeedHelper::PRODUTO_DOC_FRETE,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ];
+        }
+
+        for ($index = 1; $index <= FaturaOperacionalSeedHelper::TOTAL_ITENS_CONSUMO; $index++) {
+            $rows[] = [
+                'uuid' => FaturaOperacionalSeedHelper::uuid(FaturaOperacionalSeedHelper::lancamentoConsumoSeed($index)),
+                'numero_doc' => sprintf('FAT-CON-%03d', $index),
+                'produto_uuid' => ConferenciaSeedHelper::PRODUTO_CIOT,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ];
+        }
 
         DB::table('lancamento.lancamento')->upsert(
-            [
-                [
-                    'uuid' => FaturaOperacionalSeedHelper::uuid(FaturaOperacionalSeedHelper::LANCAMENTO_EMISSAO_1),
-                    'numero_doc' => 'FAT-EMI-001',
-                    'produto_uuid' => ConferenciaSeedHelper::PRODUTO_DOC_FRETE,
-                    'created_at' => $now,
-                    'updated_at' => $now,
-                ],
-                [
-                    'uuid' => FaturaOperacionalSeedHelper::uuid(FaturaOperacionalSeedHelper::LANCAMENTO_EMISSAO_2),
-                    'numero_doc' => 'FAT-EMI-002',
-                    'produto_uuid' => ConferenciaSeedHelper::PRODUTO_DOC_FRETE,
-                    'created_at' => $now,
-                    'updated_at' => $now,
-                ],
-                [
-                    'uuid' => FaturaOperacionalSeedHelper::uuid(FaturaOperacionalSeedHelper::LANCAMENTO_CONSUMO_1),
-                    'numero_doc' => 'FAT-CON-001',
-                    'produto_uuid' => ConferenciaSeedHelper::PRODUTO_CIOT,
-                    'created_at' => $now,
-                    'updated_at' => $now,
-                ],
-                [
-                    'uuid' => FaturaOperacionalSeedHelper::uuid(FaturaOperacionalSeedHelper::LANCAMENTO_CONSUMO_2),
-                    'numero_doc' => 'FAT-CON-002',
-                    'produto_uuid' => ConferenciaSeedHelper::PRODUTO_CIOT,
-                    'created_at' => $now,
-                    'updated_at' => $now,
-                ],
-            ],
+            $rows,
             ['uuid'],
             ['numero_doc', 'produto_uuid', 'updated_at']
         );
@@ -317,110 +313,18 @@ class FaturaOperacionalSeeder extends Seeder
     {
         $now = now();
         $aprovadoEm = FaturaOperacionalSeedHelper::REFERENCIA_DATA . ' 09:00:00';
+        $rows = [];
+
+        for ($index = 1; $index <= FaturaOperacionalSeedHelper::TOTAL_ITENS_EMISSAO; $index++) {
+            $rows[] = $this->buildEmissaoItemPayload($index, $now, $aprovadoEm);
+        }
+
+        for ($index = 1; $index <= FaturaOperacionalSeedHelper::TOTAL_ITENS_CONSUMO; $index++) {
+            $rows[] = $this->buildConsumoItemPayload($index, $now, $aprovadoEm);
+        }
 
         DB::table('lancamento.lancamento_item')->upsert(
-            [
-                [
-                    'uuid' => FaturaOperacionalSeedHelper::uuid(FaturaOperacionalSeedHelper::ITEM_EMISSAO_1),
-                    'valor' => '1200.00',
-                    'data' => '2026-04-04',
-                    'peso_chegada' => '0.000',
-                    'lancamento_beneficiario_status' => 'A',
-                    'lancamento_status' => 'A',
-                    'saldo_residual' => '1200.00',
-                    'conferido' => true,
-                    'valor_taxa_posto_transp' => '0.00',
-                    'valor_taxa_transportadora' => '0.00',
-                    'cnpj_cpf_beneficiario' => ConferenciaSeedHelper::CNPJ_A,
-                    'token' => 'FAT-EMI-001-SD',
-                    'motivo_reprovacao_uuid' => null,
-                    'tipo_documento_uuid' => ConferenciaSeedHelper::TIPO_SD,
-                    'complemento_uuid' => null,
-                    'empresa_uuid' => ConferenciaSeedHelper::EMPRESA_A,
-                    'transportadora_uuid' => ConferenciaSeedHelper::TRANSPORTADORA_EMPRESA_A,
-                    'faturado_transportadora' => false,
-                    'fatura_transportadora_uuid' => null,
-                    'lancamento_uuid' => FaturaOperacionalSeedHelper::uuid(FaturaOperacionalSeedHelper::LANCAMENTO_EMISSAO_1),
-                    'data_aprovacao' => $aprovadoEm,
-                    'created_at' => $now,
-                    'updated_at' => $now,
-                ],
-                [
-                    'uuid' => FaturaOperacionalSeedHelper::uuid(FaturaOperacionalSeedHelper::ITEM_EMISSAO_2),
-                    'valor' => '800.00',
-                    'data' => '2026-04-05',
-                    'peso_chegada' => '0.000',
-                    'lancamento_beneficiario_status' => 'A',
-                    'lancamento_status' => 'A',
-                    'saldo_residual' => '800.00',
-                    'conferido' => true,
-                    'valor_taxa_posto_transp' => '0.00',
-                    'valor_taxa_transportadora' => '0.00',
-                    'cnpj_cpf_beneficiario' => ConferenciaSeedHelper::CNPJ_A,
-                    'token' => 'FAT-EMI-002-SD',
-                    'motivo_reprovacao_uuid' => null,
-                    'tipo_documento_uuid' => ConferenciaSeedHelper::TIPO_SD,
-                    'complemento_uuid' => null,
-                    'empresa_uuid' => ConferenciaSeedHelper::EMPRESA_A,
-                    'transportadora_uuid' => ConferenciaSeedHelper::TRANSPORTADORA_EMPRESA_B,
-                    'faturado_transportadora' => false,
-                    'fatura_transportadora_uuid' => null,
-                    'lancamento_uuid' => FaturaOperacionalSeedHelper::uuid(FaturaOperacionalSeedHelper::LANCAMENTO_EMISSAO_2),
-                    'data_aprovacao' => $aprovadoEm,
-                    'created_at' => $now,
-                    'updated_at' => $now,
-                ],
-                [
-                    'uuid' => FaturaOperacionalSeedHelper::uuid(FaturaOperacionalSeedHelper::ITEM_CONSUMO_1),
-                    'valor' => '650.00',
-                    'data' => '2026-04-03',
-                    'peso_chegada' => '0.000',
-                    'lancamento_beneficiario_status' => 'A',
-                    'lancamento_status' => 'A',
-                    'saldo_residual' => '650.00',
-                    'conferido' => true,
-                    'valor_taxa_posto_transp' => '5.00',
-                    'valor_taxa_transportadora' => '2.50',
-                    'cnpj_cpf_beneficiario' => ConferenciaSeedHelper::CNPJ_B,
-                    'token' => 'FAT-CON-001-AD',
-                    'motivo_reprovacao_uuid' => null,
-                    'tipo_documento_uuid' => ConferenciaSeedHelper::TIPO_AD,
-                    'complemento_uuid' => null,
-                    'empresa_uuid' => ConferenciaSeedHelper::EMPRESA_B,
-                    'transportadora_uuid' => ConferenciaSeedHelper::TRANSPORTADORA_EMPRESA_C,
-                    'faturado_transportadora' => false,
-                    'fatura_transportadora_uuid' => null,
-                    'lancamento_uuid' => FaturaOperacionalSeedHelper::uuid(FaturaOperacionalSeedHelper::LANCAMENTO_CONSUMO_1),
-                    'data_aprovacao' => $aprovadoEm,
-                    'created_at' => $now,
-                    'updated_at' => $now,
-                ],
-                [
-                    'uuid' => FaturaOperacionalSeedHelper::uuid(FaturaOperacionalSeedHelper::ITEM_CONSUMO_2),
-                    'valor' => '500.00',
-                    'data' => '2026-04-05',
-                    'peso_chegada' => '0.000',
-                    'lancamento_beneficiario_status' => 'A',
-                    'lancamento_status' => 'A',
-                    'saldo_residual' => '500.00',
-                    'conferido' => true,
-                    'valor_taxa_posto_transp' => '5.00',
-                    'valor_taxa_transportadora' => '2.50',
-                    'cnpj_cpf_beneficiario' => ConferenciaSeedHelper::CNPJ_B,
-                    'token' => 'FAT-CON-002-AD',
-                    'motivo_reprovacao_uuid' => null,
-                    'tipo_documento_uuid' => ConferenciaSeedHelper::TIPO_AD,
-                    'complemento_uuid' => null,
-                    'empresa_uuid' => ConferenciaSeedHelper::EMPRESA_B,
-                    'transportadora_uuid' => ConferenciaSeedHelper::TRANSPORTADORA_EMPRESA_D,
-                    'faturado_transportadora' => false,
-                    'fatura_transportadora_uuid' => null,
-                    'lancamento_uuid' => FaturaOperacionalSeedHelper::uuid(FaturaOperacionalSeedHelper::LANCAMENTO_CONSUMO_2),
-                    'data_aprovacao' => $aprovadoEm,
-                    'created_at' => $now,
-                    'updated_at' => $now,
-                ],
-            ],
+            $rows,
             ['uuid'],
             [
                 'valor',
@@ -450,34 +354,18 @@ class FaturaOperacionalSeeder extends Seeder
     private function seedOperacoes(): void
     {
         $now = now();
+        $rows = [];
+
+        for ($index = 1; $index <= FaturaOperacionalSeedHelper::TOTAL_OPERACOES_EMISSAO; $index++) {
+            $rows[] = $this->buildEmissaoOperacaoPayload($index, $now);
+        }
+
+        for ($index = 1; $index <= FaturaOperacionalSeedHelper::TOTAL_OPERACOES_CONSUMO; $index++) {
+            $rows[] = $this->buildConsumoOperacaoPayload($index, $now);
+        }
 
         DB::table('lancamento.operacoes')->upsert(
-            [
-                [
-                    'uuid' => FaturaOperacionalSeedHelper::uuid(FaturaOperacionalSeedHelper::OPERACAO_EMISSAO_1),
-                    'valor_utilizado' => '450.00',
-                    'valor_taxa_beneficiario' => '0.00',
-                    'data_utilizacao' => FaturaOperacionalSeedHelper::REFERENCIA_DATA,
-                    'faturado' => false,
-                    'beneficiario_uuid' => ConferenciaSeedHelper::BENEFICIARIO_A,
-                    'fatura_uuid' => null,
-                    'lancamento_item_uuid' => FaturaOperacionalSeedHelper::uuid(FaturaOperacionalSeedHelper::ITEM_EMISSAO_1),
-                    'created_at' => $now,
-                    'updated_at' => $now,
-                ],
-                [
-                    'uuid' => FaturaOperacionalSeedHelper::uuid(FaturaOperacionalSeedHelper::OPERACAO_CONSUMO_1),
-                    'valor_utilizado' => '650.00',
-                    'valor_taxa_beneficiario' => '5.00',
-                    'data_utilizacao' => FaturaOperacionalSeedHelper::REFERENCIA_DATA,
-                    'faturado' => false,
-                    'beneficiario_uuid' => ConferenciaSeedHelper::BENEFICIARIO_B,
-                    'fatura_uuid' => null,
-                    'lancamento_item_uuid' => FaturaOperacionalSeedHelper::uuid(FaturaOperacionalSeedHelper::ITEM_CONSUMO_1),
-                    'created_at' => $now,
-                    'updated_at' => $now,
-                ],
-            ],
+            $rows,
             ['uuid'],
             [
                 'valor_utilizado',
@@ -490,5 +378,169 @@ class FaturaOperacionalSeeder extends Seeder
                 'updated_at',
             ]
         );
+    }
+
+    private function buildEmissaoItemPayload(int $index, mixed $now, string $aprovadoEm): array
+    {
+        $transportadoras = [
+            ConferenciaSeedHelper::TRANSPORTADORA_EMPRESA_A,
+            ConferenciaSeedHelper::TRANSPORTADORA_EMPRESA_B,
+            ConferenciaSeedHelper::TRANSPORTADORA_EMPRESA_C,
+            ConferenciaSeedHelper::TRANSPORTADORA_EMPRESA_D,
+        ];
+
+        return [
+            'uuid' => FaturaOperacionalSeedHelper::uuid(FaturaOperacionalSeedHelper::itemEmissaoSeed($index)),
+            'valor' => $this->resolveEmissaoItemValor($index),
+            'data' => $this->resolveEmissaoItemData($index),
+            'peso_chegada' => '0.000',
+            'lancamento_beneficiario_status' => 'A',
+            'lancamento_status' => 'A',
+            'saldo_residual' => $this->resolveEmissaoItemValor($index),
+            'conferido' => true,
+            'valor_taxa_posto_transp' => '0.00',
+            'valor_taxa_transportadora' => '0.00',
+            'cnpj_cpf_beneficiario' => ConferenciaSeedHelper::CNPJ_A,
+            'token' => sprintf('FAT-EMI-%03d-SD', $index),
+            'motivo_reprovacao_uuid' => null,
+            'tipo_documento_uuid' => ConferenciaSeedHelper::TIPO_SD,
+            'complemento_uuid' => null,
+            'empresa_uuid' => ConferenciaSeedHelper::EMPRESA_A,
+            'transportadora_uuid' => $transportadoras[($index - 1) % count($transportadoras)],
+            'faturado_transportadora' => false,
+            'fatura_transportadora_uuid' => null,
+            'lancamento_uuid' => FaturaOperacionalSeedHelper::uuid(FaturaOperacionalSeedHelper::lancamentoEmissaoSeed($index)),
+            'data_aprovacao' => $aprovadoEm,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ];
+    }
+
+    private function buildConsumoItemPayload(int $index, mixed $now, string $aprovadoEm): array
+    {
+        $transportadoras = [
+            ConferenciaSeedHelper::TRANSPORTADORA_EMPRESA_C,
+            ConferenciaSeedHelper::TRANSPORTADORA_EMPRESA_D,
+            ConferenciaSeedHelper::TRANSPORTADORA_EMPRESA_A,
+            ConferenciaSeedHelper::TRANSPORTADORA_EMPRESA_B,
+        ];
+
+        return [
+            'uuid' => FaturaOperacionalSeedHelper::uuid(FaturaOperacionalSeedHelper::itemConsumoSeed($index)),
+            'valor' => $this->resolveConsumoItemValor($index),
+            'data' => $this->resolveConsumoItemData($index),
+            'peso_chegada' => '0.000',
+            'lancamento_beneficiario_status' => 'A',
+            'lancamento_status' => 'A',
+            'saldo_residual' => $this->resolveConsumoItemValor($index),
+            'conferido' => true,
+            'valor_taxa_posto_transp' => '5.00',
+            'valor_taxa_transportadora' => '2.50',
+            'cnpj_cpf_beneficiario' => ConferenciaSeedHelper::CNPJ_B,
+            'token' => sprintf('FAT-CON-%03d-AD', $index),
+            'motivo_reprovacao_uuid' => null,
+            'tipo_documento_uuid' => ConferenciaSeedHelper::TIPO_AD,
+            'complemento_uuid' => null,
+            'empresa_uuid' => ConferenciaSeedHelper::EMPRESA_B,
+            'transportadora_uuid' => $transportadoras[($index - 1) % count($transportadoras)],
+            'faturado_transportadora' => false,
+            'fatura_transportadora_uuid' => null,
+            'lancamento_uuid' => FaturaOperacionalSeedHelper::uuid(FaturaOperacionalSeedHelper::lancamentoConsumoSeed($index)),
+            'data_aprovacao' => $aprovadoEm,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ];
+    }
+
+    private function buildEmissaoOperacaoPayload(int $index, mixed $now): array
+    {
+        return [
+            'uuid' => FaturaOperacionalSeedHelper::uuid(FaturaOperacionalSeedHelper::operacaoEmissaoSeed($index)),
+            'valor_utilizado' => $this->resolveEmissaoOperacaoValor($index),
+            'valor_taxa_beneficiario' => '0.00',
+            'data_utilizacao' => FaturaOperacionalSeedHelper::REFERENCIA_DATA,
+            'faturado' => false,
+            'beneficiario_uuid' => ConferenciaSeedHelper::BENEFICIARIO_A,
+            'fatura_uuid' => null,
+            'lancamento_item_uuid' => FaturaOperacionalSeedHelper::uuid(
+                FaturaOperacionalSeedHelper::itemEmissaoSeed($this->resolveEmissaoOperacaoItemIndex($index))
+            ),
+            'created_at' => $now,
+            'updated_at' => $now,
+        ];
+    }
+
+    private function buildConsumoOperacaoPayload(int $index, mixed $now): array
+    {
+        $itemIndex = $this->resolveConsumoOperacaoItemIndex($index);
+
+        return [
+            'uuid' => FaturaOperacionalSeedHelper::uuid(FaturaOperacionalSeedHelper::operacaoConsumoSeed($index)),
+            'valor_utilizado' => $this->resolveConsumoItemValor($itemIndex),
+            'valor_taxa_beneficiario' => '5.00',
+            'data_utilizacao' => FaturaOperacionalSeedHelper::REFERENCIA_DATA,
+            'faturado' => false,
+            'beneficiario_uuid' => ConferenciaSeedHelper::BENEFICIARIO_B,
+            'fatura_uuid' => null,
+            'lancamento_item_uuid' => FaturaOperacionalSeedHelper::uuid(
+                FaturaOperacionalSeedHelper::itemConsumoSeed($itemIndex)
+            ),
+            'created_at' => $now,
+            'updated_at' => $now,
+        ];
+    }
+
+    private function resolveEmissaoItemValor(int $index): string
+    {
+        return match ($index) {
+            1 => '1200.00',
+            2 => '800.00',
+            default => number_format(200 + ($index * 50), 2, '.', ''),
+        };
+    }
+
+    private function resolveConsumoItemValor(int $index): string
+    {
+        return match ($index) {
+            1 => '650.00',
+            2 => '500.00',
+            default => number_format(180 + ($index * 40), 2, '.', ''),
+        };
+    }
+
+    private function resolveEmissaoItemData(int $index): string
+    {
+        return match ($index) {
+            1 => '2026-04-04',
+            2 => '2026-04-05',
+            default => sprintf('2026-04-0%d', (($index - 3) % 5) + 1),
+        };
+    }
+
+    private function resolveConsumoItemData(int $index): string
+    {
+        return match ($index) {
+            1 => '2026-04-03',
+            2 => '2026-04-05',
+            default => sprintf('2026-04-0%d', (($index - 2) % 5) + 1),
+        };
+    }
+
+    private function resolveEmissaoOperacaoItemIndex(int $index): int
+    {
+        return [1, 3, 4, 5, 6, 7][$index - 1];
+    }
+
+    private function resolveConsumoOperacaoItemIndex(int $index): int
+    {
+        return [1, 3, 4, 5, 6, 7, 8][$index - 1];
+    }
+
+    private function resolveEmissaoOperacaoValor(int $index): string
+    {
+        return match ($index) {
+            1 => '450.00',
+            default => number_format(100 + ($index * 25), 2, '.', ''),
+        };
     }
 }

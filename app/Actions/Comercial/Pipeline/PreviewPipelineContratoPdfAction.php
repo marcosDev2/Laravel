@@ -25,7 +25,7 @@ class PreviewPipelineContratoPdfAction
             'consultorVenda',
             'pessoa.juridica',
             'pessoa.emails',
-            'pessoa.sociosVinculos.pessoaSocio.emails',
+            'contratoParticipantes.pessoa',
             'produtos.produtoServico',
             'produtos.detalhe.tipoFaturamento',
         ]);

@@ -9,7 +9,8 @@ class ParametroFaturaRepository
 {
     private const GENERATION_RELATIONS = [
         'pessoa.juridica',
-        'produtoServico.empresa',
+        'pessoa.pessoaEmpresa',
+        'produtoServico',
         'tipoFaturamento.dias.planoPagamento',
         'tipoFaturamento.dias.execucaoDias',
         'tipoFaturamento.origemDocumentos',

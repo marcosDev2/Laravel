@@ -36,7 +36,7 @@ class AuthController extends Controller
     public function __construct(
         private readonly AuthRepository $repository,
         private readonly LoginAction $loginAction,
-        private readonly MePermissoesAction $mePermissoesAction,
+        // private readonly MePermissoesAction $mePermissoesAction,
         private readonly GetCurrentTermsOfUseAction $getCurrentTermsOfUseAction,
         private readonly AcceptTermsOfUseAction $acceptTermsOfUseAction,
         private readonly RefreshTokenAction $refreshAction,

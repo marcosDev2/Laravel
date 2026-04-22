@@ -21,6 +21,7 @@ class SaldoInicialContaSeeder extends Seeder
             ->get(['uuid']);
 
         $vinculos = EmpresaPlanoDeContas::query()
+            ->with('empresa:uuid,pessoa_uuid')
             ->whereIn('plano_de_contas_uuid', $planosBancarios->pluck('uuid'))
             ->get(['uuid', 'empresa_uuid']);
 
@@ -33,6 +34,7 @@ class SaldoInicialContaSeeder extends Seeder
                 [
                     'uuid' => (string) Str::uuid(),
                     'empresa_uuid' => $v->empresa_uuid,
+                    'uuid_pessoa' => $v->empresa?->pessoa_uuid,
                     'saldo' => 1000,
                 ]
             );

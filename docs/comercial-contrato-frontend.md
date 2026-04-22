@@ -7,6 +7,7 @@ Esta documentacao descreve o que o frontend precisa implementar para consumir o 
 Permitir que o frontend:
 
 - envie o contrato para assinatura quando a pipeline estiver no funil `5`
+- cadastre participantes do contrato antes do envio
 - exiba o status atual do contrato no detalhe da pipeline
 - atualize a interface apos o envio
 - trate corretamente os estados do contrato sem implementar regra de DocuSign no frontend
@@ -16,6 +17,7 @@ Permitir que o frontend:
 O backend passou a expor:
 
 - rota de preview do contrato em PDF
+- rota unica de cadastro de participantes do contrato
 - rota de envio de contrato para assinatura
 - bloco `contrato` no `GET /api/comercial/pipelines/{uuid}`
 - atualizacao automatica do status via webhook da DocuSign
@@ -25,6 +27,8 @@ O backend passou a expor:
 
 - o contrato so pode ser enviado quando a pipeline estiver no funil `5`
 - o contrato nao usa `pipeline_documento`
+- fiadores e representantes legais sao participantes exclusivos do contrato
+- participantes do contrato sao vinculados a `crm.pessoa`, mas nao usam o fluxo de socios da pessoa da pipeline
 - o frontend nao deve chamar webhook da DocuSign
 - o frontend nao deve avancar manualmente a pipeline para o funil `6` por causa do contrato
 - a mudanca para o funil `6` acontece no backend quando o contrato chegar em `completed`
@@ -98,8 +102,9 @@ POST /api/comercial/pipelines/{uuid}/contrato/enviar
 
 - funciona apenas com pipeline ativa
 - funciona apenas com pipeline no funil `5`
-- exige que a pessoa da pipeline tenha e-mail principal ativo
-- se houver socios com e-mail principal ativo, eles entram como signatarios adicionais
+- exige ao menos um participante cadastrado em `contrato/participantes`
+- os signatarios sao somente os participantes cadastrados no contrato
+- cliente e socios da pessoa da pipeline nao entram automaticamente como signatarios
 - se ja existir contrato com status `sent` ou `delivered`, o backend bloqueia novo envio
 - se o contrato ja estiver `completed`, o backend bloqueia novo envio
 
@@ -128,7 +133,7 @@ POST /api/comercial/pipelines/{uuid}/contrato/enviar
 
 - `422` com mensagem se a pipeline nao estiver ativa
 - `422` com mensagem se a pipeline nao estiver no funil `5`
-- `422` com mensagem se nao houver e-mail principal ativo na pessoa
+- `422` com mensagem se nao houver participante cadastrado
 - `422` com mensagem se ja existir contrato em andamento
 - `422` com mensagem se o contrato ja tiver sido concluido
 
@@ -152,9 +157,67 @@ POST /api/comercial/pipelines/{uuid}/contrato/enviar
 }
 ```
 
+### GET `/api/comercial/pipelines/{uuid}/contrato/participantes`
+
+Lista os participantes que serao usados como signatarios do contrato.
+
+#### Resposta de sucesso
+
+```json
+{
+  "data": {
+    "pipeline_uuid": "a2d8bd6c-efd6-44df-ab47-5f95cab4b922",
+    "participantes": [
+      {
+        "uuid": "uuid",
+        "pessoa_uuid": "uuid",
+        "tipo": "REPRESENTANTE_LEGAL",
+        "nome": "JOAO SILVA",
+        "cpf_cnpj": "12345678901",
+        "email": "joao@example.com"
+      }
+    ]
+  }
+}
+```
+
+### PUT `/api/comercial/pipelines/{uuid}/contrato/participantes`
+
+Substitui a lista inteira de participantes do contrato.
+
+#### Body JSON
+
+```json
+{
+  "participantes": [
+    {
+      "tipo": "REPRESENTANTE_LEGAL",
+      "nome": "Joao Silva",
+      "cpf_cnpj": "12345678901",
+      "email": "joao@example.com"
+    },
+    {
+      "tipo": "FIADOR",
+      "nome": "Maria Souza",
+      "cpf_cnpj": "98765432100",
+      "email": "maria@example.com"
+    }
+  ]
+}
+```
+
+#### Regras de negocio
+
+- funciona apenas com pipeline ativa no funil `5`
+- bloqueia alteracao se o contrato estiver `sent`, `delivered` ou `completed`
+- permite alteracao se ainda nao houver contrato ou se o status estiver `declined`
+- se o CPF/CNPJ ja existir em `crm.pessoa`, o backend reutiliza a pessoa e marca a flag do tipo
+- se nao existir pessoa com o CPF/CNPJ, o backend cria a pessoa e um e-mail principal ativo
+- tipos validos: `REPRESENTANTE_LEGAL` e `FIADOR`
+
 ### GET `/api/comercial/pipelines/{uuid}`
 
-O detalhe da pipeline agora inclui o bloco `contrato`.
+O detalhe da pipeline inclui o bloco `contrato`, mesmo antes do envio.
 
 #### Exemplo
 
@@ -166,13 +229,23 @@ O detalhe da pipeline agora inclui o bloco `contrato`.
     "funil_titulo": "Contrato",
     "contrato": {
       "status": "sent",
-      "assinado_em": null
+      "assinado_em": null,
+      "participantes": [
+        {
+          "uuid": "uuid",
+          "pessoa_uuid": "uuid",
+          "tipo": "FIADOR",
+          "nome": "MARIA SOUZA",
+          "cpf_cnpj": "98765432100",
+          "email": "maria@example.com"
+        }
+      ]
     }
   }
 }
 ```
 
-#### Quando ainda nao existe contrato
+#### Quando ainda nao existe contrato enviado
 
 ```json
 {
@@ -180,7 +253,11 @@ O detalhe da pipeline agora inclui o bloco `contrato`.
     "uuid": "a2d8bd6c-efd6-44df-ab47-5f95cab4b922",
     "funil": 5,
     "funil_titulo": "Contrato",
-    "contrato": null
+    "contrato": {
+      "status": null,
+      "assinado_em": null,
+      "participantes": []
+    }
   }
 }
 ```
@@ -198,7 +275,7 @@ Os status que o frontend deve considerar sao:
 ### Significado prático
 
 - `null`
-  - contrato ainda nao enviado
+  - contrato ainda nao enviado; neste caso `contrato.status` vem `null`
 - `sent`
   - contrato enviado para assinatura
 - `delivered`
@@ -217,9 +294,10 @@ Os status que o frontend deve considerar sao:
 - nao exibir CTA principal de envio de contrato
 - exibir apenas informacao se o bloco `contrato` vier preenchido
 
-### 2. Quando `funil === 5` e `contrato === null`
+### 2. Quando `funil === 5` e `contrato.status === null`
 
 - exibir acao `Visualizar contrato`
+- permitir cadastrar participantes em `contrato/participantes`
 - exibir botao `Enviar contrato para assinatura`
 - ao clicar em visualizar, chamar `GET /contrato/preview`
 - ao clicar, chamar `POST /contrato/enviar`
@@ -260,7 +338,7 @@ Como o status vem da DocuSign por webhook para o backend, o frontend pode escolh
 ## O que o frontend nao precisa fazer
 
 - nao precisa integrar diretamente com a API da DocuSign
-- nao precisa calcular quem sao os signatarios
+- nao precisa buscar signatarios em socios ou pessoa da pipeline
 - nao precisa montar PDF
 - nao precisa ouvir webhook
 - nao precisa avancar a pipeline para `6`
@@ -270,7 +348,7 @@ Como o status vem da DocuSign por webhook para o backend, o frontend pode escolh
 ## O que o backend faz internamente
 
 - gera o PDF do contrato
-- escolhe os signatarios
+- usa os participantes do contrato como signatarios
 - cria o envelope na DocuSign
 - salva `envelope_id`
 - recebe o webhook de atualizacao
@@ -281,6 +359,7 @@ Como o status vem da DocuSign por webhook para o backend, o frontend pode escolh
 ## Checklist de implementacao no frontend
 
 - exibir o bloco `contrato` no detalhe da pipeline
+- implementar cadastro de participantes com `GET/PUT /api/comercial/pipelines/{uuid}/contrato/participantes`
 - oferecer preview do contrato no funil `5`
 - mostrar CTA de envio apenas no funil `5`
 - chamar `GET /api/comercial/pipelines/{uuid}/contrato/preview` para abrir o PDF
