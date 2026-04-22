@@ -1808,7 +1808,12 @@ class PipelineCrudTest extends TestCase
     public function test_show_returns_contrato_participantes_before_contract_is_sent(): void
     {
         $user = $this->createAuthenticatedUser();
-        $pipelineUuid = $this->createPipelineRow(['funil' => 5]);
+        $pessoaUuid = $this->createPessoaCard();
+        $this->createPessoaEndereco($pessoaUuid, 'Cuiaba', 'MT');
+        $pipelineUuid = $this->createPipelineRow([
+            'funil' => 5,
+            'pessoa_uuid' => $pessoaUuid,
+        ]);
         $participanteUuid = $this->createContratoParticipante(
             $pipelineUuid,
             'REPRESENTANTE_LEGAL',
@@ -1832,6 +1837,8 @@ class PipelineCrudTest extends TestCase
         $response->assertOk()
             ->assertJsonPath('data.contrato.status', null)
             ->assertJsonPath('data.contrato.assinado_em', null)
+            ->assertJsonPath('data.contrato.cidade', 'Cuiaba')
+            ->assertJsonPath('data.contrato.estado', 'MT')
             ->assertJsonPath('data.contrato.participantes.0.uuid', $participanteUuid)
             ->assertJsonPath('data.contrato.participantes.0.tipo', 'REPRESENTANTE_LEGAL')
             ->assertJsonPath('data.contrato.participantes.0.email', 'representante.show@example.com');
@@ -3090,8 +3097,11 @@ class PipelineCrudTest extends TestCase
     public function test_show_returns_contrato_block_when_pipeline_has_contract(): void
     {
         $user = $this->createAuthenticatedUser();
+        $pessoaUuid = $this->createPessoaCard();
+        $this->createPessoaEndereco($pessoaUuid, 'Rondonopolis', 'MT');
         $pipelineUuid = $this->createPipelineRow([
             'funil' => 5,
+            'pessoa_uuid' => $pessoaUuid,
         ]);
         $signedAt = Carbon::parse('2026-04-16 14:30:00');
 
@@ -3105,7 +3115,9 @@ class PipelineCrudTest extends TestCase
 
         $response->assertOk()
             ->assertJsonPath('data.contrato.status', 'completed')
-            ->assertJsonPath('data.contrato.assinado_em', $signedAt->toISOString());
+            ->assertJsonPath('data.contrato.assinado_em', $signedAt->toISOString())
+            ->assertJsonPath('data.contrato.cidade', 'Rondonopolis')
+            ->assertJsonPath('data.contrato.estado', 'MT');
     }
 
     public function test_funil_4_parecer_route_requires_motivo_reprovacao_and_inactivates_pipeline_when_reprovado(): void

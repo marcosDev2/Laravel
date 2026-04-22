@@ -525,6 +525,7 @@ class PipelineRepository
         return [
             'canalOrigem',
             'pessoa',
+            'pessoa.enderecos.cidade.estado',
             'pessoa.sociosVinculos.pessoaSocio',
             'pessoa.sociosVinculos.pessoaSocio.socio.documentos',
             'pessoa.sociosVinculos.qualificacaoSocio',
