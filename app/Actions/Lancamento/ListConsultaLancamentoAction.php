@@ -82,6 +82,11 @@ class ListConsultaLancamentoAction
         ];
     }
 
+    public function summary(string $postoPessoaUuid, array $filters): array
+    {
+        return $this->repository->summary($filters, $postoPessoaUuid);
+    }
+
     private function meta(LengthAwarePaginator $paginator): array
     {
         return [

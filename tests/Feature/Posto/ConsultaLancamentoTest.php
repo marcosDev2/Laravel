@@ -65,6 +65,18 @@ class ConsultaLancamentoTest extends TestCase
         );
 
         $this->createLancamentoItem(
+            empresaUuid: $posto['empresa_uuid'],
+            transportadoraUuid: $transportadora['pessoa_uuid'],
+            tipoDocumentoUuid: $tipoDocumentoUuid,
+            postoCnpj: $posto['cpf_cnpj'],
+            numeroDoc: '12301',
+            status: 'C',
+            valor: '111.11',
+            faturadoTransportadora: false,
+            createdAt: now()->subMinutes(2),
+        );
+
+        $this->createLancamentoItem(
             empresaUuid: $outroPosto['empresa_uuid'],
             transportadoraUuid: $transportadora['pessoa_uuid'],
             tipoDocumentoUuid: $tipoDocumentoUuid,
@@ -82,7 +94,7 @@ class ConsultaLancamentoTest extends TestCase
             'contexto_tipo_pessoa' => 'posto',
             'contexto_pessoa_uuid' => $posto['pessoa_uuid'],
         ]), 'sanctum')->getJson(
-            '/api/posto/consulta-lancamento?numero_doc=123&status=A,L&produto=FRETE_DIGITAL&page=1&per_page=10'
+            '/api/posto/consulta-lancamento?numero_doc=123&status=A,L,C&produto=FRETE_DIGITAL&page=1&per_page=10'
         );
 
         $response->assertOk()
@@ -127,7 +139,7 @@ class ConsultaLancamentoTest extends TestCase
             ->assertJsonPath('data.0.razao_social_posto', 'AUTO POSTO TESTE')
             ->assertJsonPath('data.0.transportadoras.0.razao_social_transportadora', 'TRANSPORTADORA TESTE')
             ->assertJsonPath('data.0.transportadoras.0.cpf_cnpj_transportadora', $transportadora['cpf_cnpj'])
-            ->assertJsonCount(2, 'data.0.transportadoras.0.docs')
+            ->assertJsonCount(3, 'data.0.transportadoras.0.docs')
             ->assertJsonPath('data.0.transportadoras.0.docs.0.produto_codigo', 'FRETE_DIGITAL')
             ->assertJsonPath('data.0.transportadoras.0.docs.0.numero_doc', '12399')
             ->assertJsonPath('data.0.transportadoras.0.docs.0.data_lancamento', '2026-04-08 10:30:40')
@@ -135,6 +147,99 @@ class ConsultaLancamentoTest extends TestCase
             ->assertJsonPath('data.0.transportadoras.0.docs.1.numero_doc', '12345')
             ->assertJsonPath('data.0.transportadoras.0.docs.1.data_lancamento', '2026-04-08 10:29:40')
             ->assertJsonPath('data.0.transportadoras.0.docs.1.fat_transp', true);
+    }
+
+    public function test_resumo_returns_only_dashboard_totals(): void
+    {
+        $user = $this->createUser();
+        $posto = $this->createPosto('AUTO POSTO TESTE');
+        $transportadora = $this->createTransportadora('TRANSPORTADORA TESTE');
+        $tipoDocumentoUuid = $this->createTipoDocumento('SALDO', 'SD');
+
+        $this->createProduto(self::PRODUTO_FRETE_UUID, 'FRETE_DIGITAL', 'FRETE DIGITAL', $posto['pessoa_uuid']);
+        $this->createProduto(self::PRODUTO_FRETE_UUID_ALTERNATIVO, 'OUTRO_PRODUTO', 'OUTRO PRODUTO', $posto['pessoa_uuid']);
+
+        $this->createLancamentoItem(
+            empresaUuid: $posto['empresa_uuid'],
+            transportadoraUuid: $transportadora['pessoa_uuid'],
+            tipoDocumentoUuid: $tipoDocumentoUuid,
+            postoCnpj: $posto['cpf_cnpj'],
+            numeroDoc: '12345',
+            status: 'A',
+            valor: '1234.56',
+            faturadoTransportadora: true,
+            createdAt: now()->subMinute(),
+        );
+
+        $this->createLancamentoItem(
+            empresaUuid: $posto['empresa_uuid'],
+            transportadoraUuid: $transportadora['pessoa_uuid'],
+            tipoDocumentoUuid: $tipoDocumentoUuid,
+            postoCnpj: $posto['cpf_cnpj'],
+            numeroDoc: '12399',
+            status: 'L',
+            valor: '456.78',
+            faturadoTransportadora: false,
+            createdAt: now(),
+        );
+
+        $this->createLancamentoItem(
+            empresaUuid: $posto['empresa_uuid'],
+            transportadoraUuid: $transportadora['pessoa_uuid'],
+            tipoDocumentoUuid: $tipoDocumentoUuid,
+            postoCnpj: $posto['cpf_cnpj'],
+            numeroDoc: '12301',
+            status: 'C',
+            valor: '111.11',
+            faturadoTransportadora: false,
+            createdAt: now()->subMinutes(2),
+            produtoUuid: self::PRODUTO_FRETE_UUID_ALTERNATIVO,
+        );
+
+        $this->createAuthContextForPosto($user->uuid, $posto['pessoa_uuid']);
+
+        $response = $this->actingAs($this->userWithContext($user, [
+            'contexto_tipo_pessoa' => 'posto',
+            'contexto_pessoa_uuid' => $posto['pessoa_uuid'],
+        ]), 'sanctum')->getJson('/api/posto/consulta-lancamento/resumo?numero_doc=123&status=A,L,C');
+
+        $response->assertOk()
+            ->assertJsonStructure([
+                'total_documentos',
+                'total_valor_lancado',
+                'produtos' => [
+                    [
+                        'produto_uuid',
+                        'codigo',
+                        'nome',
+                        'quantidade_documentos',
+                        'total_valor',
+                    ],
+                ],
+                'situacoes' => [
+                    'lancado',
+                    'aprovado',
+                    'reprovado',
+                    'cancelado',
+                    'digitalizacao',
+                    'bloqueado',
+                ],
+            ])
+            ->assertJsonPath('total_documentos', 3)
+            ->assertJsonPath('total_valor_lancado', '1802.45')
+            ->assertJsonCount(2, 'produtos')
+            ->assertJsonPath('produtos.0.codigo', 'FRETE_DIGITAL')
+            ->assertJsonPath('produtos.0.quantidade_documentos', 2)
+            ->assertJsonPath('produtos.0.total_valor', '1691.34')
+            ->assertJsonPath('produtos.1.codigo', 'OUTRO_PRODUTO')
+            ->assertJsonPath('produtos.1.quantidade_documentos', 1)
+            ->assertJsonPath('produtos.1.total_valor', '111.11')
+            ->assertJsonPath('situacoes.aprovado.total_documentos', 1)
+            ->assertJsonPath('situacoes.aprovado.total_valor', '1234.56')
+            ->assertJsonPath('situacoes.lancado.total_documentos', 1)
+            ->assertJsonPath('situacoes.lancado.total_valor', '456.78')
+            ->assertJsonPath('situacoes.cancelado.total_documentos', 1)
+            ->assertJsonPath('situacoes.cancelado.total_valor', '111.11');
     }
 
     public function test_index_rejects_invalid_filters(): void
@@ -454,6 +559,15 @@ class ConsultaLancamentoTest extends TestCase
     {
         $route = app('router')->getRoutes()->match(
             Request::create('/api/posto/consulta-lancamento/'.Str::uuid(), 'GET')
+        );
+
+        $this->assertContains('auth:sanctum', $route->gatherMiddleware());
+    }
+
+    public function test_resumo_route_uses_sanctum_middleware(): void
+    {
+        $route = app('router')->getRoutes()->match(
+            Request::create('/api/posto/consulta-lancamento/resumo', 'GET')
         );
 
         $this->assertContains('auth:sanctum', $route->gatherMiddleware());

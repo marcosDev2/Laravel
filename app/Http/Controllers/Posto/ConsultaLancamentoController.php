@@ -26,6 +26,13 @@ class ConsultaLancamentoController extends Controller
         return response()->json($this->action->execute($postoPessoaUuid, $request->validated()));
     }
 
+    public function resumo(ConsultaLancamentoRequest $request): JsonResponse
+    {
+        $postoPessoaUuid = $this->resolvePostoContext($request);
+
+        return response()->json($this->action->resumo($postoPessoaUuid, $request->validated()));
+    }
+
     public function show(Request $request, string $uuid): JsonResponse
     {
         $postoPessoaUuid = $this->resolvePostoContext($request);
