@@ -8,6 +8,7 @@ Route::prefix('mobile-register-init')->group(function () {
     Route::post('/pessoa-juridica/token', [MobileRegisterInitController::class, 'sendTokenPessoaJuridica']);
     Route::post('/validar-token', [MobileRegisterInitController::class, 'validateToken']);
     Route::post('/verificar-cadastro', [MobileRegisterInitController::class, 'checkDocument']);
+    Route::post('/verificar-email', [MobileRegisterInitController::class, 'checkEmail']);
     Route::post('/pessoa-fisica/cadastro', [MobileRegisterInitController::class, 'registerPessoaFisica']);
     Route::post('/pessoa-juridica/cadastro', [MobileRegisterInitController::class, 'registerPessoaJuridica']);
     Route::get('/documentos-requeridos', [MobileRegisterInitController::class, 'listRequirements']);

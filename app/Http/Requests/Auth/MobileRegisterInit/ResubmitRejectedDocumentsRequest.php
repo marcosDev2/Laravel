@@ -30,7 +30,7 @@ class ResubmitRejectedDocumentsRequest extends FormRequest
     {
         return [
             'json' => ['nullable', 'string'],
-            'cpf' => ['nullable', 'string', 'cpf'],
+            'cpf' => ['nullable', 'string', 'cpf_cnpj'],
             'nome_completo' => ['nullable', 'string', 'max:255'],
             'email' => ['nullable', 'string', 'email', 'max:255'],
             'celular' => ['nullable', 'string', 'min:10', 'max:13'],

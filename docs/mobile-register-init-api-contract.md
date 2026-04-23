@@ -142,7 +142,37 @@ Resposta:
 
 ### `POST /api/mobile-register-init/pessoa-juridica/cadastro`
 
-Mesmo contrato da rota PF, mudando o tipo interno para `PJ`.
+Content-Type:
+
+- `multipart/form-data`
+
+Campos:
+
+- `json`: string JSON com `cpf`, `nome_completo`, `email`, `celular`, `senha`, `aceitou_termos`
+- `cpf`: documento do cadastro PJ no mesmo campo do contrato legado
+- `fcm_token`: opcional dentro do JSON
+- arquivos dinamicos com a chave configurada em `auth.mobile_document_requirements`
+
+Exemplo:
+
+```json
+{
+  "cpf": "04369329000185",
+  "nome_completo": "Empresa App",
+  "email": "empresa@app.com",
+  "celular": "65999994444",
+  "senha": "Senha@123",
+  "aceitou_termos": true,
+  "fcm_token": "fcm-device-token"
+}
+```
+
+Regras do baseline:
+
+- no fluxo PJ, o `cpf` do payload pode ser CNPJ
+- `auth.usuario.cpf` agora aceita CPF ou CNPJ
+- a pessoa juridica do CRM e identificada pelo mesmo documento informado no campo `cpf`
+- se a PJ ja existir no CRM e ainda nao tiver cadastro mobile, a rota reaproveita a mesma `pessoa`
 
 ### `GET /api/mobile-register-init/documentos-requeridos`
 

@@ -30,9 +30,18 @@ class LoginRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'cpf' => ['required', 'string', 'cpf'],
+            'cpf' => ['required', 'string', 'cpf_cnpj'],
             'password' => ['required', 'string'],
             'fcm_token' => ['nullable', 'string', 'max:4096'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'cpf.required' => 'O CPF/CNPJ é obrigatório.',
+            'cpf.cpf_cnpj' => 'O CPF/CNPJ informado deve ser válido.',
+            'password.required' => 'A senha é obrigatória.',
         ];
     }
 }

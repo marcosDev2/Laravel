@@ -40,7 +40,64 @@ class AppServiceProvider extends ServiceProvider
 
             $digits = preg_replace('/\D/', '', (string) $value);
 
-            return in_array(strlen($digits), [11, 14], true);
+            $isRepeated = static function (string $document): bool {
+                return preg_match('/^(\d)\1+$/', $document) === 1;
+            };
+
+            $validateCpf = static function (string $cpf) use ($isRepeated): bool {
+                if (strlen($cpf) !== 11 || $isRepeated($cpf)) {
+                    return false;
+                }
+
+                for ($position = 9; $position < 11; $position++) {
+                    $sum = 0;
+
+                    for ($index = 0; $index < $position; $index++) {
+                        $sum += ((int) $cpf[$index]) * (($position + 1) - $index);
+                    }
+
+                    $digit = ((10 * $sum) % 11) % 10;
+
+                    if ((int) $cpf[$position] !== $digit) {
+                        return false;
+                    }
+                }
+
+                return true;
+            };
+
+            $validateCnpj = static function (string $cnpj) use ($isRepeated): bool {
+                if (strlen($cnpj) !== 14 || $isRepeated($cnpj)) {
+                    return false;
+                }
+
+                $firstWeights = [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+                $secondWeights = [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+
+                $calculateDigit = static function (string $document, array $weights): int {
+                    $sum = 0;
+
+                    foreach ($weights as $index => $weight) {
+                        $sum += ((int) $document[$index]) * $weight;
+                    }
+
+                    $remainder = $sum % 11;
+
+                    return $remainder < 2 ? 0 : 11 - $remainder;
+                };
+
+                $firstDigit = $calculateDigit($cnpj, $firstWeights);
+                $secondDigit = $calculateDigit($cnpj, $secondWeights);
+
+                return (int) $cnpj[12] === $firstDigit
+                    && (int) $cnpj[13] === $secondDigit;
+            };
+
+            return match (strlen($digits)) {
+                11 => $validateCpf($digits),
+                14 => $validateCnpj($digits),
+                default => false,
+            };
         }, 'O campo :attribute não possui o formato válido de CPF ou CNPJ.');
     }
 

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Actions\Auth\MobileRegisterInit\ListMobileDocumentRequirementsAction;
 use App\Actions\Auth\MobileRegisterInit\ListMobileRegisterUsersAction;
 use App\Actions\Auth\MobileRegisterInit\CheckMobileRegisterDocumentAction;
+use App\Actions\Auth\MobileRegisterInit\CheckMobileRegisterEmailAction;
 use App\Actions\Auth\MobileRegisterInit\DiagnoseWhatsAppWebhookAction;
 use App\Actions\Auth\MobileRegisterInit\RegisterMobileRegisterUserAction;
 use App\Actions\Auth\MobileRegisterInit\ResubmitRejectedMobileRegisterAction;
@@ -18,6 +19,7 @@ use App\Actions\Auth\MobileRegisterInit\UploadAdminMobileRegisterDocumentsAction
 use App\Actions\Auth\MobileRegisterInit\ValidateMobileRegisterTokenAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\MobileRegisterInit\CheckDocumentRequest;
+use App\Http\Requests\Auth\MobileRegisterInit\CheckEmailRequest;
 use App\Http\Requests\Auth\MobileRegisterInit\ListUsersRequest;
 use App\Http\Requests\Auth\MobileRegisterInit\RegisterPessoaFisicaRequest;
 use App\Http\Requests\Auth\MobileRegisterInit\RegisterPessoaJuridicaRequest;
@@ -44,6 +46,7 @@ class MobileRegisterInitController extends Controller
         private readonly RegisterMobileRegisterUserAction $registerAction,
         private readonly ListMobileRegisterUsersAction $listUsersAction,
         private readonly ShowMobileRegisterUserAction $showUserAction,
+        private readonly CheckMobileRegisterEmailAction $checkEmailAction,
         private readonly ReviewMobileRegisterUserAction $reviewUserAction,
         private readonly ShowRejectedMobileRegisterMeAction $showRejectedMeAction,
         private readonly ResubmitRejectedMobileRegisterAction $resubmitRejectedAction,
@@ -73,6 +76,11 @@ class MobileRegisterInitController extends Controller
     public function checkDocument(CheckDocumentRequest $request)
     {
         return DataResponse::make($this->checkDocumentAction->execute($request->validated('documento')));
+    }
+
+    public function checkEmail(CheckEmailRequest $request)
+    {
+        return DataResponse::make($this->checkEmailAction->execute($request->validated('email')));
     }
 
     public function diagnoseWhatsApp(WhatsAppDiagnosticRequest $request)

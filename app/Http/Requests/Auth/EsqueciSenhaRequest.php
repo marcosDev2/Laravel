@@ -21,7 +21,15 @@ class EsqueciSenhaRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'cpf' => ['required', 'string', 'cpf'],
+            'cpf' => ['required', 'string', 'cpf_cnpj'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'cpf.required' => 'O CPF/CNPJ é obrigatório.',
+            'cpf.cpf_cnpj' => 'O CPF/CNPJ informado deve ser válido.',
         ];
     }
 }

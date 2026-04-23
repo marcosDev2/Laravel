@@ -86,21 +86,44 @@ class MobileRegisterInitTest extends TestCase
         Mail::fake();
 
         $response = $this->postJson('/api/mobile-register-init/pessoa-juridica/token', [
-            'cpf' => '529.982.247-25',
+            'cpf' => '04.369.329/0001-85',
             'celular' => '(65) 98888-1111',
             'email' => 'pj@example.com',
         ]);
 
         $response->assertOk()
             ->assertJsonPath('data.tipo_pessoa', 'PJ')
-            ->assertJsonPath('data.documento', '52998224725');
+            ->assertJsonPath('data.documento', '04369329000185');
 
         $this->assertDatabaseHas('auth.mobile_register_tokens', [
             'tipo_pessoa' => 'PJ',
-            'documento' => '52998224725',
+            'documento' => '04369329000185',
             'email' => 'pj@example.com',
             'celular' => '65988881111',
         ]);
+    }
+
+    public function test_validate_token_accepts_cnpj_document(): void
+    {
+        Http::fake([
+            '*' => Http::response(['ok' => true], 200),
+        ]);
+
+        $sendResponse = $this->postJson('/api/mobile-register-init/pessoa-juridica/token', [
+            'cpf' => '04.369.329/0001-85',
+            'celular' => '(65) 98888-1111',
+            'email' => 'pj@example.com',
+        ]);
+
+        $token = (string) $sendResponse->json('data.token');
+
+        $response = $this->postJson('/api/mobile-register-init/validar-token', [
+            'cpf' => '04369329000185',
+            'token' => $token,
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('data.valid', true);
     }
 
     public function test_validate_token_returns_true_for_recent_matching_token(): void
@@ -161,6 +184,44 @@ class MobileRegisterInitTest extends TestCase
             ->assertJsonPath('data.documento', '12345678000199')
             ->assertJsonPath('data.tem_cadastro', true)
             ->assertJsonPath('data.tipo_pessoa', 'PJ')
+            ->assertJsonPath('data.status', 'P')
+            ->assertJsonPath('data.user_uuid', $user->uuid)
+            ->assertJsonPath('data.profile_uuid', $user->mobileRegisterProfile->uuid);
+    }
+
+    public function test_check_email_returns_false_when_register_does_not_exist(): void
+    {
+        $response = $this->postJson('/api/mobile-register-init/verificar-email', [
+            'email' => 'nao.existe@example.com',
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('data.email', 'nao.existe@example.com')
+            ->assertJsonPath('data.tem_cadastro', false)
+            ->assertJsonPath('data.tipo_pessoa', null)
+            ->assertJsonPath('data.status', null)
+            ->assertJsonPath('data.user_uuid', null)
+            ->assertJsonPath('data.profile_uuid', null);
+    }
+
+    public function test_check_email_returns_true_when_register_exists_by_user_email(): void
+    {
+        $user = $this->makeUserWithProfile(
+            'P',
+            'PF',
+            'Usuario Email Cadastrado',
+            'email.cadastrado@example.com',
+            '52998224725',
+        );
+
+        $response = $this->postJson('/api/mobile-register-init/verificar-email', [
+            'email' => 'EMAIL.CADASTRADO@EXAMPLE.COM',
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('data.email', 'email.cadastrado@example.com')
+            ->assertJsonPath('data.tem_cadastro', true)
+            ->assertJsonPath('data.tipo_pessoa', 'PF')
             ->assertJsonPath('data.status', 'P')
             ->assertJsonPath('data.user_uuid', $user->uuid)
             ->assertJsonPath('data.profile_uuid', $user->mobileRegisterProfile->uuid);
@@ -261,7 +322,7 @@ class MobileRegisterInitTest extends TestCase
         ]);
 
         $payload = [
-            'cpf' => '52998224725',
+            'cpf' => '04.369.329/0001-85',
             'nome_completo' => 'Empresa App',
             'email' => 'empresa@app.com',
             'celular' => '65999994444',
@@ -280,7 +341,7 @@ class MobileRegisterInitTest extends TestCase
         $response->assertCreated()
             ->assertJsonPath('data.status', 'P');
 
-        $user = User::query()->where('cpf', '52998224725')->first();
+        $user = User::query()->where('cpf', '04369329000185')->first();
 
         $this->assertNotNull($user);
         $this->assertSame('device-token-pj', $user->fcm_token);
@@ -293,7 +354,7 @@ class MobileRegisterInitTest extends TestCase
         $this->assertDatabaseHas('crm.pessoa', [
             'uuid' => $user->pessoa_uuid,
             'pf_pj' => 'PJ',
-            'cpf_cnpj' => '52998224725',
+            'cpf_cnpj' => '04369329000185',
         ]);
         $this->assertDatabaseHas('crm.juridica', [
             'pessoa_uuid' => $user->pessoa_uuid,
@@ -301,6 +362,72 @@ class MobileRegisterInitTest extends TestCase
         $this->assertDatabaseHas('auth.mobile_register_documents', [
             'profile_uuid' => MobileRegisterProfile::query()->where('user_uuid', $user->uuid)->value('uuid'),
             'chave' => 'contrato_social',
+        ]);
+    }
+
+    public function test_register_pj_reuses_existing_pessoa_by_cnpj(): void
+    {
+        Storage::fake(config('filesystems.default', 'local'));
+
+        MobileDocumentRequirement::create([
+            'uuid' => (string) Str::uuid(),
+            'chave' => 'contrato_social',
+            'nome' => 'Contrato Social',
+            'tipo_pessoa' => 'PJ',
+            'obrigatorio' => true,
+            'ativo' => true,
+            'ordem' => 1,
+        ]);
+
+        $pessoa = Pessoa::create([
+            'uuid' => (string) Str::uuid(),
+            'internacional' => false,
+            'ruc' => null,
+            'cpf_cnpj' => '04369329000185',
+            'pf_pj' => 'PJ',
+            'nome' => 'APROMS',
+            'cliente' => false,
+            'fornecedor' => false,
+            'frota' => false,
+            'motorista' => false,
+            'transportadora' => false,
+            'posto' => false,
+            'prospect' => false,
+            'socio' => false,
+            'empresa' => false,
+            'ativo' => true,
+        ]);
+
+        Juridica::create([
+            'uuid' => (string) Str::uuid(),
+            'pessoa_uuid' => $pessoa->uuid,
+        ]);
+
+        $response = $this->post('/api/mobile-register-init/pessoa-juridica/cadastro', [
+            'json' => json_encode([
+                'cpf' => '04.369.329/0001-85',
+                'nome_completo' => 'APROMS',
+                'email' => 'empresa.existente@app.com',
+                'celular' => '65999994444',
+                'senha' => 'Senha@123',
+                'aceitou_termos' => true,
+                'fcm_token' => 'device-token-pj',
+            ], JSON_THROW_ON_ERROR),
+            'contrato_social' => UploadedFile::fake()->create('contrato.pdf', 200, 'application/pdf'),
+        ]);
+
+        $response->assertCreated()
+            ->assertJsonPath('data.status', 'P');
+
+        $user = User::query()->where('cpf', '04369329000185')->first();
+
+        $this->assertNotNull($user);
+        $this->assertSame($pessoa->uuid, $user->pessoa_uuid);
+        $this->assertSame(1, Pessoa::query()->where('cpf_cnpj', '04369329000185')->count());
+        $this->assertDatabaseHas('auth.mobile_register_profiles', [
+            'user_uuid' => $user->uuid,
+            'pessoa_uuid' => $pessoa->uuid,
+            'tipo_pessoa' => 'PJ',
         ]);
     }
 

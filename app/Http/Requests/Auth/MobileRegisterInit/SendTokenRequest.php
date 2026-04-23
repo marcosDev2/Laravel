@@ -23,9 +23,17 @@ class SendTokenRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'cpf' => ['required', 'string', 'cpf'],
+            'cpf' => ['required', 'string', 'cpf_cnpj'],
             'celular' => ['required', 'string', 'min:10', 'max:13'],
             'email' => ['required', 'string', 'email', 'max:255'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'cpf.required' => 'O CPF/CNPJ e obrigatorio.',
+            'cpf.cpf_cnpj' => 'O CPF/CNPJ informado deve ser valido.',
         ];
     }
 }

@@ -234,7 +234,7 @@ class AuthController extends Controller
         $this->sendPasswordResetLinkAction->execute($request->validated('cpf'));
 
         return response()->json([
-            'message' => 'Se o CPF existir e estiver ativo, enviaremos as instruções de redefinição.',
+            'message' => 'Se o CPF/CNPJ existir e estiver ativo, enviaremos as instruções de redefinição.',
         ], Response::HTTP_OK);
     }
 

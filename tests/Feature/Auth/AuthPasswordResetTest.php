@@ -38,7 +38,7 @@ class AuthPasswordResetTest extends TestCase
 
         $response->assertStatus(200)
             ->assertJson([
-                'message' => 'Se o CPF existir e estiver ativo, enviaremos as instruções de redefinição.',
+                'message' => 'Se o CPF/CNPJ existir e estiver ativo, enviaremos as instruções de redefinição.',
             ]);
 
         Notification::assertSentTo($user, ResetPassword::class);
@@ -101,6 +101,30 @@ class AuthPasswordResetTest extends TestCase
         $this->assertStringContainsString('src="data:image/', $renderedHtml);
     }
 
+    public function test_esqueci_senha_with_active_user_cnpj_returns_generic_message_and_sends_notification(): void
+    {
+        $user = User::create([
+            'cpf' => '04369329000185',
+            'senha' => Hash::make('Senha@123'),
+            'email' => 'pj-reset@example.com',
+            'nome' => 'Usuário PJ',
+            'ativo' => true,
+        ]);
+
+        Notification::fake();
+
+        $response = $this->postJson('/api/auth/esqueci-senha', [
+            'cpf' => '04.369.329/0001-85',
+        ]);
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'message' => 'Se o CPF/CNPJ existir e estiver ativo, enviaremos as instruções de redefinição.',
+            ]);
+
+        Notification::assertSentTo($user, ResetPassword::class);
+    }
+
     public function test_esqueci_senha_with_nonexistent_cpf_returns_generic_message_without_notification(): void
     {
         Notification::fake();
@@ -111,7 +135,7 @@ class AuthPasswordResetTest extends TestCase
 
         $response->assertStatus(200)
             ->assertJson([
-                'message' => 'Se o CPF existir e estiver ativo, enviaremos as instruções de redefinição.',
+                'message' => 'Se o CPF/CNPJ existir e estiver ativo, enviaremos as instruções de redefinição.',
             ]);
 
         Notification::assertNothingSent();
@@ -135,7 +159,7 @@ class AuthPasswordResetTest extends TestCase
 
         $response->assertStatus(200)
             ->assertJson([
-                'message' => 'Se o CPF existir e estiver ativo, enviaremos as instruções de redefinição.',
+                'message' => 'Se o CPF/CNPJ existir e estiver ativo, enviaremos as instruções de redefinição.',
             ]);
 
         Notification::assertNothingSent();

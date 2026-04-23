@@ -48,6 +48,26 @@ class MobileRegisterRepository
             ->first();
     }
 
+    public function findProfileByEmail(string $email): ?MobileRegisterProfile
+    {
+        return MobileRegisterProfile::query()
+            ->with([
+                'user',
+                'pessoa',
+            ])
+            ->whereHas('user', fn ($userQuery) => $userQuery->whereRaw('lower(email) = lower(?)', [$email]))
+            ->latest('updated_at')
+            ->first();
+    }
+
+    public function findPessoaByCpfCnpj(string $cpfCnpj): ?Pessoa
+    {
+        return Pessoa::query()
+            ->with(['juridica'])
+            ->where('cpf_cnpj', $cpfCnpj)
+            ->first();
+    }
+
     public function hasValidToken(string $documento, string $token, int $ttlMinutes = 5): bool
     {
         return MobileRegisterToken::query()
