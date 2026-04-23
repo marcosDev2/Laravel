@@ -44,6 +44,11 @@ class OperacaoRepository extends BaseOperacaoRepository
                             ->orWhereNull('op.faturado');
                     });
             })
+            ->whereNotExists(function ($subQuery) {
+                $subQuery->from('faturamento.fatura_item as fi')
+                    ->selectRaw('1')
+                    ->whereColumn('fi.operacao_uuid', 'op.uuid');
+            })
             ->orderBy('op.data_utilizacao')
             ->orderBy('op.uuid')
             ->get();

@@ -393,6 +393,103 @@ class FaturaGenerationTest extends TestCase
         ]);
     }
 
+    public function test_generate_endpoint_ignores_lancamento_items_already_present_in_fatura_item_even_with_stale_flags(): void
+    {
+        $pessoaUuid = $this->createPessoa('PESSOA REPROCESSO LANCAMENTO');
+        $empresaUuid = $this->createEmpresaForPessoa($pessoaUuid);
+        $produtoUuid = $this->createProdutoServico($pessoaUuid, 'PRODUTO REPROCESSO LANCAMENTO');
+        $planoUuid = $this->createPlanoPagamento();
+        $tipoDocumentoUuid = $this->createTipoDocumento('SALDO REPROCESSO', 'SR');
+        $tipoFaturamentoUuid = $this->createTipoFaturamentoComAgenda(
+            'REPROCESSO LANCAMENTO',
+            [['dia' => 1, 'plano_pagamento_uuid' => $planoUuid, 'execucao_dias' => [1, 2, 3, 4, 5, 6, 7]]],
+            [['nome_origem' => 'EMISSAO', 'documentos_uuid' => [$tipoDocumentoUuid]]]
+        );
+
+        $this->createParametroFatura($pessoaUuid, $planoUuid, $produtoUuid, $tipoFaturamentoUuid, '2.00');
+        $lancamentoUuid = $this->createLancamento($produtoUuid, 'DOC-REPROC-LAN-001');
+        $lancamentoItemUuid = $this->createLancamentoItem($lancamentoUuid, $empresaUuid, $tipoDocumentoUuid, '2026-04-06', '100.00');
+
+        $this->postJson(self::BASE_URL.'/gerar', [
+            'data_referencia' => '2026-04-06',
+            'pessoa_uuid' => $pessoaUuid,
+            'produto_servicos_uuid' => $produtoUuid,
+        ])->assertOk()
+            ->assertJsonPath('data.resumo.faturas_geradas', 1);
+
+        DB::table('lancamento.lancamento_item')
+            ->where('uuid', $lancamentoItemUuid)
+            ->update([
+                'faturado_transportadora' => false,
+                'fatura_transportadora_uuid' => null,
+                'updated_at' => now(),
+            ]);
+
+        $response = $this->postJson(self::BASE_URL.'/gerar', [
+            'data_referencia' => '2026-04-06',
+            'pessoa_uuid' => $pessoaUuid,
+            'produto_servicos_uuid' => $produtoUuid,
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('data.resumo.faturas_geradas', 0)
+            ->assertJsonPath('data.resumo.parametros_com_erro', 0)
+            ->assertJsonCount(0, 'data.erros');
+    }
+
+    public function test_generate_endpoint_ignores_operacoes_already_present_in_fatura_item_even_with_stale_flags(): void
+    {
+        $pessoaUuid = $this->createPessoa('PESSOA REPROCESSO CONSUMO');
+        $empresaUuid = $this->createEmpresaForPessoa($pessoaUuid);
+        $produtoUuid = $this->createProdutoServico($pessoaUuid, 'PRODUTO REPROCESSO CONSUMO');
+        $planoUuid = $this->createPlanoPagamento();
+        $tipoDocumentoUuid = $this->createTipoDocumento('ADIANTAMENTO REPROCESSO', 'AR');
+        $tipoFaturamentoUuid = $this->createTipoFaturamentoComAgenda(
+            'REPROCESSO CONSUMO',
+            [['dia' => 1, 'plano_pagamento_uuid' => $planoUuid, 'execucao_dias' => [1, 2, 3, 4, 5, 6, 7]]],
+            [['nome_origem' => 'CONSUMO', 'documentos_uuid' => [$tipoDocumentoUuid]]]
+        );
+
+        $this->createParametroFatura($pessoaUuid, $planoUuid, $produtoUuid, $tipoFaturamentoUuid, '5.00');
+        $lancamentoUuid = $this->createLancamento($produtoUuid, 'DOC-REPROC-CON-001');
+        $lancamentoItemUuid = $this->createLancamentoItem($lancamentoUuid, $empresaUuid, $tipoDocumentoUuid, '2026-04-05', '200.00');
+        $operacaoUuid = $this->createOperacao($lancamentoItemUuid, $pessoaUuid, '2026-04-06', '50.00');
+
+        $this->postJson(self::BASE_URL.'/gerar', [
+            'data_referencia' => '2026-04-06',
+            'pessoa_uuid' => $pessoaUuid,
+            'produto_servicos_uuid' => $produtoUuid,
+        ])->assertOk()
+            ->assertJsonPath('data.resumo.faturas_geradas', 2);
+
+        DB::table('lancamento.lancamento_item')
+            ->where('uuid', $lancamentoItemUuid)
+            ->update([
+                'faturado_transportadora' => false,
+                'fatura_transportadora_uuid' => null,
+                'updated_at' => now(),
+            ]);
+
+        DB::table('lancamento.operacoes')
+            ->where('uuid', $operacaoUuid)
+            ->update([
+                'faturado' => false,
+                'fatura_uuid' => null,
+                'updated_at' => now(),
+            ]);
+
+        $response = $this->postJson(self::BASE_URL.'/gerar', [
+            'data_referencia' => '2026-04-06',
+            'pessoa_uuid' => $pessoaUuid,
+            'produto_servicos_uuid' => $produtoUuid,
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('data.resumo.faturas_geradas', 0)
+            ->assertJsonPath('data.resumo.parametros_com_erro', 0)
+            ->assertJsonCount(0, 'data.erros');
+    }
+
     public function test_generate_endpoint_is_idempotent_and_list_show_expose_generated_faturas(): void
     {
         $pessoaUuid = $this->createPessoa('PESSOA LISTAGEM', 'FANTASIA LISTAGEM');

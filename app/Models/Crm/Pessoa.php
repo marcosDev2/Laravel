@@ -15,6 +15,7 @@ class Pessoa extends BaseModel
 
     protected $table = 'crm.pessoa';
     protected $guarded = [];
+    protected $appends = ['razao_social', 'nome_fantasia'];
 
     protected $casts = [
         'internacional' => 'boolean',
@@ -175,5 +176,19 @@ class Pessoa extends BaseModel
         if ($this->representante_legal)
             $tipos[] = 'representante_legal';
         return $tipos;
+    }
+
+    public function getRazaoSocialAttribute(): ?string
+    {
+        return $this->isPessoaJuridica() ? $this->nome : null;
+    }
+
+    public function getNomeFantasiaAttribute(): ?string
+    {
+        if (!$this->isPessoaJuridica()) {
+            return null;
+        }
+
+        return $this->juridica?->nome_fantasia;
     }
 }

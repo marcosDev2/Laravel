@@ -41,6 +41,11 @@ class LancamentoItemRepository extends BaseLancamentoItemRepository
                         $booleanQuery->where('li.faturado_transportadora', false)
                             ->orWhereNull('li.faturado_transportadora');
                     });
+            })
+            ->whereNotExists(function ($subQuery) {
+                $subQuery->from('faturamento.fatura_item as fi')
+                    ->selectRaw('1')
+                    ->whereColumn('fi.lancamento_item_uuid', 'li.uuid');
             });
 
         if (($context['regra_origem'] ?? 'EMISSAO') === 'CONSUMO') {

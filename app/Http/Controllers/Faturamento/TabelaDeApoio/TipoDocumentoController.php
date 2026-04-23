@@ -10,6 +10,7 @@ use App\Actions\Faturamento\TabelaDeApoio\TipoDocumento\UpdateTipoDocumentoActio
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Faturamento\TabelaDeApoio\TipoDocumento\StoreTipoDocumentoRequest;
 use App\Http\Requests\Faturamento\TabelaDeApoio\TipoDocumento\UpdateTipoDocumentoRequest;
+use App\Http\Responses\PaginatedResponse;
 use Illuminate\Http\Request;
 
 class TipoDocumentoController extends Controller
@@ -25,7 +26,7 @@ class TipoDocumentoController extends Controller
 
     public function index(Request $request)
     {
-        return response()->json($this->listAction->execute($request->all()));
+        return PaginatedResponse::make($this->listAction->execute($request->all()));
     }
 
     public function show(string $uuid)
