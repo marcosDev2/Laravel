@@ -49,6 +49,21 @@ class CiotRepository
             ->first();
     }
 
+    public function findTransportadoraByUuid(string $uuid): ?object
+    {
+        return DB::table('crm.transportadora as t')
+            ->join('crm.pessoa as p', 'p.uuid', '=', 't.pessoa_uuid')
+            ->where('t.pessoa_uuid', $uuid)
+            ->where('p.ativo', true)
+            ->select([
+                't.pessoa_uuid as uuid',
+                't.rntrc',
+                'p.cpf_cnpj',
+                'p.nome',
+            ])
+            ->first();
+    }
+
     public function findMotoristaByCpf(string $cpf): ?object
     {
         return DB::table('crm.pessoa as p')

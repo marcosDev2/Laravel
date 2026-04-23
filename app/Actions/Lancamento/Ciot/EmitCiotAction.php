@@ -37,6 +37,7 @@ class EmitCiotAction
                 'lancamento_item_uuids' => $persisted['lancamento_item_uuids'],
                 'ciot_numero' => $integrationResponse['numero'],
                 'inteiro_base' => $integrationResponse['inteiro_base'],
+                'protocolo_antt' => $integrationResponse['protocolo_antt'],
                 'tipo_operacao' => $integrationResponse['tipo_operacao'],
             ],
         ];
@@ -57,10 +58,7 @@ class EmitCiotAction
 
         $this->validateDocumentoDuplicado($data, $context);
 
-        $this->anttGateway->validateTransportador(
-            (string) ($data->contratado['rntrc'] ?? ''),
-            (string) ($data->contratado['cpf_cnpj'] ?? '')
-        );
+        $this->anttGateway->validateTransportador($data, $context);
 
         $veiculos = [[
             'placa' => strtoupper((string) ($data->veiculo['placa'] ?? '')),
@@ -74,7 +72,7 @@ class EmitCiotAction
             ];
         }
 
-        $this->anttGateway->validateFrota($veiculos);
+        $this->anttGateway->validateFrota($data, $context);
 
         if ($data->tipoViagem === 1) {
             $placas = array_map(static fn (array $veiculo) => $veiculo['placa'], $veiculos);

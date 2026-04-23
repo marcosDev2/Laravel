@@ -2,12 +2,12 @@
 
 namespace App\Services\Lancamento\Ciot\Contracts;
 
+use App\DTOs\Lancamento\Ciot\CiotAuthContext;
+use App\DTOs\Lancamento\Ciot\CiotRequestData;
+
 interface AnttGatewayInterface
 {
-    public function validateTransportador(string $rntrc, string $cpfCnpj): void;
+    public function validateTransportador(CiotRequestData $data, CiotAuthContext $context): void;
 
-    /**
-     * @param  array<int, array{placa:string,rntrc:string}>  $veiculos
-     */
-    public function validateFrota(array $veiculos): void;
+    public function validateFrota(CiotRequestData $data, CiotAuthContext $context): void;
 }

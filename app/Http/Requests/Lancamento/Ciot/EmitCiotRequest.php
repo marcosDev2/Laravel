@@ -189,7 +189,7 @@ class EmitCiotRequest extends FormRequest
     private function validateParcelas(Validator $validator): void
     {
         $tipos = collect($this->input('pagamento.valores', []))
-            ->filter('is_array')
+            ->filter(static fn (mixed $item) => is_array($item))
             ->map(static fn (array $item) => strtoupper(trim((string) ($item['tipo'] ?? ''))))
             ->filter();
 
@@ -213,7 +213,7 @@ class EmitCiotRequest extends FormRequest
     private function validateFormula(Validator $validator): void
     {
         $parcelas = collect($this->input('pagamento.valores', []))
-            ->filter('is_array')
+            ->filter(static fn (mixed $item) => is_array($item))
             ->sum(static fn (array $item) => (float) ($item['valor'] ?? 0));
 
         $expected = round(

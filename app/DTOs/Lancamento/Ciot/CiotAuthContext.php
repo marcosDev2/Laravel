@@ -11,6 +11,7 @@ final class CiotAuthContext
         public readonly string $mode,
         public readonly ?string $integracaoAcessoUuid = null,
         public readonly ?string $contratanteTransportadoraUuid = null,
+        public readonly ?string $contratanteCpfCnpj = null,
         public readonly ?string $contratanteRntrc = null,
         public readonly array $emitenteUuids = [],
         public readonly ?string $userUuid = null,
@@ -36,6 +37,7 @@ final class CiotAuthContext
     public static function integration(
         string $integracaoAcessoUuid,
         string $contratanteTransportadoraUuid,
+        ?string $contratanteCpfCnpj,
         string $contratanteRntrc,
         array $emitenteUuids,
     ): self {
@@ -43,6 +45,7 @@ final class CiotAuthContext
             mode: 'integration',
             integracaoAcessoUuid: $integracaoAcessoUuid,
             contratanteTransportadoraUuid: $contratanteTransportadoraUuid,
+            contratanteCpfCnpj: $contratanteCpfCnpj,
             contratanteRntrc: $contratanteRntrc,
             emitenteUuids: $emitenteUuids,
         );
@@ -54,6 +57,7 @@ final class CiotAuthContext
     public function withResolvedEntities(
         string $integracaoAcessoUuid,
         string $contratanteTransportadoraUuid,
+        ?string $contratanteCpfCnpj,
         string $contratanteRntrc,
         array $emitenteUuids,
         string $emitenteEmpresaUuid,
@@ -63,6 +67,7 @@ final class CiotAuthContext
             mode: $this->mode,
             integracaoAcessoUuid: $integracaoAcessoUuid,
             contratanteTransportadoraUuid: $contratanteTransportadoraUuid,
+            contratanteCpfCnpj: $contratanteCpfCnpj,
             contratanteRntrc: $contratanteRntrc,
             emitenteUuids: $emitenteUuids,
             userUuid: $this->userUuid,

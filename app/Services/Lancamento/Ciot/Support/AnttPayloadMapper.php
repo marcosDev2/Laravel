@@ -1,0 +1,125 @@
+<?php
+
+namespace App\Services\Lancamento\Ciot\Support;
+
+use App\DTOs\Lancamento\Ciot\CiotAuthContext;
+use App\DTOs\Lancamento\Ciot\CiotRequestData;
+
+class AnttPayloadMapper
+{
+    /**
+     * @return array<string, mixed>
+     */
+    public function mapConsultarSituacaoTransportador(CiotRequestData $data, CiotAuthContext $context): array
+    {
+        return [
+            'CpfCnpjInteressado' => $this->normalizeCpfCnpj($context->contratanteCpfCnpj),
+            'CpfCnpjTransportador' => $this->normalizeCpfCnpj($data->contratado['cpf_cnpj'] ?? null),
+            'RNTRCTransportador' => $this->normalizeRntrc($data->contratado['rntrc'] ?? null),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function mapConsultarFrotaTransportador(CiotRequestData $data, CiotAuthContext $context): array
+    {
+        return [
+            'CpfCnpjInteressado' => $this->normalizeCpfCnpj($context->contratanteCpfCnpj),
+            'CpfCnpjTransportador' => $this->normalizeCpfCnpj($data->contratado['cpf_cnpj'] ?? null),
+            'RNTRCTransportador' => $this->normalizeRntrc($data->contratado['rntrc'] ?? null),
+            'Placas' => array_values(array_map(
+                fn (array $veiculo) => $veiculo['Placa'],
+                $this->mapVeiculos($data)
+            )),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function mapDeclaracaoOperacaoTransporte(
+        CiotRequestData $data,
+        CiotAuthContext $context,
+        string $codigoIdentificacaoOperacao,
+        ?string $dataDeclaracao = null,
+    ): array {
+        $pesoCarga = $this->normalizeWeight($data->mercadoria['peso_carga'] ?? null);
+        $ncm = filled($data->mercadoria['ncm'] ?? null)
+            ? strtoupper(substr(trim((string) $data->mercadoria['ncm']), 0, 4))
+            : null;
+
+        return [
+            'CpfCnpjContratado' => $this->normalizeCpfCnpj($data->contratado['cpf_cnpj'] ?? null),
+            'RNTRCContratado' => $this->normalizeRntrc($data->contratado['rntrc'] ?? null),
+            'FlagContingencia' => 'false',
+            'Veiculos' => $this->mapVeiculos($data),
+            'CodigoIdentificacaoOperacao' => $codigoIdentificacaoOperacao,
+            'CpfCnpjContratante' => $this->normalizeCpfCnpj($context->contratanteCpfCnpj),
+            'CpfCnpjDestinatario' => $this->normalizeCpfCnpj($data->destinatario['cpf_cnpj'] ?? null),
+            'CodigoMunicipioOrigem' => $data->codigoMunicipioOrigem,
+            'CodigoMunicipioDestino' => $data->codigoMunicipioDestino,
+            'CodigoNaturezaCarga' => $ncm,
+            'PesoCarga' => $pesoCarga,
+            'PesoCargaTotal' => $pesoCarga,
+            'ValorFrete' => $this->normalizeMoney($data->pagamento['valor_frete'] ?? null),
+            'FlagCliente' => 'false',
+            'DataInicioViagem' => $data->dataInicio,
+            'DataFimViagem' => $data->dataFim,
+            'DataDeclaracaoTransporte' => $dataDeclaracao ?? now()->format('Y-m-d H:i:s'),
+            'TipoViagem' => $data->tipoViagem,
+            'RNTRCContratante' => $data->tipoViagem === 3 ? $this->normalizeRntrc($context->contratanteRntrc) : null,
+            'QuantidadeTarifas' => 0,
+            'ValorTarifas' => 0,
+        ];
+    }
+
+    /**
+     * @return array<int, array{Placa:string,RNTRC:?string}>
+     */
+    private function mapVeiculos(CiotRequestData $data): array
+    {
+        $veiculos = [[
+            'Placa' => $this->normalizePlaca($data->veiculo['placa'] ?? null),
+            'RNTRC' => $this->normalizeRntrc($data->veiculo['rntrc'] ?? null),
+        ]];
+
+        foreach ($data->carretas as $carreta) {
+            $veiculos[] = [
+                'Placa' => $this->normalizePlaca($carreta['placa'] ?? null),
+                'RNTRC' => $this->normalizeRntrc($carreta['rntrc'] ?? null),
+            ];
+        }
+
+        return $veiculos;
+    }
+
+    private function normalizeCpfCnpj(mixed $value): ?string
+    {
+        $digits = preg_replace('/\D/', '', (string) $value);
+
+        return $digits !== '' ? $digits : null;
+    }
+
+    private function normalizeRntrc(mixed $value): ?string
+    {
+        $digits = preg_replace('/\D/', '', (string) $value);
+
+        return $digits !== '' ? $digits : null;
+    }
+
+    private function normalizePlaca(mixed $value): string
+    {
+        return strtoupper(trim((string) $value));
+    }
+
+    private function normalizeWeight(mixed $value): ?float
+    {
+        return is_numeric($value) ? round((float) $value, 2) : null;
+    }
+
+    private function normalizeMoney(mixed $value): ?float
+    {
+        return is_numeric($value) ? round((float) $value, 2) : null;
+    }
+}

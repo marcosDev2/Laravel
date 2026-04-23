@@ -76,6 +76,7 @@ class IntegracaoAcessoAuthenticate
             CiotAuthContext::integration(
                 integracaoAcessoUuid: $tokenable->uuid,
                 contratanteTransportadoraUuid: $tokenable->transportadora_uuid,
+                contratanteCpfCnpj: preg_replace('/\D/', '', (string) ($tokenable->transportadora?->pessoa?->cpf_cnpj ?? '')) ?: null,
                 contratanteRntrc: $contratanteRntrc,
                 emitenteUuids: $this->repository->emitenteUuids($tokenable->uuid),
             )

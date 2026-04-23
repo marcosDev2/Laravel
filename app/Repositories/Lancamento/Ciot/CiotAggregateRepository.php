@@ -24,7 +24,7 @@ class CiotAggregateRepository
     }
 
     /**
-     * @param  array{numero:string,inteiro_base:string,tipo_operacao:string,payload_resposta:array<string,mixed>}  $integrationResponse
+     * @param  array{numero:string,inteiro_base:string,protocolo_antt:?string,tipo_operacao:string,payload_resposta:array<string,mixed>}  $integrationResponse
      * @return array{lancamento_uuid:string,lancamento_item_uuids:array<int,string>}
      */
     public function persist(CiotRequestData $data, CiotAuthContext $context, array $integrationResponse): array
@@ -339,7 +339,7 @@ class CiotAggregateRepository
     }
 
     /**
-     * @param  array{numero:string,inteiro_base:string,tipo_operacao:string,payload_resposta:array<string,mixed>}  $integrationResponse
+     * @param  array{numero:string,inteiro_base:string,protocolo_antt:?string,tipo_operacao:string,payload_resposta:array<string,mixed>}  $integrationResponse
      */
     private function persistCiot(string $lancamentoUuid, CiotRequestData $data, CiotAuthContext $context, array $integrationResponse): void
     {
@@ -352,6 +352,7 @@ class CiotAggregateRepository
                 'contratante_rntrc' => $context->contratanteRntrc,
                 'numero' => $integrationResponse['numero'],
                 'inteiro_base' => $integrationResponse['inteiro_base'],
+                'protocolo_antt' => $integrationResponse['protocolo_antt'],
                 'tipo_operacao' => $integrationResponse['tipo_operacao'],
                 'payload_entrada_json' => json_encode($data->payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
                 'payload_resposta_json' => json_encode($integrationResponse['payload_resposta'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),

@@ -4,6 +4,8 @@ namespace Tests\Feature\Lancamento\Ciot;
 
 use App\Models\Lancamento\IntegracaoAcesso;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\Http;
 use Tests\Feature\Lancamento\Ciot\Concerns\CreatesCiotDomainData;
 use Tests\TestCase;
 
@@ -12,8 +14,22 @@ class CiotControllerTest extends TestCase
     use CreatesCiotDomainData;
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Config::set('services.antt.base_url', 'https://antt.test');
+        Config::set('services.antt.timeout', 30);
+        Config::set('services.antt.connect_timeout', 10);
+        Config::set('services.antt.cert_path', '/tmp/antt-cert.pem');
+        Config::set('services.antt.key_path', '/tmp/antt-key.pem');
+        Config::set('services.antt.verify_ssl', true);
+    }
+
     public function test_store_emits_ciot_via_sanctum_and_persists_aggregate(): void
     {
+        $this->fakeAnttSuccessFlow();
+
         $user = $this->createUser();
         $emitente = $this->createEmpresa('EMITENTE CIOT', '10280806000134');
         $contractante = $this->createTransportadora('TRANSPORTADORA TOKEN', '10280806000199', '12345678');
@@ -46,10 +62,13 @@ class CiotControllerTest extends TestCase
 
         $response->assertCreated()
             ->assertJsonPath('data.lancamento_item_uuids.0', fn ($value) => is_string($value) && $value !== '')
+            ->assertJsonPath('data.protocolo_antt', 'PROTOCOLO-123')
+            ->assertJsonPath('data.ciot_numero', fn ($value) => is_string($value) && str_ends_with($value, '4321'))
             ->assertJsonPath('data.tipo_operacao', 'PADRAO');
 
         $lancamentoUuid = $response->json('data.lancamento_uuid');
         $itemUuids = $response->json('data.lancamento_item_uuids');
+        $inteiroBase = $response->json('data.inteiro_base');
 
         $this->assertDatabaseHas('lancamento.lancamento', [
             'uuid' => $lancamentoUuid,
@@ -76,7 +95,9 @@ class CiotControllerTest extends TestCase
             'integracao_acesso_uuid' => $acesso['uuid'],
             'contratante_transportadora_uuid' => $contractante['uuid'],
             'contratante_rntrc' => '12345678',
+            'numero' => $inteiroBase.'4321',
             'tipo_operacao' => 'PADRAO',
+            'protocolo_antt' => 'PROTOCOLO-123',
         ]);
 
         $this->assertDatabaseHas('lancamento.lancamento_detalhado_motorista', [
@@ -105,6 +126,8 @@ class CiotControllerTest extends TestCase
 
     public function test_store_emits_ciot_via_simple_integration_token(): void
     {
+        $this->fakeAnttSuccessFlow();
+
         $emitente = $this->createEmpresa('EMITENTE CIOT', '10280806000134');
         $contractante = $this->createTransportadora('TRANSPORTADORA TOKEN', '10280806000199', '12345678');
         $contratado = $this->createTransportadora('FROTISTA TESTE', '33759036000102', '055851544');
@@ -130,7 +153,116 @@ class CiotControllerTest extends TestCase
             ->postJson('/api/lancamento/ciot', $payload);
 
         $response->assertCreated()
+            ->assertJsonPath('data.protocolo_antt', 'PROTOCOLO-123')
             ->assertJsonPath('data.tipo_operacao', 'PADRAO');
+    }
+
+    public function test_store_rejects_when_antt_transportador_validation_fails(): void
+    {
+        $this->fakeAnttTransportadorError();
+
+        $user = $this->createUser('transportador-error@example.com');
+        $emitente = $this->createEmpresa('EMITENTE CIOT', '10280806000134');
+        $contractante = $this->createTransportadora('TRANSPORTADORA TOKEN', '10280806000199', '12345678');
+        $contratado = $this->createTransportadora('FROTISTA TESTE', '33759036000102', '055851544');
+
+        $this->createEstadoEIdentificadoresMunicipio();
+        $produtoUuid = $this->createProdutoCiot();
+        $this->createTiposDocumento();
+        $this->createIntegracaoAcesso($contractante['uuid'], $produtoUuid, [$emitente['empresa_uuid']]);
+
+        $payload = $this->basePayload([
+            'cpf_cnpj_emitente' => $emitente['cpf_cnpj'],
+            'contratado' => [
+                'cpf_cnpj' => $contratado['cpf_cnpj'],
+                'nome' => $contratado['nome'],
+                'rntrc' => $contratado['rntrc'],
+                'categoria' => 'ETC',
+                'celular' => '6798400153',
+            ],
+        ]);
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->postJson('/api/lancamento/ciot', $payload);
+
+        $response->assertStatus(422)
+            ->assertJsonPath('message', 'Transportador invalido na ANTT.');
+
+        $this->assertDatabaseCount('lancamento.lancamento', 0);
+        $this->assertDatabaseCount('lancamento.lancamento_item', 0);
+        $this->assertDatabaseCount('lancamento.lancamento_detalhado_ciot', 0);
+    }
+
+    public function test_store_rejects_when_antt_frota_validation_fails(): void
+    {
+        $this->fakeAnttFrotaError();
+
+        $user = $this->createUser('frota-error@example.com');
+        $emitente = $this->createEmpresa('EMITENTE CIOT', '10280806000134');
+        $contractante = $this->createTransportadora('TRANSPORTADORA TOKEN', '10280806000199', '12345678');
+        $contratado = $this->createTransportadora('FROTISTA TESTE', '33759036000102', '055851544');
+
+        $this->createEstadoEIdentificadoresMunicipio();
+        $produtoUuid = $this->createProdutoCiot();
+        $this->createTiposDocumento();
+        $this->createIntegracaoAcesso($contractante['uuid'], $produtoUuid, [$emitente['empresa_uuid']]);
+
+        $payload = $this->basePayload([
+            'cpf_cnpj_emitente' => $emitente['cpf_cnpj'],
+            'contratado' => [
+                'cpf_cnpj' => $contratado['cpf_cnpj'],
+                'nome' => $contratado['nome'],
+                'rntrc' => $contratado['rntrc'],
+                'categoria' => 'ETC',
+                'celular' => '6798400153',
+            ],
+        ]);
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->postJson('/api/lancamento/ciot', $payload);
+
+        $response->assertStatus(422)
+            ->assertJsonPath('message', 'Frota invalida na ANTT.');
+
+        $this->assertDatabaseCount('lancamento.lancamento', 0);
+        $this->assertDatabaseCount('lancamento.lancamento_item', 0);
+        $this->assertDatabaseCount('lancamento.lancamento_detalhado_ciot', 0);
+    }
+
+    public function test_store_rejects_when_antt_declaracao_returns_business_error(): void
+    {
+        $this->fakeAnttDeclaracaoError();
+
+        $user = $this->createUser('declaracao-error@example.com');
+        $emitente = $this->createEmpresa('EMITENTE CIOT', '10280806000134');
+        $contractante = $this->createTransportadora('TRANSPORTADORA TOKEN', '10280806000199', '12345678');
+        $contratado = $this->createTransportadora('FROTISTA TESTE', '33759036000102', '055851544');
+
+        $this->createEstadoEIdentificadoresMunicipio();
+        $produtoUuid = $this->createProdutoCiot();
+        $this->createTiposDocumento();
+        $this->createIntegracaoAcesso($contractante['uuid'], $produtoUuid, [$emitente['empresa_uuid']]);
+
+        $payload = $this->basePayload([
+            'cpf_cnpj_emitente' => $emitente['cpf_cnpj'],
+            'contratado' => [
+                'cpf_cnpj' => $contratado['cpf_cnpj'],
+                'nome' => $contratado['nome'],
+                'rntrc' => $contratado['rntrc'],
+                'categoria' => 'ETC',
+                'celular' => '6798400153',
+            ],
+        ]);
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->postJson('/api/lancamento/ciot', $payload);
+
+        $response->assertStatus(422)
+            ->assertJsonPath('message', 'Erro de negocio ANTT.');
+
+        $this->assertDatabaseCount('lancamento.lancamento', 0);
+        $this->assertDatabaseCount('lancamento.lancamento_item', 0);
+        $this->assertDatabaseCount('lancamento.lancamento_detalhado_ciot', 0);
     }
 
     public function test_store_rejects_revoked_integration_token(): void
@@ -369,6 +501,8 @@ class CiotControllerTest extends TestCase
 
     public function test_store_rejects_duplicate_cte_for_same_contratante(): void
     {
+        $this->fakeAnttSuccessFlow();
+
         $user = $this->createUser('duplicate@example.com');
         $emitente = $this->createEmpresa('EMITENTE CIOT', '10280806000134');
         $contractante = $this->createTransportadora('TRANSPORTADORA TOKEN', '10280806000199', '12345678');
@@ -400,6 +534,8 @@ class CiotControllerTest extends TestCase
 
     public function test_store_rejects_tipo_viagem_3_with_pending_previous_ciot(): void
     {
+        $this->fakeAnttSuccessFlow();
+
         $user = $this->createUser('tipo3@example.com');
         $emitente = $this->createEmpresa('EMITENTE CIOT', '10280806000134');
         $contractante = $this->createTransportadora('TRANSPORTADORA TOKEN', '10280806000199', '12345678');
@@ -440,5 +576,81 @@ class CiotControllerTest extends TestCase
 
         $response->assertStatus(422)
             ->assertJsonPath('message', 'Nao pode haver CIOT pendente anterior para o mesmo contratado + contratante.');
+    }
+
+    private function fakeAnttSuccessFlow(): void
+    {
+        Http::fake([
+            'https://antt.test/ConsultarSituacaoTransportador' => Http::response([
+                'CodigoResposta' => '111',
+                'Mensagem' => 'Transportador validado.',
+            ], 200),
+            'https://antt.test/ConsultarFrotaTransportador' => Http::response([
+                'CodigoResposta' => '111',
+                'Mensagem' => 'Frota validada.',
+            ], 200),
+            'https://antt.test/DeclaracaoOperacaoTransporte' => Http::response([
+                'CodigoResposta' => '110',
+                'CodigoVerificador' => '4321',
+                'Protocolo' => 'PROTOCOLO-123',
+                'Mensagem' => 'Declaracao realizada com sucesso.',
+            ], 200),
+        ]);
+    }
+
+    private function fakeAnttTransportadorError(): void
+    {
+        Http::fake([
+            'https://antt.test/ConsultarSituacaoTransportador' => Http::response([
+                'CodigoResposta' => '301',
+                'Mensagem' => 'Transportador invalido na ANTT.',
+            ], 200),
+            'https://antt.test/ConsultarFrotaTransportador' => Http::response([
+                'CodigoResposta' => '111',
+                'Mensagem' => 'Frota validada.',
+            ], 200),
+            'https://antt.test/DeclaracaoOperacaoTransporte' => Http::response([
+                'CodigoResposta' => '110',
+                'CodigoVerificador' => '4321',
+                'Protocolo' => 'PROTOCOLO-123',
+            ], 200),
+        ]);
+    }
+
+    private function fakeAnttFrotaError(): void
+    {
+        Http::fake([
+            'https://antt.test/ConsultarSituacaoTransportador' => Http::response([
+                'CodigoResposta' => '111',
+                'Mensagem' => 'Transportador validado.',
+            ], 200),
+            'https://antt.test/ConsultarFrotaTransportador' => Http::response([
+                'CodigoResposta' => '301',
+                'Mensagem' => 'Frota invalida na ANTT.',
+            ], 200),
+            'https://antt.test/DeclaracaoOperacaoTransporte' => Http::response([
+                'CodigoResposta' => '110',
+                'CodigoVerificador' => '4321',
+                'Protocolo' => 'PROTOCOLO-123',
+            ], 200),
+        ]);
+    }
+
+    private function fakeAnttDeclaracaoError(): void
+    {
+        Http::fake([
+            'https://antt.test/ConsultarSituacaoTransportador' => Http::response([
+                'CodigoResposta' => '111',
+                'Mensagem' => 'Transportador validado.',
+            ], 200),
+            'https://antt.test/ConsultarFrotaTransportador' => Http::response([
+                'CodigoResposta' => '111',
+                'Mensagem' => 'Frota validada.',
+            ], 200),
+            'https://antt.test/DeclaracaoOperacaoTransporte' => Http::response([
+                'CodigoResposta' => '301',
+                'Mensagem' => 'Erro de negocio ANTT.',
+            ], 200),
+        ]);
     }
 }

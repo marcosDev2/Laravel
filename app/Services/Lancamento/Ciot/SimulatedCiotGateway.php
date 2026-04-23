@@ -19,6 +19,7 @@ class SimulatedCiotGateway implements CiotGatewayInterface
         return [
             'numero' => $numero,
             'inteiro_base' => $inteiroBase,
+            'protocolo_antt' => null,
             'tipo_operacao' => $tipoOperacao,
             'payload_resposta' => [
                 'numero' => $numero,
