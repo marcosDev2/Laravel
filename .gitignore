@@ -27,3 +27,6 @@ Thumbs.db
 oqfazer.md
 json.json
 .pnpm-store
+cert.cer
+certificado.pem
+certkey.key
