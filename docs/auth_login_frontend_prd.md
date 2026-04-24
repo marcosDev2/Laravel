@@ -4,16 +4,17 @@
 
 Definir como o app deve implementar a experiencia de login consumindo o backend atual, sem criar fluxos paralelos de autenticacao.
 
+No estado atual do produto, o login mobile nao usa selecao de contexto. O app deve se identificar como cliente mobile e o backend passa a tratar a sessao sem exigir contexto ativo para navegacao operacional.
+
 Este documento cobre:
 
 - tela de login do app
 - submissao de credenciais
+- identificacao explicita do cliente mobile no login
 - tratamento de sessao com cookies no cliente mobile
-- selecao de contexto apos login
 - restauracao de sessao
 - refresh de sessao
 - estados de erro
-- restricoes de acesso enquanto o contexto nao foi escolhido
 - restricoes de acesso enquanto o cadastro mobile nao esta aprovado
 
 Documento tecnico complementar:
@@ -22,30 +23,25 @@ Documento tecnico complementar:
 
 ## Problema
 
-O login nao termina apenas em autenticar usuario e senha. O backend pode:
-
-- autenticar e ja devolver contexto ativo
-- autenticar e exigir selecao de contexto
-- autenticar, mas bloquear navegacao operacional ate o contexto ser escolhido
+O app precisa consumir o mesmo backend de autenticacao sem herdar a experiencia de contexto obrigatorio usada em outros clientes. Sem um PRD explicito, o mobile corre risco de implementar um fluxo desatualizado e hoje incorreto.
 
 Sem um PRD explicito, o app corre risco de:
 
-- ignorar `contexto_login`
+- nao enviar `client_type=mobile`
 - perder cookies entre requests
 - perder sessao em reload
-- tratar erro de login e erro de contexto como a mesma coisa
-- liberar telas operacionais sem contexto ativo
+- implementar seletor de contexto que nao faz parte do fluxo mobile atual
 - liberar menus que o backend ainda vai bloquear por status do cadastro mobile
 
 ## Objetivos do produto
 
 - permitir login com CPF ou CNPJ no campo `cpf`
+- enviar `client_type=mobile` em todo login do app
 - usar cookies `HttpOnly` como mecanismo principal de sessao tambem no app
-- redirecionar o usuario corretamente conforme `contexto_login`
 - restaurar sessao no bootstrap sem exigir novo login
 - tratar expiracao de sessao com refresh automatico
 - exibir mensagens claras de validacao e erro
-- tratar o contexto como etapa obrigatoria do login quando existir mais de uma opcao
+- eliminar dependencia de contexto no fluxo mobile
 - respeitar o bloqueio de funcionalidades quando `cadastro_app.status` nao permitir acesso total
 
 ## Nao objetivos
@@ -53,12 +49,11 @@ Sem um PRD explicito, o app corre risco de:
 - redefinir contrato do backend
 - criar autenticacao paralela por token salvo manualmente
 - alterar regras de permissao
-- alterar criterio de contexto ativo
+- criar seletor de contexto no app
 
 ## Persona principal
 
 - usuario operacional que entra no sistema com documento e senha
-- pode ter uma ou varias pessoas/contextos disponiveis
 - pode estar com cadastro do app em status `A`, `P`, `R` ou `I`
 
 ## Premissas do app
@@ -66,7 +61,8 @@ Sem um PRD explicito, o app corre risco de:
 - o app deve usar um cliente HTTP com persistencia de cookies entre requests
 - o app nao deve depender de `localStorage` ou equivalente para guardar token de acesso
 - o app deve tratar o campo `cpf` como identificador legadado que aceita CPF ou CNPJ
-- o app deve considerar `contexto_login` parte obrigatoria do fluxo de autenticacao
+- o app deve enviar `client_type=mobile` no login
+- o app pode receber `contexto_login` na resposta, mas esse bloco nao controla a navegacao do mobile
 - o app deve considerar `cadastro_app` parte obrigatoria da decisao de navegacao
 
 ## Fluxo principal
@@ -82,13 +78,15 @@ Body:
 ```json
 {
   "cpf": "04369329000185",
-  "password": "Senha@123"
+  "password": "Senha@123",
+  "client_type": "mobile"
 }
 ```
 
 Regras:
 
 - o campo `cpf` aceita CPF ou CNPJ, com ou sem mascara
+- o campo `client_type` deve ser enviado com valor `mobile`
 - o app nao deve persistir token manualmente
 - a requisicao deve usar um `cookie jar` ou mecanismo equivalente do cliente mobile
 
@@ -99,44 +97,23 @@ Exemplos de implementacao esperada no app:
 
 ### 2. Analise da resposta
 
-Apos sucesso no login, o app deve ler `contexto_login` e `cadastro_app`.
+Apos sucesso no login, o app deve ler `cadastro_app`. Tambem pode validar `client_type` e `contexto_login` para observabilidade, mas nao deve abrir seletor de contexto.
 
-Cenario A: `contexto_login.contexto_pendente = false`
+Comportamento esperado do backend para mobile:
 
-- sessao esta pronta
-- usuario segue para a area autenticada
-- o app ainda deve observar `cadastro_app.status` para decidir quais modulos liberar
+- `client_type = mobile`
+- `contexto_login.contexto_pendente = false`
+- `contexto_login.contexto_tipo_pessoa = null`
+- `contexto_login.contexto_pessoa_uuid = null`
+- `contexto_login.opcoes_disponiveis.total_opcoes = 0`
 
-Cenario B: `contexto_login.contexto_pendente = true`
+Resultado:
 
 - sessao foi criada
-- usuario ainda precisa escolher contexto
-- o app deve abrir tela de selecao de contexto antes de qualquer rota operacional
+- nao existe etapa adicional de contexto no app
+- o app deve seguir direto para a decisao de navegacao por `cadastro_app.status`
 
-### 3. Selecao de contexto
-
-Quando houver contexto pendente, o app deve:
-
-- usar os grupos/pessoas ja retornados no login ou chamar `GET /api/auth/contextos-disponiveis`
-- renderizar opcoes agrupadas
-- ao selecionar uma opcao, chamar `POST /api/auth/contexto-ativo`
-
-Body:
-
-```json
-{
-  "grupo_uuid": "uuid-do-grupo",
-  "pessoa_uuid": "uuid-da-pessoa"
-}
-```
-
-Resultado esperado:
-
-- backend gira os cookies de sessao
-- `contexto_login.contexto_pendente` passa para `false`
-- usuario segue para a area autenticada permitida pelo `cadastro_app.status`
-
-### 4. Restauracao de sessao
+### 3. Restauracao de sessao
 
 No bootstrap da aplicacao, o app deve chamar:
 
@@ -146,10 +123,11 @@ Objetivos:
 
 - saber se existe sessao valida
 - popular store de usuario
-- decidir se precisa abrir seletor de contexto
 - decidir se precisa restringir telas pelo `cadastro_app.status`
 
-### 5. Refresh de sessao
+Para sessao mobile valida, o backend deve continuar respondendo sem contexto pendente.
+
+### 4. Refresh de sessao
 
 Se uma chamada autenticada falhar por expiracao de `access_token`, o app deve tentar:
 
@@ -166,22 +144,20 @@ Se falhar:
 - limpar estado local de sessao
 - redirecionar para login
 
-### 6. Decisao de navegacao no app
+### 5. Decisao de navegacao no app
 
-Depois do login e depois do bootstrap via `/api/auth/me`, o app deve sempre decidir navegacao usando duas chaves:
+Depois do login e depois do bootstrap via `/api/auth/me`, o app deve decidir navegacao principalmente usando:
 
-- `contexto_login`
 - `cadastro_app.status`
 
 Regra:
 
-- sem contexto ativo, nao entra em modulo operacional
-- com contexto ativo e `status = A`, acesso completo conforme permissoes
-- com contexto ativo e `status = P`, acesso limitado ao fluxo permitido pelo backend
-- com contexto ativo e `status = R`, acesso focado em correcao de cadastro
-- com contexto ativo e `status = I`, acesso praticamente bloqueado
+- com `status = A`, acesso completo conforme permissoes
+- com `status = P`, acesso limitado ao fluxo permitido pelo backend
+- com `status = R`, acesso focado em correcao de cadastro
+- com `status = I`, acesso praticamente bloqueado
 
-### 7. Regras de acesso por status do cadastro app
+### 6. Regras de acesso por status do cadastro app
 
 O backend atualmente trabalha com estes status:
 
@@ -201,6 +177,7 @@ Implicacao para o app:
 - nao basta estar logado
 - o app precisa esconder ou bloquear atalhos para areas que serao negadas pelo backend
 - se mesmo assim uma rota responder `403`, o app deve tratar isso como restricao de fluxo e nao como logout
+- `403` por `contexto_pendente` nao faz parte do fluxo mobile esperado; se aparecer, o app deve registrar diagnostico e tratar como comportamento inesperado da sessao
 
 ## Requisitos funcionais
 
@@ -223,6 +200,7 @@ Antes de enviar:
 - bloquear envio com campos vazios
 - permitir digitacao mascarada ou sem mascara
 - enviar sempre o valor digitado no campo `cpf`
+- enviar `client_type = mobile`
 
 Observacao:
 
@@ -234,7 +212,7 @@ Ao receber `200` no login:
 
 - armazenar dados do usuario em store local
 - nunca armazenar `access_token` ou `refresh_token`
-- avaliar `contexto_login`
+- validar que a resposta pertence ao fluxo mobile
 - avaliar `cadastro_app`
 
 ### RF-04: Tratamento de validacao
@@ -270,18 +248,27 @@ Ao receber `429`:
 
 ### RF-07: Contexto pendente
 
-Se `contexto_login.contexto_pendente = true`, o app deve:
+No fluxo mobile implementado, o app nao deve depender de contexto para navegar.
 
-- impedir navegacao para paginas operacionais
-- abrir fluxo de escolha de contexto
-- repetir esse comportamento tambem no bootstrap via `/api/auth/me`
+Se a resposta do login ou do `/api/auth/me` vier com:
+
+- `client_type != mobile`
+- ou `contexto_login.contexto_pendente = true`
+
+o app deve:
+
+- tratar como resposta inesperada para o cliente mobile
+- registrar diagnostico
+- manter usuario fora da area operacional ate nova autenticacao ou correcao de sessao
 
 ### RF-08: Bloqueio operacional sem contexto
 
-Se usuario autenticado tentar acessar rota operacional sem contexto ativo e a API responder `403` com `contexto_pendente = true`, o app deve:
+Se usuario autenticado tentar acessar rota operacional e a API responder `403` com `contexto_pendente = true`, o app deve:
 
-- redirecionar para seletor de contexto
-- nao deslogar o usuario
+- tratar como anomalia de sessao
+- nao abrir seletor de contexto
+- nao assumir logout automatico
+- orientar nova autenticacao ou fallback definido pelo produto
 
 ### RF-09: Restricao por status do cadastro app
 
@@ -303,9 +290,8 @@ Exemplos:
 - desabilitar botao enquanto request estiver em andamento
 - mostrar erro inline de validacao quando vier `422`
 - mostrar erro geral quando vier `401` ou `429`
-- se houver contexto pendente, mostrar claramente que o login deu certo e falta apenas escolher o contexto
 - se houver bloqueio por `cadastro_app.status`, mostrar claramente que a conta esta autenticada, mas ainda nao tem acesso total
-- evitar loop entre splash, login e seletor de contexto
+- evitar loop entre splash, login e telas de restricao por `cadastro_app`
 
 ## Contratos de backend usados pelo app
 
@@ -316,14 +302,6 @@ Exemplos:
 ### Sessao atual
 
 - `GET /api/auth/me`
-
-### Contextos disponiveis
-
-- `GET /api/auth/contextos-disponiveis`
-
-### Ativar contexto
-
-- `POST /api/auth/contexto-ativo`
 
 ### Refresh
 
@@ -349,19 +327,15 @@ Exemplos:
 
 - loading no submit
 
-### Estado 3: autenticado com contexto ativo
+### Estado 3: autenticado
 
 - segue para app conforme `cadastro_app.status`
 
-### Estado 4: autenticado com contexto pendente
-
-- exibe seletor de contexto
-
-### Estado 5: autenticado com acesso restrito por cadastro app
+### Estado 4: autenticado com acesso restrito por cadastro app
 
 - exibe fluxo de aguardando analise, correcao ou bloqueio
 
-### Estado 6: sessao expirada
+### Estado 5: sessao expirada
 
 - tenta refresh
 - se refresh falhar, volta para login
@@ -378,7 +352,7 @@ Dado um usuario com CNPJ valido em `auth.usuario.cpf`, quando fizer login, entao
 
 ### CA-03
 
-Dado um usuario com mais de um contexto disponivel, quando fizer login, entao o app deve exigir selecao de contexto antes de liberar a navegacao operacional.
+Dado um login realizado pelo app, quando a requisicao enviar `client_type = mobile`, entao o backend deve responder sem contexto pendente e o app nao deve abrir seletor de contexto.
 
 ### CA-04
 
@@ -394,11 +368,15 @@ Dado `429` no login, quando houver excesso de tentativas, entao o app deve mostr
 
 ### CA-07
 
-Dado `403` com `contexto_pendente = true` em rota operacional, quando o usuario estiver autenticado sem contexto ativo, entao o app deve redirecionar para o seletor de contexto e manter a sessao.
+Dado uma sessao mobile valida, quando o app navegar para area autenticada, entao nao deve existir etapa de selecao de contexto no fluxo normal.
 
 ### CA-08
 
 Dado `403` com payload de `cadastro_app`, quando o usuario estiver autenticado mas com acesso restrito pelo status do cadastro, entao o app deve abrir o fluxo compativel com esse status sem deslogar o usuario.
+
+### CA-09
+
+Dado uma resposta inesperada com `contexto_pendente = true` para o cliente mobile, quando isso ocorrer, entao o app nao deve abrir seletor de contexto e deve tratar o caso como anomalia de sessao.
 
 ## Riscos e observacoes
 
@@ -406,7 +384,8 @@ Dado `403` com payload de `cadastro_app`, quando o usuario estiver autenticado m
 - o app precisa persistir cookies entre requests e reinicios de sessao enquanto a sessao for valida
 - ambientes com dominio/porta diferentes exigem configuracao correta de CORS e cookies
 - tratar `cpf` como nome de campo legado; semanticamente ele agora aceita CPF ou CNPJ
-- contexto nao e opcional para o app quando houver mais de uma opcao disponivel
+- o app deve enviar `client_type=mobile` em toda autenticacao de login
+- o bloco `contexto_login` continua existindo na resposta por compatibilidade, mas nao define UX de contexto no app
 
 ## Recomendacao de implementacao
 
@@ -415,6 +394,6 @@ Dado `403` com payload de `cadastro_app`, quando o usuario estiver autenticado m
 - separar claramente:
   - erro de autenticacao
   - erro de validacao
-  - contexto pendente
   - acesso restrito por `cadastro_app`
+  - resposta inesperada de contexto em sessao mobile
   - sessao expirada

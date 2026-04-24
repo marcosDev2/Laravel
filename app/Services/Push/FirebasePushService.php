@@ -88,16 +88,8 @@ class FirebasePushService
      */
     private function credentials(): array
     {
-        $rawJson = trim((string) config('services.firebase.service_account_json', ''));
         $credentialsPath = trim((string) config('services.firebase.credentials_path', ''));
-
-        if ($rawJson !== '') {
-            $decoded = json_decode($rawJson, true);
-
-            if (is_array($decoded)) {
-                return $this->normalizeCredentials($decoded);
-            }
-        }
+        $rawJson = trim((string) config('services.firebase.service_account_json', ''));
 
         if ($credentialsPath !== '') {
             if (! is_file($credentialsPath)) {
@@ -105,6 +97,14 @@ class FirebasePushService
             }
 
             $decoded = json_decode((string) file_get_contents($credentialsPath), true);
+
+            if (is_array($decoded)) {
+                return $this->normalizeCredentials($decoded);
+            }
+        }
+
+        if ($rawJson !== '') {
+            $decoded = json_decode($rawJson, true);
 
             if (is_array($decoded)) {
                 return $this->normalizeCredentials($decoded);

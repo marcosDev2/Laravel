@@ -22,6 +22,8 @@ Route::prefix('mobile-register-init')->group(function () {
         Route::get('/usuarios/{id}', [MobileRegisterInitController::class, 'showUser']);
         Route::patch('/usuarios/{id}/analise', [MobileRegisterInitController::class, 'reviewUser']);
         Route::post('/usuarios/{id}/documentos', [MobileRegisterInitController::class, 'uploadUserDocuments']);
+        Route::get('/usuarios/{id}/documentos/{documento}/visualizar', [MobileRegisterInitController::class, 'visualizeUserDocument']);
+        Route::get('/usuarios/{id}/documentos/{documento}/download', [MobileRegisterInitController::class, 'downloadUserDocument']);
 
         Route::get('/documentos-requeridos-admin', [MobileRegisterInitController::class, 'listRequirementsAdmin']);
         Route::post('/documentos-requeridos', [MobileRegisterInitController::class, 'storeRequirement']);

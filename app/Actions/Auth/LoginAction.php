@@ -23,6 +23,7 @@ class LoginAction
     public function execute(array $credentials): array
     {
         $fcmToken = trim((string) ($credentials['fcm_token'] ?? ''));
+        $clientType = (string) ($credentials['client_type'] ?? \App\Models\Auth\PersonalAccessToken::CLIENT_TYPE_WEB);
 
         $credentials = [
             'cpf' => preg_replace('/\D/', '', $credentials['cpf'] ?? ''),
@@ -44,7 +45,9 @@ class LoginAction
             $user = $user->fresh();
         }
 
-        $contexto = $this->contextService->autoSelectedContext($user);
+        $contexto = $clientType === \App\Models\Auth\PersonalAccessToken::CLIENT_TYPE_MOBILE
+            ? null
+            : $this->contextService->autoSelectedContext($user);
 
         $userData = $this->authRepository->getUserData($user);
 
@@ -52,14 +55,17 @@ class LoginAction
             $user,
             $contexto,
             [
+                'client_type' => $clientType,
                 'cadastro_app' => $userData['cadastro_app'],
                 'termos_uso' => $this->termsOfUseService->summaryForUser($user),
-                'contexto_login' => $this->contextService->buildContextPayload(
+                'contexto_login' => $this->contextService->buildContextPayloadForClient(
                     $user,
+                    $clientType,
                     $contexto['contexto_tipo_pessoa'] ?? null,
                     $contexto['contexto_pessoa_uuid'] ?? null,
                 ),
             ],
+            $clientType,
         );
     }
 }

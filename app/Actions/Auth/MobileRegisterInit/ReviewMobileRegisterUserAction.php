@@ -3,6 +3,7 @@
 namespace App\Actions\Auth\MobileRegisterInit;
 
 use App\Models\User;
+use App\Models\Auth\MobileRegisterProfile;
 use App\Repositories\Auth\MobileRegisterRepository;
 use App\Services\MobileRegisterInit\MobileRegisterNotificationService;
 use Illuminate\Support\Facades\DB;
@@ -58,15 +59,65 @@ class ReviewMobileRegisterUserAction
         });
 
         $profile = $this->repository->findProfileByUuidOrFail($uuid);
-        $phone = preg_replace('/\D/', '', (string) ($profile->pessoa?->telefones->firstWhere('principal', true)?->telefone ?? ''));
-        $email = (string) ($profile->user?->email ?? '');
+        $phone = $this->resolveNotificationPhone($profile);
+        $email = $this->resolveNotificationEmail($profile);
+        $pushToken = $this->resolveNotificationPushToken($profile);
         $notifications = in_array($status, ['A', 'R'], true)
-            ? $this->notificationService->sendApprovalStatus($profile->user, $status, $phone, $email)
+            ? $this->notificationService->sendApprovalStatus($profile->user, $status, $phone, $email, $pushToken)
             : ['whatsapp' => false, 'email' => false, 'push' => false];
 
         return array_merge(
             $this->showAction->formatProfile($profile),
             ['notificacoes' => $notifications]
         );
+    }
+
+    private function resolveNotificationPhone(MobileRegisterProfile $profile): string
+    {
+        $telefones = $profile->pessoa?->telefones;
+
+        if ($telefones === null) {
+            return '';
+        }
+
+        $telefone = $telefones->firstWhere('principal', true)
+            ?? $telefones->firstWhere('ativo', true)
+            ?? $telefones->first();
+
+        return preg_replace('/\D/', '', (string) ($telefone?->telefone ?? ''));
+    }
+
+    private function resolveNotificationEmail(MobileRegisterProfile $profile): string
+    {
+        $userEmail = trim((string) ($profile->user?->email ?? ''));
+
+        if ($userEmail !== '') {
+            return $userEmail;
+        }
+
+        $emails = $profile->pessoa?->emails;
+
+        if ($emails === null) {
+            return '';
+        }
+
+        $email = $emails->firstWhere('principal', true)
+            ?? $emails->firstWhere('ativo', true)
+            ?? $emails->first();
+
+        return trim((string) ($email?->email ?? ''));
+    }
+
+    private function resolveNotificationPushToken(MobileRegisterProfile $profile): ?string
+    {
+        $userToken = trim((string) ($profile->user?->fcm_token ?? ''));
+
+        if ($userToken !== '') {
+            return $userToken;
+        }
+
+        $profileToken = trim((string) ($profile->push_token ?? ''));
+
+        return $profileToken !== '' ? $profileToken : null;
     }
 }

@@ -139,6 +139,7 @@ class SocioDocumentoCrudTest extends TestCase
         $socioUuid = $this->createSocio();
 
         $response = $this->actingAs($user, 'sanctum')
+            ->withHeader('Accept', 'application/json')
             ->put("/api/comercial/socios/{$socioUuid}/documentos", [
                 'documentos' => [
                     'tipo-invalido' => UploadedFile::fake()->create('arquivo.pdf', 20, 'application/pdf'),
@@ -154,6 +155,7 @@ class SocioDocumentoCrudTest extends TestCase
         $user = $this->createAuthenticatedUser();
 
         $response = $this->actingAs($user, 'sanctum')
+            ->withHeader('Accept', 'application/json')
             ->put('/api/comercial/socios/' . Str::uuid() . '/documentos', [
                 'documentos' => [
                     'documento_identificacao' => UploadedFile::fake()->create('rg.pdf', 20, 'application/pdf'),
@@ -191,6 +193,100 @@ class SocioDocumentoCrudTest extends TestCase
             ->assertJsonPath('data.documentos.4.tipo', 'declaracao')
             ->assertJsonPath('data.documentos.4.arquivo.nome_original', 'declaracao.pdf')
             ->assertJsonPath('data.documentos.0.arquivo', null);
+    }
+
+    public function test_index_returns_visualizar_and_download_urls_for_uploaded_documento(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $socioUuid = $this->createSocio();
+        $documentoUuid = (string) Str::uuid();
+
+        DB::table('comercial.socio_documento')->insert([
+            'uuid' => $documentoUuid,
+            'socio_pessoa_uuid' => $socioUuid,
+            'tipo' => 'declaracao',
+            'usuario_uuid' => $user->uuid,
+            'pasta' => 'comercial/socio-documento/teste/declaracao.pdf',
+            'nome_original' => 'declaracao.pdf',
+            'disk' => (string) config('filesystems.default'),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->getJson("/api/comercial/socios/{$socioUuid}/documentos");
+
+        $response->assertOk()
+            ->assertJsonPath(
+                'data.documentos.4.arquivo.visualizar_url',
+                url("/api/comercial/socios/{$socioUuid}/documentos/{$documentoUuid}/visualizar")
+            )
+            ->assertJsonPath(
+                'data.documentos.4.arquivo.download_url',
+                url("/api/comercial/socios/{$socioUuid}/documentos/{$documentoUuid}/download")
+            );
+    }
+
+    public function test_visualizar_streams_socio_documento_inline(): void
+    {
+        Storage::fake((string) config('filesystems.default'));
+
+        $user = $this->createAuthenticatedUser();
+        $socioUuid = $this->createSocio();
+        $documentoUuid = (string) Str::uuid();
+        $path = 'comercial/socio-documento/' . $socioUuid . '/rg.pdf';
+
+        Storage::disk((string) config('filesystems.default'))->put($path, 'conteudo-rg');
+
+        DB::table('comercial.socio_documento')->insert([
+            'uuid' => $documentoUuid,
+            'socio_pessoa_uuid' => $socioUuid,
+            'tipo' => 'documento_identificacao',
+            'usuario_uuid' => $user->uuid,
+            'pasta' => $path,
+            'nome_original' => 'rg.pdf',
+            'disk' => (string) config('filesystems.default'),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->get("/api/comercial/socios/{$socioUuid}/documentos/{$documentoUuid}/visualizar");
+
+        $response->assertOk();
+        $this->assertStringContainsString('inline; filename=', (string) $response->headers->get('Content-Disposition'));
+        $this->assertStringContainsString('rg.pdf', (string) $response->headers->get('Content-Disposition'));
+    }
+
+    public function test_download_streams_socio_documento_as_attachment(): void
+    {
+        Storage::fake((string) config('filesystems.default'));
+
+        $user = $this->createAuthenticatedUser();
+        $socioUuid = $this->createSocio();
+        $documentoUuid = (string) Str::uuid();
+        $path = 'comercial/socio-documento/' . $socioUuid . '/irpf.pdf';
+
+        Storage::disk((string) config('filesystems.default'))->put($path, 'conteudo-irpf');
+
+        DB::table('comercial.socio_documento')->insert([
+            'uuid' => $documentoUuid,
+            'socio_pessoa_uuid' => $socioUuid,
+            'tipo' => 'imposto_renda',
+            'usuario_uuid' => $user->uuid,
+            'pasta' => $path,
+            'nome_original' => 'irpf.pdf',
+            'disk' => (string) config('filesystems.default'),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->get("/api/comercial/socios/{$socioUuid}/documentos/{$documentoUuid}/download");
+
+        $response->assertOk();
+        $this->assertStringContainsString('attachment; filename=', (string) $response->headers->get('Content-Disposition'));
+        $this->assertStringContainsString('irpf.pdf', (string) $response->headers->get('Content-Disposition'));
     }
 
     private function createSocio(): string

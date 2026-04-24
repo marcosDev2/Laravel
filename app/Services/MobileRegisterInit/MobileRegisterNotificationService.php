@@ -56,7 +56,13 @@ class MobileRegisterNotificationService
         return $result;
     }
 
-    public function sendApprovalStatus(\App\Models\User $user, string $status, string $celular, string $email): array
+    public function sendApprovalStatus(
+        \App\Models\User $user,
+        string $status,
+        string $celular,
+        string $email,
+        ?string $pushToken = null,
+    ): array
     {
         $result = [
             'whatsapp' => false,
@@ -119,13 +125,18 @@ class MobileRegisterNotificationService
                             ? 'Seu cadastro foi APROVADO, novas permissoes foram disponibilizadas, acesse o aplicativo e confira!'
                             : 'Seu cadastro foi REPROVADO, confirme suas informacoes para uma nova analise.',
                     ],
-                    []
+                    [],
+                    $pushToken,
                 );
 
                 $result['push'] = $pushResult['push'];
                 $result['inbox'] = $pushResult['inbox'];
                 $result['push_status'] = $pushResult['status'];
                 $result['notification_uuid'] = $pushResult['notification_uuid'];
+
+                if (array_key_exists('push_error', $pushResult)) {
+                    $result['push_error'] = $pushResult['push_error'];
+                }
             } catch (Throwable $exception) {
                 Log::warning('Falha ao enviar notificacao de analise por push.', [
                     'status' => $status,

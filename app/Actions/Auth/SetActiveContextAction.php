@@ -22,6 +22,18 @@ class SetActiveContextAction
 
     public function execute(User $user, array $payload, ?string $refreshToken = null): array
     {
+        $currentAccessToken = PersonalAccessToken::fromAccessToken($user->currentAccessToken());
+
+        return $this->executeWithTokens($user, $payload, $currentAccessToken, $refreshToken);
+    }
+
+    public function executeWithTokens(
+        User $user,
+        array $payload,
+        ?PersonalAccessToken $currentAccessToken = null,
+        ?string $refreshToken = null,
+    ): array {
+        $clientType = $this->resolveClientType($user, $refreshToken);
         $contexto = $this->contextService->resolveSelectionContext(
             $user,
             $payload['grupo_uuid'],
@@ -34,27 +46,32 @@ class SetActiveContextAction
             ]);
         }
 
-        $this->revokeCurrentTokens($user, $refreshToken);
+        $this->revokeCurrentTokens($user, $currentAccessToken, $refreshToken);
 
         return $this->tokenService->issueTokenPair(
             $user,
             $contexto,
             [
+                'client_type' => $clientType,
                 'cadastro_app' => $this->repository->getUserData($user)['cadastro_app'],
                 'termos_uso' => $this->termsOfUseService->summaryForUser($user),
-                'contexto_login' => $this->contextService->buildContextPayload(
+                'contexto_login' => $this->contextService->buildContextPayloadForClient(
                     $user,
+                    $clientType,
                     $contexto['contexto_tipo_pessoa'],
                     $contexto['contexto_pessoa_uuid'],
                 ),
             ],
+            $clientType,
         );
     }
 
-    private function revokeCurrentTokens(User $user, ?string $refreshToken): void
+    private function revokeCurrentTokens(
+        User $user,
+        ?PersonalAccessToken $currentAccessToken,
+        ?string $refreshToken,
+    ): void
     {
-        $currentAccessToken = PersonalAccessToken::fromAccessToken($user->currentAccessToken());
-
         if ($currentAccessToken !== null) {
             $currentAccessToken->delete();
         }
@@ -78,5 +95,26 @@ class SetActiveContextAction
         }
 
         $refreshTokenModel->delete();
+    }
+
+    private function resolveClientType(User $user, ?string $refreshToken): string
+    {
+        $currentAccessToken = PersonalAccessToken::fromAccessToken($user->currentAccessToken());
+
+        if ($currentAccessToken instanceof PersonalAccessToken) {
+            return $currentAccessToken->clientType();
+        }
+
+        if (! $refreshToken) {
+            return PersonalAccessToken::CLIENT_TYPE_WEB;
+        }
+
+        $refreshTokenModel = $this->repository->findRefreshToken($refreshToken);
+
+        if ($refreshTokenModel instanceof PersonalAccessToken) {
+            return $refreshTokenModel->clientType();
+        }
+
+        return PersonalAccessToken::CLIENT_TYPE_WEB;
     }
 }

@@ -486,7 +486,9 @@ class MobileRegisterInitTest extends TestCase
             ->assertJsonPath('data.status', 'R')
             ->assertJsonPath('data.motivo_reprovacao', 'DOCUMENTACAO')
             ->assertJsonPath('data.usuario.email', 'reprovado@example.com')
-            ->assertJsonPath('data.campos_cadastro.nome_completo', 'Usuario Reprovado');
+            ->assertJsonPath('data.campos_cadastro.nome_completo', 'Usuario Reprovado')
+            ->assertJsonMissingPath('data.documentos_enviados.0.visualizar_url')
+            ->assertJsonMissingPath('data.documentos_enviados.0.download_url');
     }
 
     public function test_list_users_returns_paginated_profiles_with_filters(): void
@@ -509,6 +511,7 @@ class MobileRegisterInitTest extends TestCase
     {
         $admin = $this->makeAdminUser();
         $user = $this->makeRejectedUser();
+        $document = $user->mobileRegisterProfile->documents()->firstOrFail();
 
         $response = $this->actingAs($admin, 'sanctum')
             ->getJson("/api/mobile-register-init/usuarios/{$user->mobileRegisterProfile->uuid}");
@@ -518,7 +521,51 @@ class MobileRegisterInitTest extends TestCase
             ->assertJsonPath('data.status', 'R')
             ->assertJsonPath('data.usuario.email', 'reprovado@example.com')
             ->assertJsonPath('data.documentos.0.chave', 'selfie')
+            ->assertJsonPath(
+                'data.documentos.0.visualizar_url',
+                url("/api/mobile-register-init/usuarios/{$user->mobileRegisterProfile->uuid}/documentos/{$document->uuid}/visualizar")
+            )
+            ->assertJsonPath(
+                'data.documentos.0.download_url',
+                url("/api/mobile-register-init/usuarios/{$user->mobileRegisterProfile->uuid}/documentos/{$document->uuid}/download")
+            )
             ->assertJsonPath('data.historico.0.status_avaliado', 'R');
+    }
+
+    public function test_admin_can_visualize_mobile_register_document_inline(): void
+    {
+        Storage::fake(config('filesystems.default', 'local'));
+
+        $admin = $this->makeAdminUser();
+        $user = $this->makeRejectedUser();
+        $document = $user->mobileRegisterProfile->documents()->firstOrFail();
+
+        Storage::disk((string) config('filesystems.default'))->put((string) $document->path, 'conteudo-selfie');
+
+        $response = $this->actingAs($admin, 'sanctum')
+            ->get("/api/mobile-register-init/usuarios/{$user->mobileRegisterProfile->uuid}/documentos/{$document->uuid}/visualizar");
+
+        $response->assertOk();
+        $this->assertStringContainsString('inline; filename=', (string) $response->headers->get('Content-Disposition'));
+        $this->assertStringContainsString('selfie-antiga.jpg', (string) $response->headers->get('Content-Disposition'));
+    }
+
+    public function test_admin_can_download_mobile_register_document_as_attachment(): void
+    {
+        Storage::fake(config('filesystems.default', 'local'));
+
+        $admin = $this->makeAdminUser();
+        $user = $this->makeRejectedUser();
+        $document = $user->mobileRegisterProfile->documents()->firstOrFail();
+
+        Storage::disk((string) config('filesystems.default'))->put((string) $document->path, 'conteudo-selfie');
+
+        $response = $this->actingAs($admin, 'sanctum')
+            ->get("/api/mobile-register-init/usuarios/{$user->mobileRegisterProfile->uuid}/documentos/{$document->uuid}/download");
+
+        $response->assertOk();
+        $this->assertStringContainsString('attachment; filename=', (string) $response->headers->get('Content-Disposition'));
+        $this->assertStringContainsString('selfie-antiga.jpg', (string) $response->headers->get('Content-Disposition'));
     }
 
     public function test_review_user_approves_pending_profile(): void
@@ -547,6 +594,42 @@ class MobileRegisterInitTest extends TestCase
             'status_avaliado' => 'A',
             'actor_user_uuid' => $admin->uuid,
         ]);
+        $this->assertDatabaseHas('auth.firebase_notifications', [
+            'user_uuid' => $user->uuid,
+            'titulo' => 'Usuario Aprovado',
+        ]);
+    }
+
+    public function test_review_user_approval_uses_fallback_phone_and_profile_push_token(): void
+    {
+        $this->fakeReviewNotifications();
+
+        $admin = $this->makeAdminUser();
+        $user = $this->makePendingUser('PJ', 'Usuario Pendente PJ', 'pendente-pj@example.com', '04369329000185');
+
+        $user->update([
+            'fcm_token' => null,
+        ]);
+
+        $user->mobileRegisterProfile()->update([
+            'push_token' => 'device-token-profile-only',
+            'push_token_updated_at' => now(),
+        ]);
+
+        $user->mobileRegisterProfile->pessoa->telefones()->update([
+            'principal' => false,
+        ]);
+
+        $response = $this->actingAs($admin, 'sanctum')
+            ->patchJson("/api/mobile-register-init/usuarios/{$user->mobileRegisterProfile->uuid}/analise", [
+                'status' => 'A',
+            ]);
+
+        $response->assertOk()
+            ->assertJsonPath('data.status', 'A')
+            ->assertJsonPath('data.notificacoes.whatsapp', true)
+            ->assertJsonPath('data.notificacoes.push', true);
+
         $this->assertDatabaseHas('auth.firebase_notifications', [
             'user_uuid' => $user->uuid,
             'titulo' => 'Usuario Aprovado',
@@ -586,6 +669,43 @@ class MobileRegisterInitTest extends TestCase
             'user_uuid' => $user->uuid,
             'titulo' => 'Usuario Reprovado',
         ]);
+    }
+
+    public function test_review_user_returns_push_error_details_when_firebase_fails(): void
+    {
+        Http::fake([
+            'https://oauth2.googleapis.com/token' => Http::response([
+                'access_token' => 'google-access-token',
+                'expires_in' => 3600,
+                'token_type' => 'Bearer',
+            ], 200),
+            'https://fcm.googleapis.com/*' => Http::response([
+                'error' => [
+                    'code' => 404,
+                    'message' => 'Requested entity was not found.',
+                    'status' => 'NOT_FOUND',
+                ],
+            ], 404),
+            '*' => Http::response(['ok' => true], 200),
+        ]);
+        Mail::fake();
+
+        $admin = $this->makeAdminUser();
+        $user = $this->makePendingUser();
+
+        $response = $this->actingAs($admin, 'sanctum')
+            ->patchJson("/api/mobile-register-init/usuarios/{$user->mobileRegisterProfile->uuid}/analise", [
+                'status' => 'A',
+            ]);
+
+        $response->assertOk()
+            ->assertJsonPath('data.status', 'A')
+            ->assertJsonPath('data.notificacoes.whatsapp', true)
+            ->assertJsonPath('data.notificacoes.push', false)
+            ->assertJsonPath('data.notificacoes.inbox', true)
+            ->assertJsonPath('data.notificacoes.push_status', 500)
+            ->assertJsonPath('data.notificacoes.push_error.reason', 'provider_error')
+            ->assertJsonPath('data.notificacoes.push_error.provider_status', 404);
     }
 
     public function test_review_user_inactivates_approved_profile(): void

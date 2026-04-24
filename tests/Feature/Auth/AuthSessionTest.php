@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Models\Auth\PersonalAccessToken;
 use App\Models\User;
 use App\Services\Auth\AuthTokenService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -110,6 +111,68 @@ class AuthSessionTest extends TestCase
         $this->assertTrue(Hash::check('Senha@123', $user->fresh()->senha));
     }
 
+    public function test_me_returns_no_context_pending_for_mobile_token(): void
+    {
+        $user = User::create([
+            'uuid' => (string) Str::uuid(),
+            'cpf' => '11144477735',
+            'senha' => Hash::make('Senha@123'),
+            'email' => 'mobile@example.com',
+            'nome' => 'Usuário Mobile',
+            'status' => true,
+        ]);
+
+        $result = app(AuthTokenService::class)->issueTokenPair(
+            $user,
+            null,
+            [],
+            PersonalAccessToken::CLIENT_TYPE_MOBILE,
+        );
+
+        $accessToken = $this->cookieValue($result['cookies'], $this->accessCookieName());
+
+        $response = $this->withHeader('Authorization', 'Bearer '.$accessToken)
+            ->getJson('/api/auth/me');
+
+        $response->assertStatus(200)
+            ->assertJsonPath('client_type', 'mobile')
+            ->assertJsonPath('contexto_login.contexto_pendente', false)
+            ->assertJsonPath('contexto_login.opcoes_disponiveis.total_opcoes', 0);
+    }
+
+    public function test_mobile_token_can_update_me_without_context(): void
+    {
+        $user = User::create([
+            'uuid' => (string) Str::uuid(),
+            'cpf' => '11144477735',
+            'senha' => Hash::make('Senha@123'),
+            'email' => 'mobile-update@example.com',
+            'nome' => 'Usuário Mobile',
+            'status' => true,
+        ]);
+
+        $result = app(AuthTokenService::class)->issueTokenPair(
+            $user,
+            null,
+            [],
+            PersonalAccessToken::CLIENT_TYPE_MOBILE,
+        );
+
+        $accessToken = $this->cookieValue($result['cookies'], $this->accessCookieName());
+
+        $response = $this->withHeader('Authorization', 'Bearer '.$accessToken)
+            ->patchJson('/api/auth/me', [
+                'nome' => 'Usuário Mobile Atualizado',
+                'email' => 'mobile-update-novo@example.com',
+            ]);
+
+        $response->assertStatus(200)
+            ->assertJsonPath('nome', 'Usuário Mobile Atualizado')
+            ->assertJsonPath('email', 'mobile-update-novo@example.com')
+            ->assertJsonPath('client_type', 'mobile')
+            ->assertJsonPath('contexto_login.contexto_pendente', false);
+    }
+
     private function createUserWithActiveContext(): array
     {
         $user = User::create([
@@ -142,6 +205,14 @@ class AuthSessionTest extends TestCase
             'empresa' => true,
             'transportadora' => false,
             'posto' => false,
+            'ativo' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        DB::table('crm.empresa')->insert([
+            'uuid' => (string) Str::uuid(),
+            'pessoa_uuid' => $pessoaUuid,
             'ativo' => true,
             'created_at' => now(),
             'updated_at' => now(),

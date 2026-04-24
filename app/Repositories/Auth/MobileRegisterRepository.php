@@ -201,6 +201,14 @@ class MobileRegisterRepository
             ->get();
     }
 
+    public function findDocumentForProfileOrFail(string $profileUuid, string $documentUuid): MobileRegisterDocument
+    {
+        return MobileRegisterDocument::query()
+            ->where('profile_uuid', $profileUuid)
+            ->where('uuid', $documentUuid)
+            ->firstOrFail();
+    }
+
     public function findProfileByUserUuid(string $userUuid): ?MobileRegisterProfile
     {
         return MobileRegisterProfile::query()

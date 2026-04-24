@@ -19,6 +19,7 @@ class LoginRequest extends FormRequest
         $this->merge([
             'cpf' => preg_replace('/\D/', '', (string) $this->input('cpf', '')),
             'fcm_token' => trim((string) $this->input('fcm_token', '')),
+            'client_type' => mb_strtolower(trim((string) $this->input('client_type', 'web'))),
         ]);
     }
 
@@ -33,6 +34,7 @@ class LoginRequest extends FormRequest
             'cpf' => ['required', 'string', 'cpf_cnpj'],
             'password' => ['required', 'string'],
             'fcm_token' => ['nullable', 'string', 'max:4096'],
+            'client_type' => ['nullable', 'string', 'in:web,mobile'],
         ];
     }
 
@@ -42,6 +44,7 @@ class LoginRequest extends FormRequest
             'cpf.required' => 'O CPF/CNPJ é obrigatório.',
             'cpf.cpf_cnpj' => 'O CPF/CNPJ informado deve ser válido.',
             'password.required' => 'A senha é obrigatória.',
+            'client_type.in' => 'O tipo de cliente deve ser web ou mobile.',
         ];
     }
 }

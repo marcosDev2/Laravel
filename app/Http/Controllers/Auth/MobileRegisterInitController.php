@@ -7,6 +7,7 @@ use App\Actions\Auth\MobileRegisterInit\ListMobileRegisterUsersAction;
 use App\Actions\Auth\MobileRegisterInit\CheckMobileRegisterDocumentAction;
 use App\Actions\Auth\MobileRegisterInit\CheckMobileRegisterEmailAction;
 use App\Actions\Auth\MobileRegisterInit\DiagnoseWhatsAppWebhookAction;
+use App\Actions\Auth\MobileRegisterInit\DownloadMobileRegisterDocumentAction;
 use App\Actions\Auth\MobileRegisterInit\RegisterMobileRegisterUserAction;
 use App\Actions\Auth\MobileRegisterInit\ResubmitRejectedMobileRegisterAction;
 use App\Actions\Auth\MobileRegisterInit\ReviewMobileRegisterUserAction;
@@ -17,6 +18,7 @@ use App\Actions\Auth\MobileRegisterInit\StoreMobileDocumentRequirementAction;
 use App\Actions\Auth\MobileRegisterInit\UpdateMobileDocumentRequirementAction;
 use App\Actions\Auth\MobileRegisterInit\UploadAdminMobileRegisterDocumentsAction;
 use App\Actions\Auth\MobileRegisterInit\ValidateMobileRegisterTokenAction;
+use App\Actions\Auth\MobileRegisterInit\VisualizeMobileRegisterDocumentAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\MobileRegisterInit\CheckDocumentRequest;
 use App\Http\Requests\Auth\MobileRegisterInit\CheckEmailRequest;
@@ -35,6 +37,7 @@ use App\Http\Responses\DataResponse;
 use App\Http\Responses\PaginatedResponse;
 use App\Repositories\Auth\MobileRegisterRepository;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class MobileRegisterInitController extends Controller
 {
@@ -54,6 +57,8 @@ class MobileRegisterInitController extends Controller
         private readonly StoreMobileDocumentRequirementAction $storeRequirementAction,
         private readonly UpdateMobileDocumentRequirementAction $updateRequirementAction,
         private readonly UploadAdminMobileRegisterDocumentsAction $uploadDocumentsAction,
+        private readonly VisualizeMobileRegisterDocumentAction $visualizeDocumentAction,
+        private readonly DownloadMobileRegisterDocumentAction $downloadDocumentAction,
         private readonly MobileRegisterRepository $repository,
     ) {
     }
@@ -162,5 +167,15 @@ class MobileRegisterInitController extends Controller
         $actor = $request->user();
 
         return DataResponse::make($this->uploadDocumentsAction->execute($id, $request->allFiles(), $actor), 201);
+    }
+
+    public function visualizeUserDocument(string $id, string $documento): StreamedResponse
+    {
+        return $this->visualizeDocumentAction->executeForProfile($id, $documento);
+    }
+
+    public function downloadUserDocument(string $id, string $documento): StreamedResponse
+    {
+        return $this->downloadDocumentAction->executeForProfile($id, $documento);
     }
 }

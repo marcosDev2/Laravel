@@ -46,6 +46,7 @@ class RefreshTokenAction
 
         /** @var User $user */
         $user = $token->tokenable;
+        $clientType = $token->clientType();
 
         if (!$user->ativo) {
             $token->delete();
@@ -55,7 +56,7 @@ class RefreshTokenAction
             ]);
         }
 
-        $contexto = $this->validatedTokenContext($user, $token);
+        $contexto = $this->validatedTokenContext($user, $token, $clientType);
 
         $token->delete();
 
@@ -65,19 +66,26 @@ class RefreshTokenAction
             $user,
             $contexto,
             [
+                'client_type' => $clientType,
                 'cadastro_app' => $userData['cadastro_app'],
                 'termos_uso' => $this->termsOfUseService->summaryForUser($user),
-                'contexto_login' => $this->contextService->buildContextPayload(
+                'contexto_login' => $this->contextService->buildContextPayloadForClient(
                     $user,
+                    $clientType,
                     $contexto['contexto_tipo_pessoa'] ?? null,
                     $contexto['contexto_pessoa_uuid'] ?? null,
                 ),
             ],
+            $clientType,
         );
     }
 
-    private function validatedTokenContext(User $user, PersonalAccessToken $token): ?array
+    private function validatedTokenContext(User $user, PersonalAccessToken $token, string $clientType): ?array
     {
+        if ($clientType === PersonalAccessToken::CLIENT_TYPE_MOBILE) {
+            return null;
+        }
+
         $contextoTipoPessoa = $token->contexto_tipo_pessoa;
         $contextoPessoaUuid = $token->contexto_pessoa_uuid;
 
