@@ -2,10 +2,13 @@
 
 namespace Tests\Feature\Lancamento\Ciot;
 
+use App\Models\Logs\SystemLog;
 use App\Models\Lancamento\IntegracaoAcesso;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Schema;
 use Tests\Feature\Lancamento\Ciot\Concerns\CreatesCiotDomainData;
 use Tests\TestCase;
 
@@ -24,6 +27,9 @@ class CiotControllerTest extends TestCase
         Config::set('services.antt.cert_path', '/tmp/antt-cert.pem');
         Config::set('services.antt.key_path', '/tmp/antt-key.pem');
         Config::set('services.antt.verify_ssl', true);
+        Config::set('database.audit_connection', (string) config('database.default'));
+
+        $this->ensureSystemLogsTable();
     }
 
     public function test_store_emits_ciot_via_sanctum_and_persists_aggregate(): void
@@ -90,15 +96,24 @@ class CiotControllerTest extends TestCase
             'calculado_integracao' => true,
         ]);
 
-        $this->assertDatabaseHas('lancamento.lancamento_detalhado_ciot', [
+        $this->assertDatabaseHas('lancamento.lancamento_integracao', [
             'lancamento_uuid' => $lancamentoUuid,
             'integracao_acesso_uuid' => $acesso['uuid'],
             'contratante_transportadora_uuid' => $contractante['uuid'],
             'contratante_rntrc' => '12345678',
-            'numero' => $inteiroBase.'4321',
-            'tipo_operacao' => 'PADRAO',
-            'protocolo_antt' => 'PROTOCOLO-123',
+            'numero_integracao' => $inteiroBase.'4321',
+            'numero_base_integracao' => $inteiroBase,
+            'tipo_operacao_integracao' => 'PADRAO',
+            'protocolo_integracao' => 'PROTOCOLO-123',
         ]);
+
+        $log = $this->latestRequestEntryLog();
+        $this->assertSame('api/lancamento/ciot', $log->route);
+        $this->assertSame('POST', $log->new_values['http_method'] ?? null);
+        $this->assertSame('CIOT', $log->new_values['produto_codigo_esperado'] ?? null);
+        $this->assertSame('lancamento.ciot.store', $log->new_values['ability_esperada'] ?? null);
+        $this->assertSame('sanctum_user', $log->new_values['auth_mode_detectado'] ?? null);
+        $this->assertSame('10280806000134', $log->new_values['body']['cpf_cnpj_emitente'] ?? null);
 
         $this->assertDatabaseHas('lancamento.lancamento_detalhado_motorista', [
             'lancamento_uuid' => $lancamentoUuid,
@@ -190,7 +205,7 @@ class CiotControllerTest extends TestCase
 
         $this->assertDatabaseCount('lancamento.lancamento', 0);
         $this->assertDatabaseCount('lancamento.lancamento_item', 0);
-        $this->assertDatabaseCount('lancamento.lancamento_detalhado_ciot', 0);
+        $this->assertDatabaseCount('lancamento.lancamento_integracao', 0);
     }
 
     public function test_store_rejects_when_antt_frota_validation_fails(): void
@@ -226,7 +241,7 @@ class CiotControllerTest extends TestCase
 
         $this->assertDatabaseCount('lancamento.lancamento', 0);
         $this->assertDatabaseCount('lancamento.lancamento_item', 0);
-        $this->assertDatabaseCount('lancamento.lancamento_detalhado_ciot', 0);
+        $this->assertDatabaseCount('lancamento.lancamento_integracao', 0);
     }
 
     public function test_store_rejects_when_antt_declaracao_returns_business_error(): void
@@ -262,7 +277,7 @@ class CiotControllerTest extends TestCase
 
         $this->assertDatabaseCount('lancamento.lancamento', 0);
         $this->assertDatabaseCount('lancamento.lancamento_item', 0);
-        $this->assertDatabaseCount('lancamento.lancamento_detalhado_ciot', 0);
+        $this->assertDatabaseCount('lancamento.lancamento_integracao', 0);
     }
 
     public function test_store_rejects_revoked_integration_token(): void
@@ -295,6 +310,11 @@ class CiotControllerTest extends TestCase
 
         $response->assertStatus(401)
             ->assertJsonPath('message', 'Token invalido.');
+
+        $log = $this->latestRequestEntryLog();
+        $this->assertSame('bearer_token', $log->new_values['auth_mode_detectado'] ?? null);
+        $this->assertTrue($log->new_values['has_bearer_token'] ?? false);
+        $this->assertStringNotContainsString($token, json_encode($log->new_values, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
     }
 
     public function test_store_rejects_inactive_integration_access_token(): void
@@ -325,6 +345,10 @@ class CiotControllerTest extends TestCase
 
         $response->assertStatus(403)
             ->assertJsonPath('message', 'Acesso de integracao inativo.');
+
+        $log = $this->latestRequestEntryLog();
+        $this->assertSame('bearer_token', $log->new_values['auth_mode_detectado'] ?? null);
+        $this->assertTrue($log->new_values['has_bearer_token'] ?? false);
     }
 
     public function test_store_rejects_integration_token_without_required_ability(): void
@@ -355,6 +379,10 @@ class CiotControllerTest extends TestCase
 
         $response->assertStatus(403)
             ->assertJsonPath('message', 'Token sem acesso permitido para esta rota.');
+
+        $log = $this->latestRequestEntryLog();
+        $this->assertSame('bearer_token', $log->new_values['auth_mode_detectado'] ?? null);
+        $this->assertTrue($log->new_values['has_bearer_token'] ?? false);
     }
 
     public function test_store_rejects_integration_token_from_other_product(): void
@@ -652,5 +680,38 @@ class CiotControllerTest extends TestCase
                 'Mensagem' => 'Erro de negocio ANTT.',
             ], 200),
         ]);
+    }
+
+    private function ensureSystemLogsTable(): void
+    {
+        if (Schema::hasTable('system_logs')) {
+            return;
+        }
+
+        Schema::create('system_logs', function (Blueprint $table) {
+            $table->id();
+            $table->string('model')->index();
+            $table->string('table_name')->index();
+            $table->uuid('row_uuid')->nullable()->index();
+            $table->string('operation', 20);
+            $table->uuid('user_id')->nullable()->index();
+            $table->string('user_name')->nullable();
+            $table->string('route')->nullable();
+            $table->string('route_name')->nullable();
+            $table->string('ip', 45)->nullable();
+            $table->text('user_agent')->nullable();
+            $table->jsonb('old_values')->nullable();
+            $table->jsonb('new_values')->nullable();
+            $table->timestamps();
+        });
+    }
+
+    private function latestRequestEntryLog(): SystemLog
+    {
+        return SystemLog::query()
+            ->where('operation', 'request_entry')
+            ->where('table_name', 'lancamento.integracao_request')
+            ->orderByDesc('id')
+            ->firstOrFail();
     }
 }

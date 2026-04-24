@@ -8,6 +8,7 @@ use App\Models\Auth\PersonalAccessToken;
 use App\Models\Lancamento\IntegracaoAcesso;
 use App\Models\User;
 use App\Repositories\Lancamento\IntegracaoAcessoRepository;
+use App\Services\Lancamento\IntegrationRequestAuditLogger;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -20,12 +21,20 @@ class IntegracaoAcessoAuthenticate
 
     public function __construct(
         private readonly IntegracaoAcessoRepository $repository,
+        private readonly IntegrationRequestAuditLogger $auditLogger,
     ) {
     }
 
     public function handle(Request $request, Closure $next, string $produtoCodigo, string $ability): Response
     {
         $user = Auth::guard('sanctum')->user() ?? Auth::user();
+
+        $this->auditLogger->logRequestEntry(
+            $request,
+            $produtoCodigo,
+            $ability,
+            $user instanceof User ? $user : null,
+        );
 
         if ($user instanceof User) {
             $request->setUserResolver(static fn () => $user);

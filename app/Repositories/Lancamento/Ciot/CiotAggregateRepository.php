@@ -344,16 +344,16 @@ class CiotAggregateRepository
     private function persistCiot(string $lancamentoUuid, CiotRequestData $data, CiotAuthContext $context, array $integrationResponse): void
     {
         $this->upsertByLancamentoUuid(
-            'lancamento.lancamento_detalhado_ciot',
+            'lancamento.lancamento_integracao',
             $lancamentoUuid,
             [
                 'integracao_acesso_uuid' => $context->integracaoAcessoUuid,
                 'contratante_transportadora_uuid' => $context->contratanteTransportadoraUuid,
                 'contratante_rntrc' => $context->contratanteRntrc,
-                'numero' => $integrationResponse['numero'],
-                'inteiro_base' => $integrationResponse['inteiro_base'],
-                'protocolo_antt' => $integrationResponse['protocolo_antt'],
-                'tipo_operacao' => $integrationResponse['tipo_operacao'],
+                'numero_integracao' => $integrationResponse['numero'],
+                'numero_base_integracao' => $integrationResponse['inteiro_base'],
+                'protocolo_integracao' => $integrationResponse['protocolo_antt'],
+                'tipo_operacao_integracao' => $integrationResponse['tipo_operacao'],
                 'payload_entrada_json' => json_encode($data->payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
                 'payload_resposta_json' => json_encode($integrationResponse['payload_resposta'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
             ]

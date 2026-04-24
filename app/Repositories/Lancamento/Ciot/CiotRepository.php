@@ -97,9 +97,9 @@ class CiotRepository
         ?string $serie = null,
     ): bool {
         return DB::table('lancamento.lancamento_detalhado_referencia_documental as ref')
-            ->join('lancamento.lancamento_detalhado_ciot as ciot', 'ciot.lancamento_uuid', '=', 'ref.lancamento_uuid')
+            ->join('lancamento.lancamento_integracao as integracao', 'integracao.lancamento_uuid', '=', 'ref.lancamento_uuid')
             ->join('lancamento.lancamento_item as li', 'li.lancamento_uuid', '=', 'ref.lancamento_uuid')
-            ->where('ciot.contratante_transportadora_uuid', $contratanteTransportadoraUuid)
+            ->where('integracao.contratante_transportadora_uuid', $contratanteTransportadoraUuid)
             ->where('ref.tipo_referencia', $tipoReferencia)
             ->where('ref.numero', $numero)
             ->where('ref.serie', $serie)
@@ -109,11 +109,11 @@ class CiotRepository
 
     public function hasTipo3Pendencia(string $contratanteTransportadoraUuid, string $contratadoTransportadoraUuid): bool
     {
-        return DB::table('lancamento.lancamento_detalhado_ciot as ciot')
-            ->join('lancamento.lancamento_item as li', 'li.lancamento_uuid', '=', 'ciot.lancamento_uuid')
-            ->where('ciot.contratante_transportadora_uuid', $contratanteTransportadoraUuid)
+        return DB::table('lancamento.lancamento_integracao as integracao')
+            ->join('lancamento.lancamento_item as li', 'li.lancamento_uuid', '=', 'integracao.lancamento_uuid')
+            ->where('integracao.contratante_transportadora_uuid', $contratanteTransportadoraUuid)
             ->where('li.transportadora_uuid', $contratadoTransportadoraUuid)
-            ->whereNotNull('ciot.numero')
+            ->whereNotNull('integracao.numero_integracao')
             ->where('li.lancamento_status', '!=', 'C')
             ->exists();
     }
@@ -130,10 +130,10 @@ class CiotRepository
         return DB::table('lancamento.lancamento_detalhado_veiculo as ldv')
             ->join('lancamento.veiculo as v', 'v.uuid', '=', 'ldv.veiculo_uuid')
             ->join('lancamento.lancamento_item as li', 'li.lancamento_uuid', '=', 'ldv.lancamento_uuid')
-            ->join('lancamento.lancamento_detalhado_ciot as ciot', 'ciot.lancamento_uuid', '=', 'ldv.lancamento_uuid')
+            ->join('lancamento.lancamento_integracao as integracao', 'integracao.lancamento_uuid', '=', 'ldv.lancamento_uuid')
             ->whereIn('v.placa', $placas)
             ->where('li.lancamento_status', '!=', 'C')
-            ->whereNotNull('ciot.numero')
+            ->whereNotNull('integracao.numero_integracao')
             ->distinct()
             ->orderBy('v.placa')
             ->pluck('v.placa')

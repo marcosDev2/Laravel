@@ -4,6 +4,8 @@ use Illuminate\Support\Str;
 
 return [
 
+    'audit_connection' => env('DB_AUDIT_CONNECTION', 'pgsql_audit'),
+
     /*
     |--------------------------------------------------------------------------
     | Default Database Connection Name
