@@ -2,6 +2,21 @@
 
 Este documento descreve como testar a integracao de emissao de CIOT no Postman usando a collection [postman/lancamento_ciot.postman_collection.json](/home/vinao/api-laravel/postman/lancamento_ciot.postman_collection.json).
 
+## Importacao pronta local
+
+Para testar diretamente no ambiente local atual, importe a collection [postman/lancamento_ciot_pronto_com_credenciais.postman_collection.json](/home/vinao/api-laravel/postman/lancamento_ciot_pronto_com_credenciais.postman_collection.json).
+
+Essa collection ja vem com:
+
+- `url_api = http://localhost:8080/api`
+- token Bearer de integracao para o acesso `803e206c-1aee-4b32-8fcc-5404a1d9da8e`
+- emitente autorizado `95711768518386`
+- transportadora contratante `93416eb5-a325-4abe-8de8-15e37e3f5b15`
+- contratado local valido `34785455916596`
+- body tipo `1` com documento numerico, municipios existentes, parcelas `AD` e `SD`, CPF/CNPJ validos e formula de pagamento fechando em `1000`
+
+O arquivo pronto contem credencial local e esta no `.gitignore`; use para teste local, nao para versionamento.
+
 ## Objetivo
 
 Cobrir os dois fluxos suportados pela API:

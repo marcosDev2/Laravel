@@ -16,9 +16,38 @@ Essa rota pode ser consumida de duas formas:
 
 O produto `CIOT` deve existir em `comercial.produto_servicos` com codigo `CIOT`.
 
+### Estado atual confirmado no sistema
+
+- A emissao de CIOT ja existe em `POST /api/lancamento/ciot`.
+- A rota atual de emissao usa o middleware `integracao.access:CIOT,lancamento.ciot.store`, que aceita usuario Sanctum ou token de integracao.
+- A gestao de acessos de integracao ja possui listagem, detalhe, criacao, atualizacao, desativacao e geracao de token.
+- O token de integracao gerado para CIOT hoje recebe somente a ability `lancamento.ciot.store`.
+- Consulta, cancelamento e encerramento de CIOT ainda sao escopo alvo, nao rotas implementadas.
+- A persistencia atual do retorno CIOT fica em `lancamento.lancamento_integracao`.
+- O estado operacional canonico (`PENDENTE`, `EMITIDO`, `CANCELADO`, `ENCERRADO`), idempotencia formal e reconciliacao ainda precisam ser implementados para o ciclo completo.
+
 ## Objetivo
 
 Permitir que parceiros/sistemas externos e usuarios internos emitam, consultem, cancelem e encerrem CIOT pela API, validando dados operacionais, consultando regras da ANTT, persistindo o lancamento e mantendo o estado operacional correto.
+
+### Objetivos mensuraveis
+
+- Reduzir risco de duplicidade de CIOT em retry, timeout ou reenvio do integrador.
+- Permitir rastrear cada operacao por `ciot_numero`, documento, contratante, contratado, placa, protocolo ANTT e `correlation_id`.
+- Manter status local consistente mesmo quando a ANTT estiver indisponivel ou responder fora do tempo esperado.
+- Separar regra de negocio do fluxo HTTP para permitir testes unitarios das transicoes e dos mappers.
+- Permitir evolucao gradual do gateway real sem bloquear o uso do fake gateway em testes e homologacao interna.
+- Garantir que emissao, consulta, cancelamento e encerramento sejam liberados por abilities separadas.
+- Manter compatibilidade com o fluxo padrao de lancamento ja documentado em `agent-docs/lancamento-flow.md`.
+
+### Nao objetivos do PRD
+
+- Definir layout de tela operacional completa.
+- Substituir o contrato oficial/WSDL vigente da ANTT.
+- Executar migrations, seeds ou chamadas reais ANTT durante a implementacao inicial sem aprovacao operacional.
+- Resolver regras financeiras fora da formula de pagamento CIOT descrita neste documento.
+- Criar reemissao automatica sem etapa explicita de reconciliacao.
+- Armazenar certificado, senha, chave privada ou payload bruto sensivel no repositorio.
 
 ## Usuarios e atores
 
@@ -31,9 +60,11 @@ Permitir que parceiros/sistemas externos e usuarios internos emitam, consultem, 
 
 ## Escopo alvo
 
-### Rotas de apoio para integracao
+### Rotas de apoio para integracao existentes
 
+- `GET /api/lancamento/integracao-acessos`
 - `POST /api/lancamento/integracao-acessos`
+- `GET /api/lancamento/integracao-acessos/{uuid}`
 - `PATCH /api/lancamento/integracao-acessos/{uuid}`
 - `POST /api/lancamento/integracao-acessos/{uuid}/gerar-token`
 - `DELETE /api/lancamento/integracao-acessos/{uuid}`
@@ -43,13 +74,13 @@ Essas rotas controlam quais transportadoras, emitentes e produtos podem usar a i
 ### Rotas de CIOT
 
 - `POST /api/lancamento/ciot`
-  - emite CIOT
+  - emite CIOT; rota existente
 - `GET /api/lancamento/ciot/{ciot_numero}`
-  - consulta CIOT localmente e, opcionalmente, sincroniza com a ANTT
+  - consulta CIOT localmente e, opcionalmente, sincroniza com a ANTT; rota alvo
 - `POST /api/lancamento/ciot/{ciot_numero}/cancelar`
-  - cancela CIOT
+  - cancela CIOT; rota alvo
 - `POST /api/lancamento/ciot/{ciot_numero}/encerrar`
-  - encerra CIOT
+  - encerra CIOT; rota alvo
 
 Headers:
 
@@ -62,6 +93,8 @@ O token pode ser:
 
 - Sanctum interno
 - token de integracao gerado para o produto `CIOT`
+
+Na implementacao atual, a rota de emissao nao esta dentro do grupo `auth:sanctum` direto; ela usa `integracao.access` para unificar autenticacao interna e token de integracao.
 
 ## Arquitetura de integracao ANTT
 
@@ -86,8 +119,43 @@ A integracao com a ANTT deve ser isolada em uma camada propria de gateway/adapte
   - client HTTP com mTLS, timeout, retry e logging tecnico
 - `AnttPayloadMapper`
   - mapeia DTO interno para payload ANTT
-- `AnttResponseMapper`
-  - normaliza resposta e erros ANTT para o dominio interno
+- `AnttResponse`
+  - representa a resposta normalizada da ANTT no dominio interno
+
+Observacao: se o ciclo completo exigir normalizacao mais complexa de consulta, cancelamento e encerramento, pode ser criado um `AnttResponseMapper`, mas ele nao existe na primeira versao.
+
+### Decisoes arquiteturais recomendadas
+
+- Manter `CiotController` fino, com metodos `store`, `show`, `cancel` e `close` delegando para actions dedicadas.
+- Reutilizar `integracao.access` nas novas rotas para preservar a autenticacao unificada de usuario interno e token de integracao.
+- Tratar `CiotAuthContext` como fonte de verdade para escopo autorizado da operacao.
+- Manter validacao de contrato no `FormRequest` e validacao de regra de negocio nas actions.
+- Concentrar consulta/persistencia de CIOT em repository especializado, evitando queries duplicadas entre actions.
+- Manter o fluxo padrao de lancamento como responsavel pela persistencia comum de lancamento e item.
+- Usar tabela especializada de CIOT para estado operacional e auditoria, mesmo que `lancamento.lancamento_integracao` continue existindo por compatibilidade.
+- Nao chamar ANTT dentro de transacao que segure lock de sequencial ou lock de idempotencia.
+- Fazer retry somente no `AnttHttpClient` ou em camada tecnica equivalente, nunca espalhado por actions.
+- Normalizar todos os erros de gateway em excecoes/DTOs previsiveis antes de chegar ao controller.
+
+### Contratos internos entre camadas
+
+| Camada | Entrada | Saida | Responsabilidade |
+| --- | --- | --- | --- |
+| `FormRequest` | HTTP payload, headers e route params | array validado | validar tipos, obrigatoriedade basica e formato |
+| `ResolveCiotAuthContextAction` | contexto do middleware + payload | `CiotAuthContext` completo | resolver contratante, emitente, token/usuario e escopo |
+| Action de operacao | DTO interno + contexto | array/DTO de resposta | aplicar regra, transicao e orquestracao |
+| Repository | DTOs e filtros de dominio | models/arrays persistidos | consultar e persistir estado local |
+| Gateway | DTO interno normalizado | `CiotAnttResult`/`AnttResponse` | encapsular comunicacao ANTT ou simulacao |
+| Mapper | DTO interno | payload ANTT | traduzir contrato interno para contrato externo |
+
+### Compatibilidade com a primeira versao
+
+- A emissao atual pode continuar gravando `lancamento.lancamento_integracao` enquanto a tabela especializada nao estiver completa.
+- A tabela especializada deve ser criada de forma incremental, com preenchimento para novos CIOTs primeiro.
+- Backfill de CIOTs antigos deve ser separado da entrega de rotas para reduzir risco operacional.
+- A resposta atual de emissao deve continuar trazendo `lancamento_uuid`, `lancamento_item_uuids`, `ciot_numero`, `inteiro_base`, `protocolo_antt` e `tipo_operacao`.
+- Quando o estado canonico estiver ativo, a resposta deve incluir tambem `status` e `correlation_id`.
+- O `AnttOperationIdGenerator` atual deve ser tratado como legado ate `GerarNumeroCiotAction` assumir codigo IPEF, sequencial e DV local.
 
 ### Certificado digital
 
@@ -128,6 +196,8 @@ O client ANTT deve:
   - consulta
   - cancelamento
   - encerramento
+
+Na primeira versao, `AnttHttpClient` ja centraliza `base_url`, timeout, connect timeout, certificado, chave e CA bundle via `config/services.php`. Retry, backoff, correlation id tecnico e idempotencia ainda fazem parte do estado alvo.
 
 ### Timeout, retry e fallback
 
@@ -218,16 +288,59 @@ PENDENTE -> EMITIDO -> ENCERRADO
 | `ENCERRADO` | cancelar | `CANCELADO` | Nao |
 | `ENCERRADO` | encerrar | `ENCERRADO` | Nao |
 
+### Eventos esperados por transicao
+
+| Evento | Quando registrar | Status anterior | Status novo |
+| --- | --- | --- | --- |
+| `CRIADO` | registro local criado antes da ANTT | Nao aplicavel | `PENDENTE` |
+| `DECLARACAO_SOLICITADA` | antes da chamada de emissao | `PENDENTE` | `PENDENTE` |
+| `DECLARACAO_ACEITA` | ANTT aceita emissao | `PENDENTE` | `EMITIDO` |
+| `DECLARACAO_REJEITADA` | ANTT retorna erro funcional | `PENDENTE` | `PENDENTE` ou `ERRO_FUNCIONAL` de integracao |
+| `DECLARACAO_TIMEOUT` | timeout apos tentativa de envio | `PENDENTE` | `PENDENTE` com integracao `INCERTO` |
+| `CONSULTA_SOLICITADA` | consulta local ou externa | qualquer | sem mudanca obrigatoria |
+| `CONSULTA_SYNC_ACEITA` | consulta ANTT sincroniza status | conforme status local | conforme resposta valida |
+| `CANCELAMENTO_SOLICITADO` | antes da chamada de cancelamento | `EMITIDO` | `EMITIDO` |
+| `CANCELAMENTO_ACEITO` | ANTT aceita cancelamento | `EMITIDO` | `CANCELADO` |
+| `CANCELAMENTO_REJEITADO` | ANTT rejeita cancelamento | `EMITIDO` | `EMITIDO` |
+| `ENCERRAMENTO_SOLICITADO` | antes da chamada de encerramento | `EMITIDO` | `EMITIDO` |
+| `ENCERRAMENTO_ACEITO` | ANTT aceita encerramento | `EMITIDO` | `ENCERRADO` |
+| `ENCERRAMENTO_REJEITADO` | ANTT rejeita encerramento | `EMITIDO` | `EMITIDO` |
+| `RECONCILIACAO_SOLICITADA` | job ou usuario tenta resolver estado incerto | `PENDENTE` | sem mudanca obrigatoria |
+| `RECONCILIACAO_CONCLUIDA` | status incerto foi resolvido | `PENDENTE` | `EMITIDO`, `ERRO_TECNICO` ou status equivalente |
+
+### Maquina de estados tecnica da integracao
+
+O status operacional (`status`) e o status tecnico (`status_integracao`) devem ser separados.
+
+| Status integracao | Significado | Reprocessavel |
+| --- | --- | --- |
+| `NAO_ENVIADO` | registro local criado, chamada externa ainda nao iniciada | Sim, com controle |
+| `ENVIANDO` | chamada externa em andamento ou ultima tentativa iniciada | Nao, ate expirar janela tecnica |
+| `SUCESSO` | ANTT aceitou a operacao | Nao para a mesma operacao |
+| `ERRO_FUNCIONAL` | ANTT respondeu erro de negocio | Nao automatico |
+| `ERRO_TECNICO` | falha local/tecnica antes de confirmar envio | Sim, se regra operacional permitir |
+| `INCERTO` | nao se sabe se a ANTT recebeu/processou | Somente por reconciliacao |
+| `CANCELADO_LOCALMENTE` | uso excepcional para rollback tecnico antes de envio | Nao para fluxo real sem auditoria |
+
+Regras:
+
+- `status = EMITIDO` exige `status_integracao = SUCESSO` para declaracao.
+- `status = CANCELADO` exige aceite de cancelamento da ANTT, salvo procedimento operacional documentado.
+- `status = ENCERRADO` exige aceite de encerramento da ANTT, salvo procedimento operacional documentado.
+- `status_integracao = INCERTO` bloqueia nova emissao para a mesma chave idempotente.
+- `status_integracao = ERRO_FUNCIONAL` nao deve reservar novo sequencial automaticamente.
+- `status_integracao = ERRO_TECNICO` pode permitir nova tentativa apenas quando houver evidencia de que a declaracao nao foi enviada.
+
 ## Pre-requisitos
 
 - Produto `CIOT` cadastrado e ativo em `comercial.produto_servicos`.
 - Acesso de integracao ativo para `produto_codigo = CIOT`.
 - Acesso vinculado a uma transportadora contratante.
 - Acesso contendo `emitente_uuid` autorizado.
-- Token com ability `lancamento.ciot.store`.
+- Para emissao por integracao externa, token com ability `lancamento.ciot.store`.
 - Configuracao ANTT valida no ambiente quando a emissao for real.
 - Tipos de documento usados em `pagamento.valores.*.tipo` precisam existir em `faturamento.tipo_documento`.
-- Para cancelamento e encerramento por integracao externa, o token deve possuir ability compativel com a operacao. Sugestao:
+- Para consulta, cancelamento e encerramento por integracao externa, o token devera possuir ability compativel com a operacao. Essas abilities ainda nao sao geradas pelo preset atual e precisam entrar junto com as novas rotas:
   - `lancamento.ciot.read`
   - `lancamento.ciot.cancel`
   - `lancamento.ciot.close`
@@ -238,7 +351,13 @@ O numero do CIOT nao deve ser assumido como gerado pela ANTT.
 
 O backend deve gerar o identificador da operacao antes da chamada de declaracao.
 
-### Requisito funcional
+### Estado atual
+
+A primeira versao gera uma base numerica local de `10` digitos em `AnttOperationIdGenerator`, envia essa base como `CodigoIdentificacaoOperacao` e concatena o `CodigoVerificador` retornado pela ANTT para formar `ciot_numero`.
+
+Essa estrategia atende a primeira emissao, mas nao cobre ainda os requisitos alvo de codigo IPEF configurado, sequencial transacional, DV Luhn local, idempotencia e reconciliacao.
+
+### Requisito funcional alvo
 
 O sistema deve gerar o CIOT seguindo o padrao ANTT:
 
@@ -258,14 +377,14 @@ O sistema deve gerar o CIOT seguindo o padrao ANTT:
 
 ### Responsabilidade do backend
 
-- gerar o CIOT antes da chamada externa
-- garantir unicidade do sequencial
-- controlar concorrencia na reserva do sequencial
-- calcular DV valido por Luhn `mod10`
-- enviar o identificador para a ANTT
-- persistir o numero gerado junto com o lancamento
+- gerar a base do CIOT antes da chamada externa
+- garantir unicidade do sequencial no estado alvo
+- controlar concorrencia na reserva do sequencial no estado alvo
+- calcular DV valido por Luhn `mod10` no estado alvo, se confirmado pelo contrato ANTT vigente
+- enviar o identificador para a ANTT em `CodigoIdentificacaoOperacao`
+- persistir o numero retornado/confirmado junto com o lancamento
 - impedir reutilizacao do mesmo identificador
-- cobrir o algoritmo Luhn e a reserva de sequencial com testes unitarios
+- cobrir geracao, unicidade e reserva de sequencial com testes unitarios
 
 ### Mapeamento para ANTT
 
@@ -634,6 +753,70 @@ Permitir que o frontend/integrador consulte o estado atual e os dados principais
 - Opcionalmente, o backend pode consultar a ANTT com `ConsultarCIOTGerado` para sincronizar status/dados.
 - Se houver consulta ANTT, a resposta da ANTT deve ser persistida como log/rastreabilidade.
 
+### Query params
+
+| Parametro | Tipo | Padrao | Regra |
+| --- | --- | --- | --- |
+| `sync_antt` | boolean | `false` | quando `true`, tenta sincronizar com ANTT se feature flag permitir |
+| `include_payloads` | boolean | `false` | permitido apenas para usuario interno autorizado; nunca para token externo por padrao |
+| `include_events` | boolean | `false` | retorna historico resumido de eventos |
+
+Regras:
+
+- `sync_antt=true` nao deve ser permitido quando `CIOT_ALLOW_CONSULTA_ANTT=false`.
+- token de integracao deve receber apenas dados do CIOT dentro do seu escopo operacional.
+- se o CIOT existir mas nao pertencer ao escopo do token, a API deve retornar `404` ou `403` conforme decisao de seguranca adotada para todo o modulo.
+- consulta local nao altera estado.
+- consulta com sincronizacao so altera estado quando a transicao for valida e registrada em evento.
+
+### Snapshot minimo de consulta local
+
+```json
+{
+  "data": {
+    "ciot_numero": "12345678901",
+    "status": "EMITIDO",
+    "status_integracao": "SUCESSO",
+    "lancamento_uuid": "uuid-do-lancamento",
+    "documento": {
+      "tipo": "CTE",
+      "numero": "123456",
+      "serie": "1"
+    },
+    "contratante": {
+      "rntrc": "055851544"
+    },
+    "emitente": {
+      "cpf_cnpj": "10280806000134"
+    },
+    "contratado": {
+      "cpf_cnpj": "29316596000468",
+      "nome": "TRANSPORTADOR TESTE",
+      "rntrc": "055851544"
+    },
+    "veiculos": [
+      {
+        "placa": "ABC1D23",
+        "rntrc": "055851544"
+      }
+    ],
+    "datas": {
+      "inicio": "2026-04-05",
+      "fim": "2026-04-05",
+      "emissao": "2026-04-05T10:00:00-04:00",
+      "cancelamento": null,
+      "encerramento": null
+    },
+    "protocolos": {
+      "emissao": "PROTOCOLO-EMISSAO",
+      "cancelamento": null,
+      "encerramento": null
+    },
+    "correlation_id": "01HY..."
+  }
+}
+```
+
 ## Cancelamento de CIOT
 
 ### Endpoint
@@ -696,6 +879,41 @@ Salvar:
 - data/hora do cancelamento
 - protocolo ANTT do cancelamento
 - payload/resposta da ANTT para auditoria
+
+### Campos e validacoes do cancelamento
+
+| Campo | Obrigatorio | Validacao |
+| --- | --- | --- |
+| `motivo` | Sim | string com texto util, sem apenas espacos |
+
+Regras adicionais:
+
+- normalizar `motivo` com `trim`
+- rejeitar motivo generico vazio como `-`, `.`, `n/a` quando a operacao definir lista de bloqueio
+- limitar tamanho maximo do motivo conforme coluna de banco e contrato ANTT
+- persistir exatamente o motivo normalizado enviado para ANTT
+- nao permitir cancelamento quando houver operacao de encerramento `INCERTO`
+- nao permitir cancelamento quando o ultimo sync ANTT indicar fiscalizacao/bloqueio operacional
+- se a ANTT responder que o CIOT ja esta cancelado, o backend deve consultar/reconciliar antes de mudar status local automaticamente
+
+### Calculo de prazo de cancelamento
+
+O calculo exato deve ser confirmado no contrato/regra vigente da ANTT antes do go-live. Como regra de produto neste PRD:
+
+- tipo `1`: calcular duracao total entre `data_inicio` e `data_fim`; permitir cancelamento ate o limite percentual definido pela regra vigente
+- tipo `3`: permitir cancelamento ate `5` dias apos emissao, se a regra vigente confirmar esse prazo
+- quando faltar dado para calcular prazo, bloquear cancelamento automatico e exigir atuacao operacional
+- registrar no evento os valores usados no calculo: tipo viagem, emissao, inicio, fim, limite calculado e data da solicitacao
+- usar timezone de negocio configurada, preferencialmente `America/Cuiaba`, ou timezone padrao do app se diferente
+- evitar comparacao usando apenas data quando a regra exigir data/hora
+
+Mensagem quando faltar dado para validar prazo:
+
+```json
+{
+  "message": "Nao foi possivel validar o prazo de cancelamento do CIOT."
+}
+```
 
 ## Encerramento de CIOT
 
@@ -770,6 +988,45 @@ Salvar:
 - dados finais da viagem
 - protocolo ANTT do encerramento
 - payload/resposta da ANTT para auditoria
+
+### Campos e validacoes do encerramento
+
+#### Tipo `1`
+
+| Campo | Obrigatorio | Validacao |
+| --- | --- | --- |
+| `peso_carga_total` | Sim | numerico positivo, escala compativel com ANTT |
+| `rotas` | Nao | deve ser rejeitado se informado, salvo decisao explicita em contrato |
+
+#### Tipo `3`
+
+| Campo | Obrigatorio | Validacao |
+| --- | --- | --- |
+| `rotas` | Sim | array com pelo menos uma rota |
+| `rotas.*.codigo_municipio_origem` | Sim | codigo IBGE valido |
+| `rotas.*.codigo_municipio_destino` | Sim | codigo IBGE valido |
+| `rotas.*.codigo_natureza_carga` | Sim | codigo aceito pela ANTT |
+| `rotas.*.peso_carga` | Sim | numerico positivo |
+| `rotas.*.quantidade_viagens` | Sim | inteiro positivo |
+| `peso_carga_total` | Nao | deve ser rejeitado |
+
+Regras adicionais:
+
+- o CIOT deve estar `EMITIDO`
+- nao encerrar CIOT com cancelamento `INCERTO`
+- nao encerrar CIOT com encerramento `INCERTO` anterior sem reconciliacao
+- validar se as rotas finais sao coerentes com contratante, contratado e tipo de viagem declarados
+- registrar snapshot dos dados finais em `dados_encerramento`
+- se a ANTT responder que o CIOT ja esta encerrado, o backend deve consultar/reconciliar antes de mudar status local automaticamente
+- retornar o protocolo de encerramento somente apos aceite confirmado
+
+Mensagem para encerramento duplicado:
+
+```json
+{
+  "message": "Nao e possivel encerrar CIOT ja encerrado."
+}
+```
 
 ## Resposta de sucesso
 
@@ -962,6 +1219,53 @@ Regras:
 - nao expor XML/SOAP bruto, certificado, headers sensiveis ou tokens
 - todos os erros ANTT devem ter correlation id
 
+### Categorias de erro internas
+
+| Categoria interna | Origem | HTTP sugerido | Exemplo de acao |
+| --- | --- | --- | --- |
+| `VALIDACAO_LOCAL` | FormRequest/action | `422` | corrigir payload antes de reenviar |
+| `AUTORIZACAO` | middleware/contexto | `401`/`403` | revisar token, ability ou escopo |
+| `CONFLITO_IDEMPOTENTE` | repository/idempotencia | `409` | consultar operacao existente |
+| `ANTT_FUNCIONAL` | resposta de negocio ANTT | `422` | corrigir dados ou regra operacional |
+| `ANTT_INDISPONIVEL` | timeout/rede/502/503/504 | `503` | tentar depois ou reconciliar |
+| `ANTT_RESPOSTA_INVALIDA` | parser/mapper | `502` | acionar suporte tecnico |
+| `CONFIGURACAO_INCOMPLETA` | config/secrets/certificado | `500`/`503` | corrigir ambiente antes de nova tentativa |
+| `ESTADO_INVALIDO` | maquina de estados | `422` | consultar status atual |
+
+### Regras para resposta segura
+
+- resposta externa nao deve incluir stack trace, classe de exception ou payload bruto
+- resposta externa pode incluir `correlation_id`
+- logs internos podem incluir classe tecnica da falha sem segredo
+- payloads armazenados devem passar por sanitizacao antes de persistir
+- XML/SOAP bruto so pode ser armazenado se houver sanitizacao e decisao explicita de seguranca
+- erro de certificado deve informar indisponibilidade/configuracao, nao caminho local nem senha
+- erro de permissao nao deve confirmar existencia de CIOT fora do escopo do token
+
+### Sanitizacao obrigatoria
+
+Campos ou padroes que devem ser removidos/mascarados em logs e eventos:
+
+- `Authorization`
+- bearer token completo
+- hash do token de integracao, salvo identificador interno necessario
+- senha de certificado
+- chave privada
+- conteudo bruto do certificado
+- headers de cookie
+- CPF/CNPJ completo quando nao for necessario para diagnostico
+- telefone completo quando nao for necessario para diagnostico
+- payload ANTT bruto com dados pessoais alem do minimo operacional
+
+Formato sugerido para mascaramento:
+
+| Tipo | Exemplo original | Exemplo mascarado |
+| --- | --- | --- |
+| CPF | `12345678901` | `123******01` |
+| CNPJ | `10280806000134` | `1028********34` |
+| Telefone | `67999999999` | `679*****999` |
+| Token | `abcdef...` | `token_redacted` |
+
 ## Idempotencia e duplicidade
 
 A emissao de CIOT precisa ser segura contra retry e timeout.
@@ -997,6 +1301,68 @@ Ordem recomendada:
   "message": "Ja existe uma operacao CIOT em andamento para esta chave operacional."
 }
 ```
+
+### Canonicalizacao do payload para idempotencia
+
+Para comparar retries com seguranca, o `payload_hash` deve ser calculado sobre uma representacao canonica do payload de entrada.
+
+Regras recomendadas:
+
+- remover campos volateis que nao alteram a operacao, como `X-Correlation-Id` e metadados de transporte HTTP
+- preservar campos que mudam o contrato juridico/operacional, como documento, veiculos, contratado, rota, datas e valores
+- normalizar CPF/CNPJ, RNTRC, placa e CEP para formato sem mascara antes do hash
+- normalizar strings com `trim`
+- normalizar `tipo_produto`, `documento.tipo` e placas para uppercase
+- normalizar datas para `YYYY-MM-DD`
+- normalizar valores monetarios para escala decimal fixa, preferencialmente centavos ou string decimal com duas casas
+- ordenar chaves de objetos recursivamente
+- ordenar arrays somente quando a ordem nao tiver significado; em `pagamento.valores` a chave funcional deve ser `tipo`
+- gerar hash com algoritmo estavel, exemplo `sha256`
+
+Campos minimos para chave derivada quando `Idempotency-Key` nao for enviado:
+
+| Campo | Normalizacao |
+| --- | --- |
+| contratante | `contratante_transportadora_uuid` ou CPF/CNPJ normalizado |
+| emitente | CPF/CNPJ normalizado |
+| documento tipo | uppercase |
+| documento numero | trim sem mascara adicional |
+| documento serie | trim ou vazio |
+| contratado | CPF/CNPJ normalizado |
+| tipo viagem | inteiro/string canonica |
+
+Mensagem para mesma chave e payload diferente:
+
+```json
+{
+  "message": "A chave de idempotencia ja foi usada com payload diferente."
+}
+```
+
+### Idempotencia por operacao posterior
+
+Cancelamento e encerramento tambem devem ser idempotentes:
+
+- chave de cancelamento: `ciot_numero + CANCELAMENTO + hash(motivo normalizado)`
+- chave de encerramento tipo `1`: `ciot_numero + ENCERRAMENTO + hash(peso_carga_total)`
+- chave de encerramento tipo `3`: `ciot_numero + ENCERRAMENTO + hash(rotas canonicas)`
+- retry com mesmo payload e operacao ja concluida deve retornar o snapshot persistido
+- retry com mesmo CIOT e payload diferente apos conclusao deve retornar erro de estado ou conflito, conforme regra da operacao
+- timeout de cancelamento/encerramento deve gerar estado tecnico `INCERTO` para aquela operacao, sem alterar `status` para final ate conciliacao
+
+### Locking e concorrencia
+
+Regras minimas para evitar corrida:
+
+- criar ou consultar idempotencia dentro de transacao curta
+- reservar sequencial dentro da mesma transacao curta ou em transacao imediatamente anterior, com lock de linha
+- usar `SELECT ... FOR UPDATE` ou metodo equivalente do query builder/Eloquent no registro de sequencial
+- garantir unique constraint em `idempotency_key`
+- garantir unique constraint em `ciot_numero`
+- garantir unique constraint em `codigo_ipef + sequencial`
+- bloquear conflito de placa com indice/consulta consistente antes de chamada ANTT
+- nao segurar lock enquanto aguarda resposta da ANTT
+- em caso de violacao de unique constraint, recarregar registro existente e aplicar regra idempotente ao inves de retornar erro tecnico generico
 
 ## Observabilidade e operacao
 
@@ -1049,7 +1415,98 @@ Reprocessamento deve ser controlado e auditado:
 
 ## Modelo de dados proposto
 
-O modelo abaixo deve ser tratado como alvo tecnico para implementacao. Ele pode ser adaptado aos nomes finais das tabelas existentes, mas os conceitos precisam existir para garantir ciclo completo, auditoria e idempotencia.
+O modelo abaixo deve ser tratado como alvo tecnico para implementacao do ciclo completo. Ele nao descreve integralmente o schema atual.
+
+### Modelo atual
+
+A primeira versao persiste os dados de integracao em `lancamento.lancamento_integracao`, vinculada a `lancamento.lancamento`.
+
+Campos atuais principais:
+
+- `lancamento_uuid`
+- `integracao_acesso_uuid`
+- `contratante_transportadora_uuid`
+- `contratante_rntrc`
+- `numero_integracao`
+- `numero_base_integracao`
+- `protocolo_integracao`
+- `tipo_operacao_integracao`
+- `payload_entrada_json`
+- `payload_resposta_json`
+
+Limites do modelo atual para o ciclo completo:
+
+- nao possui `status` operacional canonico do CIOT
+- nao possui `status_integracao`
+- nao possui `idempotency_key`
+- nao possui `correlation_id`
+- nao separa protocolos de emissao, cancelamento e encerramento
+- nao possui tabela de eventos imutaveis
+- nao possui tabela de sequencial CIOT
+
+O modelo alvo pode evoluir a tabela generica atual ou criar tabelas especializadas, desde que preserve compatibilidade com o fluxo padrao de lancamento.
+
+### Estrategia de evolucao do modelo
+
+Opcoes consideradas:
+
+| Opcao | Vantagem | Risco | Recomendacao |
+| --- | --- | --- | --- |
+| Evoluir `lancamento.lancamento_integracao` | menor numero de tabelas novas | tabela generica fica sobrecarregada e com regras especificas de CIOT | usar apenas como compatibilidade/auditoria legada |
+| Criar `ciot_operacoes` e eventos | estado canonico claro e auditavel | exige migrations e backfill opcional | recomendado para ciclo completo |
+| Criar somente eventos sem tabela principal | historico rico | consultas operacionais ficam caras e complexas | nao recomendado como fonte primaria |
+| Criar tabela de idempotencia separada | bloqueio transacional mais explicito | mais uma tabela para manter | recomendado se a action ficar complexa |
+
+Decisao recomendada:
+
+- criar `lancamento.ciot_operacoes` como fonte primaria de estado CIOT
+- criar `lancamento.ciot_operacao_eventos` para historico imutavel
+- criar `lancamento.ciot_sequenciais` para reserva concorrente
+- manter `lancamento.lancamento_integracao` como registro de integracao legado e/ou espelho tecnico enquanto houver dependencia existente
+- usar backfill opcional para registros antigos, sem bloquear a entrega de novos endpoints
+
+### Plano de migracao incremental
+
+1. Criar tabelas novas sem remover colunas/tabelas atuais.
+2. Adicionar models, enums e repository sem alterar comportamento da rota atual.
+3. Fazer a emissao nova gravar tanto o legado necessario quanto `ciot_operacoes`.
+4. Ativar leitura de consulta local a partir de `ciot_operacoes`.
+5. Criar comandos ou jobs de backfill para registros historicos em `lancamento.lancamento_integracao`.
+6. Validar quantidade de registros migrados, duplicidades e inconsistencias.
+7. Somente depois de estabilizar, decidir se o legado continua como historico ou se passa a ser somente tabela auxiliar.
+
+### Backfill de dados historicos
+
+O backfill deve ser explicito e auditavel.
+
+Campos derivaveis de `lancamento.lancamento_integracao`:
+
+- `lancamento_uuid`
+- `integracao_acesso_uuid`
+- `contratante_transportadora_uuid`
+- `contratante_rntrc`
+- `ciot_numero` a partir de `numero_integracao`
+- `ciot_base` a partir de `numero_base_integracao`
+- `protocolo_antt_emissao` a partir de `protocolo_integracao`
+- `payload_original` a partir de `payload_entrada_json`
+- `resposta_antt_emissao` a partir de `payload_resposta_json`
+
+Campos que podem exigir inferencia ou fallback:
+
+- `status`, inicialmente `EMITIDO` quando houver `numero_integracao` e protocolo de emissao
+- `status_integracao`, inicialmente `SUCESSO` quando houver resposta aceita
+- `idempotency_key`, derivada dos dados disponiveis ou preenchida com chave tecnica `legacy:{lancamento_uuid}`
+- `payload_hash`, calculado do payload legado sanitizado
+- `correlation_id`, gerado no backfill se nao existir
+- `codigo_ipef`, `sequencial` e `ciot_dv`, somente se puderem ser extraidos do numero com regra confirmada
+
+Regras:
+
+- backfill nao deve chamar ANTT por padrao
+- registros ambiguos devem ficar em relatorio de pendencias
+- backfill deve ser idempotente
+- nenhuma linha historica deve ser removida
+- executar primeiro em ambiente de homologacao/staging com snapshot de banco
 
 ### Tabela principal de CIOT
 
@@ -1207,22 +1664,30 @@ Mesmo usando tabela separada, `ciot_operacoes.idempotency_key` deve continuar pr
 
 As configuracoes devem ficar em `config/services.php` ou arquivo de config dedicado, lendo variaveis `.env`.
 
-### ANTT
+### ANTT atual
 
 | Variavel | Exemplo | Obrigatorio | Observacao |
 | --- | --- | --- | --- |
-| `ANTT_CIOT_ENABLED` | `true` | Sim | Liga/desliga chamada real |
+| `ANTT_BASE_URL` | `https://...` | Sim | Endpoint base ANTT usado por `config/services.php` |
+| `ANTT_TIMEOUT` | `30` | Sim | Timeout total atual |
+| `ANTT_CONNECT_TIMEOUT` | `10` | Sim | Timeout de conexao atual |
+| `ANTT_CERT_PATH` | `/run/secrets/cert.pem` | Sim em prod | Certificado fora do repo |
+| `ANTT_KEY_PATH` | `/run/secrets/key.pem` | Sim em prod | Chave privada fora do repo |
+| `ANTT_CA_PATH` | `/run/secrets/ca.pem` | Sim em prod | CA bundle confiavel |
+| `ANTT_VERIFY_SSL` | `true` | Sim | Validacao TLS do servidor |
+
+### ANTT alvo para ciclo completo
+
+| Variavel | Exemplo | Obrigatorio | Observacao |
+| --- | --- | --- | --- |
+| `ANTT_CIOT_ENABLED` | `true` | Sim | Liga/desliga chamada real, caso seja necessario feature flag dedicada |
 | `ANTT_CIOT_ENV` | `homologacao` | Sim | `homologacao` ou `producao` |
-| `ANTT_CIOT_BASE_URL` | `https://...` | Sim | Endpoint base ANTT |
-| `ANTT_CIOT_TIMEOUT_SECONDS` | `10` | Sim | Timeout total |
-| `ANTT_CIOT_CONNECT_TIMEOUT_SECONDS` | `5` | Sim | Timeout de conexao |
-| `ANTT_CIOT_RETRY_MAX` | `2` | Sim | Tentativas adicionais |
+| `ANTT_CIOT_RETRY_MAX` | `2` | Sim | Tentativas adicionais para falhas transientes |
 | `ANTT_CIOT_RETRY_BACKOFF_MS` | `500,1500` | Sim | Backoff progressivo |
-| `ANTT_CIOT_CA_BUNDLE_PATH` | `/run/secrets/ca.pem` | Sim em prod | CA bundle confiavel |
-| `ANTT_CIOT_CERT_PATH` | `/run/secrets/cert.pfx` | Sim em prod | Certificado A1 fora do repo |
-| `ANTT_CIOT_CERT_PASSWORD` | secret | Sim em prod | Senha como segredo |
-| `ANTT_CIOT_CERT_ALIAS` | `antt-a1-prod-2026` | Sim em prod | Identificador nao sensivel |
+| `ANTT_CIOT_CERT_ALIAS` | `antt-a1-prod-2026` | Sim em prod | Identificador nao sensivel do certificado |
 | `ANTT_CIOT_LOG_PAYLOADS` | `false` | Nao | Em prod, manter sanitizado |
+
+Se o projeto migrar para variaveis `ANTT_CIOT_*`, a alteracao deve ser feita junto com `config/services.php` para evitar drift entre documentacao e runtime.
 
 ### Geracao CIOT
 
@@ -1243,28 +1708,72 @@ As configuracoes devem ficar em `config/services.php` ou arquivo de config dedic
 
 Em producao, o modo `mock` nao deve ser permitido para rotas reais.
 
+### Configuracao de produto e preset de abilities
+
+O preset de produto `CIOT` deve evoluir junto com as rotas novas.
+
+Estado atual:
+
+```php
+[
+    'produto_codigo' => 'CIOT',
+    'abilities' => ['lancamento.ciot.store'],
+]
+```
+
+Estado alvo quando o ciclo completo estiver disponivel:
+
+```php
+[
+    'produto_codigo' => 'CIOT',
+    'abilities' => [
+        'lancamento.ciot.store',
+        'lancamento.ciot.read',
+        'lancamento.ciot.cancel',
+        'lancamento.ciot.close',
+    ],
+]
+```
+
+Regras:
+
+- nao adicionar ability antes da rota correspondente estar protegida e testada
+- permitir tokens com subconjunto de abilities para integradores que so emitem ou so consultam
+- registrar abilities emitidas no momento da geracao do token
+- alteracao de abilities de token existente deve exigir nova geracao de token ou fluxo explicito de rotacao
+- documentar no Postman quais requests exigem cada ability
+
 ## Contratos HTTP detalhados
 
 ### Autenticacao e autorizacao
 
-Todas as rotas CIOT devem exigir `auth:sanctum`.
+A emissao atual de CIOT usa o middleware `integracao.access:CIOT,lancamento.ciot.store`.
+
+Esse middleware aceita:
+
+- usuario interno autenticado via Sanctum
+- token de integracao vinculado a `lancamento.integracao_acesso`
+
+Para as rotas futuras de consulta, cancelamento e encerramento, o mesmo padrao deve ser reutilizado com abilities especificas, mantendo o controller livre de regra de autenticacao.
 
 Abilities sugeridas para token de integracao:
 
 | Rota | Ability |
 | --- | --- |
-| `POST /api/lancamento/ciot` | `lancamento.ciot.store` |
-| `GET /api/lancamento/ciot/{ciot_numero}` | `lancamento.ciot.read` |
-| `POST /api/lancamento/ciot/{ciot_numero}/cancelar` | `lancamento.ciot.cancel` |
-| `POST /api/lancamento/ciot/{ciot_numero}/encerrar` | `lancamento.ciot.close` |
+| `POST /api/lancamento/ciot` | `lancamento.ciot.store` existente |
+| `GET /api/lancamento/ciot/{ciot_numero}` | `lancamento.ciot.read` alvo |
+| `POST /api/lancamento/ciot/{ciot_numero}/cancelar` | `lancamento.ciot.cancel` alvo |
+| `POST /api/lancamento/ciot/{ciot_numero}/encerrar` | `lancamento.ciot.close` alvo |
 
 O token de integracao tambem precisa estar vinculado a:
 
 - transportadora contratante autorizada
 - emitente autorizada
 - produto `CIOT`
-- periodo de validade ativo
+- periodo de validade ativo, quando `expires_at` estiver preenchido
 - status ativo
+
+Observacao: o preset atual de CIOT gera somente `lancamento.ciot.store`. A inclusao das abilities alvo deve ser feita junto com as novas rotas para evitar conceder permissoes sem endpoint correspondente.
 
 ### Headers suportados
 
@@ -1278,8 +1787,10 @@ X-Correlation-Id: id-opcional-do-integrador
 
 Regras:
 
-- se `X-Correlation-Id` nao for enviado, o backend gera um
-- se `Idempotency-Key` nao for enviado na emissao, o backend deriva uma chave operacional
+- `Authorization`, `Content-Type` e `Accept` sao suportados pelo fluxo atual
+- `Idempotency-Key` e `X-Correlation-Id` sao alvo do ciclo completo
+- no estado alvo, se `X-Correlation-Id` nao for enviado, o backend gera um
+- no estado alvo, se `Idempotency-Key` nao for enviado na emissao, o backend deriva uma chave operacional
 - cancelamento e encerramento devem ser idempotentes por `ciot_numero + operacao + payload_hash`
 
 ### Status HTTP padrao
@@ -1520,25 +2031,25 @@ Seguir `Controller -> FormRequest -> Action -> Repository -> Model`.
 
 Sugestao de arquivos:
 
-- `app/Http/Controllers/Lancamento/CiotController.php`
-- `app/Http/Requests/Lancamento/Ciot/StoreCiotRequest.php`
+- `app/Http/Controllers/Lancamento/Ciot/CiotController.php`
+- `app/Http/Requests/Lancamento/Ciot/EmitCiotRequest.php`
 - `app/Http/Requests/Lancamento/Ciot/CancelCiotRequest.php`
 - `app/Http/Requests/Lancamento/Ciot/CloseCiotRequest.php`
-- `app/Actions/Lancamento/Ciot/EmitirCiotAction.php`
+- `app/Actions/Lancamento/Ciot/EmitCiotAction.php`
 - `app/Actions/Lancamento/Ciot/ConsultarCiotAction.php`
 - `app/Actions/Lancamento/Ciot/CancelarCiotAction.php`
 - `app/Actions/Lancamento/Ciot/EncerrarCiotAction.php`
 - `app/Actions/Lancamento/Ciot/GerarNumeroCiotAction.php`
 - `app/Actions/Lancamento/Ciot/ReconciliarCiotAction.php`
-- `app/Repositories/Lancamento/CiotRepository.php`
+- `app/Repositories/Lancamento/Ciot/CiotRepository.php`
 - `app/Models/Lancamento/CiotOperacao.php`
 - `app/Models/Lancamento/CiotOperacaoEvento.php`
-- `app/Services/Antt/Ciot/CiotGatewayInterface.php`
-- `app/Services/Antt/Ciot/AnttCiotGateway.php`
-- `app/Services/Antt/Ciot/AnttHttpClient.php`
-- `app/Services/Antt/Ciot/AnttPayloadMapper.php`
-- `app/Services/Antt/Ciot/AnttResponseMapper.php`
-- `app/Services/Antt/Ciot/FakeCiotGateway.php`
+- `app/Services/Lancamento/Ciot/Contracts/CiotGatewayInterface.php`
+- `app/Services/Lancamento/Ciot/AnttCiotGateway.php`
+- `app/Services/Lancamento/Ciot/AnttHttpClient.php`
+- `app/Services/Lancamento/Ciot/Support/AnttPayloadMapper.php`
+- `app/Services/Lancamento/Ciot/Support/AnttResponse.php`
+- `app/Services/Lancamento/Ciot/SimulatedCiotGateway.php`
 - `app/Enums/Lancamento/CiotStatus.php`
 - `app/Enums/Lancamento/CiotIntegracaoStatus.php`
 
@@ -1546,10 +2057,14 @@ Rotas em `routes/api/api_lancamento.php`:
 
 ```php
 Route::prefix('ciot')->group(function () {
-    Route::post('/', [CiotController::class, 'store']);
-    Route::get('{ciot_numero}', [CiotController::class, 'show']);
-    Route::post('{ciot_numero}/cancelar', [CiotController::class, 'cancel']);
-    Route::post('{ciot_numero}/encerrar', [CiotController::class, 'close']);
+    Route::post('/', [CiotController::class, 'store'])
+        ->middleware('integracao.access:CIOT,lancamento.ciot.store');
+    Route::get('{ciot_numero}', [CiotController::class, 'show'])
+        ->middleware('integracao.access:CIOT,lancamento.ciot.read');
+    Route::post('{ciot_numero}/cancelar', [CiotController::class, 'cancel'])
+        ->middleware('integracao.access:CIOT,lancamento.ciot.cancel');
+    Route::post('{ciot_numero}/encerrar', [CiotController::class, 'close'])
+        ->middleware('integracao.access:CIOT,lancamento.ciot.close');
 });
 ```
 
@@ -1615,6 +2130,60 @@ Janelas recomendadas de alerta:
 - 7 dias antes
 - diariamente nos ultimos 3 dias
 
+## Gateway fake, fixtures e ambientes
+
+### Objetivo do fake gateway
+
+O fake gateway deve permitir desenvolver e testar o ciclo completo sem depender de certificado, disponibilidade da ANTT ou massa externa.
+
+Requisitos:
+
+- implementar o mesmo contrato de `CiotGatewayInterface`
+- simular declaracao, consulta, cancelamento e encerramento
+- permitir simular erro funcional por codigo ANTT
+- permitir simular timeout
+- permitir simular resposta malformada
+- permitir simular latencia controlada
+- gerar protocolos deterministicos quando possivel em testes
+- nunca ser usado em producao para rotas reais
+
+### Modos recomendados
+
+| Modo | Uso | Permissao em producao |
+| --- | --- | --- |
+| `fake_success` | testes automatizados e dev local | Nao |
+| `fake_functional_error` | testes de erro ANTT | Nao |
+| `fake_timeout` | testes de timeout/reconciliacao | Nao |
+| `fake_malformed` | testes de parser/502 | Nao |
+| `antt` | homologacao/producao real | Sim, com secrets validos |
+
+### Fixtures minimas
+
+Criar fixtures sanitizadas para:
+
+- declaracao aceita tipo `1`
+- declaracao aceita tipo `3`
+- consulta de CIOT emitido
+- consulta de CIOT inexistente
+- cancelamento aceito
+- cancelamento rejeitado por prazo/status
+- encerramento aceito tipo `1`
+- encerramento aceito tipo `3`
+- erro funcional `205`
+- erro funcional `244`
+- erro funcional `270`
+- resposta malformada
+- timeout/rede sem resposta
+
+### Guardrails de ambiente
+
+- `CIOT_GATEWAY_MODE=mock` deve falhar se `app()->environment('production')`.
+- `ANTT_CIOT_ENABLED=true` com certificado ausente deve falhar antes da chamada externa.
+- `ANTT_VERIFY_SSL=false` nao deve ser aceito em producao.
+- timeout e retry devem ser exibidos em endpoint/health interno ou log de boot seguro.
+- certificado vencido deve bloquear chamada real e gerar alerta operacional.
+- secrets devem vir de ambiente/secret manager/volume seguro, nunca de arquivo versionado.
+
 ## Operacao e suporte
 
 ### Tela ou endpoint operacional minimo
@@ -1668,6 +2237,48 @@ Recomendacao inicial:
 - permitir expurgo controlado apenas de dados tecnicos redundantes, nunca do historico fiscal obrigatorio
 
 ## Plano de implementacao
+
+### Principios do plano
+
+- Implementar em fases pequenas e testaveis.
+- Nao ligar gateway real antes de fake gateway, mappers e tratamento de erro estarem cobertos.
+- Nao alterar contrato publico da emissao atual sem atualizar Postman e testes.
+- Nao rodar migrations/seeds em ambiente compartilhado sem confirmacao operacional.
+- Priorizar compatibilidade com `lancamento.lancamento_integracao` enquanto o novo modelo estabiliza.
+- Separar deploy de schema, deploy de codigo e ativacao de feature flag.
+- Fazer rollout com `CIOT_GATEWAY_MODE` e flags de consulta/cancelamento/encerramento.
+
+### Ordem tecnica recomendada
+
+1. Adicionar enums e helpers puros sem tocar rota.
+2. Criar migrations de tabelas novas.
+3. Criar models e repository especializado.
+4. Criar gerador de CIOT com IPEF, sequencial e DV.
+5. Criar fake gateway completo.
+6. Criar mappers de declaracao, consulta, cancelamento e encerramento.
+7. Criar normalizador de erro ANTT.
+8. Adaptar emissao para gravar estado canonico.
+9. Implementar consulta local.
+10. Implementar consulta com sync opcional.
+11. Implementar cancelamento.
+12. Implementar encerramento.
+13. Implementar reconciliacao de incertos.
+14. Atualizar Postman/documentacao de integrador.
+15. Fazer homologacao controlada com certificado real.
+
+### Checkpoints de qualidade por fase
+
+| Checkpoint | Evidencia minima |
+| --- | --- |
+| Schema pronto | migrations criam indices, FKs e unique constraints esperadas |
+| Numero CIOT pronto | testes unitarios de Luhn, padding e concorrencia de sequencial |
+| Gateway pronto | fake cobre sucesso, erro funcional, timeout e resposta malformada |
+| Emissao resiliente | feature test cobre `PENDENTE -> EMITIDO`, idempotencia e timeout |
+| Consulta pronta | feature test cobre snapshot local e sync opcional |
+| Cancelamento pronto | feature test cobre aceite, status invalido e prazo expirado |
+| Encerramento pronto | feature test cobre tipo `1`, tipo `3` e status invalido |
+| Observabilidade pronta | eventos possuem `correlation_id`, payload sanitizado e protocolo |
+| Rollout pronto | flags, Postman, pendencias e rollback documentados |
 
 ### Fase 1: Base local
 
@@ -1829,6 +2440,52 @@ Executar apenas com confirmacao operacional e secrets configurados:
 - conflito de placa em corrida e bloqueado
 - timeout nao permite emissao duplicada antes da reconciliacao
 
+### Contratos e regressao
+
+- rota atual `POST /api/lancamento/ciot` continua retornando `201`
+- emissao via Sanctum continua aceita
+- emissao via token de integracao com `lancamento.ciot.store` continua aceita
+- token sem ability correta continua retornando `403`
+- token invalido continua retornando `401`
+- erro de produto ausente continua retornando mensagem atual
+- erro de transportadora nao liberada continua retornando mensagem atual
+- `lancamento.lancamento_integracao` continua preenchida enquanto houver dependencia legada
+- mapper atual de declaracao nao perde campos ja enviados hoje
+- Postman continua executando fluxo basico de emissao
+
+### Seguranca e LGPD
+
+- resposta de consulta nao vaza CIOT de outra transportadora
+- payload sanitizado nao contem bearer token
+- payload sanitizado nao contem senha/certificado/chave privada
+- logs mascaram CPF/CNPJ quando valor completo nao for necessario
+- `include_payloads=true` e bloqueado para token de integracao, salvo decisao explicita
+- `CIOT_GATEWAY_MODE=mock` falha em producao
+- `ANTT_VERIFY_SSL=false` falha em producao
+
+### Dados de teste recomendados
+
+- transportadora contratante ativa com RNTRC valido no ambiente
+- emitente autorizado no acesso de integracao
+- contratado TAC
+- contratado ETC equiparado a TAC, quando tipo `3` for testado
+- motorista com CPF valido
+- cavalo com placa Mercosul
+- cavalo com placa antiga
+- ate tres carretas
+- documento CT-e sem duplicidade
+- documento CT-e duplicado
+- parcelas com `AD` e `SD`
+- parcelas com tipo duplicado
+- parcelas sem `SD`
+- pagamento com soma correta
+- pagamento com soma incorreta
+- CIOT `PENDENTE`
+- CIOT `EMITIDO`
+- CIOT `CANCELADO`
+- CIOT `ENCERRADO`
+- CIOT com `status_integracao = INCERTO`
+
 ## Rollout
 
 ### Antes de producao
@@ -1933,6 +2590,37 @@ Ao passar este PRD para outro chat/agente, pedir explicitamente:
 8. Como a operacao deve tratar falha parcial depois da ANTT declarar CIOT, mas antes da persistencia local?
 9. Como identificar localmente que um CIOT ja foi fiscalizado pela ANTT?
 
+## Decisoes recomendadas para fechar os pontos em aberto
+
+| Ponto | Recomendacao inicial | Motivo |
+| --- | --- | --- |
+| Consulta ANTT | consulta local por padrao, `sync_antt=true` opcional | reduz latencia e dependencia externa |
+| Codigo IPEF | configurar por ambiente via secret/config e validar no boot | evita hardcode e erro em homologacao/producao |
+| Sequencial | tabela `lancamento.ciot_sequenciais` com lock de linha | garante concorrencia segura |
+| Webhook ou polling | iniciar com polling/reconciliacao job | reduz dependencia de callback externo |
+| UI interna | usar mesma rota no inicio | evita duplicar regra; pre-validacao pode vir depois |
+| Retorno ANTT exibido | protocolo, codigo, mensagem segura e status | suficiente para operacao sem expor payload bruto |
+| Timeout/retry | `5s` conexao, `10s` total, ate `2` retries transientes | alinhado a resiliencia sem segurar worker indefinidamente |
+| Falha parcial | manter `PENDENTE/INCERTO` e reconciliar antes de nova emissao | evita duplicidade externa |
+| Fiscalizacao ANTT | campo/flag local atualizado por consulta ANTT quando disponivel | bloqueia cancelamento com base rastreavel |
+
+Essas recomendacoes podem ser adotadas como defaults de implementacao enquanto negocio/operacao nao definirem alternativa.
+
+## Pendencias externas antes do go-live
+
+- confirmar codigo IPEF oficial de homologacao
+- confirmar codigo IPEF oficial de producao
+- obter contrato/WSDL/API vigente da ANTT para declaracao, consulta, cancelamento e encerramento
+- confirmar algoritmo e composicao do CIOT com a documentacao tecnica vigente
+- confirmar prazos exatos de cancelamento por tipo de viagem
+- confirmar regra de fiscalizacao que bloqueia cancelamento
+- confirmar obrigatoriedade de vinculo com MDF-e conforme norma vigente
+- confirmar campos exigidos para validacao de piso minimo de frete
+- confirmar certificados, cadeia ICP-Brasil, formato aceito e procedimento de rotacao
+- confirmar massa de homologacao aceita pela ANTT
+- definir responsavel operacional por reconciliacao manual
+- definir politica de retencao de payloads sanitizados
+
 ## Criterios de aceite
 
 - Criar acesso de integracao para produto `CIOT`.
@@ -1973,35 +2661,46 @@ Ao passar este PRD para outro chat/agente, pedir explicitamente:
 Antes de implementar, validar se estes arquivos ja existem no branch atual. Se nao existirem, usar como estrutura alvo alinhada ao padrao `Controller -> FormRequest -> Action -> Repository -> Model`.
 
 - Rotas: `routes/api/api_lancamento.php`
-- Controller alvo: `app/Http/Controllers/Lancamento/CiotController.php`
+- Controller atual/alvo: `app/Http/Controllers/Lancamento/Ciot/CiotController.php`
 - Requests alvo:
-  - `app/Http/Requests/Lancamento/Ciot/StoreCiotRequest.php`
+  - `app/Http/Requests/Lancamento/Ciot/EmitCiotRequest.php`
   - `app/Http/Requests/Lancamento/Ciot/CancelCiotRequest.php`
   - `app/Http/Requests/Lancamento/Ciot/CloseCiotRequest.php`
 - Actions alvo:
-  - `app/Actions/Lancamento/Ciot/EmitirCiotAction.php`
+  - `app/Actions/Lancamento/Ciot/EmitCiotAction.php`
   - `app/Actions/Lancamento/Ciot/ConsultarCiotAction.php`
   - `app/Actions/Lancamento/Ciot/CancelarCiotAction.php`
   - `app/Actions/Lancamento/Ciot/EncerrarCiotAction.php`
   - `app/Actions/Lancamento/Ciot/GerarNumeroCiotAction.php`
-- Repository alvo: `app/Repositories/Lancamento/CiotRepository.php`
+- Repository atual/alvo: `app/Repositories/Lancamento/Ciot/CiotRepository.php`
 - Models alvo:
   - `app/Models/Lancamento/CiotOperacao.php`
   - `app/Models/Lancamento/CiotOperacaoEvento.php`
 - Gateway alvo:
-  - `app/Services/Antt/Ciot/CiotGatewayInterface.php`
-  - `app/Services/Antt/Ciot/AnttCiotGateway.php`
-  - `app/Services/Antt/Ciot/FakeCiotGateway.php`
-  - `app/Services/Antt/Ciot/AnttPayloadMapper.php`
-  - `app/Services/Antt/Ciot/AnttResponseMapper.php`
+  - `app/Services/Lancamento/Ciot/Contracts/CiotGatewayInterface.php`
+  - `app/Services/Lancamento/Ciot/Contracts/AnttGatewayInterface.php`
+  - `app/Services/Lancamento/Ciot/AnttCiotGateway.php`
+  - `app/Services/Lancamento/Ciot/AnttGateway.php`
+  - `app/Services/Lancamento/Ciot/AnttHttpClient.php`
+  - `app/Services/Lancamento/Ciot/Support/AnttPayloadMapper.php`
+  - `app/Services/Lancamento/Ciot/Support/AnttResponse.php`
+  - `app/Services/Lancamento/Ciot/SimulatedCiotGateway.php`
 - Postman/documentacao alvo: `docs/lancamento_ciot_postman.md`
 - Testes alvo:
   - `tests/Feature/Lancamento/Ciot/CiotControllerTest.php`
-  - `tests/Unit/Services/Antt/Ciot/AnttPayloadMapperTest.php`
-  - `tests/Unit/Actions/Lancamento/Ciot/GerarNumeroCiotActionTest.php`
+  - `tests/Unit/Services/Lancamento/Ciot/AnttPayloadMapperTest.php`
+  - `tests/Unit/Action/Lancamento/Ciot/GerarNumeroCiotActionTest.php`
 
 ## Referencias externas
 
 - ANTT - CIOT: `https://www.gov.br/antt/pt-br/assuntos/cargas/pagamento-eletronico-de-fretes-pef-ciot/ciot`
 - ANTT - Pagamento Eletronico de Frete/CIOT: `https://www.gov.br/antt/pt-br/assuntos/cargas/pagamento-eletronico-de-fretes-pef-ciot`
 - ANTT - noticia sobre Portaria SUROC nº 6/2026: `https://www.gov.br/antt/pt-br/assuntos/ultimas-noticias/frete-irregular-e-barrado-antes-de-existir-antt-transforma-ciot-em-filtro-obrigatorio-e-reforca-o-cumprimento-do-piso-minimo`
+
+### Observacoes sobre referencias externas
+
+- A pagina oficial de CIOT da ANTT informa que o CIOT e gerado por Instituicao de Pagamento integrada ao sistema da ANTT e referencia a Resolucao ANTT nº 5.862/2019 e o Comunicado SUCAR nº 002/2012.
+- A mesma pagina oficial informa consulta publica de CIOT por CIOT e RNTRC do transportador vinculado.
+- A noticia da ANTT publicada em 24/04/2026 informa a Portaria SUROC nº 6/2026 e a entrada em vigor em 24/05/2026 de mecanismo de bloqueio de registro quando o frete estiver abaixo do piso minimo.
+- Antes da implementacao real, o time deve validar o contrato tecnico vigente diretamente com a ANTT, pois este PRD nao substitui WSDL/manual/ato normativo oficial.
+- Verificacao web feita em 25/04/2026.
