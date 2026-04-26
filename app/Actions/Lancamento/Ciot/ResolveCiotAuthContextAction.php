@@ -37,16 +37,13 @@ class ResolveCiotAuthContextAction
                 ? $this->ciotRepository->findTransportadoraByUuid($contratanteUuid)
                 : null;
 
-            if (! in_array($emitente->uuid, $baseContext->emitenteUuids, true)) {
-                throw new HttpException(422, "Campo 'cpf_cnpj_emitente' não foi encontrado.");
-            }
-
             return $baseContext->withResolvedEntities(
-                integracaoAcessoUuid: (string) $baseContext->integracaoAcessoUuid,
+                integracaoAcessoUuid: $baseContext->integracaoAcessoUuid,
+                integracaoTokenUuid: $baseContext->integracaoTokenUuid,
                 contratanteTransportadoraUuid: (string) $baseContext->contratanteTransportadoraUuid,
                 contratanteCpfCnpj: $contratante?->cpf_cnpj,
                 contratanteRntrc: (string) $baseContext->contratanteRntrc,
-                emitenteUuids: $baseContext->emitenteUuids,
+                emitenteUuids: [],
                 emitenteEmpresaUuid: (string) $emitente->uuid,
                 contratadoTransportadoraUuid: (string) $contratado->uuid,
             );
@@ -63,6 +60,7 @@ class ResolveCiotAuthContextAction
 
         return $baseContext->withResolvedEntities(
             integracaoAcessoUuid: $acesso->uuid,
+            integracaoTokenUuid: null,
             contratanteTransportadoraUuid: $acesso->transportadora_uuid,
             contratanteCpfCnpj: $contratante?->cpf_cnpj,
             contratanteRntrc: (string) data_get($acesso->parametros ?? [], 'contratante_rntrc'),

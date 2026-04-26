@@ -348,6 +348,7 @@ class CiotAggregateRepository
             $lancamentoUuid,
             [
                 'integracao_acesso_uuid' => $context->integracaoAcessoUuid,
+                'integracao_token_uuid' => $context->integracaoTokenUuid,
                 'contratante_transportadora_uuid' => $context->contratanteTransportadoraUuid,
                 'contratante_rntrc' => $context->contratanteRntrc,
                 'numero_integracao' => $integrationResponse['numero'],

@@ -111,6 +111,27 @@ trait CreatesCiotDomainData
     }
 
     /**
+     * @return array{uuid:string,nome:string}
+     */
+    protected function createTms(string $nome = 'TMS CIOT'): array
+    {
+        $uuid = (string) Str::uuid();
+
+        DB::table('crm.tms')->insert([
+            'uuid' => $uuid,
+            'nome' => $nome,
+            'ativo' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return [
+            'uuid' => $uuid,
+            'nome' => $nome,
+        ];
+    }
+
+    /**
      * @return array{uuid:string,cpf:string,nome:string}
      */
     protected function createMotorista(string $nome, string $cpf): array
@@ -275,6 +296,52 @@ trait CreatesCiotDomainData
         $acesso = IntegracaoAcesso::query()->where('uuid', $integracaoAcessoUuid)->firstOrFail();
 
         return $acesso->createToken('teste-integracao', $abilities)->plainTextToken;
+    }
+
+    /**
+     * @param  array<int, string>  $produtoUuids
+     * @return array{uuid:string,plain_text_token:string}
+     */
+    protected function issueCentralIntegracaoToken(
+        string $transportadoraPessoaUuid,
+        string $tmsUuid,
+        array $produtoUuids,
+        bool $ativo = true,
+        ?string $createdBy = null,
+        ?string $invalidatedBy = null,
+        bool $invalidated = false,
+    ): array {
+        $plainTextToken = 'it_'.Str::random(80);
+        $tokenUuid = (string) Str::uuid();
+
+        DB::table('lancamento.integracao_tokens')->insert([
+            'uuid' => $tokenUuid,
+            'pessoa_uuid_transportadora' => $transportadoraPessoaUuid,
+            'tms_uuid' => $tmsUuid,
+            'token_hash' => hash('sha256', $plainTextToken),
+            'token_prefix' => substr($plainTextToken, 0, 12),
+            'ativo' => $ativo,
+            'created_by' => $createdBy,
+            'invalidated_by' => $invalidatedBy,
+            'invalidated_at' => $invalidated ? now() : null,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        foreach (array_values(array_unique($produtoUuids)) as $produtoUuid) {
+            DB::table('lancamento.integracao_token_produtos')->insert([
+                'uuid' => (string) Str::uuid(),
+                'integracao_token_uuid' => $tokenUuid,
+                'produto_uuid' => $produtoUuid,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+
+        return [
+            'uuid' => $tokenUuid,
+            'plain_text_token' => $plainTextToken,
+        ];
     }
 
     protected function basePayload(array $overrides = []): array

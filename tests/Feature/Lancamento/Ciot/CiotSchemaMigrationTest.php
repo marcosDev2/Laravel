@@ -14,5 +14,12 @@ class CiotSchemaMigrationTest extends TestCase
     {
         $this->assertTrue(Schema::hasTable('lancamento.lancamento_integracao'));
         $this->assertFalse(Schema::hasTable('lancamento.lancamento_detalhado_ciot'));
+        $this->assertTrue(Schema::hasColumn('lancamento.lancamento_integracao', 'integracao_token_uuid'));
+    }
+
+    public function test_integration_token_tables_exist(): void
+    {
+        $this->assertTrue(Schema::hasTable('lancamento.integracao_tokens'));
+        $this->assertTrue(Schema::hasTable('lancamento.integracao_token_produtos'));
     }
 }

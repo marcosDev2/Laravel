@@ -5,9 +5,8 @@ namespace App\Http\Middleware;
 use App\Actions\Lancamento\Support\IntegracaoAcessoProdutoPreset;
 use App\DTOs\Lancamento\Ciot\CiotAuthContext;
 use App\Models\Auth\PersonalAccessToken;
-use App\Models\Lancamento\IntegracaoAcesso;
 use App\Models\User;
-use App\Repositories\Lancamento\IntegracaoAcessoRepository;
+use App\Repositories\Lancamento\IntegracaoTokenRepository;
 use App\Services\Lancamento\IntegrationRequestAuditLogger;
 use Closure;
 use Illuminate\Http\Request;
@@ -20,7 +19,7 @@ class IntegracaoAcessoAuthenticate
     public const REQUEST_ATTRIBUTE = 'integracao_auth_context';
 
     public function __construct(
-        private readonly IntegracaoAcessoRepository $repository,
+        private readonly IntegracaoTokenRepository $repository,
         private readonly IntegrationRequestAuditLogger $auditLogger,
     ) {
     }
@@ -43,58 +42,66 @@ class IntegracaoAcessoAuthenticate
             return $next($request);
         }
 
-        $token = $this->resolveToken($request);
-        $tokenable = $token->tokenable;
+        $bearerToken = $this->bearerToken($request);
+        $sanctumToken = PersonalAccessToken::findToken($bearerToken);
+        $tokenable = $sanctumToken?->tokenable;
 
         if ($tokenable instanceof User) {
-            $request->setUserResolver(static fn () => $tokenable->withAccessToken($token));
+            if ($sanctumToken->expires_at !== null && $sanctumToken->expires_at->isPast()) {
+                throw new HttpException(401, 'Token invalido.');
+            }
+
+            $request->setUserResolver(static fn () => $tokenable->withAccessToken($sanctumToken));
             $request->attributes->set(self::REQUEST_ATTRIBUTE, CiotAuthContext::sanctum($tokenable->uuid));
 
             return $next($request);
         }
 
-        if (! $tokenable instanceof IntegracaoAcesso) {
+        if ($sanctumToken instanceof PersonalAccessToken) {
             throw new HttpException(401, 'Token invalido.');
         }
 
         $produtoCodigo = IntegracaoAcessoProdutoPreset::normalize($produtoCodigo);
-        $tokenProdutoCodigo = IntegracaoAcessoProdutoPreset::normalize($tokenable->produto?->codigo);
+        $integracaoToken = $this->repository->findByPlainTextToken($bearerToken);
 
-        if (! $tokenable->ativo) {
+        if ($integracaoToken === null) {
+            throw new HttpException(401, 'Token invalido.');
+        }
+
+        if (! $integracaoToken->ativo || $integracaoToken->invalidated_at !== null) {
             throw new HttpException(403, 'Acesso de integracao inativo.');
         }
 
-        if ($tokenProdutoCodigo !== $produtoCodigo) {
+        $produtoUuid = $this->repository->produtoUuidByCodigo($produtoCodigo);
+
+        if ($produtoUuid === null || ! $this->repository->tokenHasProduto($integracaoToken->uuid, $produtoUuid)) {
             throw new HttpException(403, 'Token sem acesso ao produto solicitado.');
         }
 
-        if (! $this->tokenHasAbility($token, $ability)) {
-            throw new HttpException(403, 'Token sem acesso permitido para esta rota.');
-        }
-
-        $contratanteRntrc = preg_replace('/\D/', '', (string) data_get($tokenable->parametros ?? [], 'contratante_rntrc', ''));
+        $contratanteRntrc = preg_replace('/\D/', '', (string) ($integracaoToken->transportadora?->rntrc ?? ''));
 
         if ($contratanteRntrc === '') {
             throw new HttpException(403, 'Acesso de integracao invalido para o produto.');
         }
 
-        $token->forceFill(['last_used_at' => now()])->save();
+        $this->repository->markUsed($integracaoToken->uuid);
 
         $request->attributes->set(
             self::REQUEST_ATTRIBUTE,
             CiotAuthContext::integration(
-                integracaoAcessoUuid: $tokenable->uuid,
-                contratanteTransportadoraUuid: $tokenable->transportadora_uuid,
-                contratanteCpfCnpj: preg_replace('/\D/', '', (string) ($tokenable->transportadora?->pessoa?->cpf_cnpj ?? '')) ?: null,
+                integracaoAcessoUuid: null,
+                integracaoTokenUuid: $integracaoToken->uuid,
+                contratanteTransportadoraUuid: $integracaoToken->pessoa_uuid_transportadora,
+                contratanteCpfCnpj: preg_replace('/\D/', '', (string) ($integracaoToken->transportadora?->pessoa?->cpf_cnpj ?? '')) ?: null,
                 contratanteRntrc: $contratanteRntrc,
-                emitenteUuids: $this->repository->emitenteUuids($tokenable->uuid),
+                emitenteUuids: [],
             )
         );
 
         return $next($request);
     }
 
-    private function resolveToken(Request $request): PersonalAccessToken
+    private function bearerToken(Request $request): string
     {
         $bearerToken = $request->bearerToken();
 
@@ -102,23 +109,6 @@ class IntegracaoAcessoAuthenticate
             throw new HttpException(401, 'Token invalido.');
         }
 
-        $token = PersonalAccessToken::findToken($bearerToken);
-
-        if (! $token instanceof PersonalAccessToken) {
-            throw new HttpException(401, 'Token invalido.');
-        }
-
-        if ($token->expires_at !== null && $token->expires_at->isPast()) {
-            throw new HttpException(401, 'Token invalido.');
-        }
-
-        return $token;
-    }
-
-    private function tokenHasAbility(PersonalAccessToken $token, string $ability): bool
-    {
-        $abilities = is_array($token->abilities) ? $token->abilities : [];
-
-        return in_array('*', $abilities, true) || in_array($ability, $abilities, true);
+        return $bearerToken;
     }
 }
