@@ -1,0 +1,755 @@
+<?php
+
+namespace Tests\Feature\Lancamento\Ciot;
+
+use App\Models\Logs\SystemLog;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Schema;
+use Tests\Feature\Lancamento\Ciot\Concerns\CreatesCiotDomainData;
+use Tests\TestCase;
+
+class CiotControllerTest extends TestCase
+{
+    use CreatesCiotDomainData;
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Config::set('services.antt.base_url', 'https://antt.test');
+        Config::set('services.antt.timeout', 30);
+        Config::set('services.antt.connect_timeout', 10);
+        Config::set('services.antt.cert_path', '/tmp/antt-cert.pem');
+        Config::set('services.antt.key_path', '/tmp/antt-key.pem');
+        Config::set('services.antt.verify_ssl', true);
+        Config::set('database.audit_connection', (string) config('database.default'));
+
+        $this->ensureSystemLogsTable();
+    }
+
+    public function test_store_emits_ciot_via_sanctum_and_persists_aggregate(): void
+    {
+        $this->fakeAnttSuccessFlow();
+
+        $user = $this->createUser();
+        $emitente = $this->createEmpresa('EMITENTE CIOT', '10280806000134');
+        $contractante = $this->createTransportadora('TRANSPORTADORA TOKEN', '10280806000199', '12345678');
+        $contratado = $this->createTransportadora('FROTISTA TESTE', '33759036000102', '055851544');
+        $motorista = $this->createMotorista('VINICIUS WILLIAN RAMIRES', '08232942185');
+
+        $this->createEstadoEIdentificadoresMunicipio();
+        $produtoUuid = $this->createProdutoCiot();
+        $this->createTiposDocumento();
+        $acesso = $this->createIntegracaoAcesso($contractante['uuid'], $produtoUuid, [$emitente['empresa_uuid']]);
+
+        $payload = $this->basePayload([
+            'cpf_cnpj_emitente' => $emitente['cpf_cnpj'],
+            'contratado' => [
+                'cpf_cnpj' => $contratado['cpf_cnpj'],
+                'nome' => $contratado['nome'],
+                'rntrc' => $contratado['rntrc'],
+                'categoria' => 'ETC',
+                'celular' => '6798400153',
+            ],
+            'motorista' => [
+                'cpf' => $motorista['cpf'],
+                'nome' => $motorista['nome'],
+                'celular' => '67999729033',
+            ],
+        ]);
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->postJson('/api/lancamento/ciot', $payload);
+
+        $response->assertCreated()
+            ->assertJsonPath('data.lancamento_item_uuids.0', fn ($value) => is_string($value) && $value !== '')
+            ->assertJsonPath('data.protocolo_antt', 'PROTOCOLO-123')
+            ->assertJsonPath('data.ciot_numero', fn ($value) => is_string($value) && str_ends_with($value, '4321'))
+            ->assertJsonPath('data.tipo_operacao', 'PADRAO');
+
+        $lancamentoUuid = $response->json('data.lancamento_uuid');
+        $itemUuids = $response->json('data.lancamento_item_uuids');
+        $inteiroBase = $response->json('data.inteiro_base');
+
+        $this->assertDatabaseHas('lancamento.lancamento', [
+            'uuid' => $lancamentoUuid,
+            'numero_doc' => '12345',
+        ]);
+
+        $this->assertCount(3, $itemUuids);
+        $this->assertDatabaseHas('lancamento.lancamento_item', [
+            'uuid' => $itemUuids[0],
+            'lancamento_uuid' => $lancamentoUuid,
+            'transportadora_uuid' => $contratado['uuid'],
+            'empresa_uuid' => $emitente['empresa_uuid'],
+            'peso_chegada' => null,
+        ]);
+
+        $this->assertDatabaseHas('lancamento.lancamento_detalhado_informacoes_saldo', [
+            'lancamento_uuid' => $lancamentoUuid,
+            'peso_inicio' => '90000.000',
+            'calculado_integracao' => true,
+        ]);
+
+        $this->assertDatabaseHas('lancamento.lancamento_integracao', [
+            'lancamento_uuid' => $lancamentoUuid,
+            'integracao_acesso_uuid' => $acesso['uuid'],
+            'contratante_transportadora_uuid' => $contractante['uuid'],
+            'contratante_rntrc' => '12345678',
+            'numero_integracao' => $inteiroBase.'4321',
+            'numero_base_integracao' => $inteiroBase,
+            'tipo_operacao_integracao' => 'PADRAO',
+            'protocolo_integracao' => 'PROTOCOLO-123',
+        ]);
+
+        $log = $this->latestRequestEntryLog();
+        $this->assertSame('api/lancamento/ciot', $log->route);
+        $this->assertSame('POST', $log->new_values['http_method'] ?? null);
+        $this->assertSame('CIOT', $log->new_values['produto_codigo_esperado'] ?? null);
+        $this->assertSame('lancamento.ciot.store', $log->new_values['ability_esperada'] ?? null);
+        $this->assertSame('sanctum_user', $log->new_values['auth_mode_detectado'] ?? null);
+        $this->assertSame('10280806000134', $log->new_values['body']['cpf_cnpj_emitente'] ?? null);
+
+        $this->assertDatabaseHas('lancamento.lancamento_detalhado_motorista', [
+            'lancamento_uuid' => $lancamentoUuid,
+            'motorista_pessoa_uuid' => $motorista['uuid'],
+            'cpf' => $motorista['cpf'],
+        ]);
+
+        $this->assertDatabaseHas('lancamento.lancamento_detalhado_referencia_documental', [
+            'lancamento_uuid' => $lancamentoUuid,
+            'tipo_referencia' => 'DOCUMENTO',
+            'numero' => '12345',
+            'serie' => '1',
+        ]);
+
+        $this->assertDatabaseHas('lancamento.lancamento_detalhado_veiculo', [
+            'lancamento_uuid' => $lancamentoUuid,
+            'veiculo_tipo' => 'CAVALO',
+        ]);
+
+        $this->assertDatabaseHas('lancamento.lancamento_detalhado_veiculo', [
+            'lancamento_uuid' => $lancamentoUuid,
+            'veiculo_tipo' => 'CARRETA_1',
+        ]);
+    }
+
+    public function test_store_emits_ciot_via_simple_integration_token(): void
+    {
+        $this->fakeAnttSuccessFlow();
+
+        $emitente = $this->createEmpresa('EMITENTE CIOT', '10280806000134');
+        $contractante = $this->createTransportadora('TRANSPORTADORA TOKEN', '10280806000199', '12345678');
+        $contratado = $this->createTransportadora('FROTISTA TESTE', '33759036000102', '055851544');
+
+        $this->createEstadoEIdentificadoresMunicipio();
+        $produtoUuid = $this->createProdutoCiot();
+        $tms = $this->createTms();
+        $this->createTiposDocumento();
+        $token = $this->issueCentralIntegracaoToken($contractante['uuid'], $tms['uuid'], [$produtoUuid]);
+
+        $payload = $this->basePayload([
+            'cpf_cnpj_emitente' => $emitente['cpf_cnpj'],
+            'contratado' => [
+                'cpf_cnpj' => $contratado['cpf_cnpj'],
+                'nome' => $contratado['nome'],
+                'rntrc' => $contratado['rntrc'],
+                'categoria' => 'ETC',
+                'celular' => '6798400153',
+            ],
+        ]);
+
+        $response = $this->withHeader('Authorization', 'Bearer '.$token['plain_text_token'])
+            ->postJson('/api/lancamento/ciot', $payload);
+
+        $response->assertCreated()
+            ->assertJsonPath('data.protocolo_antt', 'PROTOCOLO-123')
+            ->assertJsonPath('data.tipo_operacao', 'PADRAO');
+
+        $this->assertDatabaseHas('lancamento.lancamento_integracao', [
+            'integracao_acesso_uuid' => null,
+            'integracao_token_uuid' => $token['uuid'],
+            'contratante_transportadora_uuid' => $contractante['uuid'],
+            'contratante_rntrc' => '12345678',
+        ]);
+    }
+
+    public function test_store_rejects_when_antt_transportador_validation_fails(): void
+    {
+        $this->fakeAnttTransportadorError();
+
+        $user = $this->createUser('transportador-error@example.com');
+        $emitente = $this->createEmpresa('EMITENTE CIOT', '10280806000134');
+        $contractante = $this->createTransportadora('TRANSPORTADORA TOKEN', '10280806000199', '12345678');
+        $contratado = $this->createTransportadora('FROTISTA TESTE', '33759036000102', '055851544');
+
+        $this->createEstadoEIdentificadoresMunicipio();
+        $produtoUuid = $this->createProdutoCiot();
+        $this->createTiposDocumento();
+        $this->createIntegracaoAcesso($contractante['uuid'], $produtoUuid, [$emitente['empresa_uuid']]);
+
+        $payload = $this->basePayload([
+            'cpf_cnpj_emitente' => $emitente['cpf_cnpj'],
+            'contratado' => [
+                'cpf_cnpj' => $contratado['cpf_cnpj'],
+                'nome' => $contratado['nome'],
+                'rntrc' => $contratado['rntrc'],
+                'categoria' => 'ETC',
+                'celular' => '6798400153',
+            ],
+        ]);
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->postJson('/api/lancamento/ciot', $payload);
+
+        $response->assertStatus(422)
+            ->assertJsonPath('message', 'Transportador invalido na ANTT.');
+
+        $this->assertDatabaseCount('lancamento.lancamento', 0);
+        $this->assertDatabaseCount('lancamento.lancamento_item', 0);
+        $this->assertDatabaseCount('lancamento.lancamento_integracao', 0);
+    }
+
+    public function test_store_rejects_when_antt_frota_validation_fails(): void
+    {
+        $this->fakeAnttFrotaError();
+
+        $user = $this->createUser('frota-error@example.com');
+        $emitente = $this->createEmpresa('EMITENTE CIOT', '10280806000134');
+        $contractante = $this->createTransportadora('TRANSPORTADORA TOKEN', '10280806000199', '12345678');
+        $contratado = $this->createTransportadora('FROTISTA TESTE', '33759036000102', '055851544');
+
+        $this->createEstadoEIdentificadoresMunicipio();
+        $produtoUuid = $this->createProdutoCiot();
+        $this->createTiposDocumento();
+        $this->createIntegracaoAcesso($contractante['uuid'], $produtoUuid, [$emitente['empresa_uuid']]);
+
+        $payload = $this->basePayload([
+            'cpf_cnpj_emitente' => $emitente['cpf_cnpj'],
+            'contratado' => [
+                'cpf_cnpj' => $contratado['cpf_cnpj'],
+                'nome' => $contratado['nome'],
+                'rntrc' => $contratado['rntrc'],
+                'categoria' => 'ETC',
+                'celular' => '6798400153',
+            ],
+        ]);
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->postJson('/api/lancamento/ciot', $payload);
+
+        $response->assertStatus(422)
+            ->assertJsonPath('message', 'Frota invalida na ANTT.');
+
+        $this->assertDatabaseCount('lancamento.lancamento', 0);
+        $this->assertDatabaseCount('lancamento.lancamento_item', 0);
+        $this->assertDatabaseCount('lancamento.lancamento_integracao', 0);
+    }
+
+    public function test_store_rejects_when_antt_declaracao_returns_business_error(): void
+    {
+        $this->fakeAnttDeclaracaoError();
+
+        $user = $this->createUser('declaracao-error@example.com');
+        $emitente = $this->createEmpresa('EMITENTE CIOT', '10280806000134');
+        $contractante = $this->createTransportadora('TRANSPORTADORA TOKEN', '10280806000199', '12345678');
+        $contratado = $this->createTransportadora('FROTISTA TESTE', '33759036000102', '055851544');
+
+        $this->createEstadoEIdentificadoresMunicipio();
+        $produtoUuid = $this->createProdutoCiot();
+        $this->createTiposDocumento();
+        $this->createIntegracaoAcesso($contractante['uuid'], $produtoUuid, [$emitente['empresa_uuid']]);
+
+        $payload = $this->basePayload([
+            'cpf_cnpj_emitente' => $emitente['cpf_cnpj'],
+            'contratado' => [
+                'cpf_cnpj' => $contratado['cpf_cnpj'],
+                'nome' => $contratado['nome'],
+                'rntrc' => $contratado['rntrc'],
+                'categoria' => 'ETC',
+                'celular' => '6798400153',
+            ],
+        ]);
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->postJson('/api/lancamento/ciot', $payload);
+
+        $response->assertStatus(422)
+            ->assertJsonPath('message', 'Erro de negocio ANTT.');
+
+        $this->assertDatabaseCount('lancamento.lancamento', 0);
+        $this->assertDatabaseCount('lancamento.lancamento_item', 0);
+        $this->assertDatabaseCount('lancamento.lancamento_integracao', 0);
+    }
+
+    public function test_store_rejects_revoked_integration_token(): void
+    {
+        $emitente = $this->createEmpresa('EMITENTE CIOT', '10280806000134');
+        $contractante = $this->createTransportadora('TRANSPORTADORA TOKEN', '10280806000199', '12345678');
+        $contratado = $this->createTransportadora('FROTISTA TESTE', '33759036000102', '055851544');
+
+        $this->createEstadoEIdentificadoresMunicipio();
+        $produtoUuid = $this->createProdutoCiot();
+        $this->createTiposDocumento();
+        $payload = $this->basePayload([
+            'cpf_cnpj_emitente' => $emitente['cpf_cnpj'],
+            'contratado' => [
+                'cpf_cnpj' => $contratado['cpf_cnpj'],
+                'nome' => $contratado['nome'],
+                'rntrc' => $contratado['rntrc'],
+                'categoria' => 'ETC',
+                'celular' => '6798400153',
+            ],
+        ]);
+
+        $response = $this->withHeader('Authorization', 'Bearer token-inexistente')
+            ->postJson('/api/lancamento/ciot', $payload);
+
+        $response->assertStatus(401)
+            ->assertJsonPath('message', 'Token invalido.');
+
+        $log = $this->latestRequestEntryLog();
+        $this->assertSame('bearer_token', $log->new_values['auth_mode_detectado'] ?? null);
+        $this->assertTrue($log->new_values['has_bearer_token'] ?? false);
+        $this->assertStringNotContainsString('token-inexistente', json_encode($log->new_values, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+    }
+
+    public function test_store_rejects_inactive_integration_access_token(): void
+    {
+        $emitente = $this->createEmpresa('EMITENTE CIOT', '10280806000134');
+        $contractante = $this->createTransportadora('TRANSPORTADORA TOKEN', '10280806000199', '12345678');
+        $contratado = $this->createTransportadora('FROTISTA TESTE', '33759036000102', '055851544');
+
+        $this->createEstadoEIdentificadoresMunicipio();
+        $produtoUuid = $this->createProdutoCiot();
+        $tms = $this->createTms();
+        $this->createTiposDocumento();
+        $token = $this->issueCentralIntegracaoToken($contractante['uuid'], $tms['uuid'], [$produtoUuid], false);
+
+        $payload = $this->basePayload([
+            'cpf_cnpj_emitente' => $emitente['cpf_cnpj'],
+            'contratado' => [
+                'cpf_cnpj' => $contratado['cpf_cnpj'],
+                'nome' => $contratado['nome'],
+                'rntrc' => $contratado['rntrc'],
+                'categoria' => 'ETC',
+                'celular' => '6798400153',
+            ],
+        ]);
+
+        $response = $this->withHeader('Authorization', 'Bearer '.$token['plain_text_token'])
+            ->postJson('/api/lancamento/ciot', $payload);
+
+        $response->assertStatus(403)
+            ->assertJsonPath('message', 'Acesso de integracao inativo.');
+
+        $log = $this->latestRequestEntryLog();
+        $this->assertSame('bearer_token', $log->new_values['auth_mode_detectado'] ?? null);
+        $this->assertTrue($log->new_values['has_bearer_token'] ?? false);
+    }
+
+    public function test_store_rejects_invalidated_integration_token(): void
+    {
+        $emitente = $this->createEmpresa('EMITENTE CIOT', '10280806000134');
+        $contractante = $this->createTransportadora('TRANSPORTADORA TOKEN', '10280806000199', '12345678');
+        $contratado = $this->createTransportadora('FROTISTA TESTE', '33759036000102', '055851544');
+
+        $this->createEstadoEIdentificadoresMunicipio();
+        $produtoUuid = $this->createProdutoCiot();
+        $tms = $this->createTms();
+        $this->createTiposDocumento();
+        $token = $this->issueCentralIntegracaoToken(
+            $contractante['uuid'],
+            $tms['uuid'],
+            [$produtoUuid],
+            invalidated: true,
+        );
+
+        $payload = $this->basePayload([
+            'cpf_cnpj_emitente' => $emitente['cpf_cnpj'],
+            'contratado' => [
+                'cpf_cnpj' => $contratado['cpf_cnpj'],
+                'nome' => $contratado['nome'],
+                'rntrc' => $contratado['rntrc'],
+                'categoria' => 'ETC',
+                'celular' => '6798400153',
+            ],
+        ]);
+
+        $response = $this->withHeader('Authorization', 'Bearer '.$token['plain_text_token'])
+            ->postJson('/api/lancamento/ciot', $payload);
+
+        $response->assertStatus(403)
+            ->assertJsonPath('message', 'Acesso de integracao inativo.');
+    }
+
+    public function test_store_rejects_integration_token_without_route_product(): void
+    {
+        $emitente = $this->createEmpresa('EMITENTE CIOT', '10280806000134');
+        $contractante = $this->createTransportadora('TRANSPORTADORA TOKEN', '10280806000199', '12345678');
+        $contratado = $this->createTransportadora('FROTISTA TESTE', '33759036000102', '055851544');
+
+        $this->createEstadoEIdentificadoresMunicipio();
+        $this->createProdutoCiot();
+        $produtoOutroUuid = $this->createProduto('OUTRO', 'OUTRO');
+        $tms = $this->createTms();
+        $this->createTiposDocumento();
+        $token = $this->issueCentralIntegracaoToken($contractante['uuid'], $tms['uuid'], [$produtoOutroUuid]);
+
+        $payload = $this->basePayload([
+            'cpf_cnpj_emitente' => $emitente['cpf_cnpj'],
+            'contratado' => [
+                'cpf_cnpj' => $contratado['cpf_cnpj'],
+                'nome' => $contratado['nome'],
+                'rntrc' => $contratado['rntrc'],
+                'categoria' => 'ETC',
+                'celular' => '6798400153',
+            ],
+        ]);
+
+        $response = $this->withHeader('Authorization', 'Bearer '.$token['plain_text_token'])
+            ->postJson('/api/lancamento/ciot', $payload);
+
+        $response->assertStatus(403)
+            ->assertJsonPath('message', 'Token sem acesso ao produto solicitado.');
+
+        $log = $this->latestRequestEntryLog();
+        $this->assertSame('bearer_token', $log->new_values['auth_mode_detectado'] ?? null);
+        $this->assertTrue($log->new_values['has_bearer_token'] ?? false);
+    }
+
+    public function test_store_rejects_integration_token_from_other_product(): void
+    {
+        $emitente = $this->createEmpresa('EMITENTE CIOT', '10280806000134');
+        $contractante = $this->createTransportadora('TRANSPORTADORA TOKEN', '10280806000199', '12345678');
+        $contratado = $this->createTransportadora('FROTISTA TESTE', '33759036000102', '055851544');
+
+        $this->createEstadoEIdentificadoresMunicipio();
+        $produtoUuid = $this->createProduto('OUTRO', 'OUTRO');
+        $this->createProdutoCiot();
+        $tms = $this->createTms();
+        $this->createTiposDocumento();
+        $token = $this->issueCentralIntegracaoToken($contractante['uuid'], $tms['uuid'], [$produtoUuid]);
+
+        $payload = $this->basePayload([
+            'cpf_cnpj_emitente' => $emitente['cpf_cnpj'],
+            'contratado' => [
+                'cpf_cnpj' => $contratado['cpf_cnpj'],
+                'nome' => $contratado['nome'],
+                'rntrc' => $contratado['rntrc'],
+                'categoria' => 'ETC',
+                'celular' => '6798400153',
+            ],
+        ]);
+
+        $response = $this->withHeader('Authorization', 'Bearer '.$token['plain_text_token'])
+            ->postJson('/api/lancamento/ciot', $payload);
+
+        $response->assertStatus(403)
+            ->assertJsonPath('message', 'Token sem acesso ao produto solicitado.');
+    }
+
+    public function test_store_rejects_invalid_formula(): void
+    {
+        $emitente = $this->createEmpresa('EMITENTE CIOT', '10280806000134');
+        $contractante = $this->createTransportadora('TRANSPORTADORA TOKEN', '10280806000199', '12345678');
+        $contratado = $this->createTransportadora('FROTISTA TESTE', '33759036000102', '055851544');
+        $user = $this->createUser('formula@example.com');
+
+        $this->createEstadoEIdentificadoresMunicipio();
+        $produtoUuid = $this->createProdutoCiot();
+        $this->createTiposDocumento();
+        $this->createIntegracaoAcesso($contractante['uuid'], $produtoUuid, [$emitente['empresa_uuid']]);
+
+        $payload = $this->basePayload([
+            'cpf_cnpj_emitente' => $emitente['cpf_cnpj'],
+            'contratado' => [
+                'cpf_cnpj' => $contratado['cpf_cnpj'],
+                'nome' => $contratado['nome'],
+                'rntrc' => $contratado['rntrc'],
+                'categoria' => 'ETC',
+                'celular' => '6798400153',
+            ],
+            'pagamento' => [
+                'valores' => [
+                    ['tipo' => 'SD', 'valor' => 1, 'data_liberacao' => '2026-04-05'],
+                ],
+            ],
+        ]);
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->postJson('/api/lancamento/ciot', $payload);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['pagamento.valores']);
+    }
+
+    public function test_store_rejects_when_pagamento_valores_has_no_sd(): void
+    {
+        $user = $this->createUser('sem-sd@example.com');
+        $emitente = $this->createEmpresa('EMITENTE CIOT', '10280806000134');
+        $contractante = $this->createTransportadora('TRANSPORTADORA TOKEN', '10280806000199', '12345678');
+        $contratado = $this->createTransportadora('FROTISTA TESTE', '33759036000102', '055851544');
+
+        $this->createEstadoEIdentificadoresMunicipio();
+        $produtoUuid = $this->createProdutoCiot();
+        $this->createTiposDocumento();
+        $this->createIntegracaoAcesso($contractante['uuid'], $produtoUuid, [$emitente['empresa_uuid']]);
+
+        $payload = $this->basePayload([
+            'cpf_cnpj_emitente' => $emitente['cpf_cnpj'],
+            'contratado' => [
+                'cpf_cnpj' => $contratado['cpf_cnpj'],
+                'nome' => $contratado['nome'],
+                'rntrc' => $contratado['rntrc'],
+                'categoria' => 'ETC',
+                'celular' => '6798400153',
+            ],
+            'pagamento' => [
+                'valor_frete' => 7100,
+                'valores' => [
+                    ['tipo' => 'AD', 'valor' => 6500, 'data_liberacao' => '2026-04-05'],
+                    ['tipo' => 'AD1', 'valor' => 600, 'data_liberacao' => '2026-04-05'],
+                ],
+            ],
+        ]);
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->postJson('/api/lancamento/ciot', $payload);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['pagamento.valores']);
+    }
+
+    public function test_store_rejects_when_more_than_three_carretas_are_sent(): void
+    {
+        $user = $this->createUser('carretas@example.com');
+        $emitente = $this->createEmpresa('EMITENTE CIOT', '10280806000134');
+        $contractante = $this->createTransportadora('TRANSPORTADORA TOKEN', '10280806000199', '12345678');
+        $contratado = $this->createTransportadora('FROTISTA TESTE', '33759036000102', '055851544');
+
+        $this->createEstadoEIdentificadoresMunicipio();
+        $produtoUuid = $this->createProdutoCiot();
+        $this->createTiposDocumento();
+        $this->createIntegracaoAcesso($contractante['uuid'], $produtoUuid, [$emitente['empresa_uuid']]);
+
+        $payload = $this->basePayload([
+            'cpf_cnpj_emitente' => $emitente['cpf_cnpj'],
+            'contratado' => [
+                'cpf_cnpj' => $contratado['cpf_cnpj'],
+                'nome' => $contratado['nome'],
+                'rntrc' => $contratado['rntrc'],
+                'categoria' => 'ETC',
+                'celular' => '6798400153',
+            ],
+            'veiculo' => [
+                'placa' => 'LXJ4J09',
+                'rntrc' => '055851544',
+                'carretas' => [
+                    ['placa' => 'AWJ9E50', 'rntrc' => '055851544'],
+                    ['placa' => 'BRA1A11', 'rntrc' => '055851544'],
+                    ['placa' => 'MSS2B22', 'rntrc' => '055851544'],
+                    ['placa' => 'QWE3C33', 'rntrc' => '055851544'],
+                ],
+            ],
+        ]);
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->postJson('/api/lancamento/ciot', $payload);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['veiculo.carretas']);
+    }
+
+    public function test_store_rejects_duplicate_cte_for_same_contratante(): void
+    {
+        $this->fakeAnttSuccessFlow();
+
+        $user = $this->createUser('duplicate@example.com');
+        $emitente = $this->createEmpresa('EMITENTE CIOT', '10280806000134');
+        $contractante = $this->createTransportadora('TRANSPORTADORA TOKEN', '10280806000199', '12345678');
+        $contratado = $this->createTransportadora('FROTISTA TESTE', '33759036000102', '055851544');
+
+        $this->createEstadoEIdentificadoresMunicipio();
+        $produtoUuid = $this->createProdutoCiot();
+        $this->createTiposDocumento();
+        $this->createIntegracaoAcesso($contractante['uuid'], $produtoUuid, [$emitente['empresa_uuid']]);
+
+        $payload = $this->basePayload([
+            'cpf_cnpj_emitente' => $emitente['cpf_cnpj'],
+            'contratado' => [
+                'cpf_cnpj' => $contratado['cpf_cnpj'],
+                'nome' => $contratado['nome'],
+                'rntrc' => $contratado['rntrc'],
+                'categoria' => 'ETC',
+                'celular' => '6798400153',
+            ],
+        ]);
+
+        $this->actingAs($user, 'sanctum')->postJson('/api/lancamento/ciot', $payload)->assertCreated();
+
+        $response = $this->actingAs($user, 'sanctum')->postJson('/api/lancamento/ciot', $payload);
+
+        $response->assertStatus(422)
+            ->assertJsonPath('message', 'Ciot já existente para o número do CT-e.');
+    }
+
+    public function test_store_rejects_tipo_viagem_3_with_pending_previous_ciot(): void
+    {
+        $this->fakeAnttSuccessFlow();
+
+        $user = $this->createUser('tipo3@example.com');
+        $emitente = $this->createEmpresa('EMITENTE CIOT', '10280806000134');
+        $contractante = $this->createTransportadora('TRANSPORTADORA TOKEN', '10280806000199', '12345678');
+        $contratado = $this->createTransportadora('FROTISTA TESTE', '33759036000102', '055851544');
+
+        $this->createEstadoEIdentificadoresMunicipio();
+        $produtoUuid = $this->createProdutoCiot();
+        $this->createTiposDocumento();
+        $this->createIntegracaoAcesso($contractante['uuid'], $produtoUuid, [$emitente['empresa_uuid']]);
+
+        $payload = $this->basePayload([
+            'tipo_viagem' => 3,
+            'data_inicio' => null,
+            'cpf_cnpj_emitente' => $emitente['cpf_cnpj'],
+            'destinatario' => [
+                'cpf_cnpj' => null,
+                'nome' => null,
+            ],
+            'codigo_municipio_origem' => null,
+            'codigo_municipio_destino' => null,
+            'mercadoria' => [
+                'ncm' => null,
+                'peso_carga' => null,
+                'valor' => 1000,
+            ],
+            'contratado' => [
+                'cpf_cnpj' => $contratado['cpf_cnpj'],
+                'nome' => $contratado['nome'],
+                'rntrc' => $contratado['rntrc'],
+                'categoria' => 'TAC',
+                'celular' => '6798400153',
+            ],
+        ]);
+
+        $this->actingAs($user, 'sanctum')->postJson('/api/lancamento/ciot', $payload)->assertCreated();
+
+        $response = $this->actingAs($user, 'sanctum')->postJson('/api/lancamento/ciot', $payload);
+
+        $response->assertStatus(422)
+            ->assertJsonPath('message', 'Nao pode haver CIOT pendente anterior para o mesmo contratado + contratante.');
+    }
+
+    private function fakeAnttSuccessFlow(): void
+    {
+        Http::fake([
+            'https://antt.test/ConsultarSituacaoTransportador' => Http::response([
+                'CodigoResposta' => '111',
+                'Mensagem' => 'Transportador validado.',
+            ], 200),
+            'https://antt.test/ConsultarFrotaTransportador' => Http::response([
+                'CodigoResposta' => '111',
+                'Mensagem' => 'Frota validada.',
+            ], 200),
+            'https://antt.test/DeclaracaoOperacaoTransporte' => Http::response([
+                'CodigoResposta' => '110',
+                'CodigoVerificador' => '4321',
+                'Protocolo' => 'PROTOCOLO-123',
+                'Mensagem' => 'Declaracao realizada com sucesso.',
+            ], 200),
+        ]);
+    }
+
+    private function fakeAnttTransportadorError(): void
+    {
+        Http::fake([
+            'https://antt.test/ConsultarSituacaoTransportador' => Http::response([
+                'CodigoResposta' => '301',
+                'Mensagem' => 'Transportador invalido na ANTT.',
+            ], 200),
+            'https://antt.test/ConsultarFrotaTransportador' => Http::response([
+                'CodigoResposta' => '111',
+                'Mensagem' => 'Frota validada.',
+            ], 200),
+            'https://antt.test/DeclaracaoOperacaoTransporte' => Http::response([
+                'CodigoResposta' => '110',
+                'CodigoVerificador' => '4321',
+                'Protocolo' => 'PROTOCOLO-123',
+            ], 200),
+        ]);
+    }
+
+    private function fakeAnttFrotaError(): void
+    {
+        Http::fake([
+            'https://antt.test/ConsultarSituacaoTransportador' => Http::response([
+                'CodigoResposta' => '111',
+                'Mensagem' => 'Transportador validado.',
+            ], 200),
+            'https://antt.test/ConsultarFrotaTransportador' => Http::response([
+                'CodigoResposta' => '301',
+                'Mensagem' => 'Frota invalida na ANTT.',
+            ], 200),
+            'https://antt.test/DeclaracaoOperacaoTransporte' => Http::response([
+                'CodigoResposta' => '110',
+                'CodigoVerificador' => '4321',
+                'Protocolo' => 'PROTOCOLO-123',
+            ], 200),
+        ]);
+    }
+
+    private function fakeAnttDeclaracaoError(): void
+    {
+        Http::fake([
+            'https://antt.test/ConsultarSituacaoTransportador' => Http::response([
+                'CodigoResposta' => '111',
+                'Mensagem' => 'Transportador validado.',
+            ], 200),
+            'https://antt.test/ConsultarFrotaTransportador' => Http::response([
+                'CodigoResposta' => '111',
+                'Mensagem' => 'Frota validada.',
+            ], 200),
+            'https://antt.test/DeclaracaoOperacaoTransporte' => Http::response([
+                'CodigoResposta' => '301',
+                'Mensagem' => 'Erro de negocio ANTT.',
+            ], 200),
+        ]);
+    }
+
+    private function ensureSystemLogsTable(): void
+    {
+        if (Schema::hasTable('system_logs')) {
+            return;
+        }
+
+        Schema::create('system_logs', function (Blueprint $table) {
+            $table->id();
+            $table->string('model')->index();
+            $table->string('table_name')->index();
+            $table->uuid('row_uuid')->nullable()->index();
+            $table->string('operation', 20);
+            $table->uuid('user_id')->nullable()->index();
+            $table->string('user_name')->nullable();
+            $table->string('route')->nullable();
+            $table->string('route_name')->nullable();
+            $table->string('ip', 45)->nullable();
+            $table->text('user_agent')->nullable();
+            $table->jsonb('old_values')->nullable();
+            $table->jsonb('new_values')->nullable();
+            $table->timestamps();
+        });
+    }
+
+    private function latestRequestEntryLog(): SystemLog
+    {
+        return SystemLog::query()
+            ->where('operation', 'request_entry')
+            ->where('table_name', 'lancamento.integracao_request')
+            ->orderByDesc('id')
+            ->firstOrFail();
+    }
+}

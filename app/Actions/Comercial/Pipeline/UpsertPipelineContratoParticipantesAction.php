@@ -9,6 +9,7 @@ use App\Models\Crm\Email;
 use App\Models\Crm\Pessoa;
 use App\Repositories\Comercial\PipelineRepository;
 use App\Services\Comercial\PipelineAuditLogger;
+use DomainException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 

@@ -35,6 +35,15 @@ return [
         ],
     ],
 
+    'antt' => [
+        'base_url' => env('ANTT_BASE_URL'),
+        'timeout' => (int) env('ANTT_TIMEOUT', 30),
+        'connect_timeout' => (int) env('ANTT_CONNECT_TIMEOUT', 10),
+        'cert_path' => env('ANTT_CERT_PATH'),
+        'key_path' => env('ANTT_KEY_PATH'),
+        'ca_path' => env('ANTT_CA_PATH'),
+        'verify_ssl' => filter_var(env('ANTT_VERIFY_SSL', true), FILTER_VALIDATE_BOOL),
+    ],
     'meta_webhook' => [
         'base_url' => env('URL_WHATS'),
         'jwt_key' => env('JWT_KEY_WEB_HOOK_META'),
@@ -60,5 +69,4 @@ return [
         'jwt_expires_in' => (int) env('DOCUSIGN_JWT_EXPIRES_IN', 3600),
         'contract_storage_disk' => env('PIPELINE_CONTRATO_DISK', env('FILESYSTEM_DISK', 'local')),
     ],
-
 ];

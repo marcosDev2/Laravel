@@ -101,31 +101,16 @@ class CreateFinanceiroFaturaAction
                     ]);
 
                     $createdFaturas->push($fatura);
-
-                    $contabilizacaoPayload = [
-                        'uuid_pessoa' => $empresa->pessoa_uuid,
-                        'pessoa_uuid' => $pessoa->uuid,
-                        'valor' => $parcela['valor'],
-                        'data_lancamento' => $data['data_lancamento'],
-                        'documento' => $data['documento'] ?? null,
-                    ];
-
-                    if ($adiantamento) {
-                        $this->contabilizacaoPorOperacaoPadraoService->contabilizar(array_merge(
-                            $contabilizacaoPayload,
-                            [
-                                'operacao_padrao_uuid' => $this->resolveOperacaoPadraoAdiantamentoUuid($tipoValue),
-                            ]
-                        ));
-                    } else {
-                        $this->contabilizacaoPorHistoricoService->contabilizar(array_merge(
-                            $contabilizacaoPayload,
-                            [
-                                'historico_uuid' => $historico->uuid,
-                            ]
-                        ));
-                    }
                 }
+
+                $this->contabilizarCadastroConsolidado(
+                    data: $data,
+                    empresa: $empresa,
+                    pessoa: $pessoa,
+                    historico: $historico,
+                    tipoValue: $tipoValue,
+                    adiantamento: $adiantamento
+                );
 
                 if ($files !== [] && $createdFaturas->isNotEmpty()) {
                     $storedForRollback = array_merge(
@@ -261,5 +246,46 @@ class CreateFinanceiroFaturaAction
             HistoricoTipo::SAIDA->value => self::OPERACAO_ADIANTAMENTO_FORNECEDOR_UUID,
             default => throw new DomainException('Tipo inválido para adiantamento.'),
         };
+    }
+
+    protected function contabilizarCadastroConsolidado(
+        array $data,
+        Empresa $empresa,
+        Pessoa $pessoa,
+        Historico $historico,
+        ?int $tipoValue,
+        bool $adiantamento
+    ): void {
+        $valorTotal = round(array_reduce(
+            $data['parcelas'] ?? [],
+            static fn (float $carry, array $parcela): float => $carry + round((float) ($parcela['valor'] ?? 0), 2),
+            0.0
+        ), 2);
+
+        $contabilizacaoPayload = [
+            'uuid_pessoa' => $empresa->pessoa_uuid,
+            'pessoa_uuid' => $pessoa->uuid,
+            'valor' => $valorTotal,
+            'data_lancamento' => $data['data_lancamento'],
+            'documento' => $data['documento'] ?? null,
+        ];
+
+        if ($adiantamento) {
+            $this->contabilizacaoPorOperacaoPadraoService->contabilizar(array_merge(
+                $contabilizacaoPayload,
+                [
+                    'operacao_padrao_uuid' => $this->resolveOperacaoPadraoAdiantamentoUuid($tipoValue),
+                ]
+            ));
+
+            return;
+        }
+
+        $this->contabilizacaoPorHistoricoService->contabilizar(array_merge(
+            $contabilizacaoPayload,
+            [
+                'historico_uuid' => $historico->uuid,
+            ]
+        ));
     }
 }

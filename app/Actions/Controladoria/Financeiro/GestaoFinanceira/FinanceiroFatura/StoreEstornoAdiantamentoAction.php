@@ -5,13 +5,17 @@ namespace App\Actions\Controladoria\Financeiro\GestaoFinanceira\FinanceiroFatura
 use App\Enums\FaturaStatus;
 use App\Models\Controladoria\Financeiro\GestaoFinaceira\FinanceiroFatura;
 use App\Repositories\Controladoria\Financeiro\FinanceiroFaturaRepository;
+use App\Services\Controladoria\Contabilidade\GestaoContabil\ContabilizacaoBaixaFinanceiroFaturaService;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Collection;
 
 class StoreEstornoAdiantamentoAction
 {
-    public function __construct(private readonly FinanceiroFaturaRepository $repository)
+    public function __construct(
+        private readonly FinanceiroFaturaRepository $repository,
+        private readonly ContabilizacaoBaixaFinanceiroFaturaService $contabilizacaoBaixaService,
+    )
     {
     }
 
@@ -139,6 +143,13 @@ class StoreEstornoAdiantamentoAction
         $valorBaixaAtual = round((float) ($faturaBaixa->valor_baixa ?? 0), 2);
 
         DB::transaction(function () use ($faturaBaixa) {
+            if ($this->shouldContabilizarEstornoBaixaDireta($faturaBaixa)) {
+                $this->contabilizacaoBaixaService->estornarBaixaDireta(
+                    $faturaBaixa,
+                    round((float) ($faturaBaixa->valor_baixa ?? 0), 2)
+                );
+            }
+
             $this->repository->update($faturaBaixa, [
                 'status' => FaturaStatus::ABERTA,
                 'data_baixa' => null,
@@ -192,5 +203,18 @@ class StoreEstornoAdiantamentoAction
             - (float) ($fatura->desconto ?? 0),
             2
         );
+    }
+
+    private function shouldContabilizarEstornoBaixaDireta(FinanceiroFatura $fatura): bool
+    {
+        $valorBaixa = round((float) ($fatura->valor_baixa ?? 0), 2);
+
+        if ($valorBaixa <= 0) {
+            return false;
+        }
+
+        return round((float) ($fatura->juros ?? 0), 2) === 0.0
+            && round((float) ($fatura->multa ?? 0), 2) === 0.0
+            && round((float) ($fatura->desconto ?? 0), 2) === 0.0;
     }
 }

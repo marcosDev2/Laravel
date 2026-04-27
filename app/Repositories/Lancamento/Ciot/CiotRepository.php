@@ -1,0 +1,193 @@
+<?php
+
+namespace App\Repositories\Lancamento\Ciot;
+
+use App\DTOs\Lancamento\Ciot\CiotParcelaData;
+use Illuminate\Support\Facades\DB;
+
+class CiotRepository
+{
+    public function findProdutoUuidByCodigo(string $codigo): ?string
+    {
+        return DB::table('comercial.produto_servicos')
+            ->where(function ($query) use ($codigo) {
+                $query->whereRaw('upper(codigo) = ?', [mb_strtoupper($codigo)])
+                    ->orWhereRaw('upper(nome) = ?', [mb_strtoupper($codigo)]);
+            })
+            ->where('ativo', true)
+            ->value('uuid');
+    }
+
+    public function findEmpresaByCpfCnpj(string $cpfCnpj): ?object
+    {
+        return DB::table('crm.empresa as e')
+            ->join('crm.pessoa as p', 'p.uuid', '=', 'e.pessoa_uuid')
+            ->whereRaw("regexp_replace(p.cpf_cnpj, '[^0-9]', '', 'g') = ?", [$cpfCnpj])
+            ->where('e.ativo', true)
+            ->where('p.ativo', true)
+            ->select([
+                'e.uuid',
+                'e.pessoa_uuid',
+                'p.cpf_cnpj',
+                'p.nome',
+            ])
+            ->first();
+    }
+
+    public function findTransportadoraByCpfCnpj(string $cpfCnpj): ?object
+    {
+        return DB::table('crm.transportadora as t')
+            ->join('crm.pessoa as p', 'p.uuid', '=', 't.pessoa_uuid')
+            ->whereRaw("regexp_replace(p.cpf_cnpj, '[^0-9]', '', 'g') = ?", [$cpfCnpj])
+            ->where('p.ativo', true)
+            ->select([
+                't.pessoa_uuid as uuid',
+                't.rntrc',
+                'p.cpf_cnpj',
+                'p.nome',
+            ])
+            ->first();
+    }
+
+    public function findTransportadoraByUuid(string $uuid): ?object
+    {
+        return DB::table('crm.transportadora as t')
+            ->join('crm.pessoa as p', 'p.uuid', '=', 't.pessoa_uuid')
+            ->where('t.pessoa_uuid', $uuid)
+            ->where('p.ativo', true)
+            ->select([
+                't.pessoa_uuid as uuid',
+                't.rntrc',
+                'p.cpf_cnpj',
+                'p.nome',
+            ])
+            ->first();
+    }
+
+    public function findMotoristaByCpf(string $cpf): ?object
+    {
+        return DB::table('crm.pessoa as p')
+            ->join('crm.motorista as m', 'm.pessoa_uuid', '=', 'p.uuid')
+            ->whereRaw("regexp_replace(p.cpf_cnpj, '[^0-9]', '', 'g') = ?", [$cpf])
+            ->select(['p.uuid', 'p.nome', 'p.cpf_cnpj'])
+            ->first();
+    }
+
+    public function findCidadeByIbgeCodigo(string $codigo): ?object
+    {
+        return DB::table('public.cidades')
+            ->select(['uuid', 'nome', 'ibge_cod'])
+            ->where('ibge_cod', (int) $codigo)
+            ->whereNull('deleted_at')
+            ->first();
+    }
+
+    public function findTipoDocumentoBySigla(string $sigla): ?object
+    {
+        return DB::table('faturamento.tipo_documento')
+            ->select(['uuid', 'nome', 'sigla'])
+            ->whereRaw('upper(sigla) = ?', [mb_strtoupper($sigla)])
+            ->first();
+    }
+
+    public function documentoDuplicado(
+        string $contratanteTransportadoraUuid,
+        string $tipoReferencia,
+        string $numero,
+        ?string $serie = null,
+    ): bool {
+        return DB::table('lancamento.lancamento_detalhado_referencia_documental as ref')
+            ->join('lancamento.lancamento_integracao as integracao', 'integracao.lancamento_uuid', '=', 'ref.lancamento_uuid')
+            ->join('lancamento.lancamento_item as li', 'li.lancamento_uuid', '=', 'ref.lancamento_uuid')
+            ->where('integracao.contratante_transportadora_uuid', $contratanteTransportadoraUuid)
+            ->where('ref.tipo_referencia', $tipoReferencia)
+            ->where('ref.numero', $numero)
+            ->where('ref.serie', $serie)
+            ->where('li.lancamento_status', '!=', 'C')
+            ->exists();
+    }
+
+    public function hasTipo3Pendencia(string $contratanteTransportadoraUuid, string $contratadoTransportadoraUuid): bool
+    {
+        return DB::table('lancamento.lancamento_integracao as integracao')
+            ->join('lancamento.lancamento_item as li', 'li.lancamento_uuid', '=', 'integracao.lancamento_uuid')
+            ->where('integracao.contratante_transportadora_uuid', $contratanteTransportadoraUuid)
+            ->where('li.transportadora_uuid', $contratadoTransportadoraUuid)
+            ->whereNotNull('integracao.numero_integracao')
+            ->where('li.lancamento_status', '!=', 'C')
+            ->exists();
+    }
+
+    /**
+     * @param  array<int, string>  $placas
+     */
+    public function placasComCiotAberto(array $placas): array
+    {
+        if ($placas === []) {
+            return [];
+        }
+
+        return DB::table('lancamento.lancamento_detalhado_veiculo as ldv')
+            ->join('lancamento.veiculo as v', 'v.uuid', '=', 'ldv.veiculo_uuid')
+            ->join('lancamento.lancamento_item as li', 'li.lancamento_uuid', '=', 'ldv.lancamento_uuid')
+            ->join('lancamento.lancamento_integracao as integracao', 'integracao.lancamento_uuid', '=', 'ldv.lancamento_uuid')
+            ->whereIn('v.placa', $placas)
+            ->where('li.lancamento_status', '!=', 'C')
+            ->whereNotNull('integracao.numero_integracao')
+            ->distinct()
+            ->orderBy('v.placa')
+            ->pluck('v.placa')
+            ->all();
+    }
+
+    /**
+     * @return array<int, object>
+     */
+    public function tipoDocumentoRows(array $siglas): array
+    {
+        if ($siglas === []) {
+            return [];
+        }
+
+        return DB::table('faturamento.tipo_documento')
+            ->select(['uuid', 'sigla'])
+            ->whereIn(DB::raw('upper(sigla)'), array_map('mb_strtoupper', $siglas))
+            ->get()
+            ->all();
+    }
+
+    /**
+     * @param  array<int, CiotParcelaData>  $parcelas
+     * @return array<int, array{tipo_documento_uuid:string,parcela:CiotParcelaData}>
+     */
+    public function resolveParcelaTipos(array $parcelas): array
+    {
+        $rows = $this->tipoDocumentoRows(array_map(
+            static fn (CiotParcelaData $parcela) => $parcela->tipo,
+            $parcelas
+        ));
+
+        $map = [];
+
+        foreach ($rows as $row) {
+            $map[mb_strtoupper((string) $row->sigla)] = (string) $row->uuid;
+        }
+
+        $result = [];
+
+        foreach ($parcelas as $parcela) {
+            $tipoDocumentoUuid = $map[$parcela->tipo] ?? null;
+
+            if ($tipoDocumentoUuid === null) {
+                continue;
+            }
+
+            $result[] = [
+                'tipo_documento_uuid' => $tipoDocumentoUuid,
+                'parcela' => $parcela,
+            ];
+        }
+
+        return $result;
+    }
+}
