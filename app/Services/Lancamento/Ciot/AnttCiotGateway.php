@@ -1,0 +1,55 @@
+<?php
+
+namespace App\Services\Lancamento\Ciot;
+
+use App\DTOs\Lancamento\Ciot\CiotAuthContext;
+use App\DTOs\Lancamento\Ciot\CiotRequestData;
+use App\Services\Lancamento\Ciot\Contracts\CiotGatewayInterface;
+use App\Services\Lancamento\Ciot\Support\AnttOperationIdGenerator;
+use App\Services\Lancamento\Ciot\Support\AnttPayloadMapper;
+use Symfony\Component\HttpKernel\Exception\HttpException;
+
+class AnttCiotGateway implements CiotGatewayInterface
+{
+    public function __construct(
+        private readonly AnttHttpClient $client,
+        private readonly AnttPayloadMapper $payloadMapper,
+        private readonly AnttOperationIdGenerator $operationIdGenerator,
+    ) {
+    }
+
+    public function emitir(CiotRequestData $data, CiotAuthContext $context): array
+    {
+        if (! filled($context->contratanteCpfCnpj)) {
+            throw new HttpException(422, 'Transportadora contratante nao encontrada.');
+        }
+
+        $inteiroBase = $this->operationIdGenerator->generate();
+        $response = $this->client->post(
+            'DeclaracaoOperacaoTransporte',
+            $this->payloadMapper->mapDeclaracaoOperacaoTransporte($data, $context, $inteiroBase)
+        );
+
+        if ($response->isContingency()) {
+            throw new HttpException(422, 'ANTT em contingencia para declaracao de CIOT.');
+        }
+
+        if (! $response->isDeclaracaoSuccess()) {
+            throw new HttpException(422, $response->messageOr('Falha ao declarar CIOT na ANTT.'));
+        }
+
+        $codigoVerificador = $response->codigoVerificador();
+
+        if (! filled($codigoVerificador)) {
+            throw new HttpException(422, 'Resposta da ANTT sem CodigoVerificador.');
+        }
+
+        return [
+            'numero' => $inteiroBase.$codigoVerificador,
+            'inteiro_base' => $inteiroBase,
+            'protocolo_antt' => $response->protocolo(),
+            'tipo_operacao' => $data->tipoViagem === 3 ? 'TAC_AGREGADO' : 'PADRAO',
+            'payload_resposta' => $response->payload,
+        ];
+    }
+}

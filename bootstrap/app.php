@@ -16,6 +16,10 @@ return Application::configure(basePath: dirname(__DIR__))
             '/api/*'
         ]);
 
+        $middleware->alias([
+            'integracao.access' => \App\Http\Middleware\IntegracaoAcessoAuthenticate::class,
+        ]);
+
         $middleware->api(prepend: [
             \App\Http\Middleware\AuthCookieToBearer::class,
         ]);

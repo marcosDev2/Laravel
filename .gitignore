@@ -26,4 +26,8 @@ Homestead.yaml
 Thumbs.db
 oqfazer.md
 json.json
+cert.cer
+certificado.pem
+certkey.key
 .pnpm-store
+
