@@ -13,6 +13,8 @@ use Illuminate\Support\Str;
 
 class IntegracaoToken extends BaseModel
 {
+    protected array $uppercaseIgnore = ['email', 'password', 'anexo', 'token_hash', 'token_prefix'];
+
     protected $table = 'lancamento.integracao_tokens';
 
     protected $primaryKey = 'uuid';

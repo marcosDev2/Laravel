@@ -1,95 +1,198 @@
 # Guia de teste da integracao CIOT no Postman
 
-Este documento descreve como testar a integracao de emissao de CIOT no Postman usando a collection [postman/lancamento_ciot.postman_collection.json](/home/vinao/api-laravel/postman/lancamento_ciot.postman_collection.json).
-
-## Importacao pronta local
-
-Para testar diretamente no ambiente local atual, importe a collection [postman/lancamento_ciot_pronto_com_credenciais.postman_collection.json](/home/vinao/api-laravel/postman/lancamento_ciot_pronto_com_credenciais.postman_collection.json).
-
-Essa collection ja vem com:
-
-- `url_api = http://localhost:8080/api`
-- token Bearer de integracao para o acesso `803e206c-1aee-4b32-8fcc-5404a1d9da8e`
-- emitente autorizado `95711768518386`
-- transportadora contratante `93416eb5-a325-4abe-8de8-15e37e3f5b15`
-- contratado local valido `34785455916596`
-- body tipo `1` com documento numerico, municipios existentes, parcelas `AD` e `SD`, CPF/CNPJ validos e formula de pagamento fechando em `1000`
-
-O arquivo pronto contem credencial local e esta no `.gitignore`; use para teste local, nao para versionamento.
+Este documento descreve o fluxo pratico para testar a emissao de CIOT no Postman, incluindo a regra nova de token central em `lancamento.integracao_tokens`.
 
 ## Objetivo
 
-Cobrir os dois fluxos suportados pela API:
+Cobrir tres testes principais:
 
-1. emissao interna com token Sanctum
-2. emissao externa com token de integracao
+- gestao do token central de integracao
+- emissao externa de CIOT com token central
+- emissao interna de CIOT com token Sanctum
 
 ## Rotas envolvidas
 
+Rotas autenticadas com Sanctum:
+
+- `GET /api/shared/produto-servicos?codigo=CIOT&ativo=true`
+- `GET /api/crm/tms/ativos`
+- `GET /api/shared/pessoas?tipo=transportadora&ativo=true&cpf_cnpj={cpf_cnpj}`
+- `GET /api/shared/empresas`
+- `GET /api/lancamento/integracao-tokens`
+- `POST /api/lancamento/integracao-tokens`
+- `GET /api/lancamento/integracao-tokens/{uuid}`
+- `DELETE /api/lancamento/integracao-tokens/{uuid}`
 - `POST /api/lancamento/integracao-acessos`
-- `PATCH /api/lancamento/integracao-acessos/{uuid}`
-- `POST /api/lancamento/integracao-acessos/{uuid}/gerar-token`
-- `DELETE /api/lancamento/integracao-acessos/{uuid}`
+
+Rota de emissao CIOT:
+
 - `POST /api/lancamento/ciot`
 
-## Pre-requisitos
+A rota de emissao aceita:
 
-- A variavel `url_api` deve apontar para a API ja com o prefixo `/api`.
-  Exemplo: `http://localhost/api`
-- A variavel `sanctum_token` deve ser um Bearer token interno valido.
-- O produto `CIOT` deve existir em `comercial.produto_servicos`.
-- `transportadora_uuid` deve ser o `pessoa_uuid` da transportadora contratante.
-- `emitente_uuid` deve ser o `uuid` da empresa permitida no acesso de integracao.
-- O RNTRC informado em `ciot_contratante_rntrc` deve ser da transportadora contratante.
-- Para emissao real, a configuracao `services.antt.*` precisa estar valida no ambiente.
+- `Authorization: Bearer {{sanctum_token}}`
+- `Authorization: Bearer {{integracao_access_token}}`
 
-## Variaveis da collection
+## Regra nova de token
 
-Preencha pelo menos estas variaveis antes de executar a collection:
+O token externo recomendado agora e criado em:
 
-- `url_api`
-- `sanctum_token`
-- `transportadora_uuid`
-- `emitente_uuid`
-- `ciot_contratante_rntrc`
-- `ciot_emitente_cpf_cnpj`
-- `ciot_contratado_cpf_cnpj`
-- `ciot_contratado_nome`
-- `ciot_contratado_rntrc`
-- `ciot_motorista_cpf`
-- `ciot_motorista_nome`
-- `ciot_motorista_celular`
+```http
+POST {{url_api}}/lancamento/integracao-tokens
+Authorization: Bearer {{sanctum_token}}
+Content-Type: application/json
+Accept: application/json
+```
 
-A collection preenche automaticamente estas variaveis conforme as requisicoes executadas:
-
-- `integracao_acesso_uuid`
-- `integracao_access_token`
-- `ciot_documento_numero`
-- `lancamento_uuid`
-- `ciot_numero`
-- `inteiro_base`
-
-## Ordem recomendada de execucao
-
-1. Importe a collection `postman/lancamento_ciot.postman_collection.json`.
-2. Configure as variaveis obrigatorias da collection.
-3. Execute `Integracao Acessos (Sanctum) / Criar Acesso`.
-4. Execute `Integracao Acessos (Sanctum) / Gerar Token`.
-5. Teste `CIOT / Emitir Tipo 1 (Sanctum)` para fluxo interno.
-6. Teste `CIOT / Emitir Tipo 1 (Token de Integracao)` para fluxo externo.
-
-## 1. Criar acesso de integracao
-
-Use a requisicao `Integracao Acessos (Sanctum) / Criar Acesso`.
-
-Exemplo de body:
+Body:
 
 ```json
 {
-  "transportadora_uuid": "{{transportadora_uuid}}",
+  "pessoa_uuid_transportadora": "{{transportadora_pessoa_uuid}}",
+  "tms_uuid": "{{tms_uuid}}",
+  "produto_uuids": [
+    "{{produto_ciot_uuid}}"
+  ],
+  "ativo": true
+}
+```
+
+Resposta esperada:
+
+```json
+{
+  "data": {
+    "uuid": "uuid-do-token",
+    "pessoa_uuid_transportadora": "uuid-da-pessoa-transportadora",
+    "tms_uuid": "uuid-do-tms",
+    "token_prefix": "it_xxxxxxxxx",
+    "ativo": true,
+    "produtos": [
+      {
+        "uuid": "uuid-do-produto-ciot",
+        "codigo": "CIOT",
+        "nome": "CIOT"
+      }
+    ],
+    "token_type": "Bearer",
+    "access_token": "it_token_em_texto_plano"
+  }
+}
+```
+
+Regras importantes:
+
+- `access_token` so aparece na criacao do token. Guarde em `integracao_access_token` no Postman.
+- O banco armazena apenas `token_hash` e `token_prefix`; o token em texto puro nao aparece em listagem/detalhe.
+- O middleware valida o hash do Bearer, `ativo = true`, `invalidated_at = null` e vinculo com o produto `CIOT`.
+- A transportadora do token precisa ter RNTRC cadastrado.
+- Varios tokens ativos podem existir para a mesma transportadora e TMS.
+- `DELETE /api/lancamento/integracao-tokens/{uuid}` invalida o token; nao remove o registro fisicamente.
+- O endpoint legado `POST /api/lancamento/integracao-acessos/{uuid}/gerar-token` nao e o fluxo recomendado para testar a regra nova.
+
+## Variaveis do Postman
+
+Configure estas variaveis:
+
+```text
+url_api=http://localhost:8080/api
+sanctum_token=
+produto_ciot_uuid=
+tms_uuid=
+transportadora_pessoa_uuid=
+emitente_empresa_uuid=
+cpf_cnpj_transportadora=
+ciot_contratante_rntrc=
+ciot_emitente_cpf_cnpj=
+ciot_contratado_cpf_cnpj=
+ciot_contratado_nome=
+ciot_contratado_rntrc=
+ciot_motorista_cpf=
+ciot_motorista_nome=
+ciot_motorista_celular=
+integracao_token_uuid=
+integracao_access_token=
+ciot_documento_numero=
+lancamento_uuid=
+ciot_numero=
+```
+
+Para localizar UUIDs:
+
+```http
+GET {{url_api}}/shared/produto-servicos?codigo=CIOT&ativo=true
+GET {{url_api}}/crm/tms/ativos
+GET {{url_api}}/shared/pessoas?tipo=transportadora&ativo=true&cpf_cnpj={{cpf_cnpj_transportadora}}
+GET {{url_api}}/shared/empresas
+```
+
+Todas essas consultas usam `Authorization: Bearer {{sanctum_token}}`.
+
+## Ordem recomendada
+
+1. Obtenha um `sanctum_token` interno valido.
+2. Consulte `produto_ciot_uuid`, `tms_uuid`, `transportadora_pessoa_uuid` e `emitente_empresa_uuid`.
+3. Crie o token central em `POST /lancamento/integracao-tokens`.
+4. Salve `data.uuid` em `integracao_token_uuid`.
+5. Salve `data.access_token` em `integracao_access_token`.
+6. Emita CIOT externo com `Authorization: Bearer {{integracao_access_token}}`.
+7. Se quiser testar fluxo interno via Sanctum, crie tambem o acesso em `POST /lancamento/integracao-acessos`.
+
+## Listar e consultar tokens
+
+Listagem:
+
+```http
+GET {{url_api}}/lancamento/integracao-tokens?ativo=true&produto_uuid={{produto_ciot_uuid}}&per_page=20
+Authorization: Bearer {{sanctum_token}}
+Accept: application/json
+```
+
+Filtros aceitos:
+
+- `pessoa_uuid_transportadora`
+- `tms_uuid`
+- `produto_uuid`
+- `ativo`
+- `per_page`
+
+Detalhe:
+
+```http
+GET {{url_api}}/lancamento/integracao-tokens/{{integracao_token_uuid}}
+Authorization: Bearer {{sanctum_token}}
+Accept: application/json
+```
+
+Invalidacao:
+
+```http
+DELETE {{url_api}}/lancamento/integracao-tokens/{{integracao_token_uuid}}
+Authorization: Bearer {{sanctum_token}}
+Accept: application/json
+```
+
+Resultado esperado da invalidacao: `204 No Content`.
+
+## Criar acesso para teste interno via Sanctum
+
+Este passo e necessario para emissao interna com `sanctum_token`, porque o backend resolve a transportadora contratante pelo acesso ativo do produto e emitente.
+
+```http
+POST {{url_api}}/lancamento/integracao-acessos
+Authorization: Bearer {{sanctum_token}}
+Content-Type: application/json
+Accept: application/json
+```
+
+Body:
+
+```json
+{
+  "transportadora_uuid": "{{transportadora_pessoa_uuid}}",
   "produto_codigo": "CIOT",
   "emitente_uuids": [
-    "{{emitente_uuid}}"
+    "{{emitente_empresa_uuid}}"
   ],
   "parametros": {
     "contratante_rntrc": "{{ciot_contratante_rntrc}}"
@@ -98,52 +201,33 @@ Exemplo de body:
 }
 ```
 
-Resultado esperado:
+## Emitir CIOT tipo 1
 
-- status `201`
-- `data.uuid` preenchido
-- `data.produto_codigo = "CIOT"`
-- `data.parametros.contratante_rntrc` preenchido com o RNTRC enviado
+Use este body para `tipo_viagem = 1`.
 
-Observacoes:
+Headers para teste externo:
 
-- a API normaliza `produto_codigo` para maiusculo
-- a API remove caracteres nao numericos de `parametros.contratante_rntrc`
-- nao pode existir outro acesso ativo para a mesma `transportadora_uuid` e o mesmo produto
-
-## 2. Gerar token de integracao
-
-Use a requisicao `Integracao Acessos (Sanctum) / Gerar Token`.
-
-Resultado esperado:
-
-- status `201`
-- `data.token_type = "Bearer"`
-- `data.access_token` preenchido
-- `data.abilities` contendo `lancamento.ciot.store`
-
-Observacoes:
-
-- o token em texto plano so e retornado nessa operacao
-- ao gerar um novo token, o anterior e revogado
-- a collection salva o token em `integracao_access_token`
-
-## 3. Emitir CIOT com Sanctum
-
-Use a requisicao `CIOT / Emitir Tipo 1 (Sanctum)`.
-
-Cabecalho esperado:
-
-```text
-Authorization: Bearer {{sanctum_token}}
+```http
+POST {{url_api}}/lancamento/ciot
+Authorization: Bearer {{integracao_access_token}}
 Content-Type: application/json
+Accept: application/json
 ```
 
-Exemplo de body:
+Headers para teste interno:
+
+```http
+POST {{url_api}}/lancamento/ciot
+Authorization: Bearer {{sanctum_token}}
+Content-Type: application/json
+Accept: application/json
+```
+
+Body valido:
 
 ```json
 {
-  "tipo_produto": "ciot",
+  "tipo_produto": "CIOT",
   "tipo_viagem": 1,
   "data_inicio": "2026-04-05",
   "data_fim": "2026-04-05",
@@ -163,11 +247,11 @@ Exemplo de body:
   },
   "veiculo": {
     "placa": "LXJ4J09",
-    "rntrc": "055851544",
+    "rntrc": "{{ciot_contratado_rntrc}}",
     "carretas": [
       {
         "placa": "AWJ9E50",
-        "rntrc": "055851544"
+        "rntrc": "{{ciot_contratado_rntrc}}"
       }
     ]
   },
@@ -233,12 +317,12 @@ Exemplo de body:
       },
       {
         "tipo": "AD",
-        "valor": 7000,
+        "valor": 6500,
         "data_liberacao": "2026-04-05"
       },
       {
         "tipo": "AD1",
-        "valor": 100,
+        "valor": 600,
         "data_liberacao": "2026-04-05"
       }
     ]
@@ -246,91 +330,181 @@ Exemplo de body:
 }
 ```
 
-Resultado esperado:
+Para evitar duplicidade, gere `ciot_documento_numero` novo antes de cada envio. Exemplo de pre-request script:
 
-- status `201`
-- `data.lancamento_uuid` preenchido
-- `data.lancamento_item_uuids` com os itens gerados
-- `data.ciot_numero` preenchido
-- `data.inteiro_base` preenchido
-- `data.protocolo_antt` preenchido quando a ANTT retornar protocolo
-- `data.tipo_operacao` preenchido
-
-## 4. Emitir CIOT com token de integracao
-
-Use a requisicao `CIOT / Emitir Tipo 1 (Token de Integracao)`.
-
-Cabecalho esperado:
-
-```text
-Authorization: Bearer {{integracao_access_token}}
-Content-Type: application/json
+```javascript
+const documento = Date.now().toString().slice(-10);
+pm.collectionVariables.set('ciot_documento_numero', documento);
 ```
 
-Observacoes:
+## Emitir CIOT tipo 3
 
-- essa rota e a mesma: `POST /api/lancamento/ciot`
-- a diferenca esta apenas no token usado
-- o token precisa ter a ability `lancamento.ciot.store`
-- o acesso precisa estar ativo e vinculado ao produto `CIOT`
+Use este body para validar a regra de `tipo_viagem = 3`.
+
+Body valido:
+
+```json
+{
+  "tipo_produto": "CIOT",
+  "tipo_viagem": 3,
+  "data_fim": "2026-04-05",
+  "cpf_cnpj_emitente": "{{ciot_emitente_cpf_cnpj}}",
+  "documento": {
+    "tipo": "CTE",
+    "numero": "{{ciot_documento_numero}}",
+    "serie": "1"
+  },
+  "cte": {
+    "numero": "{{ciot_documento_numero}}",
+    "serie": "1"
+  },
+  "veiculo": {
+    "placa": "LXJ4J09",
+    "rntrc": "{{ciot_contratado_rntrc}}",
+    "carretas": []
+  },
+  "contratado": {
+    "cpf_cnpj": "{{ciot_contratado_cpf_cnpj}}",
+    "nome": "{{ciot_contratado_nome}}",
+    "rntrc": "{{ciot_contratado_rntrc}}",
+    "categoria": "TAC",
+    "celular": "6798400153"
+  },
+  "motorista": {
+    "cpf": "{{ciot_motorista_cpf}}",
+    "nome": "{{ciot_motorista_nome}}",
+    "celular": "{{ciot_motorista_celular}}"
+  },
+  "remetente": {
+    "cpf_cnpj": "72156267000183",
+    "nome": "REMETENTE TESTE"
+  },
+  "tomador": {
+    "cpf_cnpj": "59542101000137",
+    "nome": "TOMADOR TESTE",
+    "endereco": "Rua Teste",
+    "cep": "79813030"
+  },
+  "mercadoria": {
+    "valor": 1000
+  },
+  "obs": "Teste CIOT tipo 3 via Postman",
+  "pagamento": {
+    "aplicar_quebra": false,
+    "recalcular_frete": false,
+    "tolerancia": 0,
+    "tipo_quebra": "P",
+    "ppt_motorista": 0,
+    "frete_empresa": 0,
+    "valor_frete": 1000,
+    "valor_acrescimo": 0,
+    "gris": 0,
+    "irrf": 0,
+    "inss": 0,
+    "sest": 0,
+    "taxa": 0,
+    "outros": 0,
+    "icms": 0,
+    "valor_pedagio": 0,
+    "valor_estadia": 0,
+    "beneficiado": "M",
+    "valores": [
+      {
+        "tipo": "SD",
+        "valor": 1000,
+        "data_liberacao": "2026-04-05"
+      }
+    ]
+  }
+}
+```
+
+No tipo 3, nao envie `data_inicio`, `destinatario.cpf_cnpj`, `codigo_municipio_origem`, `codigo_municipio_destino`, `mercadoria.ncm` nem `mercadoria.peso_carga`.
+
+## Resposta esperada da emissao
+
+Status esperado: `201 Created`.
+
+Formato principal:
+
+```json
+{
+  "data": {
+    "lancamento_uuid": "uuid",
+    "lancamento_item_uuids": [
+      "uuid"
+    ],
+    "ciot_numero": "numero-ciot",
+    "inteiro_base": "base",
+    "protocolo_antt": "protocolo",
+    "tipo_operacao": "PADRAO"
+  }
+}
+```
+
+Na emissao externa com token central, o lancamento fica vinculado em `lancamento.lancamento_integracao.integracao_token_uuid`.
 
 ## Regras importantes do payload
 
-- `tipo_viagem` aceita apenas `1` ou `3`
-- para `tipo_viagem = 1`, estes campos passam a ser obrigatorios:
-  - `data_inicio`
-  - `destinatario.cpf_cnpj`
-  - `mercadoria.ncm`
-  - `mercadoria.peso_carga`
-  - `codigo_municipio_origem`
-  - `codigo_municipio_destino`
-- para `tipo_viagem = 3`, esses mesmos campos devem ficar ausentes ou nulos
-- `contratado.categoria` deve ser compativel com a regra do tipo 3
-- `veiculo.carretas` aceita no maximo `3` registros
-- `pagamento.valores` precisa ter pelo menos um item com `tipo = "SD"`
-- os tipos em `pagamento.valores.*.tipo` nao podem repetir
-- a soma das parcelas deve bater com a formula do frete validada pela API
+- `tipo_produto` e normalizado para maiusculo.
+- `tipo_viagem` aceita apenas `1` ou `3`.
+- `veiculo.placa` e `veiculo.carretas.*.placa` devem estar no formato Mercosul/placa validado pela regex da API.
+- `veiculo.carretas` aceita no maximo `3` registros.
+- `pagamento.valores` precisa ter pelo menos um item com `tipo = "SD"`.
+- `pagamento.valores.*.tipo` nao pode repetir.
+- Cada `pagamento.valores.*.tipo` precisa existir em `faturamento.tipo_documento`.
+- A soma das parcelas deve bater com a formula:
+
+```text
+valor_frete + valor_acrescimo - (gris + irrf + inss + sest + taxa + outros + icms)
+```
+
+Para `tipo_viagem = 1`, estes campos sao obrigatorios:
+
+- `data_inicio`
+- `destinatario.cpf_cnpj`
+- `mercadoria.ncm`
+- `mercadoria.peso_carga`
+- `codigo_municipio_origem`
+- `codigo_municipio_destino`
+
+Para `tipo_viagem = 3`, esses mesmos campos devem ficar ausentes ou nulos, e `contratado.categoria` deve ser `TAC` ou conter a ideia de `EQUIPAR...TAC`.
 
 ## Erros comuns
 
-### Autenticacao e autorizacao
+Autenticacao e token:
 
-- `401 Token invalido.`
-  - token revogado, expirado, mal copiado ou inexistente
-- `403 Acesso de integracao inativo.`
-  - o acesso foi inativado ou removido logicamente
-- `403 Token sem acesso permitido para esta rota.`
-  - o token nao tem a ability `lancamento.ciot.store`
-- `403 Token sem acesso ao produto solicitado.`
-  - o token pertence a outro produto
+- `401 Token invalido.`: Bearer ausente, token inexistente, token Sanctum expirado ou token legado usado no fluxo novo.
+- `403 Acesso de integracao inativo.`: token central inativo ou invalidado.
+- `403 Token sem acesso ao produto solicitado.`: token central existe, mas nao esta vinculado ao produto `CIOT`.
+- `403 Acesso de integracao invalido para o produto.`: transportadora do token nao possui RNTRC valido.
 
-### Regras de negocio
+Validacao e dominio:
 
+- `422 Campo 'cpf_cnpj_emitente' nao foi encontrado.`
+- `422 Transportadora contratada nao encontrada.`
+- `422 Transportadora nao liberada para emissao de ciot.`
+- `422 Ciot ja existente para o numero do CT-e.`
+- `422 Nao pode haver CIOT pendente anterior para o mesmo contratado + contratante.`
 - `422 Transportador invalido na ANTT.`
 - `422 Frota invalida na ANTT.`
 - `422 Erro de negocio ANTT.`
-- `422 Ciot ja existente para o numero do CT-e.`
-- `422 Nao pode haver CIOT pendente anterior para o mesmo contratado + contratante.`
 
-### Validacao de payload
+Validacao de payload:
 
-- erro em `pagamento.valores`
-  - falta parcela `SD`
-  - tipos duplicados
-  - formula financeira inconsistente
-- erro em `veiculo.carretas`
-  - mais de 3 carretas enviadas
-
-## Dicas de uso no Postman
-
-- execute primeiro as requisicoes de `Integracao Acessos (Sanctum)` para popular as variaveis automaticamente
-- a collection gera um `ciot_documento_numero` novo antes da emissao para evitar repeticao simples
-- se precisar testar um novo token, rode `Gerar Token` novamente antes de chamar a emissao externa
-- se quiser invalidar o acesso, execute `Inativar Acesso`
+- falta parcela `SD`
+- tipos de parcela duplicados
+- tipo de documento inexistente em `faturamento.tipo_documento`
+- soma financeira inconsistente
+- municipio inexistente em `public.cidades`
+- campos proibidos enviados em `tipo_viagem = 3`
 
 ## Arquivos de referencia
 
-- Collection: [postman/lancamento_ciot.postman_collection.json](/home/vinao/api-laravel/postman/lancamento_ciot.postman_collection.json)
-- Rota: [routes/api/api_lancamento.php](/home/vinao/api-laravel/routes/api/api_lancamento.php:8)
-- Request de validacao: [app/Http/Requests/Lancamento/Ciot/EmitCiotRequest.php](/home/vinao/api-laravel/app/Http/Requests/Lancamento/Ciot/EmitCiotRequest.php:9)
-- Testes do fluxo: [tests/Feature/Lancamento/Ciot/CiotControllerTest.php](/home/vinao/api-laravel/tests/Feature/Lancamento/Ciot/CiotControllerTest.php:29)
+- Rotas: [routes/api/api_lancamento.php](/home/vinao/api-laravel/routes/api/api_lancamento.php:1)
+- Middleware de autenticacao da integracao: [app/Http/Middleware/IntegracaoAcessoAuthenticate.php](/home/vinao/api-laravel/app/Http/Middleware/IntegracaoAcessoAuthenticate.php:1)
+- Request CIOT: [app/Http/Requests/Lancamento/Ciot/EmitCiotRequest.php](/home/vinao/api-laravel/app/Http/Requests/Lancamento/Ciot/EmitCiotRequest.php:1)
+- Controller de tokens: [app/Http/Controllers/Lancamento/IntegracaoTokenController.php](/home/vinao/api-laravel/app/Http/Controllers/Lancamento/IntegracaoTokenController.php:1)
+- Request de criacao de token: [app/Http/Requests/Lancamento/IntegracaoToken/StoreIntegracaoTokenRequest.php](/home/vinao/api-laravel/app/Http/Requests/Lancamento/IntegracaoToken/StoreIntegracaoTokenRequest.php:1)
+- Testes de CIOT: [tests/Feature/Lancamento/Ciot/CiotControllerTest.php](/home/vinao/api-laravel/tests/Feature/Lancamento/Ciot/CiotControllerTest.php:1)
+- Testes de token central: [tests/Feature/Lancamento/Ciot/IntegracaoTokenControllerTest.php](/home/vinao/api-laravel/tests/Feature/Lancamento/Ciot/IntegracaoTokenControllerTest.php:1)

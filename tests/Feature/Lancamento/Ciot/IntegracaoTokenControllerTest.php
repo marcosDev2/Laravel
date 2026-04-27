@@ -126,6 +126,11 @@ class IntegracaoTokenControllerTest extends TestCase
 
     public function test_external_token_cannot_manage_integration_tokens(): void
     {
+        $this->withMiddleware([
+            \Illuminate\Auth\Middleware\Authenticate::class,
+            'auth:sanctum',
+        ]);
+
         $transportadora = $this->createTransportadora('TRANSPORTADORA TOKEN', '10280806000199', '12345678');
         $tms = $this->createTms();
         $produtoCiot = $this->createProdutoCiot();
