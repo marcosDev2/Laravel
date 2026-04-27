@@ -12,16 +12,17 @@ O fluxo atual expõe a rota:
 Essa rota pode ser consumida de duas formas:
 
 - por usuario interno autenticado com Sanctum
-- por integracao externa usando token de integracao com ability `lancamento.ciot.store`
+- por integracao externa usando token central de integracao criado em `POST /api/lancamento/integracao-tokens`
 
 O produto `CIOT` deve existir em `comercial.produto_servicos` com codigo `CIOT`.
 
 ### Estado atual confirmado no sistema
 
 - A emissao de CIOT ja existe em `POST /api/lancamento/ciot`.
-- A rota atual de emissao usa o middleware `integracao.access:CIOT,lancamento.ciot.store`, que aceita usuario Sanctum ou token de integracao.
-- A gestao de acessos de integracao ja possui listagem, detalhe, criacao, atualizacao, desativacao e geracao de token.
-- O token de integracao gerado para CIOT hoje recebe somente a ability `lancamento.ciot.store`.
+- A rota atual de emissao usa o middleware `integracao.access:CIOT,lancamento.ciot.store`, que aceita usuario Sanctum ou token central de integracao.
+- A gestao de acessos de integracao ainda existe para resolver o fluxo interno via Sanctum.
+- A gestao nova de tokens centrais possui listagem, detalhe, criacao e invalidacao em `lancamento.integracao_tokens`.
+- O token central e armazenado por hash, pode ser vinculado a um ou mais produtos e e retornado em texto plano apenas na criacao.
 - Consulta, cancelamento e encerramento de CIOT ainda sao escopo alvo, nao rotas implementadas.
 - A persistencia atual do retorno CIOT fica em `lancamento.lancamento_integracao`.
 - O estado operacional canonico (`PENDENTE`, `EMITIDO`, `CANCELADO`, `ENCERRADO`), idempotencia formal e reconciliacao ainda precisam ser implementados para o ciclo completo.
@@ -69,7 +70,16 @@ Permitir que parceiros/sistemas externos e usuarios internos emitam, consultem, 
 - `POST /api/lancamento/integracao-acessos/{uuid}/gerar-token`
 - `DELETE /api/lancamento/integracao-acessos/{uuid}`
 
-Essas rotas controlam quais transportadoras, emitentes e produtos podem usar a integracao externa.
+Essas rotas controlam quais transportadoras, emitentes e produtos podem usar o fluxo interno autenticado via Sanctum. O endpoint de geracao de token desse bloco e legado para o fluxo atual de CIOT.
+
+### Rotas de token central de integracao
+
+- `GET /api/lancamento/integracao-tokens`
+- `POST /api/lancamento/integracao-tokens`
+- `GET /api/lancamento/integracao-tokens/{uuid}`
+- `DELETE /api/lancamento/integracao-tokens/{uuid}`
+
+Essas rotas controlam o token externo recomendado para integradores. O token e criado por transportadora, TMS e lista de produtos permitidos.
 
 ### Rotas de CIOT
 
@@ -92,9 +102,9 @@ Content-Type: application/json
 O token pode ser:
 
 - Sanctum interno
-- token de integracao gerado para o produto `CIOT`
+- token central de integracao vinculado ao produto `CIOT`
 
-Na implementacao atual, a rota de emissao nao esta dentro do grupo `auth:sanctum` direto; ela usa `integracao.access` para unificar autenticacao interna e token de integracao.
+Na implementacao atual, a rota de emissao nao esta dentro do grupo `auth:sanctum` direto; ela usa `integracao.access` para unificar autenticacao interna e token central de integracao.
 
 ## Arquitetura de integracao ANTT
 
@@ -334,16 +344,11 @@ Regras:
 ## Pre-requisitos
 
 - Produto `CIOT` cadastrado e ativo em `comercial.produto_servicos`.
-- Acesso de integracao ativo para `produto_codigo = CIOT`.
-- Acesso vinculado a uma transportadora contratante.
-- Acesso contendo `emitente_uuid` autorizado.
-- Para emissao por integracao externa, token com ability `lancamento.ciot.store`.
+- Para emissao interna via Sanctum, acesso de integracao ativo para `produto_codigo = CIOT`, vinculado a transportadora contratante e emitente autorizado.
+- Para emissao por integracao externa, token central ativo em `lancamento.integracao_tokens`, vinculado a transportadora, TMS e produto `CIOT`.
 - Configuracao ANTT valida no ambiente quando a emissao for real.
 - Tipos de documento usados em `pagamento.valores.*.tipo` precisam existir em `faturamento.tipo_documento`.
-- Para consulta, cancelamento e encerramento por integracao externa, o token devera possuir ability compativel com a operacao. Essas abilities ainda nao sao geradas pelo preset atual e precisam entrar junto com as novas rotas:
-  - `lancamento.ciot.read`
-  - `lancamento.ciot.cancel`
-  - `lancamento.ciot.close`
+- Para consulta, cancelamento e encerramento por integracao externa, o token central devera ter autorizacao explicita compativel com a operacao quando essas rotas forem implementadas.
 
 ## Geracao do numero CIOT
 
@@ -1752,28 +1757,26 @@ A emissao atual de CIOT usa o middleware `integracao.access:CIOT,lancamento.ciot
 Esse middleware aceita:
 
 - usuario interno autenticado via Sanctum
-- token de integracao vinculado a `lancamento.integracao_acesso`
+- token central de integracao vinculado a `lancamento.integracao_tokens`
 
-Para as rotas futuras de consulta, cancelamento e encerramento, o mesmo padrao deve ser reutilizado com abilities especificas, mantendo o controller livre de regra de autenticacao.
+Para as rotas futuras de consulta, cancelamento e encerramento, o mesmo padrao deve ser reutilizado com autorizacoes especificas por operacao, mantendo o controller livre de regra de autenticacao.
 
-Abilities sugeridas para token de integracao:
+Autorizacoes sugeridas para token de integracao:
 
-| Rota | Ability |
+| Rota | Autorizacao |
 | --- | --- |
-| `POST /api/lancamento/ciot` | `lancamento.ciot.store` existente |
-| `GET /api/lancamento/ciot/{ciot_numero}` | `lancamento.ciot.read` alvo |
-| `POST /api/lancamento/ciot/{ciot_numero}/cancelar` | `lancamento.ciot.cancel` alvo |
-| `POST /api/lancamento/ciot/{ciot_numero}/encerrar` | `lancamento.ciot.close` alvo |
+| `POST /api/lancamento/ciot` | produto `CIOT` vinculado ao token central |
+| `GET /api/lancamento/ciot/{ciot_numero}` | leitura de CIOT alvo |
+| `POST /api/lancamento/ciot/{ciot_numero}/cancelar` | cancelamento de CIOT alvo |
+| `POST /api/lancamento/ciot/{ciot_numero}/encerrar` | encerramento de CIOT alvo |
 
 O token de integracao tambem precisa estar vinculado a:
 
 - transportadora contratante autorizada
-- emitente autorizada
 - produto `CIOT`
-- periodo de validade ativo, quando `expires_at` estiver preenchido
 - status ativo
 
-Observacao: o preset atual de CIOT gera somente `lancamento.ciot.store`. A inclusao das abilities alvo deve ser feita junto com as novas rotas para evitar conceder permissoes sem endpoint correspondente.
+Observacao: o middleware ainda recebe o argumento `lancamento.ciot.store`, mas a regra nova de token central valida o produto vinculado ao token, nao uma ability Sanctum do token legado.
 
 ### Headers suportados
 
@@ -2444,8 +2447,8 @@ Executar apenas com confirmacao operacional e secrets configurados:
 
 - rota atual `POST /api/lancamento/ciot` continua retornando `201`
 - emissao via Sanctum continua aceita
-- emissao via token de integracao com `lancamento.ciot.store` continua aceita
-- token sem ability correta continua retornando `403`
+- emissao via token central ativo e vinculado ao produto `CIOT` continua aceita
+- token central sem vinculo com o produto `CIOT` continua retornando `403`
 - token invalido continua retornando `401`
 - erro de produto ausente continua retornando mensagem atual
 - erro de transportadora nao liberada continua retornando mensagem atual
@@ -2624,9 +2627,9 @@ Essas recomendacoes podem ser adotadas como defaults de implementacao enquanto n
 ## Criterios de aceite
 
 - Criar acesso de integracao para produto `CIOT`.
-- Gerar token com ability `lancamento.ciot.store`.
+- Criar token central de integracao para transportadora, TMS e produto `CIOT`.
 - Emitir CIOT tipo `1` via Sanctum.
-- Emitir CIOT tipo `1` via token de integracao.
+- Emitir CIOT tipo `1` via token central de integracao.
 - Usar gateway/adapter ANTT isolado do controller/action.
 - Configurar client HTTP ANTT com mTLS e certificado ICP-Brasil.
 - Bloquear integracao real quando certificado estiver ausente, vencido ou invalido.
