@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Controladoria\ParametroPorEmpresa;
 
+use App\Rules\Crm\ExistsEmpresaPessoaUuid;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -17,11 +18,11 @@ class UpdateParametroPorEmpresaRequest extends FormRequest
         $uuid = (string) $this->route('parametro_por_empresa');
 
         return [
-            'empresa_uuid' => [
+            'uuid_pessoa' => [
                 'sometimes',
                 'uuid',
-                'exists:empresa,uuid',
-                Rule::unique('parametros_por_empresas', 'empresa_uuid')
+                new ExistsEmpresaPessoaUuid(),
+                Rule::unique('parametros_por_empresas', 'uuid_pessoa')
                     ->ignore($uuid, 'uuid')
                     ->whereNull('deleted_at'),
             ],

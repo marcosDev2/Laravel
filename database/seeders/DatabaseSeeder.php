@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use Database\Seeders\Auth\AdminUserSeeder;
+use Database\Seeders\Auth\UsuariosAuthSeeder;
 use Database\Seeders\Autorizacao\AdminEmpresarialScopeSeeder;
 use Database\Seeders\Autorizacao\AdminPermissaoSeeder;
 use Database\Seeders\Autorizacao\GrupoEmpresarialGrupoSeeder;
@@ -74,8 +75,12 @@ class DatabaseSeeder extends Seeder
             FinanceiroCategoriaSeeder::class,
             StatusFaturaPersonalizadoSeeder::class,
             AdminEmpresarialScopeSeeder::class,
+            UsuariosAuthSeeder::class,
             AdminPermissaoSeeder::class,
             PostoConsultaLancamentoSeeder::class,
+
+            // Garantia final para ambiente seedado: toda pessoa PJ deve ter especializacao de empresa.
+            EmpresaSeeder::class,
         ]);
     }
 }

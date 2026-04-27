@@ -12,6 +12,7 @@ use App\Actions\Auth\User\UpdateUserAction;
 use App\Actions\Auth\User\UpdateUserPasswordAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\User\StoreUserRequest;
+use App\Http\Requests\Auth\User\DeleteUserRequest;
 use App\Http\Requests\Auth\User\SyncGruposEmpresariaisRequest;
 use App\Http\Requests\Auth\User\SyncGruposPermissaoRequest;
 use App\Http\Requests\Auth\User\SyncPermissoesNegadasRequest;
@@ -62,7 +63,7 @@ class UserController extends Controller
         $user = $this->createAction->execute($request->validated());
 
         return response()->json(
-            $this->repository->makeMutationPayload($user),
+            $this->repository->makeMutationPayloadForEmpresarialScope(request()->user(), $user),
             Response::HTTP_CREATED
         );
     }
@@ -71,18 +72,28 @@ class UserController extends Controller
     {
         $user = $this->updateAction->execute($id, $request->validated());
 
-        return response()->json($this->repository->makeMutationPayload($user));
+        return response()->json(
+            $this->repository->makeMutationPayloadForEmpresarialScope(request()->user(), $user)
+        );
     }
 
     public function updatePassword(string $id, UpdateUserPasswordRequest $request): JsonResponse
     {
         $user = $this->updatePasswordAction->execute($id, $request->validated()['password']);
 
-        return response()->json($this->repository->makeMutationPayload($user));
+        return response()->json(
+            $this->repository->makeMutationPayloadForEmpresarialScope(request()->user(), $user)
+        );
     }
 
-    public function destroy(string $id): JsonResponse
+    public function destroy(string $id, DeleteUserRequest $request): JsonResponse
     {
+        if ((string) request()->user()?->uuid === $id) {
+            return response()->json([
+                'message' => 'Você não pode excluir a si mesmo.',
+            ], Response::HTTP_FORBIDDEN);
+        }
+
         $this->deleteAction->execute($id);
 
         return response()->json(null, Response::HTTP_NO_CONTENT);
@@ -106,36 +117,25 @@ class UserController extends Controller
     {
         $user = $this->syncGruposEmpresariaisAction->execute($id, $request->validated()['grupo_ids']);
 
-        return DataResponse::make($this->repository->makeEmpresarialPayload($user));
+        return DataResponse::make(
+            $this->repository->makeEmpresarialPayloadForScope(request()->user(), $user)
+        );
     }
 
     public function syncPessoasJuridicasNegadas(string $id, SyncPessoasJuridicasNegadasRequest $request): JsonResponse
     {
         $user = $this->syncPessoasNegadasAction->execute($id, $request->validated()['pessoa_uuids']);
 
-        return DataResponse::make($this->repository->makeEmpresarialPayload($user));
-    }
-
-    public function empresarial(string $id): JsonResponse
-    {
-        $user = $this->repository->findByIdOrFail($id);
-
-        return response()->json($this->repository->makeEmpresarialPayload($user));
+        return DataResponse::make(
+            $this->repository->makeEmpresarialPayloadForScope(request()->user(), $user)
+        );
     }
 
     public function permissoes(string $id): JsonResponse
     {
         $user = $this->repository->findByIdOrFail($id);
-        $contextoTipoPessoa = $this->currentContextTipoPessoa();
-        $allowedGrupoUuids = $this->permissaoGrupoAccessService
-            ->visibleQuery(PermissaoGrupo::query())
-            ->pluck('uuid')
-            ->map(fn (mixed $uuid): string => (string) $uuid)
-            ->all();
 
         $permissoesGrupos = $user->gruposPermissao()
-            ->forContextTipoPessoa($contextoTipoPessoa)
-            ->whereIn('autorizacao.permissao_grupo.uuid', $allowedGrupoUuids)
             ->with('permissoes:uuid,base,metodo')
             ->get()
             ->pluck('permissoes')

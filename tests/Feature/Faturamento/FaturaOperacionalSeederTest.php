@@ -6,6 +6,7 @@ use Database\Seeders\Faturamento\ConferenciaSeedHelper;
 use Database\Seeders\Faturamento\FaturaOperacionalSeeder;
 use Database\Seeders\Faturamento\FaturaOperacionalSeedHelper;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class FaturaOperacionalSeederTest extends TestCase
@@ -20,6 +21,7 @@ class FaturaOperacionalSeederTest extends TestCase
             'uuid' => FaturaOperacionalSeedHelper::uuid(FaturaOperacionalSeedHelper::PARAMETRO_EMISSAO),
             'pessoa_uuid' => ConferenciaSeedHelper::BENEFICIARIO_A,
             'produto_servicos_uuid' => ConferenciaSeedHelper::PRODUTO_DOC_FRETE,
+            'taxa_pagamento_agencia' => '1.25',
             'historico_uuid_lancamento' => FaturaOperacionalSeedHelper::uuid('faturamento.operacional.financeiro.emissao.historico.lancamento'),
             'historico_uuid_consumo' => FaturaOperacionalSeedHelper::uuid('faturamento.operacional.financeiro.emissao.historico.consumo'),
             'ativo' => true,
@@ -29,6 +31,7 @@ class FaturaOperacionalSeederTest extends TestCase
             'uuid' => FaturaOperacionalSeedHelper::uuid(FaturaOperacionalSeedHelper::PARAMETRO_CONSUMO),
             'pessoa_uuid' => ConferenciaSeedHelper::BENEFICIARIO_B,
             'produto_servicos_uuid' => ConferenciaSeedHelper::PRODUTO_CIOT,
+            'taxa_pagamento_agencia' => '1.80',
             'historico_uuid_lancamento' => FaturaOperacionalSeedHelper::uuid('faturamento.operacional.financeiro.consumo.historico.lancamento'),
             'historico_uuid_consumo' => FaturaOperacionalSeedHelper::uuid('faturamento.operacional.financeiro.consumo.historico.consumo'),
             'ativo' => true,
@@ -59,5 +62,20 @@ class FaturaOperacionalSeederTest extends TestCase
             'beneficiario_uuid' => ConferenciaSeedHelper::BENEFICIARIO_B,
             'faturado' => false,
         ]);
+
+        $this->assertSame(
+            FaturaOperacionalSeedHelper::TOTAL_ITENS_EMISSAO + FaturaOperacionalSeedHelper::TOTAL_ITENS_CONSUMO,
+            DB::table('lancamento.lancamento')->count()
+        );
+
+        $this->assertSame(
+            FaturaOperacionalSeedHelper::TOTAL_ITENS_EMISSAO + FaturaOperacionalSeedHelper::TOTAL_ITENS_CONSUMO,
+            DB::table('lancamento.lancamento_item')->count()
+        );
+
+        $this->assertSame(
+            FaturaOperacionalSeedHelper::TOTAL_OPERACOES_EMISSAO + FaturaOperacionalSeedHelper::TOTAL_OPERACOES_CONSUMO,
+            DB::table('lancamento.operacoes')->count()
+        );
     }
 }

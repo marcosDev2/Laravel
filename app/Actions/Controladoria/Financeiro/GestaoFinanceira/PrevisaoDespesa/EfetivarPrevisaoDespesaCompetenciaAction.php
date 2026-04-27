@@ -44,6 +44,7 @@ class EfetivarPrevisaoDespesaCompetenciaAction
             $fatura = $this->financeiroFaturaRepository->create([
                 'uuid' => (string) Str::uuid(),
                 'empresa_uuid' => $previsao->empresa_uuid,
+                'uuid_pessoa' => $previsao->uuid_pessoa,
                 'pessoa_uuid' => $previsao->pessoa_uuid,
                 'historico_uuid' => $previsao->historico_uuid,
                 'categoria_financeira_uuid' => $previsao->categoria_financeira_uuid,
@@ -72,7 +73,7 @@ class EfetivarPrevisaoDespesaCompetenciaAction
             ]);
 
             $this->contabilizacaoPorHistoricoService->contabilizar([
-                'empresa_uuid' => $previsao->empresa_uuid,
+                'uuid_pessoa' => $previsao->uuid_pessoa,
                 'pessoa_uuid' => $previsao->pessoa_uuid,
                 'historico_uuid' => $previsao->historico_uuid,
                 'valor' => $valor,

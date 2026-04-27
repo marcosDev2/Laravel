@@ -100,24 +100,19 @@ class UpsertPipelineParecerAltaDirecaoAction
             );
         }
 
-        $produtoInvalido = $produtos->first(function (PipelineProduto $produto): bool {
+        $taxaPagamentoAgenciaObrigatoria = (bool) $pipeline->pessoa?->transportadora;
+
+        $produtoInvalido = $produtos->first(function (PipelineProduto $produto) use ($taxaPagamentoAgenciaObrigatoria): bool {
             return !$produto->detalhe
-                || empty($produto->detalhe->plano_pagamento_uuid)
                 || empty($produto->detalhe->tipo_faturamento_uuid)
+                || !$this->tipoFaturamentoHasAgendaComPlano($produto)
                 || $produto->detalhe->taxa === null
-                || empty($produto->detalhe->historico_uuid_lancamento)
-                || empty($produto->detalhe->categoria_financeira_uuid_lancamento)
-                || empty($produto->detalhe->centro_custo_uuid_lancamento)
-                || empty($produto->detalhe->conta_fluxo_uuid_lancamento)
-                || empty($produto->detalhe->historico_uuid_consumo)
-                || empty($produto->detalhe->categoria_financeira_uuid_consumo)
-                || empty($produto->detalhe->centro_custo_uuid_consumo)
-                || empty($produto->detalhe->conta_fluxo_uuid_consumo);
+                || ($taxaPagamentoAgenciaObrigatoria && $produto->detalhe->taxa_pagamento_agencia === null);
         });
 
         if ($produtoInvalido) {
             throw new DomainException(
-                'Todos os produtos ativos da proposta devem possuir plano de pagamento, tipo de faturamento, taxa e configuracao financeira completa para efetivacao.'
+                'Todos os produtos ativos da proposta devem possuir tipo de faturamento com plano configurado em todos os dias e taxa. Para pipeline de transportadora, a taxa de pagamento da agencia tambem e obrigatoria para efetivacao.'
             );
         }
     }
@@ -130,19 +125,22 @@ class UpsertPipelineParecerAltaDirecaoAction
             $this->parametroFaturaRepository->replaceActiveForPessoaProduto([
                 'pessoa_uuid' => $pipeline->pessoa_uuid,
                 'produto_servicos_uuid' => $produto->produto_servicos_uuid,
-                'plano_pagamento_uuid' => $detalhe->plano_pagamento_uuid,
                 'tipo_faturamento_uuid' => $detalhe->tipo_faturamento_uuid,
                 'taxa' => $detalhe->taxa,
-                'historico_uuid_lancamento' => $detalhe->historico_uuid_lancamento,
-                'categoria_financeira_uuid_lancamento' => $detalhe->categoria_financeira_uuid_lancamento,
-                'centro_custo_uuid_lancamento' => $detalhe->centro_custo_uuid_lancamento,
-                'conta_fluxo_uuid_lancamento' => $detalhe->conta_fluxo_uuid_lancamento,
-                'historico_uuid_consumo' => $detalhe->historico_uuid_consumo,
-                'categoria_financeira_uuid_consumo' => $detalhe->categoria_financeira_uuid_consumo,
-                'centro_custo_uuid_consumo' => $detalhe->centro_custo_uuid_consumo,
-                'conta_fluxo_uuid_consumo' => $detalhe->conta_fluxo_uuid_consumo,
+                'taxa_pagamento_agencia' => $detalhe->taxa_pagamento_agencia,
             ]);
         }
+    }
+
+    private function tipoFaturamentoHasAgendaComPlano(PipelineProduto $produto): bool
+    {
+        $tipoFaturamento = $produto->detalhe?->tipoFaturamento;
+
+        return $tipoFaturamento !== null
+            && $tipoFaturamento->dias->isNotEmpty()
+            && $tipoFaturamento->dias->every(
+                static fn ($dia) => !empty($dia->plano_pagamento_uuid)
+            );
     }
 
     private function applyParecerDecision(Pipeline $pipeline, array $payload): Pipeline

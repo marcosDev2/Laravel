@@ -5,6 +5,7 @@ namespace App\Actions\Comercial\Pipeline\Concerns;
 use App\Models\Comercial\Pipeline\AnaliseCredito;
 use App\Models\Comercial\Pipeline\Anotacao;
 use App\Models\Comercial\Pipeline\Pipeline;
+use App\Models\Comercial\Pipeline\PipelineContratoParticipante;
 use App\Models\Comercial\Pipeline\PipelineDocumento;
 use App\Models\Comercial\Pipeline\PipelineDocumentoTipo;
 use App\Models\Comercial\Pipeline\PipelineLog;
@@ -12,6 +13,9 @@ use App\Models\Comercial\Pipeline\PipelineProduto;
 use App\Models\Comercial\Pipeline\TransacaoFunil;
 use App\Models\Crm\Pessoa;
 use App\Models\Crm\SocioVinculo;
+use App\Support\Comercial\SocioDocumentoTipoCatalog;
+use App\Support\Comercial\PipelineFunilCatalog;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 
 trait FormatsPipeline
@@ -19,6 +23,7 @@ trait FormatsPipeline
     protected function formatPipelineKanbanCard(Pipeline $pipeline): array
     {
         $tipoEmpresa = $this->resolveTipoEmpresa($pipeline);
+        $sla = $this->resolvePipelineSla($pipeline);
 
         return [
             'uuid' => $pipeline->uuid,
@@ -27,7 +32,9 @@ trait FormatsPipeline
             'tipo_empresa' => $tipoEmpresa,
             'visualizada' => (bool) $pipeline->visualizada,
             'descricao' => $this->formatKanbanDescricao($pipeline),
-            'previsao_termino' => null,
+            'previsao_termino' => $sla['previsao_termino'],
+            'sla_dias' => $sla['dias'],
+            'status_sla' => $sla['status'],
             'funil' => (int) $pipeline->funil,
             'pronto' => false,
         ];
@@ -35,6 +42,8 @@ trait FormatsPipeline
 
     protected function formatPipelineSummary(Pipeline $pipeline): array
     {
+        $sla = $this->resolvePipelineSla($pipeline);
+
         return [
             'uuid' => $pipeline->uuid,
             'nome_contato' => $pipeline->nome_contato,
@@ -56,6 +65,7 @@ trait FormatsPipeline
                 'email' => $pipeline->consultorVenda->email,
                 'telefone' => $pipeline->consultorVenda->telefone,
             ] : null,
+            'sla' => $sla,
             'total_produtos' => (int) ($pipeline->total_produtos ?? 0),
             'total_anotacoes' => (int) ($pipeline->total_anotacoes ?? 0),
             'created_at' => $pipeline->created_at?->toISOString(),
@@ -68,6 +78,7 @@ trait FormatsPipeline
         return array_merge(
             $this->formatPipelineSummary($pipeline),
             [
+                'contrato' => $this->formatPipelineContrato($pipeline),
                 'produtos' => $pipeline->produtos
                     ->sortBy(fn (PipelineProduto $produto) => $produto->produtoServico?->nome ?? '')
                     ->values()
@@ -87,6 +98,8 @@ trait FormatsPipeline
         return array_merge(
             $this->formatPipelineSummary($pipeline),
             [
+                'sla' => $this->resolvePipelineSla($pipeline, true),
+                'contrato' => $this->formatPipelineContrato($pipeline),
                 'produtos' => $pipeline->produtos
                     ->sortBy(fn (PipelineProduto $produto) => $produto->produtoServico?->nome ?? '')
                     ->values()
@@ -114,21 +127,54 @@ trait FormatsPipeline
             ] : null,
             'detalhe' => $produto->detalhe ? [
                 'uuid' => $produto->detalhe->uuid,
-                'plano_pagamento_uuid' => $produto->detalhe->plano_pagamento_uuid,
-                'plano_pagamento' => $produto->detalhe->planoPagamento?->nome,
                 'tipo_faturamento_uuid' => $produto->detalhe->tipo_faturamento_uuid,
                 'tipo_faturamento' => $produto->detalhe->tipoFaturamento?->nome,
                 'taxa' => $produto->detalhe->taxa !== null ? (string) $produto->detalhe->taxa : null,
-                'historico_uuid_lancamento' => $produto->detalhe->historico_uuid_lancamento,
-                'categoria_financeira_uuid_lancamento' => $produto->detalhe->categoria_financeira_uuid_lancamento,
-                'centro_custo_uuid_lancamento' => $produto->detalhe->centro_custo_uuid_lancamento,
-                'conta_fluxo_uuid_lancamento' => $produto->detalhe->conta_fluxo_uuid_lancamento,
-                'historico_uuid_consumo' => $produto->detalhe->historico_uuid_consumo,
-                'categoria_financeira_uuid_consumo' => $produto->detalhe->categoria_financeira_uuid_consumo,
-                'centro_custo_uuid_consumo' => $produto->detalhe->centro_custo_uuid_consumo,
-                'conta_fluxo_uuid_consumo' => $produto->detalhe->conta_fluxo_uuid_consumo,
+                'taxa_pagamento_agencia' => $produto->detalhe->taxa_pagamento_agencia !== null
+                    ? (string) $produto->detalhe->taxa_pagamento_agencia
+                    : null,
             ] : null,
         ];
+    }
+
+    protected function formatPipelineContrato(Pipeline $pipeline): array
+    {
+        $contrato = $pipeline->contrato;
+        $enderecoPrincipal = collect($pipeline->pessoa?->enderecos ?? [])
+            ->first(fn ($endereco) => (bool) ($endereco->principal ?? false) && (bool) ($endereco->ativo ?? false));
+
+        return [
+            'status' => $contrato?->status,
+            'assinado_em' => $contrato?->assinado_em?->toISOString(),
+            'cidade' => $enderecoPrincipal?->cidade?->nome,
+            'estado' => $enderecoPrincipal?->cidade?->estado?->uf,
+            'participantes' => $this->formatPipelineContratoParticipantes($pipeline),
+        ];
+    }
+
+    protected function formatPipelineContratoParticipantes(Pipeline $pipeline): array
+    {
+        $tipoOrder = [
+            'REPRESENTANTE_LEGAL' => 0,
+            'FIADOR' => 1,
+        ];
+
+        return collect($pipeline->contratoParticipantes ?? [])
+            ->sortBy(fn (PipelineContratoParticipante $participante): string => sprintf(
+                '%02d-%s',
+                $tipoOrder[$participante->tipo] ?? 99,
+                $participante->nome
+            ))
+            ->values()
+            ->map(fn (PipelineContratoParticipante $participante): array => [
+                'uuid' => $participante->uuid,
+                'pessoa_uuid' => $participante->pessoa_uuid,
+                'tipo' => $participante->tipo,
+                'nome' => $participante->nome,
+                'cpf_cnpj' => $participante->cpf_cnpj,
+                'email' => $participante->email,
+            ])
+            ->all();
     }
 
     protected function formatPipelineSocios(?Pessoa $pessoa): array
@@ -137,13 +183,24 @@ trait FormatsPipeline
             return [];
         }
 
+        $totalDocumentos = count(SocioDocumentoTipoCatalog::all());
+
         return $pessoa->sociosVinculos
             ->sortBy(fn (SocioVinculo $vinculo) => $vinculo->pessoaSocio?->nome ?? '')
             ->values()
-            ->map(function (SocioVinculo $vinculo): array {
+            ->map(function (SocioVinculo $vinculo) use ($totalDocumentos): array {
+                $pessoaSocio = $vinculo->pessoaSocio;
+                $socio = $pessoaSocio?->relationLoaded('socio')
+                    ? $pessoaSocio->getRelation('socio')
+                    : null;
+                $documentosUpados = $socio?->relationLoaded('documentos')
+                    ? $socio->getRelation('documentos')->count()
+                    : 0;
+
                 return [
                     'uuid' => $vinculo->uuid,
                     'cota' => $vinculo->cota,
+                    'documentos_upados' => sprintf('%d/%d', $documentosUpados, $totalDocumentos),
                     'pessoa' => [
                         'uuid' => $vinculo->pessoaSocio?->uuid,
                         'nome' => $vinculo->pessoaSocio?->nome,
@@ -152,6 +209,7 @@ trait FormatsPipeline
                     ],
                     'qualificacao' => [
                         'uuid' => $vinculo->qualificacaoSocio?->uuid,
+                        'codigo' => $vinculo->qualificacaoSocio?->codigo,
                         'nome' => $vinculo->qualificacaoSocio?->nome,
                     ],
                 ];
@@ -168,20 +226,12 @@ trait FormatsPipeline
             'uuid' => $produto->uuid,
             'nome' => $produto->produtoServico?->nome,
             'taxa' => $detalhe?->taxa !== null ? (float) $detalhe->taxa : null,
+            'taxa_pagamento_agencia' => $detalhe?->taxa_pagamento_agencia !== null
+                ? (float) $detalhe->taxa_pagamento_agencia
+                : null,
             'tipo_faturamento' => $detalhe?->tipoFaturamento?->nome,
-            'plano_pagamento' => $detalhe?->planoPagamento?->nome,
-            'plano_pagamento_uuid' => $detalhe?->plano_pagamento_uuid,
-            'tipo_faturamento_uuid' => $detalhe?->tipo_faturamento_uuid,
-            'historico_uuid_lancamento' => $detalhe?->historico_uuid_lancamento,
-            'categoria_financeira_uuid_lancamento' => $detalhe?->categoria_financeira_uuid_lancamento,
-            'centro_custo_uuid_lancamento' => $detalhe?->centro_custo_uuid_lancamento,
-            'conta_fluxo_uuid_lancamento' => $detalhe?->conta_fluxo_uuid_lancamento,
-            'historico_uuid_consumo' => $detalhe?->historico_uuid_consumo,
-            'categoria_financeira_uuid_consumo' => $detalhe?->categoria_financeira_uuid_consumo,
-            'centro_custo_uuid_consumo' => $detalhe?->centro_custo_uuid_consumo,
-            'conta_fluxo_uuid_consumo' => $detalhe?->conta_fluxo_uuid_consumo,
             'autor' => $latestLog?->usuario?->nome,
-            'data' => $latestLog?->created_at?->format('Y-m-d') ?? $produto->created_at?->format('Y-m-d'),
+            'data' => $latestLog?->created_at?->toISOString() ?? $produto->created_at?->toISOString(),
         ];
     }
 
@@ -211,6 +261,8 @@ trait FormatsPipeline
             'parecer_juridico' => $analiseCredito->parecer_juridico,
             'analise_risco' => $analiseCredito->analise_risco,
             'analise_contabil' => $analiseCredito->analise_contabil,
+            'limite_desejado' => $analiseCredito->limite_desejado,
+            'parecer_analise' => $analiseCredito->parecer_analise,
             'observacoes_finais' => $analiseCredito->observacoes_finais,
             'referencias_comerciais' => $analiseCredito->referenciasComerciais
                 ->map(fn ($referencia) => [
@@ -408,16 +460,7 @@ trait FormatsPipeline
 
     protected function funilTitulo(int $funil): string
     {
-        return [
-            1 => 'Prospeccao',
-            2 => 'Proposta',
-            3 => 'Documentacao',
-            4 => 'Analise de Credito',
-            5 => 'Contrato',
-            6 => 'Ativacao',
-            7 => 'Treinamento',
-            8 => 'Pos Venda',
-        ][$funil] ?? 'Desconhecido';
+        return PipelineFunilCatalog::titulo($funil);
     }
 
     private function formatKanbanDescricao(Pipeline $pipeline): string
@@ -477,7 +520,7 @@ trait FormatsPipeline
                     $produto->produtoServico->nome,
                     'Taxa: ' . $this->formatTaxa($detalhe->taxa),
                     'Fat: ' . $this->countTipoFaturamentoDias($detalhe),
-                    'Plan. Pag.: ' . ($detalhe->planoPagamento?->nome ?? 'Nao informado'),
+                    'Plan. Pag.: conforme agenda do tipo de faturamento',
                 ]));
             })
             ->filter()
@@ -694,5 +737,100 @@ trait FormatsPipeline
                 ])
                 ->all(),
         ];
+    }
+
+    /**
+     * @return array{funil:int, funil_titulo:string, dias:?int, data_inicio:?string, previsao_termino:?string, status:?string}
+     */
+    private function resolvePipelineSla(Pipeline $pipeline, bool $includeHistory = false): array
+    {
+        $dias = $pipeline->slaFunil?->dias !== null ? (int) $pipeline->slaFunil->dias : null;
+        $inicio = $this->resolveInicioFunilAtual($pipeline);
+        $sla = $this->formatSlaSnapshot(
+            (int) $pipeline->funil,
+            $dias,
+            $inicio,
+        );
+        unset($sla['data_fim']);
+
+        if ($includeHistory) {
+            $sla['historico_funis'] = $this->resolvePipelineSlaHistorico($pipeline);
+        }
+
+        return $sla;
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function resolvePipelineSlaHistorico(Pipeline $pipeline): array
+    {
+        $transacoes = $pipeline->transacoesFunil
+            ->sortBy('data')
+            ->values();
+
+        $historicoPorFunil = [];
+
+        $transacoes->each(function (TransacaoFunil $transacao, int $index) use ($transacoes, &$historicoPorFunil): void {
+                /** @var TransacaoFunil|null $proxima */
+                $proxima = $transacoes->get($index + 1);
+
+                $historicoPorFunil[(int) $transacao->funil] = $this->formatSlaSnapshot(
+                    (int) $transacao->funil,
+                    $transacao->slaFunil?->dias !== null ? (int) $transacao->slaFunil->dias : null,
+                    $transacao->data,
+                    $proxima?->data,
+                );
+            });
+
+        ksort($historicoPorFunil);
+
+        return array_values($historicoPorFunil);
+    }
+
+    /**
+     * @return array{funil:int, funil_titulo:string, dias:?int, data_inicio:?string, previsao_termino:?string, status:?string, data_fim:?string}
+     */
+    private function formatSlaSnapshot(
+        int $funil,
+        ?int $dias,
+        ?CarbonInterface $inicio,
+        ?CarbonInterface $fim = null,
+    ): array {
+        $dataInicio = $inicio?->copy()->startOfDay();
+        $dataFim = $fim?->copy()->startOfDay();
+        $previsaoTermino = null;
+        $status = null;
+
+        if ($dias !== null && $dataInicio instanceof CarbonInterface) {
+            $previsao = $dataInicio->copy()->addDays($dias);
+            $previsaoTermino = $previsao->toDateString();
+
+            if ($dataFim instanceof CarbonInterface) {
+                $status = $dataFim->gt($previsao) ? 'CONCLUIDO_ATRASADO' : 'CONCLUIDO_NO_PRAZO';
+            } else {
+                $status = now()->startOfDay()->gt($previsao) ? 'ATRASADO' : 'NO_PRAZO';
+            }
+        }
+
+        return [
+            'funil' => $funil,
+            'funil_titulo' => $this->funilTitulo($funil),
+            'dias' => $dias,
+            'data_inicio' => $dataInicio?->toDateString(),
+            'data_fim' => $dataFim?->toDateString(),
+            'previsao_termino' => $previsaoTermino,
+            'status' => $status,
+        ];
+    }
+
+    private function resolveInicioFunilAtual(Pipeline $pipeline): ?CarbonInterface
+    {
+        $transacao = $pipeline->transacoesFunil
+            ->where('funil', (int) $pipeline->funil)
+            ->sortByDesc(fn (TransacaoFunil $item) => $item->data?->getTimestamp() ?? 0)
+            ->first();
+
+        return $transacao?->data ?? $pipeline->created_at;
     }
 }

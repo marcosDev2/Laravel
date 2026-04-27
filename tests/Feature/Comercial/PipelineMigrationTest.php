@@ -59,6 +59,8 @@ class PipelineMigrationTest extends TestCase
             'parecer_juridico',
             'analise_risco',
             'analise_contabil',
+            'limite_desejado',
+            'parecer_analise',
             'observacoes_finais',
         ]));
 
@@ -119,14 +121,70 @@ class PipelineMigrationTest extends TestCase
             'deleted_at',
         ]));
 
+        $this->assertTrue(Schema::hasColumns('comercial.pipeline_sla_funil', [
+            'uuid',
+            'funil',
+            'dias',
+            'created_at',
+            'updated_at',
+        ]));
+
+        $this->assertTrue(Schema::hasColumns('comercial.pipeline_contrato', [
+            'uuid',
+            'pipeline_uuid',
+            'envelope_id',
+            'status',
+            'arquivo_path',
+            'assinado_em',
+            'created_at',
+            'updated_at',
+        ]));
+
+        $this->assertTrue(Schema::hasColumns('comercial.pipeline_contrato_participante', [
+            'uuid',
+            'pipeline_uuid',
+            'pessoa_uuid',
+            'tipo',
+            'nome',
+            'cpf_cnpj',
+            'email',
+            'created_at',
+            'updated_at',
+        ]));
+
+        $this->assertTrue(Schema::hasColumns('crm.pessoa', [
+            'fiador',
+            'representante_legal',
+        ]));
+
+        $this->assertTrue(Schema::hasColumns('comercial.tipo_faturamento_dias', [
+            'uuid',
+            'tipo_faturamento_uuid',
+            'plano_pagamento_uuid',
+            'dias',
+            'created_at',
+            'updated_at',
+        ]));
+
+        $this->assertTrue(Schema::hasColumns('comercial.pipeline_produto_detalhe', [
+            'uuid',
+            'pipeline_produto_uuid',
+            'tipo_faturamento_uuid',
+            'taxa',
+            'taxa_pagamento_agencia',
+            'created_at',
+            'updated_at',
+            'deleted_at',
+        ]));
+
         $this->assertTrue(Schema::hasTable('faturamento.parametros_fatura'));
         $this->assertTrue(Schema::hasColumns('faturamento.parametros_fatura', [
             'uuid',
             'pessoa_uuid',
-            'plano_pagamento_uuid',
             'produto_servicos_uuid',
             'tipo_faturamento_uuid',
             'taxa',
+            'taxa_pagamento_agencia',
             'historico_uuid_lancamento',
             'categoria_financeira_uuid_lancamento',
             'centro_custo_uuid_lancamento',
@@ -141,17 +199,9 @@ class PipelineMigrationTest extends TestCase
         $this->assertTrue(Schema::hasColumns('comercial.pipeline_produto_detalhe', [
             'uuid',
             'pipeline_produto_uuid',
-            'plano_pagamento_uuid',
             'tipo_faturamento_uuid',
             'taxa',
-            'historico_uuid_lancamento',
-            'categoria_financeira_uuid_lancamento',
-            'centro_custo_uuid_lancamento',
-            'conta_fluxo_uuid_lancamento',
-            'historico_uuid_consumo',
-            'categoria_financeira_uuid_consumo',
-            'centro_custo_uuid_consumo',
-            'conta_fluxo_uuid_consumo',
+            'taxa_pagamento_agencia',
         ]));
     }
 }

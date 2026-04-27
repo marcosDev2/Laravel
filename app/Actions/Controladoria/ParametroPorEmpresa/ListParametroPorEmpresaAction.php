@@ -11,8 +11,8 @@ class ListParametroPorEmpresaAction
     {
     }
 
-    public function execute(int $perPage = 15): LengthAwarePaginator
+    public function execute(int $perPage = 15, ?string $uuidPessoa = null): LengthAwarePaginator
     {
-        return $this->repo->paginate($perPage);
+        return $this->repo->paginate($perPage, $uuidPessoa);
     }
 }

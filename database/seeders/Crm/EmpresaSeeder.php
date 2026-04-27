@@ -5,7 +5,7 @@ namespace Database\Seeders\Crm;
 use App\Models\Crm\Empresa;
 use App\Models\Crm\Pessoa;
 use Illuminate\Database\Seeder;
-use Str;
+use Illuminate\Support\Str;
 
 class EmpresaSeeder extends Seeder
 {
@@ -43,35 +43,58 @@ class EmpresaSeeder extends Seeder
                 $pessoa->update(['empresa' => true]);
             }
 
-            // Cria a empresa vinculada
-            Empresa::query()->firstOrCreate(
-                ['pessoa_uuid' => $pessoa->uuid],
-                [
+            $empresa = Empresa::withTrashed()
+                ->where('pessoa_uuid', $pessoa->uuid)
+                ->first();
+
+            if (!$empresa) {
+                Empresa::query()->create([
                     'uuid' => $empresaData['empresa_uuid'] ?? Str::uuid(),
-                    'ativo' => true,
-                ]
-            );
+                    'pessoa_uuid' => $pessoa->uuid,
+                    'ativo' => (bool) $pessoa->ativo,
+                ]);
+            } else {
+                if ($empresa->trashed()) {
+                    $empresa->restore();
+                }
+
+                $empresa->update([
+                    'ativo' => (bool) $pessoa->ativo,
+                ]);
+            }
         }
 
-        // Cria mais empresas a partir de pessoas PJ existentes que ainda não são empresas
-        $pessoasPjSemEmpresa = Pessoa::query()
+        // Garante consistência: toda pessoa PJ deve ser marcada como empresa e ter crm.empresa.
+        $pessoasPj = Pessoa::query()
             ->where('pf_pj', 'PJ')
-            ->whereDoesntHave('pessoaEmpresa')
-            ->limit(10)
             ->get();
 
-        foreach ($pessoasPjSemEmpresa as $pessoa) {
+        foreach ($pessoasPj as $pessoa) {
             if (!$pessoa->empresa) {
                 $pessoa->update(['empresa' => true]);
             }
 
-            Empresa::query()->firstOrCreate(
-                ['pessoa_uuid' => $pessoa->uuid],
-                [
-                    'uuid' => Str::uuid(),
-                    'ativo' => true,
-                ]
-            );
+            $empresa = Empresa::withTrashed()
+                ->where('pessoa_uuid', $pessoa->uuid)
+                ->first();
+
+            if (!$empresa) {
+                Empresa::query()->create([
+                    'uuid' => (string) Str::uuid(),
+                    'pessoa_uuid' => $pessoa->uuid,
+                    'ativo' => (bool) $pessoa->ativo,
+                ]);
+
+                continue;
+            }
+
+            if ($empresa->trashed()) {
+                $empresa->restore();
+            }
+
+            $empresa->update([
+                'ativo' => (bool) $pessoa->ativo,
+            ]);
         }
     }
 }

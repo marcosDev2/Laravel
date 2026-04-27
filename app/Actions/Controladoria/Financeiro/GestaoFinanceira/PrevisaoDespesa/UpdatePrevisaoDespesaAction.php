@@ -13,9 +13,11 @@ use App\Models\Controladoria\Financeiro\StatusFaturaPersonalizado;
 use App\Models\Controladoria\Historico;
 use App\Models\Controladoria\PlanoDeContas;
 use App\Models\Controladoria\TabelaDeApoio\FinanceiroCategoria;
+use App\Models\Crm\Empresa;
 use App\Models\Crm\Pessoa;
 use App\Repositories\Controladoria\Financeiro\PrevisaoDespesaRepository;
 use App\Repositories\Crm\EmpresaRepository;
+use App\Services\Controladoria\EmpresaCadastroCompatibilityService;
 use Carbon\CarbonImmutable;
 use DomainException;
 use Illuminate\Support\Facades\Auth;
@@ -28,6 +30,7 @@ class UpdatePrevisaoDespesaAction
     public function __construct(
         private readonly PrevisaoDespesaRepository $repository,
         private readonly EmpresaRepository $empresaRepository,
+        private readonly EmpresaCadastroCompatibilityService $compatibilityService,
     ) {
     }
 
@@ -35,12 +38,13 @@ class UpdatePrevisaoDespesaAction
     {
         return DB::transaction(function () use ($uuid, $data): PrevisaoDespesa {
             $previsao = $this->repository->findByUuidForUpdateOrFail($uuid);
-            $empresaUuid = $this->resolveAndValidateContext($data);
+            $empresa = $this->resolveAndValidateContext($data);
             $tempoIndefinido = $this->resolveTempoIndefinido($data);
             $quantidadeMeses = $this->resolveQuantidadeMeses($data, $tempoIndefinido);
 
             $this->repository->update($previsao, [
-                'empresa_uuid' => $empresaUuid,
+                'empresa_uuid' => $empresa->uuid,
+                'uuid_pessoa' => $empresa->pessoa_uuid,
                 'pessoa_uuid' => $data['pessoa_uuid'],
                 'historico_uuid' => $data['historico_uuid'],
                 'categoria_financeira_uuid' => $data['categoria_financeira_uuid'],
@@ -127,9 +131,9 @@ class UpdatePrevisaoDespesaAction
         $this->repository->createCompetencias($previsao, array_values($competenciasPlanejadasPorReferencia));
     }
 
-    private function resolveAndValidateContext(array $data): string
+    private function resolveAndValidateContext(array $data): Empresa
     {
-        $empresaUuid = $this->resolveEmpresaUuid($data);
+        $empresa = $this->resolveEmpresa($data);
 
         $pessoa = Pessoa::query()->where('uuid', $data['pessoa_uuid'])->first();
         if (!$pessoa) {
@@ -154,6 +158,10 @@ class UpdatePrevisaoDespesaAction
             throw new DomainException('Categoria financeira informada deve ser do tipo SAÍDA.');
         }
 
+        $this->compatibilityService->assertHistoricoSupportsEmpresas($historico->uuid, [$empresa->pessoa_uuid]);
+        $this->compatibilityService->assertPlanoSupportsEmpresas($historico->conta_debito_uuid, [$empresa->pessoa_uuid], 'Conta de débito');
+        $this->compatibilityService->assertPlanoSupportsEmpresas($historico->conta_credito_uuid, [$empresa->pessoa_uuid], 'Conta de crédito');
+
         if (!empty($categoria->historico_uuid) && (string) $categoria->historico_uuid !== (string) $historico->uuid) {
             throw new DomainException('Categoria financeira informada não é compatível com o histórico.');
         }
@@ -161,10 +169,12 @@ class UpdatePrevisaoDespesaAction
         if (!CentroDeCusto::query()->where('uuid', $data['centro_custo_uuid'])->exists()) {
             throw new DomainException('Centro de custo não encontrado.');
         }
+        $this->compatibilityService->assertCentroDeCustoSupportsEmpresas($data['centro_custo_uuid'], [$empresa->pessoa_uuid]);
 
         if (!PlanoDeContas::query()->where('uuid', $data['conta_fluxo_uuid'])->exists()) {
             throw new DomainException('Conta de fluxo não encontrada.');
         }
+        $this->compatibilityService->assertPlanoSupportsEmpresas($data['conta_fluxo_uuid'], [$empresa->pessoa_uuid], 'Conta de fluxo', true);
 
         if (
             !empty($data['status_fatura_personalizado_uuid']) &&
@@ -173,19 +183,14 @@ class UpdatePrevisaoDespesaAction
             throw new DomainException('Status personalizado não encontrado.');
         }
 
-        return $empresaUuid;
+        return $empresa;
     }
 
-    protected function resolveEmpresaUuid(array $data): string
+    protected function resolveEmpresa(array $data): Empresa
     {
-        $empresaUuid = trim((string) ($data['empresa_uuid'] ?? ''));
-        if ($empresaUuid !== '') {
-            $empresa = $this->empresaRepository->findByUuid($empresaUuid);
-            if (!$empresa) {
-                throw new DomainException('Empresa não encontrada.');
-            }
-
-            return (string) $empresa->uuid;
+        $uuidPessoa = trim((string) ($data['uuid_pessoa'] ?? ''));
+        if ($uuidPessoa !== '') {
+            return $this->empresaRepository->getByPessoaUuid($uuidPessoa);
         }
 
         $user = Auth::user();
@@ -193,10 +198,7 @@ class UpdatePrevisaoDespesaAction
         $contextoPessoaUuid = trim((string) ($token?->contexto_pessoa_uuid ?? ''));
 
         if ($contextoPessoaUuid !== '') {
-            $empresa = $this->empresaRepository->findByPessoaUuid($contextoPessoaUuid);
-            if ($empresa) {
-                return (string) $empresa->uuid;
-            }
+            return $this->empresaRepository->getByPessoaUuid($contextoPessoaUuid);
         }
 
         throw new DomainException('Empresa não encontrada no contexto ativo.');

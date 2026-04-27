@@ -66,7 +66,11 @@ class ShowHistoricoAction
         }
 
         $active = $historico->relationLoaded('empresas') ? $historico->empresas->filter(fn($e) => ($e->pivot->ativo ?? false)) : collect();
-        $data['empresa_uuids'] = $active->pluck('uuid')->all();
+        $data['uuid_pessoas'] = $active
+            ->map(fn ($e) => $e->pivot->uuid_pessoa ?: $e->pessoa_uuid)
+            ->filter()
+            ->values()
+            ->all();
         $data['empresa_nomes'] = $active->map(function ($e) {
             if ($e->relationLoaded('pessoa')) {
                 $p = $e->getRelation('pessoa');

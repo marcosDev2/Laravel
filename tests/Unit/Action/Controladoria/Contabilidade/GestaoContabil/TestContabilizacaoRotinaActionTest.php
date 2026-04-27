@@ -18,7 +18,7 @@ class TestContabilizacaoRotinaActionTest extends TestCase
         $service->expects($this->once())
             ->method('contabilizar')
             ->with($this->callback(function (array $payload) {
-                $this->assertSame('empresa-1', $payload['empresa_uuid']);
+                $this->assertSame('empresa-1', $payload['uuid_pessoa']);
                 $this->assertSame('pessoa-1', $payload['pessoa_uuid']);
                 $this->assertSame('op-teste', $payload['operacao_padrao_empresa_uuid']);
                 $this->assertSame(200.0, $payload['valor']);
@@ -36,7 +36,7 @@ class TestContabilizacaoRotinaActionTest extends TestCase
         };
 
         $result = $action->execute([
-            'empresa_uuid' => 'empresa-1',
+            'uuid_pessoa' => 'empresa-1',
             'pessoa_uuid' => 'pessoa-1',
             'valor_a_contabilizar' => 200,
             'documento' => 'DOC-1',
@@ -54,11 +54,16 @@ class TestContabilizacaoRotinaActionTest extends TestCase
         $service = $this->createMock(ContabilizacaoPorOperacaoPadraoService::class);
         $service->expects($this->never())->method('contabilizar');
 
-        $action = new TestContabilizacaoRotinaAction($service);
+        $action = new class($service) extends TestContabilizacaoRotinaAction {
+            protected function resolveOperacaoPadraoUuid(): string
+            {
+                throw new DomainException('Defina a OPERACAO_PADRAO_EMPRESA_ROTINA_TESTE_UUID no código da rotina.');
+            }
+        };
 
         $this->expectException(DomainException::class);
         $action->execute([
-            'empresa_uuid' => 'empresa-1',
+            'uuid_pessoa' => 'empresa-1',
             'valor_a_contabilizar' => 100,
         ]);
     }

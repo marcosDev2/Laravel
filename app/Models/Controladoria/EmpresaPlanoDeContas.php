@@ -18,6 +18,7 @@ class EmpresaPlanoDeContas extends BaseModel
     protected $fillable = [
         'uuid',
         'empresa_uuid',
+        'uuid_pessoa',
         'plano_de_contas_uuid',
         'ativo',
     ];

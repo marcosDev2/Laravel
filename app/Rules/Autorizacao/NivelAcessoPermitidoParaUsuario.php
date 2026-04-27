@@ -31,8 +31,8 @@ class NivelAcessoPermitidoParaUsuario implements ValidationRule
             return;
         }
 
-        if ($nivel > 5) {
-            $fail('O nível de acesso informado não pode ser maior que 5.');
+        if ($nivel > 4) {
+            $fail('O nível de acesso informado não pode ser maior que 4.');
 
             return;
         }

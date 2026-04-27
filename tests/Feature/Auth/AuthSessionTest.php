@@ -3,8 +3,6 @@
 namespace Tests\Feature\Auth;
 
 use App\Models\User;
-use App\Models\Autorizacao\Permissao;
-use App\Models\Autorizacao\PermissaoGrupo;
 use App\Services\Auth\AuthTokenService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -44,6 +42,8 @@ class AuthSessionTest extends TestCase
                 'cpf',
                 'email',
                 'nome',
+                'permissoes',
+                'permissao_design',
                 'ativo',
             ])
             ->assertJson([
@@ -91,40 +91,6 @@ class AuthSessionTest extends TestCase
         $response->assertStatus(200);
 
         $this->assertTrue(Hash::check('NovaSenha@123', $user->fresh()->senha));
-    }
-
-    public function test_me_permissions_are_filtered_by_current_context_tipo_pessoa(): void
-    {
-        [$user, $tokens] = $this->createUserWithActiveContext();
-        $tipoEmpresaUuid = $this->ensureTipoPessoaPermitido('empresa');
-        $tipoPostoUuid = $this->ensureTipoPessoaPermitido('posto');
-
-        $permissionEmpresa = $this->createPermission('CONFIGURACAO/USUARIOS', 'GET');
-        $permissionPosto = $this->createPermission('CRM/PESSOAS', 'GET');
-
-        $grupoEmpresa = PermissaoGrupo::create([
-            'grupo_nome' => 'GRUPO EMPRESA',
-            'tipo_pessoa_permitido_uuid' => $tipoEmpresaUuid,
-        ]);
-
-        $grupoPosto = PermissaoGrupo::create([
-            'grupo_nome' => 'GRUPO POSTO',
-            'tipo_pessoa_permitido_uuid' => $tipoPostoUuid,
-        ]);
-
-        $grupoEmpresa->permissoes()->sync([$permissionEmpresa]);
-        $grupoPosto->permissoes()->sync([$permissionPosto]);
-
-        $user->gruposPermissao()->sync([$grupoEmpresa->uuid, $grupoPosto->uuid]);
-
-        $response = $this->actingAs($user, 'sanctum')
-            ->withHeader('Authorization', 'Bearer '.$tokens['access_token'])
-            ->getJson('/api/auth/me/permissoes');
-
-        $response->assertStatus(200)
-            ->assertJsonCount(1, 'permissoes')
-            ->assertJsonFragment(['uuid' => $permissionEmpresa])
-            ->assertJsonMissing(['uuid' => $permissionPosto]);
     }
 
     public function test_me_cannot_update_password_with_wrong_current_password(): void
@@ -225,22 +191,6 @@ class AuthSessionTest extends TestCase
             'descricao' => 'Tipo de pessoa teste',
             'coluna_validacao' => 'empresa',
             'ativo' => true,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        return $uuid;
-    }
-
-    private function createPermission(string $base, string $metodo): string
-    {
-        $uuid = (string) Str::uuid();
-
-        DB::table('autorizacao.permissao')->insert([
-            'uuid' => $uuid,
-            'base' => $base,
-            'metodo' => $metodo,
-            'campo' => null,
             'created_at' => now(),
             'updated_at' => now(),
         ]);

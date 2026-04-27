@@ -2,7 +2,9 @@
 
 namespace Tests\Unit\Repository\Crm\Pessoa;
 
+use App\Models\Crm\Email;
 use App\Models\Crm\Pessoa;
+use App\Models\Crm\Telefone;
 use App\Repositories\Crm\PessoaRepository;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -146,6 +148,43 @@ class PessoaRepositoryTest extends TestCase
 
         $this->assertEquals(1, $result->total());
         $this->assertEquals($this->upper('João da Silva'), $result->items()[0]->nome);
+    }
+
+    public function test_paginate_loads_emails_and_telefones(): void
+    {
+        $pessoa = Pessoa::create([
+            'uuid' => Str::uuid(),
+            'cpf_cnpj' => '12345678901',
+            'pf_pj' => 'PF',
+            'nome' => 'João da Silva',
+            'cliente' => true,
+        ]);
+
+        Telefone::create([
+            'uuid' => Str::uuid(),
+            'pessoa_uuid' => $pessoa->uuid,
+            'tipo' => 'Comercial',
+            'telefone' => '65999990000',
+            'principal' => true,
+            'ativo' => true,
+        ]);
+
+        Email::create([
+            'uuid' => Str::uuid(),
+            'pessoa_uuid' => $pessoa->uuid,
+            'tipo' => 'Comercial',
+            'email' => 'joao@example.com',
+            'principal' => true,
+            'ativo' => true,
+        ]);
+
+        $result = $this->repo->paginate();
+        $found = $result->items()[0];
+
+        $this->assertTrue($found->relationLoaded('telefones'));
+        $this->assertTrue($found->relationLoaded('emails'));
+        $this->assertCount(1, $found->telefones);
+        $this->assertCount(1, $found->emails);
     }
 
     public function test_findByUuidOrFail_returns_pessoa_with_relations(): void

@@ -13,6 +13,11 @@ O foco aqui e uso pratico:
 
 Esta documentacao reflete o codigo atual em **18/03/2026**.
 
+## Documentacoes complementares
+
+- SLA por funil: [docs/comercial-sla-funil-frontend.md](/home/vinao/api-laravel/docs/comercial-sla-funil-frontend.md)
+- Contrato digital no funil 5: [docs/comercial-contrato-frontend.md](/home/vinao/api-laravel/docs/comercial-contrato-frontend.md)
+
 ## Prefixo base
 
 Todas as rotas do modulo usam o prefixo:
@@ -631,6 +636,10 @@ Faz soft delete do tipo.
 
 ## Pipelines
 
+Documentacao dedicada para SLA:
+
+- [SLA por Funil no Comercial](./comercial-sla-funil-frontend.md)
+
 ### GET `/api/comercial/pipelines/pessoa`
 
 Lista as pessoas elegiveis para criacao de pipeline.
@@ -685,7 +694,9 @@ Lista pipelines paginados em formato de card para o kanban.
   "cnpj": "05037623000152",
   "tipo_empresa": "P",
   "descricao": "CIOT | Taxa: 5.25% | Fat: 2 | Plan. Pag.: TESTE",
-  "previsao_termino": null,
+  "previsao_termino": "2026-04-19",
+  "sla_dias": 4,
+  "status_sla": "NO_PRAZO",
   "funil": 2,
   "pronto": false
 }
@@ -697,7 +708,9 @@ Lista pipelines paginados em formato de card para o kanban.
 - `funil` deve estar entre `1` e `8`
 - `pessoa_uuid`, `consultor_venda_uuid` e `canal_origem_uuid` filtram por igualdade
 - `nome_contato` usa busca parcial
-- `previsao_termino` sai `null` por enquanto
+- `previsao_termino` depende do SLA configurado para o funil atual
+- `sla_dias` informa o SLA do funil atual
+- `status_sla` pode ser `NO_PRAZO`, `ATRASADO` ou `null`
 - `pronto` sai `false` por enquanto
 - exige autenticacao
 
@@ -747,6 +760,25 @@ Retorna o detalhe completo da pipeline.
     "funil": 4,
     "funil_titulo": "Analise de Credito",
     "ativo": true,
+    "sla": {
+      "funil": 4,
+      "funil_titulo": "Analise de Credito",
+      "dias": 5,
+      "data_inicio": "2026-04-10",
+      "previsao_termino": "2026-04-15",
+      "status": "ATRASADO",
+      "historico_funis": [
+        {
+          "funil": 1,
+          "funil_titulo": "Prospeccao",
+          "dias": 2,
+          "data_inicio": "2026-04-01",
+          "data_fim": "2026-04-03",
+          "previsao_termino": "2026-04-03",
+          "status": "CONCLUIDO_NO_PRAZO"
+        }
+      ]
+    },
     "canal_origem": {},
     "pessoa": {},
     "consultor_venda": {},
@@ -757,10 +789,10 @@ Retorna o detalhe completo da pipeline.
         "uuid": "uuid-do-pipeline-produto",
         "nome": "Frete Digital",
         "taxa": 0.5,
+        "taxa_pagamento_agencia": 1.75,
         "tipo_faturamento": "SEMANAL",
-        "plano_pagamento": "TESTE TESTE",
         "autor": "Manuela Macena",
-        "data": "2026-02-24"
+        "data": "2026-02-24T10:30:00.000Z"
       }
     ],
     "documentos": [
@@ -837,7 +869,10 @@ Retorna o detalhe completo da pipeline.
 - `produtos` no detalhe da pipeline sai em formato achatado, proprio para consumo do front
 - `produtos[].uuid` e o UUID de `pipeline_produto`
 - `produtos[].tipo_faturamento` volta como nome do tipo de faturamento
+- `produtos[].taxa_pagamento_agencia` volta como numero decimal
+- `produtos[]` nao expoe mais `plano_pagamento`; esse dado agora vive no cadastro de `tipo_faturamento.dias`
 - `produtos[].autor` e `produtos[].data` usam a ultima alteracao registrada em `pipeline_log` para `pipeline_produto` ou `pipeline_produto_detalhe`
+- `produtos[].data` retorna timestamp
 - sem log do item, `autor` volta `null` e `data` usa `created_at` do `pipeline_produto`
 - `documentos` traz os tipos de documento aplicaveis para a pipeline, sempre agrupados por tipo
 - para pessoa `transportadora`, o detalhe retorna documentos comuns e exclusivos de transportadora
@@ -851,6 +886,8 @@ Retorna o detalhe completo da pipeline.
 - `historico[].destacado` fica `true` quando a anotacao pertence ao funil atual da pipeline
 - `historico[].inline` so aparece quando a anotacao tiver anexos inline e devolve `name` e `uuid`
 - `historico[].anexo` so aparece quando a anotacao tiver anexos soltos e devolve somente os `uuid`
+- `sla.historico_funis` devolve no maximo uma entrada por funil
+- se a pipeline passou mais de uma vez pelo mesmo funil, o backend preserva somente a passagem mais recente
 - este endpoint nao retorna a lista completa de logs, anotacoes e transacoes
 - para isso, o front deve usar as rotas especificas abaixo
 - exige autenticacao
@@ -976,9 +1013,9 @@ Cria um produto especifico da proposta no funil `2`.
 ```json
 {
   "produto_servicos_uuid": "uuid",
-  "plano_pagamento_uuid": "uuid",
   "tipo_faturamento_uuid": "uuid",
-  "taxa": 5.25
+  "taxa": 5.25,
+  "taxa_pagamento_agencia": 1.75
 }
 ```
 
@@ -988,7 +1025,12 @@ Cria um produto especifico da proposta no funil `2`.
 - so funciona quando a pipeline estiver no funil `2`
 - cria um `pipeline_produto` e um `pipeline_produto_detalhe`
 - nao permite repetir o mesmo `produto_servicos_uuid` ativo na mesma pipeline
-- `produto_servicos_uuid`, `plano_pagamento_uuid` e `tipo_faturamento_uuid` precisam existir e estar ativos
+- `produto_servicos_uuid` e `tipo_faturamento_uuid` precisam existir e estar ativos
+- `taxa` e obrigatoria e deve estar entre `0` e `100`
+- `taxa_pagamento_agencia` deve estar entre `0` e `100` quando informada
+- para pipeline de `transportadora`, `taxa_pagamento_agencia` tambem e obrigatoria
+- para pipeline de `posto`, `taxa_pagamento_agencia` e ignorada pelo backend e persistida como `null`, mesmo quando enviada
+- `tipo_faturamento_uuid` precisa possuir `plano_pagamento_uuid` configurado em todos os itens de `dias`
 - retorna o item criado no mesmo shape achatado usado em `GET /api/comercial/pipelines/{uuid}`
 
 ### DELETE `/api/comercial/pipelines/{uuid}/produtos/{produto}`
@@ -1067,6 +1109,47 @@ documentos[uuid_do_tipo_2]=<file>
 - cada item do lote gera uma unica linha em `comercial.pipeline_documento`
 - registra um log em `pipeline_log` com entidade `pipeline_documento` para cada documento criado
 - retorna a lista completa no mesmo shape de `GET /api/comercial/pipelines/{uuid}/documentos`
+
+### POST `/api/comercial/pipelines/{uuid}/enviar-email`
+
+Envia o e-mail comercial manualmente no funil `2`, com ate dois PDFs gerados pelo backend.
+
+Documentacao dedicada para o frontend:
+
+- [Envio de E-mail no Funil 2](./comercial-envio-email-funil-2-frontend.md)
+
+Preview dos PDFs:
+
+- `GET /api/comercial/pipelines/{uuid}/enviar-email/preview/relacao-clientes`
+- `GET /api/comercial/pipelines/{uuid}/enviar-email/preview/apresentacao-comercial`
+
+#### Body `application/json`
+
+```json
+{
+  "assunto": "opcional",
+  "mensagem": "opcional",
+  "enviar_relacao_clientes_pdf": true,
+  "enviar_apresentacao_comercial_pdf": true
+}
+```
+
+#### Regras de negocio
+
+- exige autenticacao
+- so funciona para pipeline ativa no funil `2`
+- usa apenas o e-mail `principal` e `ativo` da pessoa da pipeline
+- `enviar_relacao_clientes_pdf` e `enviar_apresentacao_comercial_pdf` sao opcionais
+- quando as flags nao sao informadas, ambas assumem `true`
+- se ambas forem `false`, o backend retorna `422`
+- o corpo do e-mail termina com assinatura `Assinado por:` usando nome, e-mail e telefone do `consultor_venda` vinculado a pipeline
+- o PDF de relacao inclui `Postos ativos` e/ou `Transportadoras ativas` conforme `relacao_clientes_incluir_postos` e `relacao_clientes_incluir_transportadoras`
+- se as flags de tipo da relacao nao forem informadas, ambas assumem `true`
+- se `enviar_relacao_clientes_pdf = true` e as duas flags de tipo da relacao forem `false`, o backend retorna `422`
+- o preview `GET /api/comercial/pipelines/{uuid}/enviar-email/preview/relacao-clientes` aceita as mesmas flags de tipo via query string
+- o PDF de apresentacao inclui a proposta comercial no mesmo anexo gerado pelo backend
+- o PDF de apresentacao nao recebe dados do consultor de venda
+- a resposta informa destinatario, fila, resumo do dispatch e anexos efetivamente enviados
 
 ### DELETE `/api/comercial/pipelines/{uuid}/documentos/{documento}`
 
@@ -1419,6 +1502,7 @@ Use para montar selects:
 4. Adicionar produtos da proposta via `POST /api/comercial/pipelines/{uuid}/produtos`
 5. Excluir item especifico da proposta via `DELETE /api/comercial/pipelines/{uuid}/produtos/{produto}`
 6. No funil `3`, consultar e enviar documentos em lote via `GET/POST /api/comercial/pipelines/{uuid}/documentos`
+7. Ainda no funil `2`, disparar o e-mail comercial via `POST /api/comercial/pipelines/{uuid}/enviar-email`
 7. Avancar de forma sequencial ate `4`
 8. Alimentar analise de credito no mesmo `PUT /api/comercial/pipelines/{uuid}`
 8. Ler anotacoes, logs e transacoes nas rotas especificas

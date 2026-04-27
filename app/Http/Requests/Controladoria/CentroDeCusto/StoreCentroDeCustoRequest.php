@@ -2,37 +2,21 @@
 
 namespace App\Http\Requests\Controladoria\CentroDeCusto;
 
-use App\Support\Concerns\HandlesEmpresaUuidInput;
+use App\Rules\Crm\ExistsEmpresaPessoaUuid;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreCentroDeCustoRequest extends FormRequest
 {
-    use HandlesEmpresaUuidInput;
-
     public function authorize(): bool
     {
         return true;
     }
 
-    protected function prepareForValidation(): void
-    {
-        $input = $this->all();
-
-        foreach ($this->empresaUuidKeys() as $key) {
-            if (array_key_exists($key, $input)) {
-                $this->merge([
-                    'empresa_uuids' => $this->normalizeEmpresaUuidsValue($input[$key]),
-                ]);
-                break;
-            }
-        }
-    }
-
     public function rules(): array
     {
         return [
-            'empresa_uuids' => ['nullable', 'array'],
-            'empresa_uuids.*' => ['uuid'],
+            'uuid_pessoas' => ['nullable', 'array'],
+            'uuid_pessoas.*' => ['uuid', new ExistsEmpresaPessoaUuid()],
             'descricao' => ['required', 'string'],
             'ativo' => ['sometimes', 'boolean'],
         ];

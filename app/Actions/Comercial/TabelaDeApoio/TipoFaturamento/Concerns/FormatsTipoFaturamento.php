@@ -56,6 +56,7 @@ trait FormatsTipoFaturamento
     {
         return [
             'dia' => (int) $dia->dias,
+            'plano_pagamento_uuid' => $dia->plano_pagamento_uuid,
             'execucao_dias' => $dia->execucaoDias
                 ->sortBy('dias')
                 ->values()

@@ -20,9 +20,9 @@ class ListPrevisaoDespesaAction
         $collection = $paginator->getCollection()->map(function (PrevisaoDespesa $previsao): array {
             return [
                 'uuid' => $previsao->uuid,
+                'uuid_pessoa' => $previsao->uuid_pessoa,
                 'pessoa_uuid' => $previsao->pessoa_uuid,
                 'nome_fornecedor' => $this->resolveNomeFornecedor($previsao),
-                'empresa_uuid' => $previsao->empresa_uuid,
                 'descricao' => $previsao->descricao,
                 'status' => $this->resolveStatus($previsao->status),
                 'quantidade_meses' => (int) $previsao->quantidade_meses,

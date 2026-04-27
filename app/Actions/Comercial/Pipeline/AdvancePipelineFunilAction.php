@@ -20,9 +20,11 @@ class AdvancePipelineFunilAction
     ) {
     }
 
-    public function execute(string $uuid, int $novoFunil): array
+    public function execute(string $uuid, int $novoFunil, bool $skipAuthentication = false): array
     {
-        $this->authenticatedUser();
+        if (!$skipAuthentication) {
+            $this->authenticatedUser();
+        }
 
         $pipeline = $this->repository->findByUuidOrFail($uuid);
         if (!$pipeline->ativo) {

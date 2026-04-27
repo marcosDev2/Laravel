@@ -36,10 +36,13 @@ class PlanoDeContasController
 
     public function index(Request $request, ListPlanoDeContasTreeAction $action)
     {
+        $uuidPessoas = $request->query('uuid_pessoas', $request->query('uuid_pessoa'));
+
         return response()->json(
             $action->execute(
                 $request->query('q'),
-                (int) $request->query('per_page', 15)
+                (int) $request->query('per_page', 15),
+                $uuidPessoas
             )
         );
     }

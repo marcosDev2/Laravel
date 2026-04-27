@@ -30,7 +30,7 @@ class ContabilizacaoPorOperacaoPadraoService
      */
     public function contabilizar(array $payload): Lancamento
     {
-        $empresaUuid = $this->resolveEmpresa($payload['empresa_uuid'] ?? null);
+        $empresaUuid = $this->resolveEmpresa($payload['uuid_pessoa'] ?? null);
         $pessoaUuid = $this->resolvePessoa($payload['pessoa_uuid'] ?? null);
         $operacaoPadraoEmpresaUuid = (string) ($payload['operacao_padrao_empresa_uuid'] ?? '');
         $operacaoPadraoUuid = (string) ($payload['operacao_padrao_uuid'] ?? '');
@@ -118,6 +118,7 @@ class ContabilizacaoPorOperacaoPadraoService
         $lancamentoData = [
             'uuid' => (string) Str::uuid(),
             'empresa_uuid' => $empresaUuid,
+            'uuid_pessoa' => (string) ($payload['uuid_pessoa'] ?? ''),
             'pessoa_uuid' => $pessoaUuid,
             'valor' => $valor,
             'data_lancamento' => $payload['data_lancamento'],
@@ -144,18 +145,13 @@ class ContabilizacaoPorOperacaoPadraoService
         return $this->lancamentoRepo->createWithDetalhes($lancamentoData, $detalhes);
     }
 
-    private function resolveEmpresa(?string $uuid): string
+    private function resolveEmpresa(?string $uuidPessoa): string
     {
-        if (!$uuid) {
-            throw new DomainException('Empresa obrigatória.');
+        if (!$uuidPessoa) {
+            throw new DomainException('uuid_pessoa é obrigatório.');
         }
 
-        $empresa = $this->empresaRepo->findByUuid($uuid);
-        if (!$empresa) {
-            throw new DomainException('Empresa não encontrada.');
-        }
-
-        return $empresa->uuid;
+        return $this->empresaRepo->getByPessoaUuid($uuidPessoa)->uuid;
     }
 
     private function resolvePessoa(?string $uuid): ?string

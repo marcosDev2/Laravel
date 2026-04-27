@@ -24,7 +24,7 @@ class LancamentoController
     public function index(Request $request, ListLancamentoAction $action): JsonResponse
     {
         try {
-            $filters = $request->only(['empresa_uuid', 'pessoa_uuid', 'data_inicio', 'data_fim', 'documento']);
+            $filters = $request->only(['uuid_pessoa', 'pessoa_uuid', 'data_inicio', 'data_fim', 'documento']);
             $perPage = (int) $request->query('per_page', 15);
             $paginator = $action->execute($filters, $perPage);
             return PaginatedResponse::make($paginator);

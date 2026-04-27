@@ -8,6 +8,14 @@ use Illuminate\Support\Str;
 
 class EmpresaPlanoDeContasRepository
 {
+    public function existsByPessoaUuidAndIndice(string $uuidPessoa, string $indice): bool
+    {
+        return EmpresaPlanoDeContas::query()
+            ->where('uuid_pessoa', $uuidPessoa)
+            ->whereHas('planoDeContas', fn($q) => $q->where('indice', $indice))
+            ->exists();
+    }
+
     public function existsByEmpresaAndIndice(string $empresaUuid, string $indice): bool
     {
         return EmpresaPlanoDeContas::query()
@@ -30,10 +38,11 @@ class EmpresaPlanoDeContasRepository
     }
 
     // new: sincroniza vínculos (mantém apenas os informados). Retorna UUIDs removidos.
-    public function syncByPlanoUuid(string $planoUuid, array $empresaUuids): array
+    public function syncByPlanoUuid(string $planoUuid, array $empresaMap): array
     {
         $existing = $this->getByPlanoUuid($planoUuid);
         $existingEmpresaUuids = $existing->pluck('empresa_uuid')->all();
+        $empresaUuids = array_keys($empresaMap);
 
         $removedUuids = [];
 
@@ -46,6 +55,14 @@ class EmpresaPlanoDeContasRepository
 
             if (!$v->ativo) {
                 $v->ativo = true;
+            }
+
+            $uuidPessoa = $empresaMap[$v->empresa_uuid] ?? null;
+            if ($uuidPessoa !== null && $v->uuid_pessoa !== $uuidPessoa) {
+                $v->uuid_pessoa = $uuidPessoa;
+            }
+
+            if ($v->isDirty()) {
                 $v->save();
             }
         }
@@ -55,6 +72,7 @@ class EmpresaPlanoDeContasRepository
             EmpresaPlanoDeContas::create([
                 'uuid' => (string) Str::uuid(),
                 'empresa_uuid' => $empresaUuid,
+                'uuid_pessoa' => $empresaMap[$empresaUuid] ?? null,
                 'plano_de_contas_uuid' => $planoUuid,
                 'ativo' => true,
             ]);
@@ -64,15 +82,27 @@ class EmpresaPlanoDeContasRepository
     }
 
     // new: garante e retorna o vínculo (firstOrCreate)
-    public function firstOrCreateByEmpresaAndPlano(string $empresaUuid, string $planoUuid): EmpresaPlanoDeContas
+    public function firstOrCreateByEmpresaAndPlano(
+        string $empresaUuid,
+        string $planoUuid,
+        ?string $uuidPessoa = null
+    ): EmpresaPlanoDeContas
     {
-        return EmpresaPlanoDeContas::query()->firstOrCreate(
+        $vinculo = EmpresaPlanoDeContas::query()->firstOrCreate(
             ['empresa_uuid' => $empresaUuid, 'plano_de_contas_uuid' => $planoUuid],
             [
                 'uuid' => (string) Str::uuid(),
+                'uuid_pessoa' => $uuidPessoa,
                 'ativo' => true,
             ]
         );
+
+        if ($uuidPessoa !== null && $vinculo->uuid_pessoa !== $uuidPessoa) {
+            $vinculo->uuid_pessoa = $uuidPessoa;
+            $vinculo->save();
+        }
+
+        return $vinculo;
     }
 
 

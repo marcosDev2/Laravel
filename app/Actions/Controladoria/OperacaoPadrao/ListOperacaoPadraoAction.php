@@ -15,21 +15,21 @@ class ListOperacaoPadraoAction
 
     public function execute(array $params = []): LengthAwarePaginator
     {
-        $pessoaUuid = trim((string) ($params['pessoa_uuid'] ?? ''));
+        $uuidPessoa = trim((string) ($params['uuid_pessoa'] ?? ''));
         $paginator = $this->repo->paginate($params);
         $collection = $paginator->getCollection()->map(
-            fn (OperacaoPadrao $op) => $this->transform($op, $pessoaUuid !== '' ? $pessoaUuid : null)
+            fn (OperacaoPadrao $op) => $this->transform($op, $uuidPessoa !== '' ? $uuidPessoa : null)
         );
         $paginator->setCollection(new Collection($collection->values()->all()));
         return $paginator;
     }
 
-    private function transform(OperacaoPadrao $op, ?string $pessoaUuid = null): array
+    private function transform(OperacaoPadrao $op, ?string $uuidPessoa = null): array
     {
-        $primeiroVinculo = $pessoaUuid === null
+        $primeiroVinculo = $uuidPessoa === null
             ? $op->empresas->first()
             : $op->empresas->first(
-                fn ($vinculo) => (string) ($vinculo->empresa?->pessoa_uuid ?? '') === $pessoaUuid
+                fn ($vinculo) => (string) ($vinculo->uuid_pessoa ?? $vinculo->empresa?->pessoa_uuid ?? '') === $uuidPessoa
             );
 
         $data = [

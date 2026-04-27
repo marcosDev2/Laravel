@@ -51,7 +51,7 @@ class GrupoEmpresarialCrudTest extends TestCase
 
         $response->assertStatus(201);
 
-        $this->assertDatabaseHas('crm.grupo_empresarial', ['nome' => 'Novo Grupo']);
+        $this->assertDatabaseHas('crm.grupo_empresarial', ['nome' => 'NOVO GRUPO']);
     }
 
     public function test_update_updates_grupo_empresarial(): void
@@ -73,7 +73,7 @@ class GrupoEmpresarialCrudTest extends TestCase
 
         $response->assertStatus(200);
 
-        $this->assertDatabaseHas('crm.grupo_empresarial', ['nome' => 'Atualizado']);
+        $this->assertDatabaseHas('crm.grupo_empresarial', ['nome' => 'ATUALIZADO']);
     }
 
     public function test_destroy_soft_deletes_grupo_empresarial(): void
@@ -94,5 +94,23 @@ class GrupoEmpresarialCrudTest extends TestCase
         $response->assertStatus(204);
 
         $this->assertSoftDeleted('crm.grupo_empresarial', ['uuid' => $uuid]);
+    }
+
+    public function test_store_allows_reusing_nome_after_soft_delete(): void
+    {
+        $payload = ['nome' => 'Grupo Reutilizavel', 'ativo' => true];
+
+        $first = $this->postJson('/api/crm/grupos-empresariais', $payload);
+
+        $first->assertStatus(201);
+
+        $uuid = (string) $first->json('uuid');
+
+        $this->deleteJson("/api/crm/grupos-empresariais/{$uuid}")
+            ->assertStatus(204);
+
+        $second = $this->postJson('/api/crm/grupos-empresariais', $payload);
+
+        $second->assertStatus(201);
     }
 }

@@ -109,9 +109,9 @@ class PipelineSeeder extends Seeder
             [
                 'uuid' => ComercialSeedHelper::uuid('comercial.pipeline.proposta.produto.ciot.detalhe'),
                 'pipeline_produto_uuid' => ComercialSeedHelper::uuid('comercial.pipeline.proposta.produto.ciot'),
-                'plano_pagamento_uuid' => ComercialSeedHelper::uuid('comercial.plano_pagamento.30-60'),
                 'tipo_faturamento_uuid' => ComercialSeedHelper::uuid('comercial.tipo_faturamento.semanal.emissao'),
                 'taxa' => 4.50,
+                'taxa_pagamento_agencia' => 1.25,
                 'deleted_at' => null,
                 'created_at' => $now->copy()->subDays(2),
                 'updated_at' => $now->copy()->subDay(),
@@ -119,9 +119,9 @@ class PipelineSeeder extends Seeder
             [
                 'uuid' => ComercialSeedHelper::uuid('comercial.pipeline.proposta.produto.frete-digital.detalhe'),
                 'pipeline_produto_uuid' => ComercialSeedHelper::uuid('comercial.pipeline.proposta.produto.frete-digital'),
-                'plano_pagamento_uuid' => ComercialSeedHelper::uuid('comercial.plano_pagamento.30-60-90'),
                 'tipo_faturamento_uuid' => ComercialSeedHelper::uuid('comercial.tipo_faturamento.semanal.consumo'),
                 'taxa' => 6.75,
+                'taxa_pagamento_agencia' => 1.80,
                 'deleted_at' => null,
                 'created_at' => $now->copy()->subDays(2),
                 'updated_at' => $now->copy()->subDay(),
@@ -129,9 +129,9 @@ class PipelineSeeder extends Seeder
             [
                 'uuid' => ComercialSeedHelper::uuid('comercial.pipeline.analise.produto.doc-frete.detalhe'),
                 'pipeline_produto_uuid' => ComercialSeedHelper::uuid('comercial.pipeline.analise.produto.doc-frete'),
-                'plano_pagamento_uuid' => ComercialSeedHelper::uuid('comercial.plano_pagamento.30-dias'),
                 'tipo_faturamento_uuid' => ComercialSeedHelper::uuid('comercial.tipo_faturamento.semanal.emissao'),
                 'taxa' => 3.25,
+                'taxa_pagamento_agencia' => 1.10,
                 'deleted_at' => null,
                 'created_at' => $now->copy()->subDay(),
                 'updated_at' => $now,
@@ -143,9 +143,9 @@ class PipelineSeeder extends Seeder
             ['uuid'],
             [
                 'pipeline_produto_uuid',
-                'plano_pagamento_uuid',
                 'tipo_faturamento_uuid',
                 'taxa',
+                'taxa_pagamento_agencia',
                 'deleted_at',
                 'updated_at',
             ]

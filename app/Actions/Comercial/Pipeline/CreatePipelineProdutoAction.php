@@ -5,7 +5,6 @@ namespace App\Actions\Comercial\Pipeline;
 use App\Actions\Comercial\Pipeline\Concerns\FormatsPipeline;
 use App\Actions\Comercial\Pipeline\Concerns\ResolvesAuthenticatedUser;
 use App\Repositories\Comercial\PipelineRepository;
-use App\Services\Faturamento\ParametroFaturaFinanceiroValidator;
 use App\Services\Comercial\PipelineAuditLogger;
 use DomainException;
 use Illuminate\Support\Facades\DB;
@@ -18,7 +17,6 @@ class CreatePipelineProdutoAction
     public function __construct(
         private readonly PipelineRepository $repository,
         private readonly PipelineAuditLogger $auditLogger,
-        private readonly ParametroFaturaFinanceiroValidator $parametroFaturaFinanceiroValidator,
     ) {
     }
 
@@ -27,6 +25,7 @@ class CreatePipelineProdutoAction
         $this->authenticatedUser();
 
         $pipeline = $this->repository->findByUuidOrFail($pipelineUuid);
+        $pipeline->loadMissing('pessoa');
         $this->assertCanManageProdutos($pipeline);
         $this->assertForeignKeys($pipeline->uuid, $data);
 
@@ -36,17 +35,11 @@ class CreatePipelineProdutoAction
             ]);
 
             $detalhe = $this->repository->createPipelineProdutoDetalhe($produto, [
-                'plano_pagamento_uuid' => $data['plano_pagamento_uuid'],
                 'tipo_faturamento_uuid' => $data['tipo_faturamento_uuid'],
                 'taxa' => $data['taxa'],
-                'historico_uuid_lancamento' => $data['historico_uuid_lancamento'],
-                'categoria_financeira_uuid_lancamento' => $data['categoria_financeira_uuid_lancamento'],
-                'centro_custo_uuid_lancamento' => $data['centro_custo_uuid_lancamento'],
-                'conta_fluxo_uuid_lancamento' => $data['conta_fluxo_uuid_lancamento'],
-                'historico_uuid_consumo' => $data['historico_uuid_consumo'],
-                'categoria_financeira_uuid_consumo' => $data['categoria_financeira_uuid_consumo'],
-                'centro_custo_uuid_consumo' => $data['centro_custo_uuid_consumo'],
-                'conta_fluxo_uuid_consumo' => $data['conta_fluxo_uuid_consumo'],
+                'taxa_pagamento_agencia' => $pipeline->pessoa?->transportadora
+                    ? ($data['taxa_pagamento_agencia'] ?? null)
+                    : null,
             ]);
 
             $this->auditLogger->log($pipeline->uuid, 'create', 'pipeline_produto', $produto->uuid, null, $produto->toArray());
@@ -80,14 +73,14 @@ class CreatePipelineProdutoAction
             throw new DomainException('Nao e permitido repetir o mesmo produto/servico na pipeline.');
         }
 
-        if (!$this->repository->planoPagamentoAtivoExists($data['plano_pagamento_uuid'])) {
-            throw new DomainException('O plano de pagamento informado nao foi encontrado ou esta inativo.');
-        }
-
         if (!$this->repository->tipoFaturamentoAtivoExists($data['tipo_faturamento_uuid'])) {
             throw new DomainException('O tipo de faturamento informado nao foi encontrado ou esta inativo.');
         }
 
-        $this->parametroFaturaFinanceiroValidator->validate($data);
+        if (!$this->repository->tipoFaturamentoAtivoHasPlanoConfiguradoEmTodosDias($data['tipo_faturamento_uuid'])) {
+            throw new DomainException(
+                'O tipo de faturamento informado nao possui plano de pagamento configurado em todos os dias.'
+            );
+        }
     }
 }

@@ -6,6 +6,9 @@ use App\Actions\Lancamento\ConsumirLancamentosAction;
 use App\Actions\Lancamento\Contratos\ConsomeLancamentoProdutoInterface;
 use App\Actions\Lancamento\DTOs\ConsumoLancamentoData;
 use App\Actions\Lancamento\Factories\ConsumidorLancamentoFactory;
+use App\Models\Faturamento\LancamentoItem;
+use App\Models\Lancamento\Lancamento;
+use App\Repositories\Lancamento\LancamentoItemRepository;
 use App\Actions\Lancamento\Validators\ValidarConsumoLancamentoPadraoAction;
 use Tests\TestCase;
 
@@ -20,8 +23,7 @@ class ConsumirLancamentosActionTest extends TestCase
         $validator->expects($this->once())
             ->method('execute')
             ->with($this->callback(function (ConsumoLancamentoData $data) {
-                $this->assertSame('produto-uuid', $data->produtoUuid);
-                $this->assertSame('lancamento-uuid', $data->lancamentoUuid);
+                $this->assertSame('lancamento-item-uuid', $data->lancamentoItemUuid);
 
                 return true;
             }))
@@ -37,9 +39,20 @@ class ConsumirLancamentosActionTest extends TestCase
             ->with($this->isInstanceOf(ConsumoLancamentoData::class))
             ->willReturn(['sucesso' => 'consumido']);
 
-        $action = new ConsumirLancamentosAction($validator, $factory);
+        $lancamentoItemRepository = $this->createMock(LancamentoItemRepository::class);
 
-        $result = $action->execute(new ConsumoLancamentoData('produto-uuid', 'lancamento-uuid'));
+        $lancamentoItemRepository->expects($this->once())
+            ->method('findByUuidOrFail')
+            ->with('lancamento-item-uuid')
+            ->willReturn(tap(new LancamentoItem(), function (LancamentoItem $item): void {
+                $lancamento = new Lancamento();
+                $lancamento->forceFill(['produto_uuid' => 'produto-uuid']);
+                $item->setRelation('lancamento', $lancamento);
+            }));
+
+        $action = new ConsumirLancamentosAction($validator, $factory, $lancamentoItemRepository);
+
+        $result = $action->execute(new ConsumoLancamentoData('lancamento-item-uuid'));
 
         $this->assertSame(['sucesso' => 'consumido'], $result);
     }

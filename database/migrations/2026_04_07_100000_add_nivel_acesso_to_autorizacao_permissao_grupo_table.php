@@ -9,10 +9,10 @@ return new class extends Migration {
     private const DEFAULT_NIVEL_ACESSO = 1;
 
     private const NIVEIS_POR_GRUPO = [
-        'ADMIN' => 5,
-        'DIRETORIA' => 4,
-        'FINANCEIRO' => 3,
-        'FISCAL' => 3,
+        'ADMIN' => 3,
+        'DIRETORIA' => 2,
+        'FINANCEIRO' => 2,
+        'FISCAL' => 2,
         'COMERCIAL' => 2,
         'RH' => 1,
         'OPERACIONAL' => 1,
@@ -45,6 +45,12 @@ return new class extends Migration {
                     'nivel_acesso' => $nivelAcesso,
                 ]);
         }
+
+        DB::table('autorizacao.permissao_grupo')
+            ->where('nivel_acesso', '>', 3)
+            ->update([
+                'nivel_acesso' => 3,
+            ]);
 
         $indexName = 'aut_permissao_grupo_nivel_acesso_idx';
 

@@ -33,9 +33,10 @@ O modulo de Faturamento deve usar `faturamento.parametros_fatura` como fonte de 
 
 - quem sera faturado (`pessoa_uuid`)
 - qual produto esta habilitado (`produto_servicos_uuid`)
-- qual plano de pagamento sera aplicado (`plano_pagamento_uuid`)
 - qual tipo de faturamento governa a agenda e a origem documental (`tipo_faturamento_uuid`)
 - qual taxa comercial sera usada (`taxa`)
+
+O `plano_pagamento_uuid` deixa de ser persistido no parametro e passa a ser resolvido a partir do `tipo_faturamento_dia` casado na execucao do faturamento.
 
 O produto a ser construido agora e a camada de geracao de faturamento que consulta esses parametros ativos, encontra fatos geradores elegiveis no dominio de lancamentos e gera registros em `faturamento.fatura` de forma auditavel e idempotente.
 
@@ -50,9 +51,9 @@ Regras observadas no codigo:
 - somente pipelines ativas no funil 4 podem receber parecer
 - quando o parecer e `APROVADO`, os produtos da proposta sao efetivados
 - cada produto ativo precisa ter:
-  - `plano_pagamento_uuid`
   - `tipo_faturamento_uuid`
   - `taxa`
+- o `tipo_faturamento_uuid` precisa ter `plano_pagamento_uuid` configurado em todos os itens de `dias`
 - para cada combinacao `pessoa_uuid + produto_servicos_uuid`, o sistema:
   - desativa o parametro ativo anterior
   - cria um novo parametro ativo com os dados aprovados
@@ -64,7 +65,6 @@ Regras observadas no codigo:
 
 - `uuid`
 - `pessoa_uuid`
-- `plano_pagamento_uuid`
 - `produto_servicos_uuid`
 - `tipo_faturamento_uuid`
 - `taxa`
@@ -81,6 +81,7 @@ O tipo de faturamento, mantido em `comercial`, ja define duas dimensoes essencia
   - documentos permitidos por tipo (`documentos_uuid`)
 - **agenda de faturamento**
   - `dias`: dia principal de faturamento
+  - `plano_pagamento_uuid`: plano aplicado quando aquele dia for o dia casado
   - `execucao_dias`: quais dias da semana disparam aquela regra
 
 Exemplo real existente em seed:
@@ -234,9 +235,9 @@ O motor de faturamento deve listar parametros ativos e, para cada um:
 
 - identificar a pessoa/beneficiario
 - identificar o produto
-- carregar o plano de pagamento
 - carregar o tipo de faturamento com origem e dias
 - carregar a taxa comercial
+- resolver o plano de pagamento pelo `tipo_faturamento_dia` casado
 
 ### 2. Descoberta de fatos geradores elegiveis
 
@@ -325,7 +326,8 @@ Integracao futura esperada:
 
 - faturamento so pode usar `parametros_fatura` com `ativo = true`
 - faturamento sem parametro ativo nao deve ser gerado
-- um produto sem `plano_pagamento_uuid`, `tipo_faturamento_uuid` ou `taxa` nao pode entrar em faturamento
+- um produto sem `tipo_faturamento_uuid` ou `taxa` nao pode entrar em faturamento
+- um `tipo_faturamento` sem `plano_pagamento_uuid` configurado em todos os dias nao pode entrar em faturamento
 - quando um novo parametro substituir o anterior, apenas o parametro novo deve valer para geracoes futuras
 - o tipo de faturamento define os tipos documentais, a agenda e a regra temporal de cada ponta
 - o sistema deve suportar cobranca na ponta do lancamento e na ponta do consumo
@@ -411,7 +413,7 @@ O sistema deve aplicar a `taxa` do parametro na composicao da fatura.
 
 ### RF07. Respeito ao plano de pagamento
 
-O sistema deve transportar para a fatura o `plano_pagamento_uuid` do parametro, para orientar vencimentos/parcelamento em etapas posteriores.
+O sistema deve transportar para a fatura o `plano_pagamento_uuid` resolvido no `tipo_faturamento_dia` casado, para orientar vencimentos/parcelamento em etapas posteriores.
 
 ### RF08. Bloqueio de duplicidade
 

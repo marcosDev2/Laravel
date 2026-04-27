@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Controladoria\Historico;
 
+use App\Rules\Crm\ExistsEmpresaPessoaUuid;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreHistoricoRequest extends FormRequest
@@ -14,10 +15,8 @@ class StoreHistoricoRequest extends FormRequest
     public function rules(): array
     {
         return [
-            // Support single company via 'empresa_uuid' or multiple via 'uuid_empresa' array
-            'empresa_uuid' => ['nullable', 'uuid'],
-            'empresa_uuids' => ['required', 'array'],
-            'empresa_uuids.*' => ['uuid'],
+            'uuid_pessoas' => ['required', 'array'],
+            'uuid_pessoas.*' => ['uuid', new ExistsEmpresaPessoaUuid()],
             'descricao' => ['required', 'string'],
             'conta_debito_indice' => ['required', 'string'],
             'conta_credito_indice' => ['required', 'string'],

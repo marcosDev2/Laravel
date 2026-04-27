@@ -9,15 +9,15 @@ use Tests\TestCase;
 
 class OperacaoPadraoEndpointsTest extends TestCase
 {
-    public function test_index_returns_422_when_pessoa_uuid_is_missing(): void
+    public function test_index_returns_422_when_uuid_pessoa_is_missing(): void
     {
         $response = $this->getJson('/api/controladoria/operacoes-padrao?page=1&per_page=30&search=');
 
         $response->assertStatus(422)
-            ->assertJsonValidationErrors(['pessoa_uuid']);
+            ->assertJsonValidationErrors(['uuid_pessoa']);
     }
 
-    public function test_index_returns_200_when_pessoa_uuid_is_valid(): void
+    public function test_index_returns_200_when_uuid_pessoa_is_valid(): void
     {
         $pessoaUuid = '4f87d958-2a02-4bdf-bf05-5cbbded093a9';
 
@@ -34,14 +34,14 @@ class OperacaoPadraoEndpointsTest extends TestCase
             ->once()
             ->with([
                 'per_page' => 30,
-                'pessoa_uuid' => $pessoaUuid,
+                'uuid_pessoa' => $pessoaUuid,
                 'search' => '',
             ])
             ->andReturn($paginator);
         $this->app->instance(ListOperacaoPadraoAction::class, $mock);
 
         $response = $this->getJson(
-            "/api/controladoria/operacoes-padrao?page=1&per_page=30&search=&pessoa_uuid={$pessoaUuid}"
+            "/api/controladoria/operacoes-padrao?page=1&per_page=30&search=&uuid_pessoa={$pessoaUuid}"
         );
 
         $response->assertStatus(200)

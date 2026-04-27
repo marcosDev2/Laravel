@@ -3,6 +3,7 @@
 namespace App\Repositories\Crm;
 
 use App\Models\Crm\Transportadora;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 class TransportadoraRepository
 {
@@ -15,8 +16,28 @@ class TransportadoraRepository
     {
         return Transportadora::query()
             ->whereHas('pessoa', fn ($query) => $query->where('cpf_cnpj', $cpfCnpj))
-            ->with('pessoa')
+            ->with('pessoa.juridica')
             ->first();
+    }
+
+    public function paginate(array $filters = [], int $perPage = 15): LengthAwarePaginator
+    {
+        return Transportadora::query()
+            ->select('crm.transportadora.*')
+            ->join('crm.pessoa as p', 'p.uuid', '=', 'crm.transportadora.pessoa_uuid')
+            ->with('pessoa.juridica')
+            ->when(!empty($filters['q']), function ($query) use ($filters) {
+                $q = $filters['q'];
+
+                $query->where(function ($subQuery) use ($q) {
+                    $subQuery->where('p.nome', 'ilike', "%{$q}%")
+                        ->orWhere('p.cpf_cnpj', 'ilike', "%{$q}%");
+                });
+            })
+            ->when(array_key_exists('internacional', $filters), fn ($query) => $query->where('p.internacional', (bool) $filters['internacional']))
+            ->when(array_key_exists('ativo', $filters), fn ($query) => $query->where('p.ativo', (bool) $filters['ativo']))
+            ->orderBy('p.nome')
+            ->paginate($perPage);
     }
 
     public function findByUuid(string $uuid): ?Transportadora

@@ -14,7 +14,7 @@ class OperacaoPadraoEmpresaEndpointsTest extends TestCase
         $uuidPessoa = 'a4e7b7c4-9a4a-4a7f-8c3a-1b7b3b7a2b9f';
         $expected = [
             'data' => [
-                'empresa_uuid' => $uuidPessoa,
+                'uuid_pessoa' => $uuidPessoa,
                 'empresa_nome' => 'Empresa Teste',
                 'total_operacoes' => 2,
                 'contas_debito' => [],
@@ -41,26 +41,26 @@ class OperacaoPadraoEmpresaEndpointsTest extends TestCase
     public function test_replicar_endpoint_returns_422_when_payload_is_invalid(): void
     {
         $response = $this->postJson('/api/controladoria/operacoes-padrao-empresas/replicar', [
-            'empresa_base_uuid' => 'invalid',
-            'empresa_destino_uuid' => 'invalid',
+            'uuid_pessoa_base' => 'invalid',
+            'uuid_pessoa_destino' => 'invalid',
         ]);
 
         $response->assertStatus(422)
-            ->assertJsonValidationErrors(['empresa_base_uuid', 'empresa_destino_uuid']);
+            ->assertJsonValidationErrors(['uuid_pessoa_base', 'uuid_pessoa_destino']);
     }
 
     public function test_replicar_endpoint_returns_action_payload(): void
     {
         $payload = [
-            'empresa_base_uuid' => 'a4e7b7c4-9a4a-4a7f-8c3a-1b7b3b7a2b9f',
-            'empresa_destino_uuid' => 'b4e7b7c4-9a4a-4a7f-8c3a-1b7b3b7a2b9f',
+            'uuid_pessoa_base' => 'a4e7b7c4-9a4a-4a7f-8c3a-1b7b3b7a2b9f',
+            'uuid_pessoa_destino' => 'b4e7b7c4-9a4a-4a7f-8c3a-1b7b3b7a2b9f',
         ];
 
         $expected = [
             'data' => [
-                'empresa_base_uuid' => $payload['empresa_base_uuid'],
+                'uuid_pessoa_base' => $payload['uuid_pessoa_base'],
                 'empresa_base_nome' => 'Empresa Base',
-                'empresa_destino_uuid' => $payload['empresa_destino_uuid'],
+                'uuid_pessoa_destino' => $payload['uuid_pessoa_destino'],
                 'empresa_destino_nome' => 'Empresa Destino',
                 'total_replicadas' => 1,
                 'operacoes' => [

@@ -17,6 +17,8 @@ class RequireAuthContext
         'auth/me',
         'auth/contextos-disponiveis',
         'auth/contexto-ativo',
+        'mobile-register-init/cadastro-reprovado/*',
+        'notificacaoFirebase/*',
     ];
 
     public function __construct(
@@ -62,6 +64,12 @@ class RequireAuthContext
     {
         $path = preg_replace('#^api/#', '', $request->path());
 
-        return in_array($path, $this->allowedRoutes, true);
+        foreach ($this->allowedRoutes as $pattern) {
+            if (fnmatch($pattern, $path)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

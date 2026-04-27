@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Controladoria\Contabilidade\GestaoContabil;
 
+use App\Rules\Crm\ExistsEmpresaPessoaUuid;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -23,7 +24,7 @@ class UpdateLancamentoRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'empresa_uuid' => ['sometimes', 'uuid', Rule::exists('empresa', 'uuid')],
+            'uuid_pessoa' => ['sometimes', 'uuid', new ExistsEmpresaPessoaUuid()],
             'pessoa_uuid' => ['sometimes', 'nullable', 'uuid', Rule::exists('pessoa', 'uuid')],
             'valor' => ['sometimes', 'numeric', 'min:0.01'],
             'data_lancamento' => ['sometimes', 'date'],

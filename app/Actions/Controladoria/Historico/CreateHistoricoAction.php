@@ -14,49 +14,18 @@ class CreateHistoricoAction
     public function __construct(
         private HistoricoRepository $repo,
         private EmpresaRepository $empresaRepo,
-        private PlanoDeContaRepository $planoRepo
+        private PlanoDeContaRepository $planoRepo,
     ) {
     }
 
-    /**
-     * $data expected examples:
-     * - single: ['empresa_uuid' => string|null, ...]
-     * - multi: ['uuid_empresa' => [string,...], ...]
-     * Supported keys: 'uuid_empresa' or 'empresa_uuid', 'descricao', 'conta_debito_indice', 'conta_credito_indice', 'created_by', 'ativo'
-     */
     public function execute(array $data)
     {
-        // Normalize possible empresa uuid inputs (legacy keys supported)
-        // Behavior:
-        // - If caller provided an explicit empty array (e.g. ['uuid_empresa' => []]) -> treat as "no creations" -> return []
-        // - If caller provided an empty string (e.g. ['uuid_empresa' => '']) -> treat as "no company" and create single historico
-        $uuids = null;
-        if (array_key_exists('uuid_empresa', $data)) {
-            if (is_array($data['uuid_empresa'])) {
-                $uuids = $data['uuid_empresa'];
-            } elseif ($data['uuid_empresa'] !== '') {
-                $uuids = $data['uuid_empresa'];
-            }
-        } elseif (array_key_exists('empresa_uuid', $data)) {
-            if (is_array($data['empresa_uuid'])) {
-                $uuids = $data['empresa_uuid'];
-            } elseif ($data['empresa_uuid'] !== '') {
-                $uuids = $data['empresa_uuid'];
-            }
-        } elseif (array_key_exists('empresa_uuids', $data)) {
-            if (is_array($data['empresa_uuids'])) {
-                $uuids = $data['empresa_uuids'];
-            } elseif ($data['empresa_uuids'] !== '') {
-                $uuids = $data['empresa_uuids'];
-            }
-        }
+        $uuidPessoas = array_values(array_unique(array_filter(
+            (array) ($data['uuid_pessoas'] ?? []),
+            static fn ($uuid): bool => is_string($uuid) && trim($uuid) !== ''
+        )));
 
-        if ($uuids !== null && !is_array($uuids)) {
-            $uuids = [$uuids];
-        }
-
-        // If caller provided an explicit empty array of uuids, do not create records and return empty array
-        if ($uuids !== null && is_array($uuids) && count($uuids) === 0) {
+        if ($uuidPessoas === []) {
             return [];
         }
 
@@ -67,6 +36,7 @@ class CreateHistoricoAction
                 throw new DomainException("Conta débito não encontrada: {$data['conta_debito_indice']}");
             }
             $contaDebitoUuid = $plano->uuid;
+            $this->assertPlanoSupportsEmpresas($contaDebitoUuid, $uuidPessoas, 'Conta débito');
         }
 
         $contaCreditoUuid = null;
@@ -76,6 +46,7 @@ class CreateHistoricoAction
                 throw new DomainException("Conta crédito não encontrada: {$data['conta_credito_indice']}");
             }
             $contaCreditoUuid = $plano->uuid;
+            $this->assertPlanoSupportsEmpresas($contaCreditoUuid, $uuidPessoas, 'Conta crédito');
         }
 
         $basePayload = [
@@ -87,16 +58,14 @@ class CreateHistoricoAction
             'ativo' => $data['ativo'] ?? true,
         ];
 
-        // Normalize UUIDs -> empresa IDs
-        $empresaUuids = [];
-        if ($uuids !== null) {
-            foreach ($uuids as $empresaUuid) {
-                $empresa = $this->empresaRepo->findByUuid($empresaUuid);
-                if (!$empresa) {
-                    throw new DomainException("Empresa não encontrada: {$empresaUuid}");
-                }
-                $empresaUuids[] = $empresa->uuid;
+        $empresaMap = [];
+        foreach ($uuidPessoas as $uuidPessoa) {
+            $empresa = $this->empresaRepo->findByPessoaUuid($uuidPessoa);
+            if (!$empresa) {
+                throw new DomainException("Empresa não encontrada para uuid_pessoa: {$uuidPessoa}");
             }
+
+            $empresaMap[$empresa->uuid] = $uuidPessoa;
         }
 
         // Create single historico and attach empresas if provided
@@ -106,17 +75,31 @@ class CreateHistoricoAction
 
         $historico = $this->repo->create($payload);
 
-        if (!empty($empresaUuids)) {
-            // Prevent duplicates per empresa
-            foreach ($empresaUuids as $empresaUuid) {
-                if ($this->repo->existsDuplicate($empresaUuid, $basePayload['descricao'], $basePayload['conta_debito_uuid'], $basePayload['conta_credito_uuid'])) {
-                    throw new DomainException("Histórico já existe para a empresa: {$empresaUuid}");
+        if ($empresaMap !== []) {
+            foreach ($empresaMap as $uuidPessoa) {
+                if ($this->repo->existsDuplicate($uuidPessoa, $basePayload['descricao'], $basePayload['conta_debito_uuid'], $basePayload['conta_credito_uuid'])) {
+                    throw new DomainException("Histórico já existe para uuid_pessoa: {$uuidPessoa}");
                 }
             }
 
-            $this->repo->attachEmpresas($historico, $empresaUuids);
+            $this->repo->attachEmpresas($historico, $empresaMap);
         }
 
         return $historico;
+    }
+
+    private function assertPlanoSupportsEmpresas(string $planoUuid, array $uuidPessoas, string $label): void
+    {
+        if ($uuidPessoas === []) {
+            return;
+        }
+
+        if (!$this->planoRepo->supportsAllUuidPessoas($planoUuid, $uuidPessoas)) {
+            $mensagem = count($uuidPessoas) > 1
+                ? "{$label} informada não é compatível com todas as empresas selecionadas."
+                : "{$label} informada não é compatível com a empresa selecionada.";
+
+            throw new DomainException($mensagem);
+        }
     }
 }

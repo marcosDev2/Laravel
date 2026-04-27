@@ -25,7 +25,13 @@ class SaldoInicialContaRepository
     }
 
     // new: upsert por empresa_plano_de_contas_uuid + data
-    public function upsertByEmpresaPlanoUuid(string $empresaPlanoUuid, float $saldo, string $dataReferencia, ?string $empresaUuid = null): void
+    public function upsertByEmpresaPlanoUuid(
+        string $empresaPlanoUuid,
+        float $saldo,
+        string $dataReferencia,
+        ?string $empresaUuid = null,
+        ?string $uuidPessoa = null
+    ): void
     {
         SaldoInicialConta::updateOrCreate(
             [
@@ -34,6 +40,7 @@ class SaldoInicialContaRepository
             ],
             [
                 'empresa_uuid' => $empresaUuid,
+                'uuid_pessoa' => $uuidPessoa,
                 'saldo' => $saldo,
             ]
         );

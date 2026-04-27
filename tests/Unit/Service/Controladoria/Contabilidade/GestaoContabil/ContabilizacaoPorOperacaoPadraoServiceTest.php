@@ -22,9 +22,9 @@ class ContabilizacaoPorOperacaoPadraoServiceTest extends TestCase
     {
         $empresaRepo = $this->createMock(EmpresaRepository::class);
         $empresaRepo->expects($this->once())
-            ->method('findByUuid')
+            ->method('getByPessoaUuid')
             ->with('empresa-1')
-            ->willReturn($this->hydrateModel(Empresa::class, ['uuid' => 'empresa-1']));
+            ->willReturn($this->hydrateModel(Empresa::class, ['uuid' => 'empresa-1', 'pessoa_uuid' => 'empresa-1']));
 
         $pessoaRepo = $this->createMock(PessoaRepository::class);
         $pessoaRepo->expects($this->never())->method($this->anything());
@@ -74,7 +74,7 @@ class ContabilizacaoPorOperacaoPadraoServiceTest extends TestCase
         );
 
         $result = $service->contabilizar([
-            'empresa_uuid' => 'empresa-1',
+            'uuid_pessoa' => 'empresa-1',
             'operacao_padrao_uuid' => 'op-1',
             'valor' => 125.50,
             'data_lancamento' => '2026-02-19',
@@ -86,9 +86,9 @@ class ContabilizacaoPorOperacaoPadraoServiceTest extends TestCase
     public function test_contabilizar_uses_override_historico_when_sent(): void
     {
         $empresaRepo = $this->createMock(EmpresaRepository::class);
-        $empresaRepo->method('findByUuid')
+        $empresaRepo->method('getByPessoaUuid')
             ->with('empresa-2')
-            ->willReturn($this->hydrateModel(Empresa::class, ['uuid' => 'empresa-2']));
+            ->willReturn($this->hydrateModel(Empresa::class, ['uuid' => 'empresa-2', 'pessoa_uuid' => 'empresa-2']));
 
         $pessoaRepo = $this->createMock(PessoaRepository::class);
 
@@ -136,7 +136,7 @@ class ContabilizacaoPorOperacaoPadraoServiceTest extends TestCase
         );
 
         $result = $service->contabilizar([
-            'empresa_uuid' => 'empresa-2',
+            'uuid_pessoa' => 'empresa-2',
             'operacao_padrao_uuid' => 'op-2',
             'historico_uuid' => 'hist-override',
             'valor' => 200,
@@ -149,8 +149,8 @@ class ContabilizacaoPorOperacaoPadraoServiceTest extends TestCase
     public function test_contabilizar_throws_when_vinculo_not_found_or_inactive(): void
     {
         $empresaRepo = $this->createMock(EmpresaRepository::class);
-        $empresaRepo->method('findByUuid')
-            ->willReturn($this->hydrateModel(Empresa::class, ['uuid' => 'empresa-3']));
+        $empresaRepo->method('getByPessoaUuid')
+            ->willReturn($this->hydrateModel(Empresa::class, ['uuid' => 'empresa-3', 'pessoa_uuid' => 'empresa-3']));
 
         $pessoaRepo = $this->createMock(PessoaRepository::class);
         $historicoRepo = $this->createMock(HistoricoRepository::class);
@@ -174,7 +174,7 @@ class ContabilizacaoPorOperacaoPadraoServiceTest extends TestCase
 
         $this->expectException(DomainException::class);
         $service->contabilizar([
-            'empresa_uuid' => 'empresa-3',
+            'uuid_pessoa' => 'empresa-3',
             'operacao_padrao_uuid' => 'op-3',
             'valor' => 80,
             'data_lancamento' => '2026-02-19',
@@ -184,8 +184,8 @@ class ContabilizacaoPorOperacaoPadraoServiceTest extends TestCase
     public function test_contabilizar_throws_when_override_historico_not_found(): void
     {
         $empresaRepo = $this->createMock(EmpresaRepository::class);
-        $empresaRepo->method('findByUuid')
-            ->willReturn($this->hydrateModel(Empresa::class, ['uuid' => 'empresa-4']));
+        $empresaRepo->method('getByPessoaUuid')
+            ->willReturn($this->hydrateModel(Empresa::class, ['uuid' => 'empresa-4', 'pessoa_uuid' => 'empresa-4']));
 
         $pessoaRepo = $this->createMock(PessoaRepository::class);
 
@@ -216,7 +216,7 @@ class ContabilizacaoPorOperacaoPadraoServiceTest extends TestCase
 
         $this->expectException(DomainException::class);
         $service->contabilizar([
-            'empresa_uuid' => 'empresa-4',
+            'uuid_pessoa' => 'empresa-4',
             'operacao_padrao_uuid' => 'op-4',
             'historico_uuid' => 'hist-invalido',
             'valor' => 80,

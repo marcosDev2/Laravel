@@ -2,14 +2,22 @@
 
 namespace App\Repositories\Autorizacao;
 
+use App\Models\User;
 use App\Models\Autorizacao\GrupoEmpresarialGrupo;
 use App\Models\Autorizacao\GrupoEmpresarialTipoPessoaPermitido;
 use App\Models\Crm\Pessoa;
+use App\Services\Auth\UserEmpresarialScopeService;
+use App\Services\Autorizacao\PermissaoGrupoAccessService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class GrupoEmpresarialGrupoRepository
 {
+    public function __construct(
+        private readonly UserEmpresarialScopeService $scopeService,
+        private readonly PermissaoGrupoAccessService $accessService,
+    ) {}
+
     public function paginate(int $perPage = 15, array $filters = []): LengthAwarePaginator
     {
         $nome = $filters['nome'] ?? null;
@@ -51,17 +59,48 @@ class GrupoEmpresarialGrupoRepository
             throw $this->makeGrupoNotFoundException($id);
         }
 
-        return $this->formatGrupoWithEmpresas($grupo);
+        return $this->formatGrupoWithEmpresasDetail($grupo);
     }
 
-    public function listOptions(): array
+    public function findByIdWithEmpresasForUser(string $id, ?User $user): array
     {
-        return GrupoEmpresarialGrupo::query()
+        if ($user instanceof User && ! $this->accessService->currentUserIsSuperAdmin()) {
+            $allowedGrupoUuids = $this->scopeService->allowedGrupoEmpresarialUuids($user);
+
+            if ($allowedGrupoUuids === [] || ! in_array($id, $allowedGrupoUuids, true)) {
+                throw $this->makeGrupoNotFoundException($id);
+            }
+        }
+
+        return $this->findByIdWithEmpresas($id);
+    }
+
+    public function listOptions(?User $user = null): array
+    {
+        $query = GrupoEmpresarialGrupo::query();
+        $isSuperAdmin = $user instanceof User ? $this->accessService->currentUserIsSuperAdmin() : true;
+
+        if ($user instanceof User && ! $isSuperAdmin) {
+            $allowedGrupoUuids = $this->scopeService->allowedGrupoEmpresarialUuids($user);
+
+            if ($allowedGrupoUuids === []) {
+                return [];
+            }
+
+            $query->whereIn('uuid', $allowedGrupoUuids);
+        }
+
+        return $query
+            ->with([
+                'tipoPessoaPermitido:uuid,tipo',
+            ])
             ->orderBy('nome')
-            ->get(['uuid', 'nome'])
+            ->get(['uuid', 'nome', 'tipo_pessoa_permitido_uuid'])
             ->map(fn(GrupoEmpresarialGrupo $grupo) => [
                 'label' => $grupo->nome,
                 'value' => $grupo->uuid,
+                'tipo_pessoa_permitido_uuid' => $grupo->tipo_pessoa_permitido_uuid,
+                'tipo_pessoa_permitido_tipo' => $grupo->tipoPessoaPermitido?->tipo,
             ])
             ->values()
             ->all();
@@ -101,6 +140,10 @@ class GrupoEmpresarialGrupoRepository
             ->where('ativo', true)
             ->where('pf_pj', 'PJ')
             ->where($tipo->coluna_validacao, true)
+            ->when(
+                $this->requiresActiveEmpresa($tipo->tipo),
+                fn ($query) => $query->whereHas('pessoaEmpresa', fn ($empresaQuery) => $empresaQuery->where('ativo', true))
+            )
             ->when($q, function ($query) use ($q) {
                 $query->where(function ($subQuery) use ($q) {
                     $subQuery->where('nome', 'ilike', "%{$q}%")
@@ -122,6 +165,11 @@ class GrupoEmpresarialGrupoRepository
             ->all();
     }
 
+    private function requiresActiveEmpresa(string $tipoPessoa): bool
+    {
+        return in_array(mb_strtolower($tipoPessoa), ['empresa', 'posto'], true);
+    }
+
     private function formatGrupoWithEmpresas(GrupoEmpresarialGrupo $grupo): array
     {
         return [
@@ -138,6 +186,23 @@ class GrupoEmpresarialGrupoRepository
             'created_at' => $grupo->created_at,
             'updated_at' => $grupo->updated_at,
             'deleted_at' => $grupo->deleted_at,
+            'empresas' => $grupo->empresas
+                ->map(fn($empresa) => [
+                    'uuid' => $empresa->pessoa?->uuid ?? $empresa->pessoa_uuid,
+                    'nome' => $empresa->pessoa?->nome,
+                    'cpf_cnpj' => $empresa->pessoa?->cpf_cnpj,
+                ])
+                ->values()
+                ->all(),
+        ];
+    }
+
+    private function formatGrupoWithEmpresasDetail(GrupoEmpresarialGrupo $grupo): array
+    {
+        return [
+            'uuid' => $grupo->uuid,
+            'nome' => $grupo->nome,
+            'tipo_pessoa_permitido_uuid' => $grupo->tipo_pessoa_permitido_uuid,
             'empresas' => $grupo->empresas
                 ->map(fn($empresa) => [
                     'uuid' => $empresa->pessoa?->uuid ?? $empresa->pessoa_uuid,

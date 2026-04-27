@@ -7,6 +7,7 @@ use App\Actions\Comercial\Pipeline\Concerns\ResolvesAuthenticatedUser;
 use App\Models\Comercial\Pipeline\Pipeline;
 use App\Repositories\Comercial\PipelineRepository;
 use App\Services\Arquivos\ArquivoStorageService;
+use App\Services\Comercial\PipelineAltaDirecaoNotificationService;
 use App\Services\Comercial\PipelineAuditLogger;
 use DomainException;
 use Illuminate\Http\UploadedFile;
@@ -20,7 +21,8 @@ class UpdatePipelineAction
     public function __construct(
         private readonly PipelineRepository $repository,
         private readonly PipelineAuditLogger $auditLogger,
-        private readonly ArquivoStorageService $arquivoStorageService
+        private readonly ArquivoStorageService $arquivoStorageService,
+        private readonly PipelineAltaDirecaoNotificationService $pipelineAltaDirecaoNotificationService
     ) {
     }
 
@@ -138,6 +140,10 @@ class UpdatePipelineAction
             }
         }
 
+        DB::afterCommit(function () use ($pipeline): void {
+            $this->pipelineAltaDirecaoNotificationService->notify($pipeline->uuid);
+        });
+
         return $this->repository->findByUuidWithDetailsOrFail($pipeline->uuid);
     }
 
@@ -150,6 +156,8 @@ class UpdatePipelineAction
             'parecer_juridico',
             'analise_risco',
             'analise_contabil',
+            'limite_desejado',
+            'parecer_analise',
             'observacoes_finais',
         ] as $field) {
             if (array_key_exists($field, $data)) {
@@ -167,6 +175,8 @@ class UpdatePipelineAction
             'parecer_juridico',
             'analise_risco',
             'analise_contabil',
+            'limite_desejado',
+            'parecer_analise',
             'observacoes_finais',
             'referencias_comerciais',
         ] as $field) {

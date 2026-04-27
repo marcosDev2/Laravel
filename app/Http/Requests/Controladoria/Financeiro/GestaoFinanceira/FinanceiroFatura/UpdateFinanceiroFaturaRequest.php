@@ -5,6 +5,7 @@ namespace App\Http\Requests\Controladoria\Financeiro\GestaoFinanceira\Financeiro
 use App\Enums\FaturaStatus;
 use App\Enums\HistoricoTipo;
 use App\Models\Controladoria\Financeiro\StatusFaturaPersonalizado;
+use App\Rules\Crm\ExistsEmpresaPessoaUuid;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Enum;
@@ -20,7 +21,7 @@ class UpdateFinanceiroFaturaRequest extends FormRequest
     {
         return [
             'uuid' => 'sometimes|nullable|uuid',
-            'empresa_uuid' => 'sometimes|nullable|uuid',
+            'uuid_pessoa' => ['sometimes', 'nullable', 'uuid', new ExistsEmpresaPessoaUuid()],
             'pessoa_uuid' => 'sometimes|nullable|uuid',
             'historico_uuid' => 'sometimes|nullable|uuid',
             'categoria_financeira_uuid' => 'sometimes|nullable|uuid',

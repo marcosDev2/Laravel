@@ -3,6 +3,7 @@
 namespace App\Repositories\Lancamento;
 
 use App\Models\Faturamento\LancamentoItem;
+use Illuminate\Support\Facades\DB;
 
 class LancamentoItemRepository
 {
@@ -33,6 +34,37 @@ class LancamentoItemRepository
             ->where('uuid', $uuid)
             ->whereIn('lancamento_status', $allowedStatus)
             ->update($data);
+    }
+
+    public function findForPostoEdicaoByUuid(string $uuid, string $postoPessoaUuid): ?object
+    {
+        return DB::table('lancamento.lancamento_item as li')
+            ->join('lancamento.lancamento as l', 'l.uuid', '=', 'li.lancamento_uuid')
+            ->join('crm.empresa as e', 'e.uuid', '=', 'li.empresa_uuid')
+            ->leftJoin('faturamento.tipo_documento as td', 'td.uuid', '=', 'li.tipo_documento_uuid')
+            ->select([
+                'li.uuid',
+                'li.lancamento_uuid',
+                'li.transportadora_uuid',
+                'li.tipo_documento_uuid',
+                'li.peso_chegada',
+                'li.valor',
+                'li.data',
+                'li.conferido',
+                'li.lancamento_status',
+                'li.faturado_transportadora',
+                'li.fatura_transportadora_uuid',
+                'li.motivo_reprovacao_uuid',
+                'li.data_aprovacao',
+                'li.updated_at',
+                'l.numero_doc',
+                'e.pessoa_uuid as posto_pessoa_uuid',
+                'td.nome as tipo_documento_nome',
+                'td.sigla as tipo_documento_sigla',
+            ])
+            ->where('li.uuid', $uuid)
+            ->where('e.pessoa_uuid', $postoPessoaUuid)
+            ->first();
     }
 
     public function update(LancamentoItem $item, array $data): LancamentoItem

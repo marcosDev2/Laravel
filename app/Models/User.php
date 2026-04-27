@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Models\Auth\TermsOfUseAcceptance;
+use App\Models\Auth\MobileRegisterProfile;
 use App\Models\Autorizacao\GrupoEmpresarialGrupo;
 use App\Models\Autorizacao\Permissao;
 use App\Models\Autorizacao\PermissaoDesign;
@@ -44,6 +46,7 @@ class User extends Authenticatable
         'pessoa_uuid',
         'cpf',
         'senha',
+        'fcm_token',
         'email',
         'nome',
         'ativo',
@@ -112,6 +115,16 @@ class User extends Authenticatable
     public function pessoa()
     {
         return $this->belongsTo(Pessoa::class, 'pessoa_uuid', 'uuid');
+    }
+
+    public function mobileRegisterProfile()
+    {
+        return $this->hasOne(MobileRegisterProfile::class, 'user_uuid', 'uuid');
+    }
+
+    public function termsOfUseAcceptances()
+    {
+        return $this->hasMany(TermsOfUseAcceptance::class, 'user_uuid', 'uuid');
     }
 
     /**

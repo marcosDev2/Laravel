@@ -48,6 +48,9 @@ class FinanceiroFaturaRepository
                 ?? $params['status_fatura_personalizado_uuid']
                 ?? null
         );
+        if (!empty($params['uuid_pessoa'])) {
+            $query->where('uuid_pessoa', $params['uuid_pessoa']);
+        }
         $this->applyPessoaFiltro($query, $params['pessoa'] ?? null, $params['pessoa_uuid'] ?? null);
         $this->applyNumeroFaturaFiltro(
             $query,
@@ -279,6 +282,7 @@ class FinanceiroFaturaRepository
             ->where('uuid', '!=', $faturaBaixa->uuid)
             ->where('parcelamento_serial', $faturaBaixa->parcelamento_serial)
             ->where('empresa_uuid', $faturaBaixa->empresa_uuid)
+            ->where('uuid_pessoa', $faturaBaixa->uuid_pessoa)
             ->where('pessoa_uuid', $faturaBaixa->pessoa_uuid)
             ->where('documento', $faturaBaixa->documento)
             ->where('numero_parcela', $faturaBaixa->numero_parcela)

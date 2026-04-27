@@ -3,15 +3,25 @@
 namespace Tests\Feature\Comercial;
 
 use App\Enums\HistoricoTipo;
+use App\Jobs\Email\SendEmailJob;
+use App\Services\Docusign\DocusignService;
+use App\Models\Crm\Cidade;
+use App\Models\Crm\Estado;
 use App\Models\Faturamento\ParametroFatura;
+use App\Services\Reports\PdfGenerator;
+use App\Services\Reports\PdfPageAppender;
 use App\Models\User;
 use App\Repositories\Faturamento\ParametroFaturaRepository;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Mockery;
 use Tests\TestCase;
 
 class PipelineCrudTest extends TestCase
@@ -480,6 +490,54 @@ class PipelineCrudTest extends TestCase
             ->assertJsonPath('data.0.pronto', false);
     }
 
+    public function test_index_uses_funil_sla_to_calculate_previsao_termino_and_status(): void
+    {
+        Carbon::setTestNow('2026-04-15 10:00:00');
+
+        try {
+            $user = $this->createAuthenticatedUser();
+            $pessoaUuid = $this->createPessoaCard([
+                'nome' => 'PIPELINE COM SLA',
+                'cpf_cnpj' => '60075509000188',
+                'posto' => true,
+            ]);
+
+            $pipelineUuid = $this->createPipelineRow([
+                'pessoa_uuid' => $pessoaUuid,
+                'funil' => 2,
+                'nome_contato' => 'SLA ATIVO',
+                'created_at' => now()->subDays(6),
+                'updated_at' => now()->subDays(3),
+            ]);
+
+            DB::table('comercial.pipeline_sla_funil')->insert([
+                'uuid' => (string) Str::uuid(),
+                'funil' => 2,
+                'dias' => 3,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            DB::table('comercial.transacoes_funil')->insert([
+                'uuid' => (string) Str::uuid(),
+                'pipeline_uuid' => $pipelineUuid,
+                'funil' => 2,
+                'data' => now()->subDays(3),
+            ]);
+
+            $response = $this->actingAs($user, 'sanctum')->getJson("/api/comercial/pipelines?funil=2&pessoa_uuid={$pessoaUuid}");
+
+            $response->assertOk()
+                ->assertJsonCount(1, 'data')
+                ->assertJsonPath('data.0.uuid', $pipelineUuid)
+                ->assertJsonPath('data.0.sla_dias', 3)
+                ->assertJsonPath('data.0.previsao_termino', '2026-04-15')
+                ->assertJsonPath('data.0.status_sla', 'NO_PRAZO');
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
+
     public function test_index_returns_document_count_for_funil_3_and_keeps_current_texts_for_funis_6_7_8(): void
     {
         $user = $this->createAuthenticatedUser();
@@ -719,10 +777,226 @@ class PipelineCrudTest extends TestCase
         ]);
     }
 
+    public function test_show_returns_documentos_upados_summary_for_each_socio_in_funil_3(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pessoaUuid = $this->createPessoaCard([
+            'nome' => 'TRANSPORTADORA COM SOCIOS',
+            'cpf_cnpj' => '16789263000161',
+            'transportadora' => true,
+        ]);
+        $pipelineUuid = $this->createPipelineRow([
+            'pessoa_uuid' => $pessoaUuid,
+            'funil' => 3,
+            'nome_contato' => 'DOCS SOCIOS',
+        ]);
+        $qualificacaoUuid = $this->createQualificacaoSocio('SOCIO ADMINISTRADOR');
+        $qualificacaoCodigo = DB::table('crm.qualificacao_socio')
+            ->where('uuid', $qualificacaoUuid)
+            ->value('codigo');
+        $socioComDocumentosUuid = $this->createSocioPessoa('SOCIO COM DOCUMENTOS');
+        $socioSemDocumentosUuid = $this->createSocioPessoa('SOCIO SEM DOCUMENTOS');
+
+        $this->createSocioVinculo($pessoaUuid, $socioComDocumentosUuid, 60, $qualificacaoUuid);
+        $this->createSocioVinculo($pessoaUuid, $socioSemDocumentosUuid, 40);
+
+        foreach (['documento_identificacao', 'certidao_casamento', 'comprovante_residencia', 'declaracao'] as $tipo) {
+            $this->createSocioDocumento($socioComDocumentosUuid, $tipo, $user->uuid);
+        }
+
+        $response = $this->actingAs($user, 'sanctum')->getJson("/api/comercial/pipelines/{$pipelineUuid}");
+
+        $response->assertOk()
+            ->assertJsonCount(2, 'data.socios')
+            ->assertJsonPath('data.socios.0.pessoa.nome', 'SOCIO COM DOCUMENTOS')
+            ->assertJsonPath('data.socios.0.documentos_upados', '4/6')
+            ->assertJsonPath('data.socios.0.qualificacao.uuid', $qualificacaoUuid)
+            ->assertJsonPath('data.socios.0.qualificacao.codigo', $qualificacaoCodigo)
+            ->assertJsonPath('data.socios.0.qualificacao.nome', 'SOCIO ADMINISTRADOR')
+            ->assertJsonPath('data.socios.1.pessoa.nome', 'SOCIO SEM DOCUMENTOS')
+            ->assertJsonPath('data.socios.1.documentos_upados', '0/6')
+            ->assertJsonPath('data.socios.1.qualificacao.uuid', null)
+            ->assertJsonPath('data.socios.1.qualificacao.codigo', null)
+            ->assertJsonPath('data.socios.1.qualificacao.nome', null);
+    }
+
+    public function test_show_returns_sla_history_for_each_funil_passed_by_pipeline(): void
+    {
+        Carbon::setTestNow('2026-04-16 10:00:00');
+
+        try {
+            $user = $this->createAuthenticatedUser();
+            $pipelineUuid = $this->createPipelineRow([
+                'funil' => 3,
+                'created_at' => '2026-04-10 08:00:00',
+                'updated_at' => '2026-04-15 14:00:00',
+            ]);
+
+            DB::table('comercial.pipeline_sla_funil')->insert([
+                [
+                    'uuid' => (string) Str::uuid(),
+                    'funil' => 1,
+                    'dias' => 2,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ],
+                [
+                    'uuid' => (string) Str::uuid(),
+                    'funil' => 2,
+                    'dias' => 3,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ],
+                [
+                    'uuid' => (string) Str::uuid(),
+                    'funil' => 3,
+                    'dias' => 4,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ],
+            ]);
+
+            DB::table('comercial.transacoes_funil')->insert([
+                [
+                    'uuid' => (string) Str::uuid(),
+                    'pipeline_uuid' => $pipelineUuid,
+                    'funil' => 1,
+                    'data' => '2026-04-10 08:00:00',
+                ],
+                [
+                    'uuid' => (string) Str::uuid(),
+                    'pipeline_uuid' => $pipelineUuid,
+                    'funil' => 2,
+                    'data' => '2026-04-12 09:00:00',
+                ],
+                [
+                    'uuid' => (string) Str::uuid(),
+                    'pipeline_uuid' => $pipelineUuid,
+                    'funil' => 3,
+                    'data' => '2026-04-15 14:00:00',
+                ],
+            ]);
+
+            $response = $this->actingAs($user, 'sanctum')->getJson("/api/comercial/pipelines/{$pipelineUuid}");
+
+            $response->assertOk()
+                ->assertJsonPath('data.sla.funil', 3)
+                ->assertJsonPath('data.sla.funil_titulo', 'Documentacao')
+                ->assertJsonPath('data.sla.dias', 4)
+                ->assertJsonPath('data.sla.data_inicio', '2026-04-15')
+                ->assertJsonPath('data.sla.previsao_termino', '2026-04-19')
+                ->assertJsonPath('data.sla.status', 'NO_PRAZO')
+                ->assertJsonCount(3, 'data.sla.historico_funis')
+                ->assertJsonPath('data.sla.historico_funis.0.funil', 1)
+                ->assertJsonPath('data.sla.historico_funis.0.funil_titulo', 'Prospeccao')
+                ->assertJsonPath('data.sla.historico_funis.0.dias', 2)
+                ->assertJsonPath('data.sla.historico_funis.0.data_inicio', '2026-04-10')
+                ->assertJsonPath('data.sla.historico_funis.0.data_fim', '2026-04-12')
+                ->assertJsonPath('data.sla.historico_funis.0.previsao_termino', '2026-04-12')
+                ->assertJsonPath('data.sla.historico_funis.0.status', 'CONCLUIDO_NO_PRAZO')
+                ->assertJsonPath('data.sla.historico_funis.1.funil', 2)
+                ->assertJsonPath('data.sla.historico_funis.1.funil_titulo', 'Proposta')
+                ->assertJsonPath('data.sla.historico_funis.1.dias', 3)
+                ->assertJsonPath('data.sla.historico_funis.1.data_inicio', '2026-04-12')
+                ->assertJsonPath('data.sla.historico_funis.1.data_fim', '2026-04-15')
+                ->assertJsonPath('data.sla.historico_funis.1.previsao_termino', '2026-04-15')
+                ->assertJsonPath('data.sla.historico_funis.1.status', 'CONCLUIDO_NO_PRAZO')
+                ->assertJsonPath('data.sla.historico_funis.2.funil', 3)
+                ->assertJsonPath('data.sla.historico_funis.2.funil_titulo', 'Documentacao')
+                ->assertJsonPath('data.sla.historico_funis.2.dias', 4)
+                ->assertJsonPath('data.sla.historico_funis.2.data_inicio', '2026-04-15')
+                ->assertJsonPath('data.sla.historico_funis.2.data_fim', null)
+                ->assertJsonPath('data.sla.historico_funis.2.previsao_termino', '2026-04-19')
+                ->assertJsonPath('data.sla.historico_funis.2.status', 'NO_PRAZO');
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
+
+    public function test_show_returns_unique_sla_history_per_funil_when_pipeline_returns_to_previous_funil(): void
+    {
+        Carbon::setTestNow('2026-04-16 10:00:00');
+
+        try {
+            $user = $this->createAuthenticatedUser();
+            $pipelineUuid = $this->createPipelineRow([
+                'funil' => 2,
+                'created_at' => '2026-04-10 08:00:00',
+                'updated_at' => '2026-04-15 14:00:00',
+            ]);
+
+            DB::table('comercial.pipeline_sla_funil')->insert([
+                [
+                    'uuid' => (string) Str::uuid(),
+                    'funil' => 1,
+                    'dias' => 2,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ],
+                [
+                    'uuid' => (string) Str::uuid(),
+                    'funil' => 2,
+                    'dias' => 3,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ],
+                [
+                    'uuid' => (string) Str::uuid(),
+                    'funil' => 3,
+                    'dias' => 4,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ],
+            ]);
+
+            DB::table('comercial.transacoes_funil')->insert([
+                [
+                    'uuid' => (string) Str::uuid(),
+                    'pipeline_uuid' => $pipelineUuid,
+                    'funil' => 1,
+                    'data' => '2026-04-10 08:00:00',
+                ],
+                [
+                    'uuid' => (string) Str::uuid(),
+                    'pipeline_uuid' => $pipelineUuid,
+                    'funil' => 2,
+                    'data' => '2026-04-12 09:00:00',
+                ],
+                [
+                    'uuid' => (string) Str::uuid(),
+                    'pipeline_uuid' => $pipelineUuid,
+                    'funil' => 3,
+                    'data' => '2026-04-14 11:00:00',
+                ],
+                [
+                    'uuid' => (string) Str::uuid(),
+                    'pipeline_uuid' => $pipelineUuid,
+                    'funil' => 2,
+                    'data' => '2026-04-15 14:00:00',
+                ],
+            ]);
+
+            $response = $this->actingAs($user, 'sanctum')->getJson("/api/comercial/pipelines/{$pipelineUuid}");
+
+            $response->assertOk()
+                ->assertJsonCount(3, 'data.sla.historico_funis')
+                ->assertJsonPath('data.sla.historico_funis.0.funil', 1)
+                ->assertJsonPath('data.sla.historico_funis.1.funil', 2)
+                ->assertJsonPath('data.sla.historico_funis.2.funil', 3)
+                ->assertJsonPath('data.sla.historico_funis.1.data_inicio', '2026-04-15')
+                ->assertJsonPath('data.sla.historico_funis.1.data_fim', null)
+                ->assertJsonPath('data.sla.historico_funis.1.previsao_termino', '2026-04-18')
+                ->assertJsonPath('data.sla.historico_funis.1.status', 'NO_PRAZO');
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
+
     public function test_show_returns_produtos_in_flat_shape_using_latest_log_metadata(): void
     {
         $oldAuthor = $this->createAuthenticatedUser();
         $newAuthor = $this->createAuthenticatedUser();
+        $latestLogAt = now()->subDay();
         $pipelineUuid = $this->createPipelineRow([
             'funil' => 2,
             'nome_contato' => 'PROPOSTA DETALHE',
@@ -745,7 +1019,7 @@ class PipelineCrudTest extends TestCase
             ->value('uuid');
 
         $this->createPipelineLog($pipelineUuid, $oldAuthor->uuid, 'pipeline_produto', $produtoUuid, now()->subDays(2));
-        $this->createPipelineLog($pipelineUuid, $newAuthor->uuid, 'pipeline_produto_detalhe', $detalheUuid, now()->subDay());
+        $this->createPipelineLog($pipelineUuid, $newAuthor->uuid, 'pipeline_produto_detalhe', $detalheUuid, $latestLogAt);
 
         $response = $this->actingAs($newAuthor, 'sanctum')->getJson("/api/comercial/pipelines/{$pipelineUuid}");
 
@@ -753,33 +1027,13 @@ class PipelineCrudTest extends TestCase
             ->assertJsonPath('data.produtos.0.uuid', $produtoUuid)
             ->assertJsonPath('data.produtos.0.nome', 'FRETE DIGITAL')
             ->assertJsonPath('data.produtos.0.taxa', 0.5)
+            ->assertJsonPath('data.produtos.0.taxa_pagamento_agencia', (float) $this->defaultTaxaPagamentoAgencia())
             ->assertJsonPath('data.produtos.0.tipo_faturamento', 'SEMANAL')
-            ->assertJsonPath('data.produtos.0.plano_pagamento', 'TESTE TESTE')
-            ->assertJsonPath('data.produtos.0.historico_uuid_lancamento', $financialConfig['historico_uuid_lancamento'])
-            ->assertJsonPath('data.produtos.0.conta_fluxo_uuid_consumo', $financialConfig['conta_fluxo_uuid_consumo'])
             ->assertJsonPath('data.produtos.0.autor', $newAuthor->nome)
-            ->assertJsonPath('data.produtos.0.data', now()->subDay()->format('Y-m-d'));
+            ->assertJsonPath('data.produtos.0.data', $latestLogAt->toISOString());
 
         $this->assertSame(
-            [
-                'uuid',
-                'nome',
-                'taxa',
-                'tipo_faturamento',
-                'plano_pagamento',
-                'plano_pagamento_uuid',
-                'tipo_faturamento_uuid',
-                'historico_uuid_lancamento',
-                'categoria_financeira_uuid_lancamento',
-                'centro_custo_uuid_lancamento',
-                'conta_fluxo_uuid_lancamento',
-                'historico_uuid_consumo',
-                'categoria_financeira_uuid_consumo',
-                'centro_custo_uuid_consumo',
-                'conta_fluxo_uuid_consumo',
-                'autor',
-                'data',
-            ],
+            ['uuid', 'nome', 'taxa', 'taxa_pagamento_agencia', 'tipo_faturamento', 'autor', 'data'],
             array_keys($response->json('data.produtos.0'))
         );
     }
@@ -819,11 +1073,10 @@ class PipelineCrudTest extends TestCase
             ->assertJsonPath('data.produtos.0.uuid', $produtoUuid)
             ->assertJsonPath('data.produtos.0.nome', 'CARTA FRETE')
             ->assertJsonPath('data.produtos.0.taxa', 1.5)
+            ->assertJsonPath('data.produtos.0.taxa_pagamento_agencia', (float) $this->defaultTaxaPagamentoAgencia())
             ->assertJsonPath('data.produtos.0.tipo_faturamento', 'MENSAL')
-            ->assertJsonPath('data.produtos.0.plano_pagamento', 'PLANO BASE')
-            ->assertJsonPath('data.produtos.0.historico_uuid_consumo', $financialConfig['historico_uuid_consumo'])
             ->assertJsonPath('data.produtos.0.autor', null)
-            ->assertJsonPath('data.produtos.0.data', '2026-02-24');
+            ->assertJsonPath('data.produtos.0.data', \Illuminate\Support\Carbon::parse($fallbackDate)->toISOString());
     }
 
     public function test_funil_3_store_documento_uploads_single_file_and_returns_full_payload(): void
@@ -1120,6 +1373,944 @@ class PipelineCrudTest extends TestCase
             ->assertJsonPath('data.funil', 4);
     }
 
+    public function test_funil_2_enviar_email_defaults_to_both_pdfs_and_uses_principal_email(): void
+    {
+        Queue::fake();
+
+        $fakePdfGenerator = $this->fakePdfGenerator();
+        $fakePdfPageAppender = $this->fakePdfPageAppender();
+        $this->app->instance(PdfGenerator::class, $fakePdfGenerator);
+        $this->app->instance(PdfPageAppender::class, $fakePdfPageAppender);
+
+        $user = $this->createAuthenticatedUser();
+        $pessoaUuid = $this->createPessoaCard([
+            'nome' => 'POSTO DESTINATARIO',
+            'posto' => true,
+            'transportadora' => false,
+        ]);
+        $consultorUuid = $this->createConsultorVenda([
+            'nome' => 'CONSULTOR ASSINATURA',
+            'email' => 'consultor.assinatura@example.com',
+            'telefone' => '65988887777',
+        ]);
+        $pipelineUuid = $this->createPipelineRow([
+            'pessoa_uuid' => $pessoaUuid,
+            'consultor_venda_uuid' => $consultorUuid,
+            'funil' => 2,
+        ]);
+
+        $this->createPessoaEmail($pessoaUuid, 'secundario@example.com', false);
+        $this->createPessoaEmail($pessoaUuid, 'principal@example.com', true);
+        $this->createPessoaEndereco($pessoaUuid, 'Cuiaba', 'MT');
+
+        $postoAtivoUuid = $this->createPessoaCard([
+            'nome' => 'POSTO ATIVO LISTA',
+            'posto' => true,
+            'transportadora' => false,
+            'ativo' => true,
+        ]);
+        $this->createPessoaEndereco($postoAtivoUuid, 'Campo Grande', 'MS');
+
+        $this->createPessoaCard([
+            'nome' => 'POSTO INATIVO LISTA',
+            'posto' => true,
+            'transportadora' => false,
+            'ativo' => false,
+        ]);
+
+        $transportadoraAtivaUuid = $this->createPessoaCard([
+            'nome' => 'TRANSPORTADORA ATIVA LISTA',
+            'posto' => false,
+            'transportadora' => true,
+            'ativo' => true,
+        ]);
+        $this->createPessoaEndereco($transportadoraAtivaUuid, 'Rondonopolis', 'MT');
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->postJson("/api/comercial/pipelines/{$pipelineUuid}/enviar-email", []);
+
+        $response->assertOk()
+            ->assertJsonPath('data.destinatarios.0.email', 'principal@example.com')
+            ->assertJsonPath('data.anexos.enviar_relacao_clientes_pdf', true)
+            ->assertJsonPath('data.anexos.enviar_apresentacao_comercial_pdf', true)
+            ->assertJsonCount(2, 'data.anexos.arquivos');
+
+        Queue::assertPushed(SendEmailJob::class, function (SendEmailJob $job): bool {
+            $attachments = $job->payload['attachments'] ?? [];
+
+            $this->assertCount(2, $attachments);
+            $this->assertSame('principal@example.com', $job->payload['recipient']['email']);
+
+            $relacaoContent = base64_decode($attachments[0]['content_base64'], true);
+            $apresentacaoContent = base64_decode($attachments[1]['content_base64'], true);
+
+            $this->assertIsString($relacaoContent);
+            $this->assertIsString($apresentacaoContent);
+            $this->assertStringContainsString('POSTO ATIVO LISTA', $relacaoContent);
+            $this->assertStringContainsString('TRANSPORTADORA ATIVA LISTA', $relacaoContent);
+            $this->assertStringNotContainsString('POSTO INATIVO LISTA', $relacaoContent);
+            $this->assertStringContainsString('Apresentação Aproms Posto.pdf', $apresentacaoContent);
+            $this->assertStringContainsString('POSTO DESTINATARIO', $apresentacaoContent);
+            $this->assertStringContainsString('Resumo da Proposta Comercial', $apresentacaoContent);
+            $this->assertStringNotContainsString('CONSULTOR ASSINATURA', $apresentacaoContent);
+
+            $html = (string) ($job->payload['content']['html'] ?? '');
+            $text = (string) ($job->payload['content']['text'] ?? '');
+
+            $this->assertStringContainsString('Assinado por:', $html);
+            $this->assertStringContainsString('CONSULTOR ASSINATURA', $html);
+            $this->assertStringContainsString('consultor.assinatura@example.com', $html);
+            $this->assertStringContainsString('65988887777', $html);
+            $this->assertStringContainsString('Assinado por:', $text);
+            $this->assertStringContainsString('CONSULTOR ASSINATURA', $text);
+            $this->assertStringContainsString('consultor.assinatura@example.com', $text);
+            $this->assertStringContainsString('65988887777', $text);
+
+            return true;
+        });
+    }
+
+    public function test_funil_2_preview_email_pdf_returns_relacao_clientes_pdf_inline(): void
+    {
+        $fakePdfGenerator = $this->fakePdfGenerator();
+        $this->app->instance(PdfGenerator::class, $fakePdfGenerator);
+
+        $user = $this->createAuthenticatedUser();
+        $pessoaUuid = $this->createPessoaCard();
+        $pipelineUuid = $this->createPipelineRow([
+            'pessoa_uuid' => $pessoaUuid,
+            'funil' => 2,
+        ]);
+
+        $postoAtivoUuid = $this->createPessoaCard([
+            'nome' => 'POSTO PREVIEW',
+            'posto' => true,
+            'transportadora' => false,
+            'ativo' => true,
+        ]);
+        $this->createPessoaEndereco($postoAtivoUuid, 'Cuiaba', 'MT');
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->get("/api/comercial/pipelines/{$pipelineUuid}/enviar-email/preview/relacao-clientes");
+
+        $response->assertOk();
+        $response->assertHeader('Content-Type', 'application/pdf');
+        $response->assertHeader('Content-Disposition', 'inline; filename=\"relacao-clientes-ativos.pdf\"');
+        $this->assertStringContainsString('POSTO PREVIEW', (string) $response->getContent());
+    }
+
+    public function test_funil_2_preview_email_pdf_filters_relacao_clientes_by_tipo_flags(): void
+    {
+        $fakePdfGenerator = $this->fakePdfGenerator();
+        $this->app->instance(PdfGenerator::class, $fakePdfGenerator);
+
+        $user = $this->createAuthenticatedUser();
+        $pessoaUuid = $this->createPessoaCard();
+        $pipelineUuid = $this->createPipelineRow([
+            'pessoa_uuid' => $pessoaUuid,
+            'funil' => 2,
+        ]);
+
+        $postoAtivoUuid = $this->createPessoaCard([
+            'nome' => 'POSTO FLAG PREVIEW',
+            'posto' => true,
+            'transportadora' => false,
+            'ativo' => true,
+        ]);
+        $this->createPessoaEndereco($postoAtivoUuid, 'Cuiaba', 'MT');
+
+        $transportadoraAtivaUuid = $this->createPessoaCard([
+            'nome' => 'TRANSPORTADORA FLAG PREVIEW',
+            'posto' => false,
+            'transportadora' => true,
+            'ativo' => true,
+        ]);
+        $this->createPessoaEndereco($transportadoraAtivaUuid, 'Rondonopolis', 'MT');
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->get(
+                "/api/comercial/pipelines/{$pipelineUuid}/enviar-email/preview/relacao-clientes"
+                . '?relacao_clientes_incluir_postos=1&relacao_clientes_incluir_transportadoras=0'
+            );
+
+        $response->assertOk();
+        $this->assertStringContainsString('POSTO FLAG PREVIEW', (string) $response->getContent());
+        $this->assertStringNotContainsString('TRANSPORTADORA FLAG PREVIEW', (string) $response->getContent());
+        $this->assertStringContainsString('Postos ativos', (string) $response->getContent());
+        $this->assertStringNotContainsString('Transportadoras ativas', (string) $response->getContent());
+    }
+
+    public function test_funil_2_preview_email_pdf_returns_apresentacao_comercial_pdf_inline(): void
+    {
+        $fakePdfGenerator = $this->fakePdfGenerator();
+        $fakePdfPageAppender = $this->fakePdfPageAppender();
+        $this->app->instance(PdfGenerator::class, $fakePdfGenerator);
+        $this->app->instance(PdfPageAppender::class, $fakePdfPageAppender);
+
+        $user = $this->createAuthenticatedUser();
+        $pessoaUuid = $this->createPessoaCard([
+            'nome' => 'CLIENTE PREVIEW',
+            'posto' => true,
+            'transportadora' => false,
+        ]);
+        $pipelineUuid = $this->createPipelineRow([
+            'pessoa_uuid' => $pessoaUuid,
+            'funil' => 2,
+        ]);
+        $empresaUuid = $this->createEmpresa();
+        $produtoUuid = $this->createProdutoServico($empresaUuid, 'PRODUTO PREVIEW');
+        $planoUuid = $this->createPlanoPagamentoRow('PLANO PREVIEW', 2, 30);
+        $tipoFaturamentoUuid = $this->createTipoFaturamentoRow('SEMANAL', [
+            ['dia' => 2, 'plano_pagamento_uuid' => $planoUuid],
+            ['dia' => 5, 'plano_pagamento_uuid' => $planoUuid],
+        ]);
+        $this->attachProdutoToPipeline($pipelineUuid, $produtoUuid, $planoUuid, $tipoFaturamentoUuid, '5.25');
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->get("/api/comercial/pipelines/{$pipelineUuid}/enviar-email/preview/apresentacao-comercial");
+
+        $response->assertOk();
+        $response->assertHeader('Content-Type', 'application/pdf');
+        $response->assertHeader('Content-Disposition', 'inline; filename=\"apresentacao-comercial-proposta.pdf\"');
+        $this->assertStringContainsString('Apresentação Aproms Posto.pdf', (string) $response->getContent());
+        $this->assertStringContainsString('CLIENTE PREVIEW', (string) $response->getContent());
+        $this->assertStringContainsString('PRODUTO PREVIEW', (string) $response->getContent());
+        $this->assertStringContainsString('SEMANAL', (string) $response->getContent());
+    }
+
+    public function test_funil_2_preview_email_pdf_returns_422_for_invalid_tipo_or_invalid_funil(): void
+    {
+        $fakePdfGenerator = $this->fakePdfGenerator();
+        $this->app->instance(PdfGenerator::class, $fakePdfGenerator);
+
+        $user = $this->createAuthenticatedUser();
+        $pessoaUuid = $this->createPessoaCard();
+
+        $pipelineFunil2 = $this->createPipelineRow([
+            'pessoa_uuid' => $pessoaUuid,
+            'funil' => 2,
+        ]);
+
+        $pipelineFunil3 = $this->createPipelineRow([
+            'pessoa_uuid' => $pessoaUuid,
+            'funil' => 3,
+        ]);
+
+        $this->actingAs($user, 'sanctum')
+            ->get("/api/comercial/pipelines/{$pipelineFunil2}/enviar-email/preview/tipo-invalido")
+            ->assertStatus(422)
+            ->assertJsonPath('message', 'O tipo de preview informado e invalido.');
+
+        $this->actingAs($user, 'sanctum')
+            ->get("/api/comercial/pipelines/{$pipelineFunil3}/enviar-email/preview/relacao-clientes")
+            ->assertStatus(422)
+            ->assertJsonPath('message', 'O preview do e-mail comercial so pode ser gerado quando a pipeline estiver no funil 2.');
+    }
+
+    public function test_funil_5_preview_contrato_pdf_returns_inline_pdf(): void
+    {
+        $fakePdfGenerator = $this->fakePdfGenerator();
+        $this->app->instance(PdfGenerator::class, $fakePdfGenerator);
+
+        $user = $this->createAuthenticatedUser();
+        $pessoaUuid = $this->createPessoaCard([
+            'nome' => 'CLIENTE CONTRATO PREVIEW',
+            'posto' => true,
+            'transportadora' => false,
+        ]);
+        $pipelineUuid = $this->createPipelineRow([
+            'pessoa_uuid' => $pessoaUuid,
+            'funil' => 5,
+        ]);
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->get("/api/comercial/pipelines/{$pipelineUuid}/contrato/preview");
+
+        $response->assertOk();
+        $response->assertHeader('Content-Type', 'application/pdf');
+        $response->assertHeader('Content-Disposition', "inline; filename=\"contrato-pipeline-{$pipelineUuid}.pdf\"");
+        $this->assertStringContainsString('Contrato Comercial', (string) $response->getContent());
+        $this->assertStringContainsString('CLIENTE CONTRATO PREVIEW', (string) $response->getContent());
+        $this->assertStringContainsString('Nenhum participante cadastrado para assinatura.', (string) $response->getContent());
+    }
+
+    public function test_funil_5_preview_contrato_pdf_returns_422_when_pipeline_is_not_in_funil_5(): void
+    {
+        $fakePdfGenerator = $this->fakePdfGenerator();
+        $this->app->instance(PdfGenerator::class, $fakePdfGenerator);
+
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline();
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->get("/api/comercial/pipelines/{$pipelineUuid}/contrato/preview");
+
+        $response->assertStatus(422)
+            ->assertJsonPath('message', 'O preview do contrato so pode ser gerado quando a pipeline estiver no funil 5.');
+    }
+
+    public function test_funil_5_upserts_contrato_participantes_and_creates_people(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipelineRow(['funil' => 5]);
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->putJson("/api/comercial/pipelines/{$pipelineUuid}/contrato/participantes", [
+                'participantes' => [
+                    [
+                        'tipo' => 'REPRESENTANTE_LEGAL',
+                        'nome' => 'Joao Representante',
+                        'cpf_cnpj' => '123.456.789-01',
+                        'email' => 'joao.representante@example.com',
+                    ],
+                    [
+                        'tipo' => 'FIADOR',
+                        'nome' => 'Maria Fiadora',
+                        'cpf_cnpj' => '12.345.678/0001-90',
+                        'email' => 'maria.fiadora@example.com',
+                    ],
+                ],
+            ]);
+
+        $response->assertOk()
+            ->assertJsonPath('data.pipeline_uuid', $pipelineUuid)
+            ->assertJsonCount(2, 'data.participantes')
+            ->assertJsonPath('data.participantes.0.tipo', 'REPRESENTANTE_LEGAL')
+            ->assertJsonPath('data.participantes.0.cpf_cnpj', '12345678901')
+            ->assertJsonPath('data.participantes.1.tipo', 'FIADOR')
+            ->assertJsonPath('data.participantes.1.cpf_cnpj', '12345678000190');
+
+        $representantePessoaUuid = $response->json('data.participantes.0.pessoa_uuid');
+        $fiadorPessoaUuid = $response->json('data.participantes.1.pessoa_uuid');
+
+        $this->assertDatabaseHas('crm.pessoa', [
+            'uuid' => $representantePessoaUuid,
+            'cpf_cnpj' => '12345678901',
+            'pf_pj' => 'PF',
+            'representante_legal' => true,
+        ]);
+        $this->assertDatabaseHas('crm.pessoa', [
+            'uuid' => $fiadorPessoaUuid,
+            'cpf_cnpj' => '12345678000190',
+            'pf_pj' => 'PJ',
+            'fiador' => true,
+        ]);
+        $this->assertDatabaseHas('crm.email', [
+            'pessoa_uuid' => $representantePessoaUuid,
+            'email' => 'joao.representante@example.com',
+            'principal' => true,
+            'ativo' => true,
+        ]);
+        $this->assertDatabaseHas('comercial.pipeline_contrato_participante', [
+            'pipeline_uuid' => $pipelineUuid,
+            'pessoa_uuid' => $fiadorPessoaUuid,
+            'tipo' => 'FIADOR',
+            'email' => 'maria.fiadora@example.com',
+        ]);
+    }
+
+    public function test_funil_5_upsert_contrato_participantes_reuses_existing_people_without_overwriting_data(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipelineRow(['funil' => 5]);
+        $pessoaUuid = $this->createPessoaCard([
+            'nome' => 'PESSOA EXISTENTE',
+            'cpf_cnpj' => '98765432100',
+            'pf_pj' => 'PF',
+            'fiador' => false,
+        ]);
+        $this->createPessoaEmail($pessoaUuid, 'email.existente@example.com', true);
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->putJson("/api/comercial/pipelines/{$pipelineUuid}/contrato/participantes", [
+                'participantes' => [
+                    [
+                        'tipo' => 'FIADOR',
+                        'nome' => 'Nome Snapshot',
+                        'cpf_cnpj' => '987.654.321-00',
+                        'email' => 'snapshot@example.com',
+                    ],
+                ],
+            ]);
+
+        $response->assertOk()
+            ->assertJsonPath('data.participantes.0.pessoa_uuid', $pessoaUuid)
+            ->assertJsonPath('data.participantes.0.nome', 'NOME SNAPSHOT')
+            ->assertJsonPath('data.participantes.0.email', 'snapshot@example.com');
+
+        $this->assertDatabaseHas('crm.pessoa', [
+            'uuid' => $pessoaUuid,
+            'nome' => 'PESSOA EXISTENTE',
+            'cpf_cnpj' => '98765432100',
+            'fiador' => true,
+        ]);
+        $this->assertDatabaseHas('crm.email', [
+            'pessoa_uuid' => $pessoaUuid,
+            'email' => 'email.existente@example.com',
+        ]);
+        $this->assertDatabaseMissing('crm.email', [
+            'pessoa_uuid' => $pessoaUuid,
+            'email' => 'snapshot@example.com',
+        ]);
+    }
+
+    public function test_funil_5_contrato_participantes_respects_pipeline_and_contract_status_rules(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $payload = [
+            'participantes' => [
+                [
+                    'tipo' => 'FIADOR',
+                    'nome' => 'Fiador Status',
+                    'cpf_cnpj' => '12345678909',
+                    'email' => 'fiador.status@example.com',
+                ],
+            ],
+        ];
+
+        $pipelineFunil4 = $this->createPipelineRow(['funil' => 4]);
+        $this->actingAs($user, 'sanctum')
+            ->putJson("/api/comercial/pipelines/{$pipelineFunil4}/contrato/participantes", $payload)
+            ->assertStatus(422)
+            ->assertJsonPath(
+                'message',
+                'Os participantes do contrato so podem ser gerenciados quando a pipeline estiver no funil 5.'
+            );
+
+        $pipelineInativa = $this->createPipelineRow(['funil' => 5, 'ativo' => false]);
+        $this->actingAs($user, 'sanctum')
+            ->putJson("/api/comercial/pipelines/{$pipelineInativa}/contrato/participantes", $payload)
+            ->assertStatus(422)
+            ->assertJsonPath('message', 'Os participantes do contrato so podem ser gerenciados para pipeline ativa.');
+
+        foreach (['sent', 'delivered', 'completed'] as $status) {
+            $pipelineUuid = $this->createPipelineRow(['funil' => 5]);
+            $this->createPipelineContratoRow($pipelineUuid, ['status' => $status]);
+
+            $this->actingAs($user, 'sanctum')
+                ->putJson("/api/comercial/pipelines/{$pipelineUuid}/contrato/participantes", $payload)
+                ->assertStatus(422)
+                ->assertJsonPath(
+                    'message',
+                    'Os participantes do contrato nao podem ser alterados enquanto o contrato estiver em andamento ou concluido.'
+                );
+        }
+
+        $pipelineDeclined = $this->createPipelineRow(['funil' => 5]);
+        $this->createPipelineContratoRow($pipelineDeclined, ['status' => 'declined']);
+
+        $this->actingAs($user, 'sanctum')
+            ->putJson("/api/comercial/pipelines/{$pipelineDeclined}/contrato/participantes", $payload)
+            ->assertOk()
+            ->assertJsonPath('data.participantes.0.tipo', 'FIADOR');
+    }
+
+    public function test_funil_5_deletes_contrato_participante_without_removing_crm_person(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipelineRow(['funil' => 5]);
+        $pessoaUuid = $this->createPessoaCard([
+            'nome' => 'FIADOR DELETE',
+            'cpf_cnpj' => '12345678910',
+            'pf_pj' => 'PF',
+            'fiador' => true,
+        ]);
+        $participanteUuid = $this->createContratoParticipante(
+            $pipelineUuid,
+            'FIADOR',
+            'Fiador Delete',
+            '12345678910',
+            'fiador.delete@example.com',
+            $pessoaUuid
+        );
+
+        $this->actingAs($user, 'sanctum')
+            ->deleteJson("/api/comercial/pipelines/{$pipelineUuid}/contrato/participantes/{$participanteUuid}")
+            ->assertNoContent();
+
+        $this->assertDatabaseMissing('comercial.pipeline_contrato_participante', [
+            'uuid' => $participanteUuid,
+        ]);
+        $this->assertDatabaseHas('crm.pessoa', [
+            'uuid' => $pessoaUuid,
+            'cpf_cnpj' => '12345678910',
+            'fiador' => true,
+        ]);
+        $this->assertDatabaseHas('comercial.pipeline_log', [
+            'pipeline_uuid' => $pipelineUuid,
+            'usuario_uuid' => $user->uuid,
+            'acao' => 'delete',
+            'entidade' => 'pipeline_contrato_participante',
+            'entidade_uuid' => $participanteUuid,
+        ]);
+
+        $this->actingAs($user, 'sanctum')
+            ->getJson("/api/comercial/pipelines/{$pipelineUuid}/contrato/participantes")
+            ->assertOk()
+            ->assertJsonPath('data.pipeline_uuid', $pipelineUuid)
+            ->assertJsonCount(0, 'data.participantes');
+
+        $this->actingAs($user, 'sanctum')
+            ->getJson("/api/comercial/pipelines/{$pipelineUuid}")
+            ->assertOk()
+            ->assertJsonCount(0, 'data.contrato.participantes');
+    }
+
+    public function test_funil_5_delete_contrato_participante_returns_404_when_participant_does_not_belong_to_pipeline(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipelineRow(['funil' => 5]);
+        $otherPipelineUuid = $this->createPipelineRow(['funil' => 5]);
+        $participanteUuid = $this->createContratoParticipante(
+            $otherPipelineUuid,
+            'REPRESENTANTE_LEGAL',
+            'Representante Externo',
+            '12345678912',
+            'representante.externo@example.com'
+        );
+
+        $this->actingAs($user, 'sanctum')
+            ->deleteJson("/api/comercial/pipelines/{$pipelineUuid}/contrato/participantes/{$participanteUuid}")
+            ->assertNotFound();
+    }
+
+    public function test_funil_5_delete_contrato_participante_respects_pipeline_and_contract_status_rules(): void
+    {
+        $user = $this->createAuthenticatedUser();
+
+        $pipelineFunil4 = $this->createPipelineRow(['funil' => 4]);
+        $participanteFunil4 = $this->createContratoParticipante(
+            $pipelineFunil4,
+            'FIADOR',
+            'Fiador Funil 4',
+            '12345678913',
+            'fiador.funil4@example.com'
+        );
+
+        $this->actingAs($user, 'sanctum')
+            ->deleteJson("/api/comercial/pipelines/{$pipelineFunil4}/contrato/participantes/{$participanteFunil4}")
+            ->assertStatus(422)
+            ->assertJsonPath(
+                'message',
+                'Os participantes do contrato so podem ser gerenciados quando a pipeline estiver no funil 5.'
+            );
+
+        $pipelineInativa = $this->createPipelineRow(['funil' => 5, 'ativo' => false]);
+        $participanteInativo = $this->createContratoParticipante(
+            $pipelineInativa,
+            'FIADOR',
+            'Fiador Inativo',
+            '12345678914',
+            'fiador.inativo@example.com'
+        );
+
+        $this->actingAs($user, 'sanctum')
+            ->deleteJson("/api/comercial/pipelines/{$pipelineInativa}/contrato/participantes/{$participanteInativo}")
+            ->assertStatus(422)
+            ->assertJsonPath('message', 'Os participantes do contrato so podem ser gerenciados para pipeline ativa.');
+
+        foreach (['sent' => '12345678915', 'delivered' => '12345678916', 'completed' => '12345678917'] as $status => $cpfCnpj) {
+            $pipelineUuid = $this->createPipelineRow(['funil' => 5]);
+            $participanteUuid = $this->createContratoParticipante(
+                $pipelineUuid,
+                'FIADOR',
+                'Fiador Status ' . $status,
+                $cpfCnpj,
+                'fiador.status.' . $status . '@example.com'
+            );
+            $this->createPipelineContratoRow($pipelineUuid, ['status' => $status]);
+
+            $this->actingAs($user, 'sanctum')
+                ->deleteJson("/api/comercial/pipelines/{$pipelineUuid}/contrato/participantes/{$participanteUuid}")
+                ->assertStatus(422)
+                ->assertJsonPath(
+                    'message',
+                    'Os participantes do contrato nao podem ser alterados enquanto o contrato estiver em andamento ou concluido.'
+                );
+        }
+    }
+
+    public function test_show_returns_contrato_participantes_before_contract_is_sent(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pessoaUuid = $this->createPessoaCard();
+        $this->createPessoaEndereco($pessoaUuid, 'Cuiaba', 'MT');
+        $pipelineUuid = $this->createPipelineRow([
+            'funil' => 5,
+            'pessoa_uuid' => $pessoaUuid,
+        ]);
+        $participanteUuid = $this->createContratoParticipante(
+            $pipelineUuid,
+            'REPRESENTANTE_LEGAL',
+            'Representante Show',
+            '12345678911',
+            'representante.show@example.com'
+        );
+
+        $listResponse = $this->actingAs($user, 'sanctum')
+            ->getJson("/api/comercial/pipelines/{$pipelineUuid}/contrato/participantes");
+
+        $listResponse->assertOk()
+            ->assertJsonPath('data.pipeline_uuid', $pipelineUuid)
+            ->assertJsonPath('data.participantes.0.uuid', $participanteUuid);
+
+        $this->assertIsString($listResponse->json('data.participantes.0.pessoa_uuid'));
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->getJson("/api/comercial/pipelines/{$pipelineUuid}");
+
+        $response->assertOk()
+            ->assertJsonPath('data.contrato.status', null)
+            ->assertJsonPath('data.contrato.assinado_em', null)
+            ->assertJsonPath('data.contrato.cidade', 'Cuiaba')
+            ->assertJsonPath('data.contrato.estado', 'MT')
+            ->assertJsonPath('data.contrato.participantes.0.uuid', $participanteUuid)
+            ->assertJsonPath('data.contrato.participantes.0.tipo', 'REPRESENTANTE_LEGAL')
+            ->assertJsonPath('data.contrato.participantes.0.email', 'representante.show@example.com');
+    }
+
+    public function test_funil_2_enviar_email_accepts_only_relacao_clientes_pdf(): void
+    {
+        Queue::fake();
+
+        $fakePdfGenerator = $this->fakePdfGenerator();
+        $this->app->instance(PdfGenerator::class, $fakePdfGenerator);
+
+        $user = $this->createAuthenticatedUser();
+        $pessoaUuid = $this->createPessoaCard();
+        $pipelineUuid = $this->createPipelineRow([
+            'pessoa_uuid' => $pessoaUuid,
+            'funil' => 2,
+        ]);
+        $this->createPessoaEmail($pessoaUuid, 'principal@example.com', true);
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->postJson("/api/comercial/pipelines/{$pipelineUuid}/enviar-email", [
+                'enviar_relacao_clientes_pdf' => true,
+                'enviar_apresentacao_comercial_pdf' => false,
+            ]);
+
+        $response->assertOk()
+            ->assertJsonPath('data.anexos.enviar_relacao_clientes_pdf', true)
+            ->assertJsonPath('data.anexos.enviar_apresentacao_comercial_pdf', false)
+            ->assertJsonCount(1, 'data.anexos.arquivos');
+
+        Queue::assertPushed(SendEmailJob::class, fn (SendEmailJob $job): bool => count($job->payload['attachments'] ?? []) === 1);
+    }
+
+    public function test_funil_2_enviar_email_filters_relacao_clientes_pdf_by_tipo_flags(): void
+    {
+        Queue::fake();
+
+        $fakePdfGenerator = $this->fakePdfGenerator();
+        $this->app->instance(PdfGenerator::class, $fakePdfGenerator);
+
+        $user = $this->createAuthenticatedUser();
+        $pessoaUuid = $this->createPessoaCard();
+        $pipelineUuid = $this->createPipelineRow([
+            'pessoa_uuid' => $pessoaUuid,
+            'funil' => 2,
+        ]);
+        $this->createPessoaEmail($pessoaUuid, 'principal@example.com', true);
+
+        $postoAtivoUuid = $this->createPessoaCard([
+            'nome' => 'POSTO FLAG EMAIL',
+            'posto' => true,
+            'transportadora' => false,
+            'ativo' => true,
+        ]);
+        $this->createPessoaEndereco($postoAtivoUuid, 'Cuiaba', 'MT');
+
+        $transportadoraAtivaUuid = $this->createPessoaCard([
+            'nome' => 'TRANSPORTADORA FLAG EMAIL',
+            'posto' => false,
+            'transportadora' => true,
+            'ativo' => true,
+        ]);
+        $this->createPessoaEndereco($transportadoraAtivaUuid, 'Rondonopolis', 'MT');
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->postJson("/api/comercial/pipelines/{$pipelineUuid}/enviar-email", [
+                'enviar_relacao_clientes_pdf' => true,
+                'enviar_apresentacao_comercial_pdf' => false,
+                'relacao_clientes_incluir_postos' => false,
+                'relacao_clientes_incluir_transportadoras' => true,
+            ]);
+
+        $response->assertOk()
+            ->assertJsonPath('data.anexos.relacao_clientes_incluir_postos', false)
+            ->assertJsonPath('data.anexos.relacao_clientes_incluir_transportadoras', true)
+            ->assertJsonCount(1, 'data.anexos.arquivos');
+
+        Queue::assertPushed(SendEmailJob::class, function (SendEmailJob $job): bool {
+            $attachments = $job->payload['attachments'] ?? [];
+            $relacaoContent = base64_decode($attachments[0]['content_base64'] ?? '', true);
+
+            $this->assertIsString($relacaoContent);
+            $this->assertStringContainsString('TRANSPORTADORA FLAG EMAIL', $relacaoContent);
+            $this->assertStringNotContainsString('POSTO FLAG EMAIL', $relacaoContent);
+            $this->assertStringContainsString('Transportadoras ativas', $relacaoContent);
+            $this->assertStringNotContainsString('Postos ativos', $relacaoContent);
+
+            return true;
+        });
+    }
+
+    public function test_funil_2_enviar_email_accepts_only_apresentacao_comercial_pdf(): void
+    {
+        Queue::fake();
+
+        $fakePdfGenerator = $this->fakePdfGenerator();
+        $fakePdfPageAppender = $this->fakePdfPageAppender();
+        $this->app->instance(PdfGenerator::class, $fakePdfGenerator);
+        $this->app->instance(PdfPageAppender::class, $fakePdfPageAppender);
+
+        $user = $this->createAuthenticatedUser();
+        $pessoaUuid = $this->createPessoaCard();
+        $pipelineUuid = $this->createPipelineRow([
+            'pessoa_uuid' => $pessoaUuid,
+            'funil' => 2,
+        ]);
+        $this->createPessoaEmail($pessoaUuid, 'principal@example.com', true);
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->postJson("/api/comercial/pipelines/{$pipelineUuid}/enviar-email", [
+                'enviar_relacao_clientes_pdf' => false,
+                'enviar_apresentacao_comercial_pdf' => true,
+            ]);
+
+        $response->assertOk()
+            ->assertJsonPath('data.anexos.enviar_relacao_clientes_pdf', false)
+            ->assertJsonPath('data.anexos.enviar_apresentacao_comercial_pdf', true)
+            ->assertJsonCount(1, 'data.anexos.arquivos');
+
+        Queue::assertPushed(SendEmailJob::class, function (SendEmailJob $job): bool {
+            $attachments = $job->payload['attachments'] ?? [];
+
+            return count($attachments) === 1
+                && ($attachments[0]['filename'] ?? null) === 'apresentacao-comercial-proposta.pdf';
+        });
+    }
+
+    public function test_funil_2_enviar_email_renders_html_message_without_exposing_tags_in_text_part(): void
+    {
+        Queue::fake();
+
+        $fakePdfGenerator = $this->fakePdfGenerator();
+        $fakePdfPageAppender = $this->fakePdfPageAppender();
+        $this->app->instance(PdfGenerator::class, $fakePdfGenerator);
+        $this->app->instance(PdfPageAppender::class, $fakePdfPageAppender);
+
+        $user = $this->createAuthenticatedUser();
+        $pessoaUuid = $this->createPessoaCard([
+            'nome' => 'POSTO HTML',
+        ]);
+        $pipelineUuid = $this->createPipelineRow([
+            'pessoa_uuid' => $pessoaUuid,
+            'funil' => 2,
+        ]);
+        $this->createPessoaEmail($pessoaUuid, 'principal@example.com', true);
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->postJson("/api/comercial/pipelines/{$pipelineUuid}/enviar-email", [
+                'mensagem' => '<p>Prezados(as),</p><p><strong>Segue</strong> o material comercial.</p><script>alert(1)</script>',
+            ]);
+
+        $response->assertOk();
+
+        Queue::assertPushed(SendEmailJob::class, function (SendEmailJob $job): bool {
+            $html = (string) ($job->payload['content']['html'] ?? '');
+            $text = (string) ($job->payload['content']['text'] ?? '');
+
+            $this->assertStringContainsString('<p>Prezados(as),</p>', $html);
+            $this->assertStringContainsString('<p><strong>Segue</strong> o material comercial.</p>', $html);
+            $this->assertStringNotContainsString('&lt;p&gt;', $html);
+            $this->assertStringNotContainsString('<script', $html);
+
+            $this->assertStringContainsString('Prezados(as),', $text);
+            $this->assertStringContainsString('Segue o material comercial.', $text);
+            $this->assertStringNotContainsString('<p>', $text);
+            $this->assertStringNotContainsString('<strong>', $text);
+            $this->assertStringNotContainsString('alert(1)', $text);
+
+            return true;
+        });
+    }
+
+    public function test_funil_2_enviar_email_enqueues_new_send_when_same_payload_is_sent_twice(): void
+    {
+        Queue::fake();
+
+        $fakePdfGenerator = $this->fakePdfGenerator();
+        $fakePdfPageAppender = $this->fakePdfPageAppender();
+        $this->app->instance(PdfGenerator::class, $fakePdfGenerator);
+        $this->app->instance(PdfPageAppender::class, $fakePdfPageAppender);
+
+        $user = $this->createAuthenticatedUser();
+        $pessoaUuid = $this->createPessoaCard([
+            'nome' => 'POSTO REENVIO',
+        ]);
+        $pipelineUuid = $this->createPipelineRow([
+            'pessoa_uuid' => $pessoaUuid,
+            'funil' => 2,
+        ]);
+        $this->createPessoaEmail($pessoaUuid, 'principal@example.com', true);
+
+        $payload = [
+            'assunto' => 'Apresentacao Comercial',
+            'enviar_relacao_clientes_pdf' => true,
+            'enviar_apresentacao_comercial_pdf' => true,
+            'mensagem' => '<p>Prezados(as),</p><p>Segue o material comercial conforme alinhado.</p>',
+        ];
+
+        $firstResponse = $this->actingAs($user, 'sanctum')
+            ->postJson("/api/comercial/pipelines/{$pipelineUuid}/enviar-email", $payload);
+
+        $secondResponse = $this->actingAs($user, 'sanctum')
+            ->postJson("/api/comercial/pipelines/{$pipelineUuid}/enviar-email", $payload);
+
+        $firstResponse->assertOk()
+            ->assertJsonPath('data.envio.queued', 1);
+
+        $secondResponse->assertOk()
+            ->assertJsonPath('data.envio.queued', 1);
+
+        Queue::assertPushed(SendEmailJob::class, 2);
+
+        $campaigns = DB::table('email.campaigns')->get(['correlation_id']);
+
+        $this->assertCount(2, $campaigns);
+        $this->assertNotSame($campaigns[0]->correlation_id, $campaigns[1]->correlation_id);
+    }
+
+    public function test_funil_2_preview_email_pdf_uses_transportadora_base_pdf_when_pipeline_is_transportadora(): void
+    {
+        $fakePdfGenerator = $this->fakePdfGenerator();
+        $fakePdfPageAppender = $this->fakePdfPageAppender();
+        $this->app->instance(PdfGenerator::class, $fakePdfGenerator);
+        $this->app->instance(PdfPageAppender::class, $fakePdfPageAppender);
+
+        $user = $this->createAuthenticatedUser();
+        $pessoaUuid = $this->createPessoaCard([
+            'nome' => 'CLIENTE TRANSPORTADORA',
+            'transportadora' => true,
+            'posto' => false,
+        ]);
+        $pipelineUuid = $this->createPipelineRow([
+            'pessoa_uuid' => $pessoaUuid,
+            'funil' => 2,
+        ]);
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->get("/api/comercial/pipelines/{$pipelineUuid}/enviar-email/preview/apresentacao-comercial");
+
+        $response->assertOk();
+        $this->assertStringContainsString('Apresentação Aproms Transportadora.pdf', (string) $response->getContent());
+        $this->assertStringContainsString('CLIENTE TRANSPORTADORA', (string) $response->getContent());
+    }
+
+    public function test_funil_2_enviar_email_returns_422_when_both_pdf_flags_are_false(): void
+    {
+        Queue::fake();
+
+        $user = $this->createAuthenticatedUser();
+        $pessoaUuid = $this->createPessoaCard();
+        $pipelineUuid = $this->createPipelineRow([
+            'pessoa_uuid' => $pessoaUuid,
+            'funil' => 2,
+        ]);
+        $this->createPessoaEmail($pessoaUuid, 'principal@example.com', true);
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->postJson("/api/comercial/pipelines/{$pipelineUuid}/enviar-email", [
+                'enviar_relacao_clientes_pdf' => false,
+                'enviar_apresentacao_comercial_pdf' => false,
+            ]);
+
+        $response->assertStatus(422)
+            ->assertJsonPath('message', 'Selecione ao menos um PDF para envio.');
+
+        Queue::assertNothingPushed();
+    }
+
+    public function test_funil_2_enviar_email_returns_422_when_relacao_cliente_tipo_flags_are_false(): void
+    {
+        Queue::fake();
+
+        $user = $this->createAuthenticatedUser();
+        $pessoaUuid = $this->createPessoaCard();
+        $pipelineUuid = $this->createPipelineRow([
+            'pessoa_uuid' => $pessoaUuid,
+            'funil' => 2,
+        ]);
+        $this->createPessoaEmail($pessoaUuid, 'principal@example.com', true);
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->postJson("/api/comercial/pipelines/{$pipelineUuid}/enviar-email", [
+                'enviar_relacao_clientes_pdf' => true,
+                'enviar_apresentacao_comercial_pdf' => false,
+                'relacao_clientes_incluir_postos' => false,
+                'relacao_clientes_incluir_transportadoras' => false,
+            ]);
+
+        $response->assertStatus(422)
+            ->assertJsonPath('message', 'Selecione ao menos um tipo de cliente para a relacao de clientes.');
+
+        Queue::assertNothingPushed();
+    }
+
+    public function test_funil_2_enviar_email_returns_422_without_principal_email(): void
+    {
+        Queue::fake();
+
+        $user = $this->createAuthenticatedUser();
+        $pessoaUuid = $this->createPessoaCard();
+        $pipelineUuid = $this->createPipelineRow([
+            'pessoa_uuid' => $pessoaUuid,
+            'funil' => 2,
+        ]);
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->postJson("/api/comercial/pipelines/{$pipelineUuid}/enviar-email", []);
+
+        $response->assertStatus(422)
+            ->assertJsonPath('message', 'Nenhum e-mail principal ativo foi encontrado para a pessoa da pipeline.');
+
+        Queue::assertNothingPushed();
+    }
+
+    public function test_funil_2_enviar_email_returns_422_outside_funil_2_or_when_pipeline_is_inactive(): void
+    {
+        Queue::fake();
+
+        $user = $this->createAuthenticatedUser();
+        $pessoaUuid = $this->createPessoaCard();
+        $this->createPessoaEmail($pessoaUuid, 'principal@example.com', true);
+
+        $pipelineForaDoFunil = $this->createPipelineRow([
+            'pessoa_uuid' => $pessoaUuid,
+            'funil' => 3,
+        ]);
+
+        $pipelineInativa = $this->createPipelineRow([
+            'pessoa_uuid' => $pessoaUuid,
+            'funil' => 2,
+            'ativo' => false,
+        ]);
+
+        $this->actingAs($user, 'sanctum')
+            ->postJson("/api/comercial/pipelines/{$pipelineForaDoFunil}/enviar-email", [])
+            ->assertStatus(422)
+            ->assertJsonPath('message', 'O e-mail comercial so pode ser enviado quando a pipeline estiver no funil 2.');
+
+        $this->actingAs($user, 'sanctum')
+            ->postJson("/api/comercial/pipelines/{$pipelineInativa}/enviar-email", [])
+            ->assertStatus(422)
+            ->assertJsonPath('message', 'O e-mail comercial so pode ser enviado para pipeline ativa.');
+
+        Queue::assertNothingPushed();
+    }
+
     public function test_update_returns_422_when_pipeline_is_not_in_funil_4(): void
     {
         $user = $this->createAuthenticatedUser();
@@ -1160,21 +2351,23 @@ class PipelineCrudTest extends TestCase
 
         $response = $this->actingAs($user, 'sanctum')->postJson("/api/comercial/pipelines/{$pipelineUuid}/produtos", [
             'produto_servicos_uuid' => $produtoUuid,
-            'plano_pagamento_uuid' => $planoUuid,
             'tipo_faturamento_uuid' => $tipoFaturamentoUuid,
             'taxa' => 5.25,
+            'taxa_pagamento_agencia' => 1.75,
             ...$financialConfig,
         ]);
 
         $response->assertCreated()
             ->assertJsonPath('data.nome', 'PRODUTO A')
             ->assertJsonPath('data.taxa', 5.25)
+            ->assertJsonPath('data.taxa_pagamento_agencia', 1.75)
             ->assertJsonPath('data.tipo_faturamento', 'SEMANAL')
-            ->assertJsonPath('data.plano_pagamento', 'PLANO A')
-            ->assertJsonPath('data.historico_uuid_lancamento', $financialConfig['historico_uuid_lancamento'])
-            ->assertJsonPath('data.conta_fluxo_uuid_consumo', $financialConfig['conta_fluxo_uuid_consumo'])
-            ->assertJsonPath('data.autor', $user->nome)
-            ->assertJsonPath('data.data', now()->format('Y-m-d'));
+            ->assertJsonPath('data.autor', $user->nome);
+
+        $this->assertMatchesRegularExpression(
+            '/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/',
+            (string) $response->json('data.data')
+        );
 
         $pipelineProdutoUuid = $response->json('data.uuid');
 
@@ -1186,17 +2379,9 @@ class PipelineCrudTest extends TestCase
 
         $this->assertDatabaseHas('comercial.pipeline_produto_detalhe', [
             'pipeline_produto_uuid' => $pipelineProdutoUuid,
-            'plano_pagamento_uuid' => $planoUuid,
             'tipo_faturamento_uuid' => $tipoFaturamentoUuid,
             'taxa' => 5.25,
-            'historico_uuid_lancamento' => $financialConfig['historico_uuid_lancamento'],
-            'categoria_financeira_uuid_lancamento' => $financialConfig['categoria_financeira_uuid_lancamento'],
-            'centro_custo_uuid_lancamento' => $financialConfig['centro_custo_uuid_lancamento'],
-            'conta_fluxo_uuid_lancamento' => $financialConfig['conta_fluxo_uuid_lancamento'],
-            'historico_uuid_consumo' => $financialConfig['historico_uuid_consumo'],
-            'categoria_financeira_uuid_consumo' => $financialConfig['categoria_financeira_uuid_consumo'],
-            'centro_custo_uuid_consumo' => $financialConfig['centro_custo_uuid_consumo'],
-            'conta_fluxo_uuid_consumo' => $financialConfig['conta_fluxo_uuid_consumo'],
+            'taxa_pagamento_agencia' => 1.75,
         ]);
 
         $this->assertDatabaseHas('comercial.pipeline_log', [
@@ -1236,14 +2421,157 @@ class PipelineCrudTest extends TestCase
 
         $response = $this->actingAs($user, 'sanctum')->postJson("/api/comercial/pipelines/{$pipelineUuid}/produtos", [
             'produto_servicos_uuid' => $produtoUuid,
-            'plano_pagamento_uuid' => $planoUuid,
             'tipo_faturamento_uuid' => $tipoFaturamentoUuid,
             'taxa' => 7.50,
+            'taxa_pagamento_agencia' => 1.75,
             ...$financialConfig,
         ]);
 
         $response->assertStatus(422)
             ->assertJsonPath('message', 'Nao e permitido repetir o mesmo produto/servico na pipeline.');
+    }
+
+    public function test_funil_2_store_produto_returns_422_when_tipo_faturamento_has_no_plano_configurado(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline();
+        $this->advanceFunil($user, $pipelineUuid, 2);
+
+        $empresaUuid = $this->createEmpresa();
+        $produtoUuid = $this->createProdutoServico($empresaUuid, 'PRODUTO LEGADO');
+        $tipoFaturamentoUuid = $this->createTipoFaturamento();
+        $financialConfig = $this->defaultFinancialConfig();
+
+        DB::table('comercial.tipo_faturamento_dias')->insert([
+            'uuid' => (string) Str::uuid(),
+            'tipo_faturamento_uuid' => $tipoFaturamentoUuid,
+            'plano_pagamento_uuid' => null,
+            'dias' => 2,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $response = $this->actingAs($user, 'sanctum')->postJson("/api/comercial/pipelines/{$pipelineUuid}/produtos", [
+            'produto_servicos_uuid' => $produtoUuid,
+            'tipo_faturamento_uuid' => $tipoFaturamentoUuid,
+            'taxa' => 7.50,
+            'taxa_pagamento_agencia' => 1.75,
+            ...$financialConfig,
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJsonPath(
+                'message',
+                'O tipo de faturamento informado nao possui plano de pagamento configurado em todos os dias.'
+            );
+    }
+
+    public function test_funil_2_store_produto_allows_missing_taxa_pagamento_agencia_for_posto_pipeline(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline([
+            'transportadora' => false,
+            'posto' => true,
+        ]);
+        $this->advanceFunil($user, $pipelineUuid, 2);
+
+        $empresaUuid = $this->createEmpresa();
+        $produtoUuid = $this->createProdutoServico($empresaUuid, 'PRODUTO POSTO SEM TAXA AGENCIA');
+        $tipoFaturamentoUuid = $this->createTipoFaturamentoRow('SEMANAL', [2, 5]);
+
+        $response = $this->actingAs($user, 'sanctum')->postJson("/api/comercial/pipelines/{$pipelineUuid}/produtos", [
+            'produto_servicos_uuid' => $produtoUuid,
+            'tipo_faturamento_uuid' => $tipoFaturamentoUuid,
+            'taxa' => 7.50,
+        ]);
+
+        $response->assertCreated()
+            ->assertJsonPath('data.nome', 'PRODUTO POSTO SEM TAXA AGENCIA')
+            ->assertJsonPath('data.taxa', 7.5)
+            ->assertJsonPath('data.taxa_pagamento_agencia', null);
+
+        $this->assertDatabaseHas('comercial.pipeline_produto_detalhe', [
+            'pipeline_produto_uuid' => $response->json('data.uuid'),
+            'tipo_faturamento_uuid' => $tipoFaturamentoUuid,
+            'taxa' => 7.50,
+            'taxa_pagamento_agencia' => null,
+        ]);
+    }
+
+    public function test_funil_2_store_produto_ignores_taxa_pagamento_agencia_for_posto_pipeline(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline([
+            'transportadora' => false,
+            'posto' => true,
+        ]);
+        $this->advanceFunil($user, $pipelineUuid, 2);
+
+        $empresaUuid = $this->createEmpresa();
+        $produtoUuid = $this->createProdutoServico($empresaUuid, 'PRODUTO POSTO IGNORA TAXA AGENCIA');
+        $tipoFaturamentoUuid = $this->createTipoFaturamentoRow('SEMANAL', [2, 5]);
+
+        $response = $this->actingAs($user, 'sanctum')->postJson("/api/comercial/pipelines/{$pipelineUuid}/produtos", [
+            'produto_servicos_uuid' => $produtoUuid,
+            'tipo_faturamento_uuid' => $tipoFaturamentoUuid,
+            'taxa' => 7.50,
+            'taxa_pagamento_agencia' => 1.75,
+        ]);
+
+        $response->assertCreated()
+            ->assertJsonPath('data.nome', 'PRODUTO POSTO IGNORA TAXA AGENCIA')
+            ->assertJsonPath('data.taxa', 7.5)
+            ->assertJsonPath('data.taxa_pagamento_agencia', null);
+
+        $this->assertDatabaseHas('comercial.pipeline_produto_detalhe', [
+            'pipeline_produto_uuid' => $response->json('data.uuid'),
+            'tipo_faturamento_uuid' => $tipoFaturamentoUuid,
+            'taxa' => 7.50,
+            'taxa_pagamento_agencia' => null,
+        ]);
+    }
+
+    public function test_funil_2_store_produto_returns_422_when_taxa_pagamento_agencia_is_missing_for_transportadora_pipeline(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline();
+        $this->advanceFunil($user, $pipelineUuid, 2);
+
+        $empresaUuid = $this->createEmpresa();
+        $produtoUuid = $this->createProdutoServico($empresaUuid, 'PRODUTO SEM TAXA AGENCIA');
+        $tipoFaturamentoUuid = $this->createTipoFaturamentoRow('SEMANAL', [2, 5]);
+
+        $response = $this->actingAs($user, 'sanctum')->postJson("/api/comercial/pipelines/{$pipelineUuid}/produtos", [
+            'produto_servicos_uuid' => $produtoUuid,
+            'tipo_faturamento_uuid' => $tipoFaturamentoUuid,
+            'taxa' => 7.50,
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['taxa_pagamento_agencia']);
+    }
+
+    public function test_funil_2_store_produto_returns_422_when_taxa_pagamento_agencia_is_invalid(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline();
+        $this->advanceFunil($user, $pipelineUuid, 2);
+
+        $empresaUuid = $this->createEmpresa();
+        $produtoUuid = $this->createProdutoServico($empresaUuid, 'PRODUTO TAXA INVALIDA');
+        $tipoFaturamentoUuid = $this->createTipoFaturamentoRow('SEMANAL', [2, 5]);
+        $financialConfig = $this->defaultFinancialConfig();
+
+        $response = $this->actingAs($user, 'sanctum')->postJson("/api/comercial/pipelines/{$pipelineUuid}/produtos", [
+            'produto_servicos_uuid' => $produtoUuid,
+            'tipo_faturamento_uuid' => $tipoFaturamentoUuid,
+            'taxa' => 7.50,
+            'taxa_pagamento_agencia' => 'invalida',
+            ...$financialConfig,
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['taxa_pagamento_agencia']);
     }
 
     public function test_funil_2_destroy_produto_soft_deletes_specific_item_and_logs_delete(): void
@@ -1315,6 +2643,8 @@ class PipelineCrudTest extends TestCase
             'parecer_juridico' => 'Sem restricoes documentais',
             'analise_risco' => 'Risco baixo',
             'analise_contabil' => 'Balanco patrimonial compativel com a operacao.',
+            'limite_desejado' => '150000.00',
+            'parecer_analise' => 'APROVADO',
             'observacoes_finais' => 'Ajustar documento social',
             'referencias_comerciais' => json_encode([
                 [
@@ -1341,6 +2671,9 @@ class PipelineCrudTest extends TestCase
         $response->assertOk()
             ->assertJsonPath('data.funil', 4)
             ->assertJsonPath('data.analise_credito.analise_contabil', 'Balanco patrimonial compativel com a operacao.')
+            ->assertJsonPath('data.analise_credito.limite_desejado', '150000.00')
+            ->assertJsonPath('data.analise_credito.parecer_analise', 'APROVADO')
+            ->assertJsonPath('data.analise_credito.observacoes_finais', 'Ajustar documento social')
             ->assertJsonPath('data.analise_credito.parecer_alta_direcao', null)
             ->assertJsonCount(1, 'data.analise_credito.referencias_comerciais')
             ->assertJsonCount(1, 'data.analise_credito.anexos.analise_financeira')
@@ -1356,7 +2689,17 @@ class PipelineCrudTest extends TestCase
             'uuid' => $analiseCreditoUuid,
             'pipeline_uuid' => $pipelineUuid,
             'analise_contabil' => 'Balanco patrimonial compativel com a operacao.',
+            'limite_desejado' => '150000.00',
+            'parecer_analise' => 'APROVADO',
         ]);
+
+        $this->assertDatabaseHas('comercial.pipeline', [
+            'uuid' => $pipelineUuid,
+            'funil' => 4,
+            'ativo' => true,
+        ]);
+
+        $this->assertDatabaseCount('faturamento.parametros_fatura', 0);
 
         $analiseFinanceiraUuid = DB::table('comercial.analise_credito_anexo')
             ->where('analise_credito_uuid', $analiseCreditoUuid)
@@ -1421,6 +2764,9 @@ class PipelineCrudTest extends TestCase
             ->assertJsonPath('data.documentos.0.tipo_uuid', $tipoUuid)
             ->assertJsonPath('data.documentos.0.arquivos.0.uuid', $documentoUuid)
             ->assertJsonPath('data.analise_credito.analise_contabil', 'Balanco patrimonial compativel com a operacao.')
+            ->assertJsonPath('data.analise_credito.limite_desejado', '150000.00')
+            ->assertJsonPath('data.analise_credito.parecer_analise', 'APROVADO')
+            ->assertJsonPath('data.analise_credito.observacoes_finais', 'Ajustar documento social')
             ->assertJsonPath('data.analise_credito.anexos.analise_financeira.0', $analiseFinanceiraUuid)
             ->assertJsonPath('data.analise_credito.anexos.parecer_juridico.0', $parecerJuridicoUuid)
             ->assertJsonPath('data.analise_credito.anexos.analise_risco.0', $analiseRiscoUuid)
@@ -1502,6 +2848,225 @@ class PipelineCrudTest extends TestCase
             );
     }
 
+    public function test_funil_4_update_persists_parecer_analise_without_advancing_pipeline_or_effectivating(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline();
+        $this->advanceFunil($user, $pipelineUuid, 2);
+        $this->advanceFunil($user, $pipelineUuid, 3);
+        $this->advanceFunil($user, $pipelineUuid, 4);
+
+        $transacoesAntes = DB::table('comercial.transacoes_funil')
+            ->where('pipeline_uuid', $pipelineUuid)
+            ->count();
+
+        $response = $this->actingAs($user, 'sanctum')->putJson("/api/comercial/pipelines/{$pipelineUuid}", [
+            'limite_desejado' => '99999.99',
+            'parecer_analise' => 'APROVADO',
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('data.funil', 4)
+            ->assertJsonPath('data.ativo', true)
+            ->assertJsonPath('data.analise_credito.limite_desejado', '99999.99')
+            ->assertJsonPath('data.analise_credito.parecer_analise', 'APROVADO')
+            ->assertJsonPath('data.analise_credito.parecer_alta_direcao', null);
+
+        $this->assertDatabaseHas('comercial.pipeline', [
+            'uuid' => $pipelineUuid,
+            'funil' => 4,
+            'ativo' => true,
+        ]);
+
+        $this->assertDatabaseHas('comercial.analise_credito', [
+            'pipeline_uuid' => $pipelineUuid,
+            'limite_desejado' => '99999.99',
+            'parecer_analise' => 'APROVADO',
+        ]);
+
+        $this->assertSame(
+            $transacoesAntes,
+            DB::table('comercial.transacoes_funil')
+                ->where('pipeline_uuid', $pipelineUuid)
+                ->count()
+        );
+
+        $this->assertDatabaseCount('faturamento.parametros_fatura', 0);
+    }
+
+    public function test_funil_4_update_notifies_active_responsaveis_alta_direcao_with_analysis_summary(): void
+    {
+        Queue::fake();
+
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline([
+            'nome' => 'POSTO TESTE',
+        ]);
+        $this->advanceFunil($user, $pipelineUuid, 2);
+        $this->advanceFunil($user, $pipelineUuid, 3);
+        $this->advanceFunil($user, $pipelineUuid, 4);
+
+        $this->createResponsavelAltaDirecao([
+            'nome' => 'DIRETORIA UM',
+            'email' => 'diretoria1@example.com',
+        ]);
+        $this->createResponsavelAltaDirecao([
+            'nome' => 'DIRETORIA DOIS',
+            'email' => 'diretoria2@example.com',
+        ]);
+
+        $response = $this->actingAs($user, 'sanctum')->putJson("/api/comercial/pipelines/{$pipelineUuid}", [
+            'limite_desejado' => '150000.00',
+            'parecer_analise' => 'APROVADO',
+            'observacoes_finais' => 'Aguardando deliberacao final da alta direcao.',
+        ]);
+
+        $response->assertOk();
+
+        Queue::assertPushed(SendEmailJob::class, 2);
+        Queue::assertPushed(SendEmailJob::class, function (SendEmailJob $job) use ($pipelineUuid): bool {
+            $html = (string) ($job->payload['content']['html'] ?? '');
+            $text = (string) ($job->payload['content']['text'] ?? '');
+
+            $this->assertStringContainsString('POSTO TESTE', $html);
+            $this->assertStringContainsString($pipelineUuid, $html);
+            $this->assertStringContainsString('150000.00', $html);
+            $this->assertStringContainsString('APROVADO', $html);
+            $this->assertStringContainsString('Aguardando deliberacao final da alta direcao.', $html);
+            $this->assertStringContainsString('POSTO TESTE', $text);
+            $this->assertStringContainsString($pipelineUuid, $text);
+            $this->assertStringContainsString('150000.00', $text);
+            $this->assertStringContainsString('APROVADO', $text);
+            $this->assertStringContainsString('Aguardando deliberacao final da alta direcao.', $text);
+
+            return in_array($job->payload['recipient']['email'], ['diretoria1@example.com', 'diretoria2@example.com'], true);
+        });
+    }
+
+    public function test_funil_4_update_does_not_notify_inactive_responsaveis_alta_direcao(): void
+    {
+        Queue::fake();
+
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline();
+        $this->advanceFunil($user, $pipelineUuid, 2);
+        $this->advanceFunil($user, $pipelineUuid, 3);
+        $this->advanceFunil($user, $pipelineUuid, 4);
+
+        $this->createResponsavelAltaDirecao([
+            'nome' => 'ATIVO',
+            'email' => 'ativo@example.com',
+            'ativo' => true,
+        ]);
+        $this->createResponsavelAltaDirecao([
+            'nome' => 'INATIVO',
+            'email' => 'inativo@example.com',
+            'ativo' => false,
+        ]);
+
+        $response = $this->actingAs($user, 'sanctum')->putJson("/api/comercial/pipelines/{$pipelineUuid}", [
+            'parecer_analise' => 'REPROVADO',
+        ]);
+
+        $response->assertOk();
+
+        Queue::assertPushed(SendEmailJob::class, 1);
+        Queue::assertPushed(SendEmailJob::class, fn (SendEmailJob $job): bool => $job->payload['recipient']['email'] === 'ativo@example.com');
+        Queue::assertNotPushed(SendEmailJob::class, fn (SendEmailJob $job): bool => $job->payload['recipient']['email'] === 'inativo@example.com');
+    }
+
+    public function test_funil_4_update_notifies_again_on_new_update(): void
+    {
+        Queue::fake();
+
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline();
+        $this->advanceFunil($user, $pipelineUuid, 2);
+        $this->advanceFunil($user, $pipelineUuid, 3);
+        $this->advanceFunil($user, $pipelineUuid, 4);
+
+        $this->createResponsavelAltaDirecao([
+            'nome' => 'RESPONSAVEL RECORRENTE',
+            'email' => 'recorrente@example.com',
+        ]);
+
+        $this->actingAs($user, 'sanctum')->putJson("/api/comercial/pipelines/{$pipelineUuid}", [
+            'parecer_analise' => 'APROVADO',
+        ])->assertOk();
+
+        $this->actingAs($user, 'sanctum')->putJson("/api/comercial/pipelines/{$pipelineUuid}", [
+            'observacoes_finais' => 'Segunda atualizacao da analise.',
+        ])->assertOk();
+
+        Queue::assertPushed(SendEmailJob::class, 2);
+    }
+
+    public function test_funil_4_update_with_no_active_responsaveis_does_not_queue_notifications(): void
+    {
+        Queue::fake();
+
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline();
+        $this->advanceFunil($user, $pipelineUuid, 2);
+        $this->advanceFunil($user, $pipelineUuid, 3);
+        $this->advanceFunil($user, $pipelineUuid, 4);
+
+        $this->createResponsavelAltaDirecao([
+            'nome' => 'APENAS INATIVO',
+            'email' => 'apenas-inativo@example.com',
+            'ativo' => false,
+        ]);
+
+        $response = $this->actingAs($user, 'sanctum')->putJson("/api/comercial/pipelines/{$pipelineUuid}", [
+            'limite_desejado' => '99999.99',
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('data.analise_credito.limite_desejado', '99999.99');
+
+        Queue::assertNothingPushed();
+    }
+
+    public function test_funil_4_update_returns_422_for_invalid_parecer_analise(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline();
+        $this->advanceFunil($user, $pipelineUuid, 2);
+        $this->advanceFunil($user, $pipelineUuid, 3);
+        $this->advanceFunil($user, $pipelineUuid, 4);
+
+        $response = $this->actingAs($user, 'sanctum')->putJson("/api/comercial/pipelines/{$pipelineUuid}", [
+            'parecer_analise' => 'PENDENTE',
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors('parecer_analise')
+            ->assertJsonPath(
+                'errors.parecer_analise.0',
+                'O parecer da analise deve ser APROVADO ou REPROVADO.'
+            );
+    }
+
+    public function test_funil_4_update_returns_422_for_invalid_limite_desejado(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline();
+        $this->advanceFunil($user, $pipelineUuid, 2);
+        $this->advanceFunil($user, $pipelineUuid, 3);
+        $this->advanceFunil($user, $pipelineUuid, 4);
+
+        $response = $this->actingAs($user, 'sanctum')->putJson("/api/comercial/pipelines/{$pipelineUuid}", [
+            'limite_desejado' => 'invalido',
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors('limite_desejado')
+            ->assertJsonPath(
+                'errors.limite_desejado.0',
+                'O limite desejado deve ser um numero valido.'
+            );
+    }
+
     public function test_funil_4_update_returns_422_when_pipeline_is_inactive(): void
     {
         $user = $this->createAuthenticatedUser();
@@ -1566,9 +3131,9 @@ class PipelineCrudTest extends TestCase
         $this->assertDatabaseHas('faturamento.parametros_fatura', [
             'pessoa_uuid' => $pessoaUuid,
             'produto_servicos_uuid' => $produtoUuid,
-            'plano_pagamento_uuid' => $planoUuid,
             'tipo_faturamento_uuid' => $tipoUuid,
             'taxa' => '2.75',
+            'taxa_pagamento_agencia' => $this->defaultTaxaPagamentoAgencia(),
             'ativo' => true,
         ]);
     }
@@ -1637,6 +3202,180 @@ class PipelineCrudTest extends TestCase
 
         $response->assertStatus(422)
             ->assertJsonPath('message', 'A pipeline so pode voltar de funil ate a etapa de Analise de Credito.');
+    }
+
+    public function test_funil_5_enviar_contrato_envia_para_docusign_e_persiste_registro(): void
+    {
+        Storage::fake((string) config('filesystems.default', 'local'));
+
+        $fakePdfGenerator = $this->fakePdfGenerator();
+        $this->app->instance(PdfGenerator::class, $fakePdfGenerator);
+
+        $docusign = Mockery::mock(DocusignService::class);
+        $docusign->shouldReceive('createEnvelope')
+            ->once()
+            ->withArgs(function (string $pdfBinary, string $filename, string $subject, array $signatarios): bool {
+                $this->assertStringContainsString('Contrato Comercial', $pdfBinary);
+                $this->assertSame(2, count($signatarios));
+                $this->assertSame('representante.assinante@example.com', $signatarios[0]['email']);
+                $this->assertSame('fiador.assinante@example.com', $signatarios[1]['email']);
+                $this->assertSame('REPRESENTANTE_LEGAL', $signatarios[0]['tipo']);
+                $this->assertSame('FIADOR', $signatarios[1]['tipo']);
+                $this->assertSame('contrato-pipeline-', substr($filename, 0, 18));
+                $this->assertStringContainsString('Contrato Comercial', $subject);
+
+                return true;
+            })
+            ->andReturn([
+                'envelope_id' => 'env-contrato-001',
+                'status' => 'sent',
+            ]);
+        $this->app->instance(DocusignService::class, $docusign);
+
+        $user = $this->createAuthenticatedUser();
+        $pessoaUuid = $this->createPessoaCard([
+            'nome' => 'CLIENTE CONTRATO',
+            'posto' => true,
+            'transportadora' => false,
+        ]);
+        $pipelineUuid = $this->createPipelineRow([
+            'pessoa_uuid' => $pessoaUuid,
+            'funil' => 5,
+        ]);
+
+        $this->createPessoaEmail($pessoaUuid, 'cliente.principal@example.com', true);
+        $socioUuid = $this->createSocioPessoa('SOCIO ASSINANTE');
+        $this->createPessoaEmail($socioUuid, 'socio.principal@example.com', true);
+        $this->createSocioVinculo($pessoaUuid, $socioUuid, 25);
+        $this->createContratoParticipante(
+            $pipelineUuid,
+            'FIADOR',
+            'Fiador Assinante',
+            '12345678912',
+            'fiador.assinante@example.com'
+        );
+        $this->createContratoParticipante(
+            $pipelineUuid,
+            'REPRESENTANTE_LEGAL',
+            'Representante Assinante',
+            '12345678913',
+            'representante.assinante@example.com'
+        );
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->postJson("/api/comercial/pipelines/{$pipelineUuid}/contrato/enviar");
+
+        $response->assertOk()
+            ->assertJsonPath('data.pipeline_uuid', $pipelineUuid)
+            ->assertJsonPath('data.envelope_id', 'env-contrato-001')
+            ->assertJsonPath('data.status', 'sent');
+
+        $this->assertDatabaseHas('comercial.pipeline_contrato', [
+            'pipeline_uuid' => $pipelineUuid,
+            'envelope_id' => 'env-contrato-001',
+            'status' => 'sent',
+        ]);
+
+        $arquivoPath = DB::table('comercial.pipeline_contrato')
+            ->where('pipeline_uuid', $pipelineUuid)
+            ->value('arquivo_path');
+
+        Storage::disk((string) config('filesystems.default', 'local'))
+            ->assertExists($arquivoPath);
+    }
+
+    public function test_funil_5_enviar_contrato_returns_422_without_contrato_participantes(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipelineRow(['funil' => 5]);
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->postJson("/api/comercial/pipelines/{$pipelineUuid}/contrato/enviar");
+
+        $response->assertStatus(422)
+            ->assertJsonPath('message', 'Informe ao menos um participante do contrato para enviar para assinatura.');
+    }
+
+    public function test_funil_5_enviar_contrato_returns_422_when_pipeline_is_not_in_funil_5(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline();
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->postJson("/api/comercial/pipelines/{$pipelineUuid}/contrato/enviar");
+
+        $response->assertStatus(422)
+            ->assertJsonPath('message', 'O contrato so pode ser enviado quando a pipeline estiver no funil 5.');
+    }
+
+    public function test_docusign_webhook_completed_updates_contract_and_advances_pipeline_to_funil_6(): void
+    {
+        Http::fake();
+
+        $pipelineUuid = $this->createPipelineRow([
+            'funil' => 5,
+        ]);
+        $contratoUuid = $this->createPipelineContratoRow($pipelineUuid, [
+            'envelope_id' => 'env-webhook-001',
+            'status' => 'sent',
+            'assinado_em' => null,
+        ]);
+
+        $response = $this->postJson('/api/comercial/docusign/webhook', [
+            'envelopeId' => 'env-webhook-001',
+            'status' => 'completed',
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('data.updated', true)
+            ->assertJsonPath('data.pipeline_uuid', $pipelineUuid)
+            ->assertJsonPath('data.status', 'completed');
+
+        $this->assertDatabaseHas('comercial.pipeline_contrato', [
+            'uuid' => $contratoUuid,
+            'pipeline_uuid' => $pipelineUuid,
+            'status' => 'completed',
+        ]);
+
+        $this->assertNotNull(
+            DB::table('comercial.pipeline_contrato')->where('uuid', $contratoUuid)->value('assinado_em')
+        );
+
+        $this->assertDatabaseHas('comercial.pipeline', [
+            'uuid' => $pipelineUuid,
+            'funil' => 6,
+        ]);
+
+        $this->assertDatabaseHas('comercial.transacoes_funil', [
+            'pipeline_uuid' => $pipelineUuid,
+            'funil' => 6,
+        ]);
+    }
+
+    public function test_show_returns_contrato_block_when_pipeline_has_contract(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pessoaUuid = $this->createPessoaCard();
+        $this->createPessoaEndereco($pessoaUuid, 'Rondonopolis', 'MT');
+        $pipelineUuid = $this->createPipelineRow([
+            'funil' => 5,
+            'pessoa_uuid' => $pessoaUuid,
+        ]);
+        $signedAt = Carbon::parse('2026-04-16 14:30:00');
+
+        $this->createPipelineContratoRow($pipelineUuid, [
+            'status' => 'completed',
+            'assinado_em' => $signedAt,
+        ]);
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->getJson("/api/comercial/pipelines/{$pipelineUuid}");
+
+        $response->assertOk()
+            ->assertJsonPath('data.contrato.status', 'completed')
+            ->assertJsonPath('data.contrato.assinado_em', $signedAt->toISOString())
+            ->assertJsonPath('data.contrato.cidade', 'Rondonopolis')
+            ->assertJsonPath('data.contrato.estado', 'MT');
     }
 
     public function test_funil_4_parecer_route_requires_motivo_reprovacao_and_inactivates_pipeline_when_reprovado(): void
@@ -1757,7 +3496,6 @@ class PipelineCrudTest extends TestCase
         $oldParametroUuid = $this->createParametroFaturaRow([
             'pessoa_uuid' => $pessoaUuid,
             'produto_servicos_uuid' => $produtoA,
-            'plano_pagamento_uuid' => $planoB,
             'tipo_faturamento_uuid' => $tipoB,
             'taxa' => '1.25',
             'ativo' => true,
@@ -1783,18 +3521,18 @@ class PipelineCrudTest extends TestCase
         $this->assertDatabaseHas('faturamento.parametros_fatura', [
             'pessoa_uuid' => $pessoaUuid,
             'produto_servicos_uuid' => $produtoA,
-            'plano_pagamento_uuid' => $planoA,
             'tipo_faturamento_uuid' => $tipoA,
             'taxa' => '4.50',
+            'taxa_pagamento_agencia' => $this->defaultTaxaPagamentoAgencia(),
             'ativo' => true,
         ]);
 
         $this->assertDatabaseHas('faturamento.parametros_fatura', [
             'pessoa_uuid' => $pessoaUuid,
             'produto_servicos_uuid' => $produtoB,
-            'plano_pagamento_uuid' => $planoB,
             'tipo_faturamento_uuid' => $tipoB,
             'taxa' => '6.75',
+            'taxa_pagamento_agencia' => $this->defaultTaxaPagamentoAgencia(),
             'ativo' => true,
         ]);
 
@@ -1805,6 +3543,54 @@ class PipelineCrudTest extends TestCase
                 ->where('ativo', true)
                 ->count()
         );
+    }
+
+    public function test_funil_4_approved_parecer_effectivates_produto_without_taxa_pagamento_agencia_for_posto_pipeline(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline([
+            'transportadora' => false,
+            'posto' => true,
+        ]);
+        $empresaUuid = $this->createEmpresa();
+        $planoUuid = $this->createPlanoPagamentoRow('30/60', 2, 30);
+        $tipoUuid = $this->createTipoFaturamentoWithDias([2, 5]);
+        $produtoUuid = $this->createProdutoServico($empresaUuid, 'ABASTECIMENTO');
+
+        $this->advanceFunil($user, $pipelineUuid, 2);
+        $pipelineProdutoUuid = $this->attachProdutoToPipeline($pipelineUuid, $produtoUuid, $planoUuid, $tipoUuid, '4.50');
+
+        DB::table('comercial.pipeline_produto_detalhe')
+            ->where('pipeline_produto_uuid', $pipelineProdutoUuid)
+            ->update([
+                'taxa_pagamento_agencia' => null,
+                'updated_at' => now(),
+            ]);
+
+        $this->advanceFunil($user, $pipelineUuid, 3);
+        $this->advanceFunil($user, $pipelineUuid, 4);
+
+        $pessoaUuid = DB::table('comercial.pipeline')->where('uuid', $pipelineUuid)->value('pessoa_uuid');
+
+        $response = $this->actingAs($user, 'sanctum')->putJson(
+            "/api/comercial/pipelines/{$pipelineUuid}/parecer-alta-direcao",
+            [
+                'parecer' => 'APROVADO',
+            ]
+        );
+
+        $response->assertOk()
+            ->assertJsonPath('data.funil', 5)
+            ->assertJsonPath('data.analise_credito.parecer_alta_direcao.parecer', 'APROVADO');
+
+        $this->assertDatabaseHas('faturamento.parametros_fatura', [
+            'pessoa_uuid' => $pessoaUuid,
+            'produto_servicos_uuid' => $produtoUuid,
+            'tipo_faturamento_uuid' => $tipoUuid,
+            'taxa' => '4.50',
+            'taxa_pagamento_agencia' => null,
+            'ativo' => true,
+        ]);
     }
 
     public function test_funil_4_approved_parecer_returns_422_when_pipeline_has_no_produtos_para_efetivar(): void
@@ -1861,7 +3647,89 @@ class PipelineCrudTest extends TestCase
         $response->assertStatus(422)
             ->assertJsonPath(
                 'message',
-                'Todos os produtos ativos da proposta devem possuir plano de pagamento, tipo de faturamento, taxa e configuracao financeira completa para efetivacao.'
+                'Todos os produtos ativos da proposta devem possuir tipo de faturamento com plano configurado em todos os dias e taxa. Para pipeline de transportadora, a taxa de pagamento da agencia tambem e obrigatoria para efetivacao.'
+            );
+
+        $this->assertDatabaseCount('faturamento.parametros_fatura', 0);
+        $this->assertDatabaseMissing('comercial.parecer_alta_direcao', [
+            'parecer' => 'APROVADO',
+        ]);
+    }
+
+    public function test_funil_4_approved_parecer_returns_422_when_transportadora_produto_has_no_taxa_pagamento_agencia(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline();
+        $empresaUuid = $this->createEmpresa();
+        $planoUuid = $this->createPlanoPagamentoRow('30/60', 2, 30);
+        $tipoUuid = $this->createTipoFaturamentoWithDias([2, 5]);
+        $produtoUuid = $this->createProdutoServico($empresaUuid, 'FRETE SEM TAXA AGENCIA');
+
+        $this->advanceFunil($user, $pipelineUuid, 2);
+        $pipelineProdutoUuid = $this->attachProdutoToPipeline($pipelineUuid, $produtoUuid, $planoUuid, $tipoUuid, '3.50');
+
+        DB::table('comercial.pipeline_produto_detalhe')
+            ->where('pipeline_produto_uuid', $pipelineProdutoUuid)
+            ->update([
+                'taxa_pagamento_agencia' => null,
+                'updated_at' => now(),
+            ]);
+
+        $this->advanceFunil($user, $pipelineUuid, 3);
+        $this->advanceFunil($user, $pipelineUuid, 4);
+
+        $response = $this->actingAs($user, 'sanctum')->putJson(
+            "/api/comercial/pipelines/{$pipelineUuid}/parecer-alta-direcao",
+            [
+                'parecer' => 'APROVADO',
+            ]
+        );
+
+        $response->assertStatus(422)
+            ->assertJsonPath(
+                'message',
+                'Todos os produtos ativos da proposta devem possuir tipo de faturamento com plano configurado em todos os dias e taxa. Para pipeline de transportadora, a taxa de pagamento da agencia tambem e obrigatoria para efetivacao.'
+            );
+
+        $this->assertDatabaseCount('faturamento.parametros_fatura', 0);
+        $this->assertDatabaseMissing('comercial.parecer_alta_direcao', [
+            'parecer' => 'APROVADO',
+        ]);
+    }
+
+    public function test_funil_4_approved_parecer_returns_422_when_tipo_faturamento_has_day_without_plano(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pipelineUuid = $this->createPipeline();
+        $empresaUuid = $this->createEmpresa();
+        $produtoUuid = $this->createProdutoServico($empresaUuid, 'DOC LEGADO');
+        $tipoUuid = $this->createTipoFaturamento();
+
+        DB::table('comercial.tipo_faturamento_dias')->insert([
+            'uuid' => (string) Str::uuid(),
+            'tipo_faturamento_uuid' => $tipoUuid,
+            'plano_pagamento_uuid' => null,
+            'dias' => 2,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->advanceFunil($user, $pipelineUuid, 2);
+        $this->attachProdutoToPipeline($pipelineUuid, $produtoUuid, $tipoUuid, '3.50');
+        $this->advanceFunil($user, $pipelineUuid, 3);
+        $this->advanceFunil($user, $pipelineUuid, 4);
+
+        $response = $this->actingAs($user, 'sanctum')->putJson(
+            "/api/comercial/pipelines/{$pipelineUuid}/parecer-alta-direcao",
+            [
+                'parecer' => 'APROVADO',
+            ]
+        );
+
+        $response->assertStatus(422)
+            ->assertJsonPath(
+                'message',
+                'Todos os produtos ativos da proposta devem possuir tipo de faturamento com plano configurado em todos os dias e taxa. Para pipeline de transportadora, a taxa de pagamento da agencia tambem e obrigatoria para efetivacao.'
             );
 
         $this->assertDatabaseCount('faturamento.parametros_fatura', 0);
@@ -2142,10 +4010,10 @@ HTML;
             ->assertOk();
     }
 
-    private function createPipeline(): string
+    private function createPipeline(array $pessoaOverrides = []): string
     {
         $user = $this->createAuthenticatedUser();
-        $pessoaUuid = $this->createPessoaElegivel();
+        $pessoaUuid = $this->createPessoaElegivel($pessoaOverrides);
         $canalUuid = $this->createCanalOrigem();
         $consultorUuid = $this->createConsultorVenda();
 
@@ -2176,9 +4044,9 @@ HTML;
         ]);
     }
 
-    private function createPessoaElegivel(): string
+    private function createPessoaElegivel(array $overrides = []): string
     {
-        return $this->createPessoaBase(true);
+        return $this->createPessoaBase(true, $overrides);
     }
 
     private function createPessoaNaoElegivel(): string
@@ -2220,7 +4088,7 @@ HTML;
         return $uuid;
     }
 
-    private function createPessoaBase(bool $elegivel): string
+    private function createPessoaBase(bool $elegivel, array $overrides = []): string
     {
         self::$sequence++;
 
@@ -2228,7 +4096,7 @@ HTML;
         $documento = str_pad((string) (20000000000000 + self::$sequence), 14, '0', STR_PAD_LEFT);
         $now = now();
 
-        DB::table('crm.pessoa')->insert([
+        DB::table('crm.pessoa')->insert(array_merge([
             'uuid' => $uuid,
             'internacional' => false,
             'ruc' => null,
@@ -2249,7 +4117,7 @@ HTML;
             'ativo' => true,
             'created_at' => $now,
             'updated_at' => $now,
-        ]);
+        ], $overrides));
 
         return $uuid;
     }
@@ -2334,12 +4202,64 @@ HTML;
         return $uuid;
     }
 
-    private function createConsultorVenda(): string
+    private function createPipelineContratoRow(string $pipelineUuid, array $overrides = []): string
     {
         $uuid = (string) Str::uuid();
         $now = now();
 
-        DB::table('comercial.consultor_venda')->insert([
+        DB::table('comercial.pipeline_contrato')->insert(array_merge([
+            'uuid' => $uuid,
+            'pipeline_uuid' => $pipelineUuid,
+            'envelope_id' => 'env-' . Str::lower(Str::random(10)),
+            'status' => 'sent',
+            'arquivo_path' => sprintf('comercial/pipeline-contrato/%s/contrato.pdf', $pipelineUuid),
+            'assinado_em' => null,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ], $overrides));
+
+        return $uuid;
+    }
+
+    private function createContratoParticipante(
+        string $pipelineUuid,
+        string $tipo,
+        string $nome,
+        string $cpfCnpj,
+        string $email,
+        ?string $pessoaUuid = null
+    ): string {
+        $uuid = (string) Str::uuid();
+        $now = now();
+        $pessoaUuid ??= $this->createPessoaCard([
+            'nome' => $nome,
+            'cpf_cnpj' => $cpfCnpj,
+            'pf_pj' => strlen($cpfCnpj) === 14 ? 'PJ' : 'PF',
+            'fiador' => $tipo === 'FIADOR',
+            'representante_legal' => $tipo === 'REPRESENTANTE_LEGAL',
+        ]);
+
+        DB::table('comercial.pipeline_contrato_participante')->insert([
+            'uuid' => $uuid,
+            'pipeline_uuid' => $pipelineUuid,
+            'pessoa_uuid' => $pessoaUuid,
+            'tipo' => $tipo,
+            'nome' => $nome,
+            'cpf_cnpj' => $cpfCnpj,
+            'email' => $email,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        return $uuid;
+    }
+
+    private function createConsultorVenda(array $overrides = []): string
+    {
+        $uuid = (string) Str::uuid();
+        $now = now();
+
+        DB::table('comercial.consultor_venda')->insert(array_merge([
             'uuid' => $uuid,
             'nome' => 'CONSULTOR ' . Str::upper(Str::random(5)),
             'ativo' => true,
@@ -2347,7 +4267,25 @@ HTML;
             'email' => 'consultor.' . Str::lower(Str::random(5)) . '@example.com',
             'created_at' => $now,
             'updated_at' => $now,
-        ]);
+        ], $overrides));
+
+        return $uuid;
+    }
+
+    private function createResponsavelAltaDirecao(array $overrides = []): string
+    {
+        $uuid = (string) Str::uuid();
+        $now = now();
+
+        DB::table('comercial.responsavel_alta_direcao')->insert(array_merge([
+            'uuid' => $uuid,
+            'nome' => 'RESPONSAVEL ' . Str::upper(Str::random(5)),
+            'ativo' => true,
+            'telefone' => '65999991111',
+            'email' => 'responsavel.' . Str::lower(Str::random(5)) . '@example.com',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ], $overrides));
 
         return $uuid;
     }
@@ -2390,6 +4328,183 @@ HTML;
         return $uuid;
     }
 
+    private function createPessoaEndereco(
+        string $pessoaUuid,
+        string $cidadeNome,
+        string $estadoUf,
+        bool $principal = true,
+        bool $ativo = true
+    ): string {
+        $estado = Estado::create([
+            'uuid' => (string) Str::uuid(),
+            'nome' => 'ESTADO ' . $estadoUf . ' ' . Str::upper(Str::random(4)),
+            'uf' => $estadoUf,
+            'ativo' => true,
+        ]);
+
+        $cidade = Cidade::create([
+            'uuid' => (string) Str::uuid(),
+            'nome' => $cidadeNome,
+            'estado_id' => $estado->id,
+            'ativo' => true,
+        ]);
+
+        $uuid = (string) Str::uuid();
+        $now = now();
+
+        DB::table('crm.endereco')->insert([
+            'uuid' => $uuid,
+            'pessoa_uuid' => $pessoaUuid,
+            'tipo' => 'COMERCIAL',
+            'cep' => '78000-000',
+            'cidade_uuid' => $cidade->uuid,
+            'logradouro' => 'Rua Comercial',
+            'numero' => '100',
+            'complemento' => null,
+            'bairro' => 'Centro',
+            'principal' => $principal,
+            'ativo' => $ativo,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        return $uuid;
+    }
+
+    private function createSocioPessoa(string $nome): string
+    {
+        self::$sequence++;
+
+        $pessoaUuid = (string) Str::uuid();
+        $now = now();
+
+        DB::table('crm.pessoa')->insert([
+            'uuid' => $pessoaUuid,
+            'internacional' => false,
+            'ruc' => null,
+            'cpf_cnpj' => str_pad((string) (50000000000 + self::$sequence), 11, '0', STR_PAD_LEFT),
+            'pf_pj' => 'PF',
+            'nome' => $nome,
+            'cliente' => false,
+            'fornecedor' => false,
+            'frota' => false,
+            'motorista' => false,
+            'transportadora' => false,
+            'posto' => false,
+            'prospect' => false,
+            'socio' => true,
+            'grupo_empresarial_uuid' => null,
+            'classificacao_uuid' => null,
+            'regiao_uuid' => null,
+            'ativo' => true,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        DB::table('crm.socio')->insert([
+            'uuid' => (string) Str::uuid(),
+            'pessoa_uuid' => $pessoaUuid,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        return $pessoaUuid;
+    }
+
+    private function createQualificacaoSocio(string $nome): string
+    {
+        self::$sequence++;
+        $uuid = (string) Str::uuid();
+        $now = now();
+
+        DB::table('crm.qualificacao_socio')->insert([
+            'uuid' => $uuid,
+            'codigo' => sprintf('Q%04d', self::$sequence),
+            'nome' => $nome,
+            'ativo' => true,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        return $uuid;
+    }
+
+    private function createSocioVinculo(
+        string $pessoaJuridicaUuid,
+        string $socioPessoaUuid,
+        float $cota,
+        ?string $qualificacaoSocioUuid = null
+    ): string
+    {
+        $uuid = (string) Str::uuid();
+        $now = now();
+
+        DB::table('crm.socio_vinculo')->insert([
+            'uuid' => $uuid,
+            'pessoa_juridica_uuid' => $pessoaJuridicaUuid,
+            'pessoa_socio_uuid' => $socioPessoaUuid,
+            'qualificacao_socio_uuid' => $qualificacaoSocioUuid,
+            'cota' => $cota,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        return $uuid;
+    }
+
+    private function createSocioDocumento(string $socioPessoaUuid, string $tipo, string $usuarioUuid): string
+    {
+        $uuid = (string) Str::uuid();
+        $now = now();
+
+        DB::table('comercial.socio_documento')->insert([
+            'uuid' => $uuid,
+            'socio_pessoa_uuid' => $socioPessoaUuid,
+            'tipo' => $tipo,
+            'usuario_uuid' => $usuarioUuid,
+            'pasta' => sprintf('comercial/socio-documento/%s/%s.pdf', $socioPessoaUuid, $tipo),
+            'nome_original' => $tipo . '.pdf',
+            'disk' => (string) config('filesystems.default'),
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        return $uuid;
+    }
+
+    private function fakePdfGenerator(): PdfGenerator
+    {
+        return new class extends PdfGenerator
+        {
+            public array $receivedHtml = [];
+
+            public function generate(string $html): string
+            {
+                $this->receivedHtml[] = $html;
+
+                return 'PDF_SIMULADO::' . $html;
+            }
+        };
+    }
+
+    private function fakePdfPageAppender(): PdfPageAppender
+    {
+        return new class extends PdfPageAppender
+        {
+            public array $calls = [];
+
+            public function appendPage(string $basePdfPath, string $pagePdfBinary): string
+            {
+                $this->calls[] = [
+                    'base_pdf_path' => $basePdfPath,
+                    'page_pdf_binary' => $pagePdfBinary,
+                ];
+
+                return 'PDF_COMPOSTO::' . basename($basePdfPath) . '::' . $pagePdfBinary;
+            }
+        };
+    }
+
     private function createProdutoServico(string $empresaUuid, string $nome): string
     {
         $uuid = (string) Str::uuid();
@@ -2409,15 +4524,19 @@ HTML;
     private function attachProdutoToPipeline(
         string $pipelineUuid,
         string $produtoServicoUuid,
-        string $planoPagamentoUuid,
-        string $tipoFaturamentoUuid,
-        string $taxa,
-        ?array $financialConfig = null
+        string $legacyPlanoOuTipoFaturamentoUuid,
+        string $tipoFaturamentoUuidOuTaxa,
+        ?string $taxa = null,
+        ?array $financialConfig = null,
+        ?string $taxaPagamentoAgencia = null
     ): string {
+        $tipoFaturamentoUuid = $taxa === null
+            ? $legacyPlanoOuTipoFaturamentoUuid
+            : $tipoFaturamentoUuidOuTaxa;
+        $taxa = $taxa ?? $tipoFaturamentoUuidOuTaxa;
         $produtoUuid = (string) Str::uuid();
         $detalheUuid = (string) Str::uuid();
         $now = now();
-        $financialConfig = $financialConfig ?? $this->defaultFinancialConfig();
 
         DB::table('comercial.pipeline_produto')->insert([
             'uuid' => $produtoUuid,
@@ -2430,17 +4549,9 @@ HTML;
         DB::table('comercial.pipeline_produto_detalhe')->insert([
             'uuid' => $detalheUuid,
             'pipeline_produto_uuid' => $produtoUuid,
-            'plano_pagamento_uuid' => $planoPagamentoUuid,
             'tipo_faturamento_uuid' => $tipoFaturamentoUuid,
             'taxa' => $taxa,
-            'historico_uuid_lancamento' => $financialConfig['historico_uuid_lancamento'],
-            'categoria_financeira_uuid_lancamento' => $financialConfig['categoria_financeira_uuid_lancamento'],
-            'centro_custo_uuid_lancamento' => $financialConfig['centro_custo_uuid_lancamento'],
-            'conta_fluxo_uuid_lancamento' => $financialConfig['conta_fluxo_uuid_lancamento'],
-            'historico_uuid_consumo' => $financialConfig['historico_uuid_consumo'],
-            'categoria_financeira_uuid_consumo' => $financialConfig['categoria_financeira_uuid_consumo'],
-            'centro_custo_uuid_consumo' => $financialConfig['centro_custo_uuid_consumo'],
-            'conta_fluxo_uuid_consumo' => $financialConfig['conta_fluxo_uuid_consumo'],
+            'taxa_pagamento_agencia' => $taxaPagamentoAgencia ?? $this->defaultTaxaPagamentoAgencia(),
             'created_at' => $now,
             'updated_at' => $now,
         ]);
@@ -2546,6 +4657,7 @@ HTML;
     {
         $uuid = (string) Str::uuid();
         $now = now();
+        $defaultPlanoUuid = $this->createPlanoPagamento();
 
         DB::table('comercial.tipo_faturamento')->insert([
             'uuid' => $uuid,
@@ -2556,10 +4668,13 @@ HTML;
         ]);
 
         foreach ($dias as $dia) {
+            $diaPayload = is_array($dia) ? $dia : ['dia' => $dia];
+
             DB::table('comercial.tipo_faturamento_dias')->insert([
                 'uuid' => (string) Str::uuid(),
                 'tipo_faturamento_uuid' => $uuid,
-                'dias' => $dia,
+                'plano_pagamento_uuid' => $diaPayload['plano_pagamento_uuid'] ?? $defaultPlanoUuid,
+                'dias' => $diaPayload['dia'],
                 'created_at' => $now,
                 'updated_at' => $now,
             ]);
@@ -2572,6 +4687,7 @@ HTML;
     {
         $uuid = (string) Str::uuid();
         $now = now();
+        $defaultPlanoUuid = $this->createPlanoPagamento();
 
         DB::table('comercial.tipo_faturamento')->insert([
             'uuid' => $uuid,
@@ -2582,10 +4698,13 @@ HTML;
         ]);
 
         foreach ($dias as $dia) {
+            $diaPayload = is_array($dia) ? $dia : ['dia' => $dia];
+
             DB::table('comercial.tipo_faturamento_dias')->insert([
                 'uuid' => (string) Str::uuid(),
                 'tipo_faturamento_uuid' => $uuid,
-                'dias' => $dia,
+                'plano_pagamento_uuid' => $diaPayload['plano_pagamento_uuid'] ?? $defaultPlanoUuid,
+                'dias' => $diaPayload['dia'],
                 'created_at' => $now,
                 'updated_at' => $now,
             ]);
@@ -2636,17 +4755,18 @@ HTML;
     {
         $uuid = (string) Str::uuid();
         $financialConfig = $this->defaultFinancialConfig();
+        unset($overrides['plano_pagamento_uuid']);
 
         DB::table('faturamento.parametros_fatura')->insert(array_merge([
             'uuid' => $uuid,
             'pessoa_uuid' => $this->createPessoaElegivel(),
-            'plano_pagamento_uuid' => $this->createPlanoPagamento(),
             'produto_servicos_uuid' => $this->createProdutoServico(
                 $this->createEmpresa(),
                 'PARAMETRO ' . Str::upper(Str::random(5))
             ),
             'tipo_faturamento_uuid' => $this->createTipoFaturamento(),
             'taxa' => '1.50',
+            'taxa_pagamento_agencia' => $this->defaultTaxaPagamentoAgencia(),
             'historico_uuid_lancamento' => $financialConfig['historico_uuid_lancamento'],
             'categoria_financeira_uuid_lancamento' => $financialConfig['categoria_financeira_uuid_lancamento'],
             'centro_custo_uuid_lancamento' => $financialConfig['centro_custo_uuid_lancamento'],
@@ -2659,6 +4779,11 @@ HTML;
         ], $overrides));
 
         return $uuid;
+    }
+
+    private function defaultTaxaPagamentoAgencia(): string
+    {
+        return '1.75';
     }
 
     /**

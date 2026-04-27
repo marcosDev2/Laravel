@@ -27,6 +27,8 @@ class Pessoa extends BaseModel
         'prospect' => 'boolean',
         'socio' => 'boolean',
         'empresa' => 'boolean',
+        'fiador' => 'boolean',
+        'representante_legal' => 'boolean',
         'ativo' => 'boolean',
     ];
 
@@ -168,6 +170,10 @@ class Pessoa extends BaseModel
             $tipos[] = 'prospect';
         if ($this->socio)
             $tipos[] = 'socio';
+        if ($this->fiador)
+            $tipos[] = 'fiador';
+        if ($this->representante_legal)
+            $tipos[] = 'representante_legal';
         return $tipos;
     }
 }

@@ -21,6 +21,9 @@ class HistoricoSeeder extends Seeder
         $planoRepo = app(PlanoDeContaRepository::class);
 
         $empresas = $this->ensureEmpresas(2)->take(2);
+        $empresaMap = $empresas->mapWithKeys(fn ($empresa) => [
+            $empresa->uuid => $empresa->pessoa_uuid,
+        ])->all();
 
         if ($empresas->isEmpty()) {
             return;
@@ -37,8 +40,11 @@ class HistoricoSeeder extends Seeder
 
         $indices = $planos->pluck('uuid', 'indice')->all(); // [indice => uuid]
 
-        $historico = $historicoRepo->create([
+        $historico = \App\Models\Controladoria\Historico::query()->firstOrNew([
             'uuid' => 'a4e7b7c4-9a4a-4a7f-8c3a-1b7b3b7a2b9c',
+        ]);
+
+        $historico->fill([
             'descricao' => 'Historico de teste estatico',
             'tipo' => 1,
             'conta_debito_uuid' => $planos->first()->uuid,
@@ -46,7 +52,9 @@ class HistoricoSeeder extends Seeder
             'created_by' => null,
             'ativo' => true,
         ]);
-        $historicoRepo->attachEmpresas($historico, $empresas->pluck('uuid')->all());
+
+        $historico->save();
+        $historicoRepo->attachEmpresas($historico, $empresaMap);
 
         // create 50 historicos
         for ($i = 1; $i <= 50; $i++) {
@@ -67,6 +75,7 @@ class HistoricoSeeder extends Seeder
 
             // choose 1-3 empresas to attach
             $empresaUuids = $empresas->random(min(3, $empresas->count()))->pluck('uuid')->all();
+            $empresaSubsetMap = array_intersect_key($empresaMap, array_flip($empresaUuids));
 
             // Avoid creating exact duplicates for same empresa(s)
             $skip = false;
@@ -90,7 +99,7 @@ class HistoricoSeeder extends Seeder
                 'ativo' => true,
             ]);
 
-            $historicoRepo->attachEmpresas($historico, $empresaUuids);
+            $historicoRepo->attachEmpresas($historico, $empresaSubsetMap);
         }
     }
 }

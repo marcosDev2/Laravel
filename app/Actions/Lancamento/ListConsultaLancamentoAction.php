@@ -37,7 +37,7 @@ class ListConsultaLancamentoAction
 
             if (! isset($groups[$postoKey]['transportadoras'][$transportadoraKey])) {
                 $groups[$postoKey]['transportadoras'][$transportadoraKey] = [
-                    'cnpj_trasnportadora' => $row->cpf_cnpj_transportadora,
+                    'cpf_cnpj_transportadora' => $row->cpf_cnpj_transportadora,
                     'id_transportadora' => $row->transportadora_id,
                     'razao_social_transportadora' => $row->razao_social_transportadora,
                     'docs' => [],
@@ -80,6 +80,11 @@ class ListConsultaLancamentoAction
                 'next' => $paginator->nextPageUrl(),
             ],
         ];
+    }
+
+    public function summary(string $postoPessoaUuid, array $filters): array
+    {
+        return $this->repository->summary($filters, $postoPessoaUuid);
     }
 
     private function meta(LengthAwarePaginator $paginator): array

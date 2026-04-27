@@ -22,7 +22,7 @@ class CreateLancamentoPorHistoricoActionTest extends TestCase
     {
         $empresaRepo = $this->createMock(EmpresaRepository::class);
         $empresaRepo->expects($this->once())
-            ->method('findByUuid')
+            ->method('getByPessoaUuid')
             ->with('empresa-uuid')
             ->willReturn($this->makeEmpresa('empresa-uuid'));
 
@@ -68,7 +68,7 @@ class CreateLancamentoPorHistoricoActionTest extends TestCase
         $action = $this->makeAction($lancamentoRepo, $empresaRepo, $pessoaRepo, $historicoRepo, $planoRepo);
 
         $result = $action->execute([
-            'empresa_uuid' => 'empresa-uuid',
+            'uuid_pessoa' => 'empresa-uuid',
             'pessoa_uuid' => 'pessoa-uuid',
             'historico_uuid' => 'hist-uuid',
             'data_lancamento' => '2025-04-10',
@@ -82,7 +82,7 @@ class CreateLancamentoPorHistoricoActionTest extends TestCase
     {
         $empresaRepo = $this->createMock(EmpresaRepository::class);
         $empresaRepo->expects($this->once())
-            ->method('findByUuid')
+            ->method('getByPessoaUuid')
             ->with('empresa-uuid')
             ->willReturn($this->makeEmpresa('empresa-uuid'));
 
@@ -100,7 +100,7 @@ class CreateLancamentoPorHistoricoActionTest extends TestCase
 
         $this->expectException(DomainException::class);
         $action->execute([
-            'empresa_uuid' => 'empresa-uuid',
+            'uuid_pessoa' => 'empresa-uuid',
             'historico_uuid' => 'missing',
             'valor' => 10,
         ]);
@@ -110,7 +110,7 @@ class CreateLancamentoPorHistoricoActionTest extends TestCase
     {
         $empresaRepo = $this->createMock(EmpresaRepository::class);
         $empresaRepo->expects($this->once())
-            ->method('findByUuid')
+            ->method('getByPessoaUuid')
             ->with('empresa-uuid')
             ->willReturn($this->makeEmpresa('empresa-uuid'));
 
@@ -132,7 +132,7 @@ class CreateLancamentoPorHistoricoActionTest extends TestCase
 
         $this->expectException(DomainException::class);
         $action->execute([
-            'empresa_uuid' => 'empresa-uuid',
+            'uuid_pessoa' => 'empresa-uuid',
             'historico_uuid' => 'hist-sem-contas',
             'valor' => 10,
         ]);

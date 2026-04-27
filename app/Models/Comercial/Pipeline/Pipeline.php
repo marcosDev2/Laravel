@@ -68,6 +68,11 @@ class Pipeline extends BaseModel
         return $this->belongsTo(ConsultorVenda::class, 'consultor_venda_uuid', 'uuid');
     }
 
+    public function slaFunil(): HasOne
+    {
+        return $this->hasOne(PipelineSlaFunil::class, 'funil', 'funil');
+    }
+
     public function produtos(): HasMany
     {
         return $this->hasMany(PipelineProduto::class, 'pipeline_uuid', 'uuid');
@@ -91,6 +96,16 @@ class Pipeline extends BaseModel
     public function documentos(): HasMany
     {
         return $this->hasMany(PipelineDocumento::class, 'pipeline_uuid', 'uuid');
+    }
+
+    public function contrato(): HasOne
+    {
+        return $this->hasOne(PipelineContrato::class, 'pipeline_uuid', 'uuid');
+    }
+
+    public function contratoParticipantes(): HasMany
+    {
+        return $this->hasMany(PipelineContratoParticipante::class, 'pipeline_uuid', 'uuid');
     }
 
     public function analiseCredito(): HasOne

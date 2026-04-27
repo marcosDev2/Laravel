@@ -22,12 +22,12 @@ class HistoricoController
     {
         try {
             $perPage = (int) $request->query('per_page', 15);
-            $empresasUuid = $request->query('empresas_uuid', $request->query('empresa_uuid'));
+            $uuidPessoas = $request->query('uuid_pessoas', $request->query('uuid_pessoa'));
             $descricao = $request->query('descricao');
             $ativo = $request->query('ativo');
 
             $paginator = $action->execute(
-                $empresasUuid,
+                $uuidPessoas,
                 $perPage,
                 $request->query('tipo'),
                 $descricao,

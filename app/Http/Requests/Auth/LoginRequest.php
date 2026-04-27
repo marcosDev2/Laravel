@@ -18,6 +18,7 @@ class LoginRequest extends FormRequest
     {
         $this->merge([
             'cpf' => preg_replace('/\D/', '', (string) $this->input('cpf', '')),
+            'fcm_token' => trim((string) $this->input('fcm_token', '')),
         ]);
     }
 
@@ -31,6 +32,7 @@ class LoginRequest extends FormRequest
         return [
             'cpf' => ['required', 'string', 'cpf'],
             'password' => ['required', 'string'],
+            'fcm_token' => ['nullable', 'string', 'max:4096'],
         ];
     }
 }

@@ -36,6 +36,27 @@ class UserCrudTest extends TestCase
             'status' => true,
         ]);
 
+        $adminGroup = PermissaoGrupo::create([
+            'grupo_nome' => 'SUPER ADMIN',
+            'nivel_acesso' => 3,
+        ]);
+
+        $admin->gruposPermissao()->sync([$adminGroup->uuid]);
+
+        $adminGroup = PermissaoGrupo::create([
+            'grupo_nome' => 'SUPER ADMIN',
+            'nivel_acesso' => 3,
+        ]);
+
+        $admin->gruposPermissao()->sync([$adminGroup->uuid]);
+
+        $adminGroup = PermissaoGrupo::create([
+            'grupo_nome' => 'SUPER ADMIN',
+            'nivel_acesso' => 3,
+        ]);
+
+        $admin->gruposPermissao()->sync([$adminGroup->uuid]);
+
         User::create([
             'uuid' => (string) Str::uuid(),
             'cpf' => '22288777061',
@@ -73,22 +94,66 @@ class UserCrudTest extends TestCase
                         'uuid',
                         'pessoa_uuid',
                         'usuario_empresarial_grupo',
-                        'usuario_empresarial_grupo_resumo',
                         'usuario_permissao_grupo',
-                        'pessoas_juridicas_negadas',
-                        'pessoas_juridicas_negadas_resumo',
                         'cpf',
                         'email',
                         'nome',
                         'ativo',
                         'created_at',
-                        'deleted_at',
                     ],
                 ],
                 'links',
                 'meta',
             ])
+            ->assertJsonMissingPath('data.0.usuario_empresarial_grupo_resumo')
+            ->assertJsonMissingPath('data.0.pessoas_juridicas_negadas')
+            ->assertJsonMissingPath('data.0.pessoas_juridicas_negadas_resumo')
+            ->assertJsonMissingPath('data.0.deleted_at')
             ->assertJsonCount(4, 'data');
+    }
+
+    public function test_root_admin_can_access_index_without_explicit_route_permissions(): void
+    {
+        $root = User::create([
+            'uuid' => (string) Str::uuid(),
+            'cpf' => '11144477735',
+            'senha' => Hash::make('Admin@123'),
+            'email' => 'root@example.com',
+            'nome' => 'Root',
+            'status' => true,
+        ]);
+
+        $rootGroup = PermissaoGrupo::create([
+            'grupo_nome' => 'ROOT ADMIN',
+            'nivel_acesso' => 4,
+        ]);
+
+        $root->gruposPermissao()->sync([$rootGroup->uuid]);
+
+        User::create([
+            'uuid' => (string) Str::uuid(),
+            'cpf' => '22288777061',
+            'senha' => Hash::make('Senha@123'),
+            'email' => 'user1@example.com',
+            'nome' => 'Usuário Um',
+            'status' => true,
+        ]);
+
+        User::create([
+            'uuid' => (string) Str::uuid(),
+            'cpf' => '33344455567',
+            'senha' => Hash::make('Senha@123'),
+            'email' => 'user2@example.com',
+            'nome' => 'Usuário Dois',
+            'status' => true,
+        ]);
+
+        $response = $this->actingAs($root, 'sanctum')
+            ->getJson('/api/usuarios');
+
+        $response->assertStatus(200)
+            ->assertJsonCount(3, 'data')
+            ->assertJsonFragment(['uuid' => $root->uuid]);
     }
 
     public function test_index_filters_by_cpf(): void
@@ -101,6 +166,27 @@ class UserCrudTest extends TestCase
             'nome' => 'Admin',
             'status' => true,
         ]);
+
+        $adminGroup = PermissaoGrupo::create([
+            'grupo_nome' => 'SUPER ADMIN',
+            'nivel_acesso' => 3,
+        ]);
+
+        $admin->gruposPermissao()->sync([$adminGroup->uuid]);
+
+        $adminGroup = PermissaoGrupo::create([
+            'grupo_nome' => 'SUPER ADMIN',
+            'nivel_acesso' => 3,
+        ]);
+
+        $admin->gruposPermissao()->sync([$adminGroup->uuid]);
+
+        $adminGroup = PermissaoGrupo::create([
+            'grupo_nome' => 'SUPER ADMIN',
+            'nivel_acesso' => 3,
+        ]);
+
+        $admin->gruposPermissao()->sync([$adminGroup->uuid]);
 
         User::create([
             'uuid' => (string) Str::uuid(),
@@ -129,6 +215,20 @@ class UserCrudTest extends TestCase
             'nome' => 'Admin',
             'status' => true,
         ]);
+
+        $adminGroup = PermissaoGrupo::create([
+            'grupo_nome' => 'SUPER ADMIN',
+            'nivel_acesso' => 3,
+        ]);
+
+        $admin->gruposPermissao()->sync([$adminGroup->uuid]);
+
+        $adminGroup = PermissaoGrupo::create([
+            'grupo_nome' => 'SUPER ADMIN',
+            'nivel_acesso' => 3,
+        ]);
+
+        $admin->gruposPermissao()->sync([$adminGroup->uuid]);
 
         User::create([
             'uuid' => (string) Str::uuid(),
@@ -166,6 +266,13 @@ class UserCrudTest extends TestCase
             'status' => true,
         ]);
 
+        $adminGroup = PermissaoGrupo::create([
+            'grupo_nome' => 'SUPER ADMIN',
+            'nivel_acesso' => 3,
+        ]);
+
+        $admin->gruposPermissao()->sync([$adminGroup->uuid]);
+
         $user = User::create([
             'uuid' => (string) Str::uuid(),
             'cpf' => '66677788899',
@@ -194,6 +301,125 @@ class UserCrudTest extends TestCase
             ->assertJsonPath('data.deleted_at', null);
     }
 
+    public function test_show_returns_group_companies_for_super_admin(): void
+    {
+        $superAdmin = User::create([
+            'uuid' => (string) Str::uuid(),
+            'cpf' => '77788899900',
+            'senha' => Hash::make('Admin@123'),
+            'email' => 'superadmin@example.com',
+            'nome' => 'Super Admin',
+            'status' => true,
+        ]);
+
+        $superAdminGroup = PermissaoGrupo::create([
+            'grupo_nome' => 'Super Admin',
+            'nivel_acesso' => 3,
+        ]);
+
+        $superAdmin->gruposPermissao()->sync([$superAdminGroup->uuid]);
+
+        $user = User::create([
+            'uuid' => (string) Str::uuid(),
+            'cpf' => '66677788899',
+            'senha' => Hash::make('Senha@123'),
+            'email' => 'user@example.com',
+            'nome' => 'Usuário Teste',
+            'status' => true,
+        ]);
+
+        $grupo = GrupoEmpresarialGrupo::create([
+            'nome' => 'Grupo Empresarial Teste',
+        ]);
+
+        $empresaA = $this->createEmpresa('Empresa A', 'Empresa A LTDA');
+        $empresaB = $this->createEmpresa('Empresa B', 'Empresa B LTDA');
+
+        GrupoEmpresarial::query()->create([
+            'pessoa_uuid' => $empresaA['pessoa_uuid'],
+            'grupo_empresarial_uuid' => $grupo->uuid,
+        ]);
+
+        GrupoEmpresarial::query()->create([
+            'pessoa_uuid' => $empresaB['pessoa_uuid'],
+            'grupo_empresarial_uuid' => $grupo->uuid,
+        ]);
+
+        $user->gruposEmpresariais()->sync([$grupo->uuid]);
+
+        $response = $this->actingAs($superAdmin, 'sanctum')
+            ->getJson("/api/usuarios/{$user->uuid}");
+
+        $response->assertStatus(200)
+            ->assertJsonCount(1, 'data.usuario_empresarial_grupo_resumo')
+            ->assertJsonCount(2, 'data.usuario_empresarial_grupo_resumo.0.empresas')
+            ->assertJsonFragment(['uuid' => $empresaA['pessoa_uuid'], 'nome' => 'Empresa A'])
+            ->assertJsonFragment(['uuid' => $empresaB['pessoa_uuid'], 'nome' => 'Empresa B']);
+    }
+
+    public function test_show_limits_group_companies_to_actor_scope(): void
+    {
+        $actor = User::create([
+            'uuid' => (string) Str::uuid(),
+            'cpf' => '88899900011',
+            'senha' => Hash::make('Senha@123'),
+            'email' => 'actor@example.com',
+            'nome' => 'Ator',
+            'status' => true,
+        ]);
+
+        $actorPermissionGroup = PermissaoGrupo::create([
+            'grupo_nome' => 'Nivel 1',
+            'nivel_acesso' => 1,
+        ]);
+
+        $actor->gruposPermissao()->sync([$actorPermissionGroup->uuid]);
+
+        $grupoVisivel = GrupoEmpresarialGrupo::create([
+            'nome' => 'Grupo Visível',
+        ]);
+
+        $grupoOculto = GrupoEmpresarialGrupo::create([
+            'nome' => 'Grupo Oculto',
+        ]);
+
+        $empresaVisivel = $this->createEmpresa('Empresa Visível', 'Empresa Visível LTDA');
+        $empresaOculta = $this->createEmpresa('Empresa Oculta', 'Empresa Oculta LTDA');
+
+        GrupoEmpresarial::query()->create([
+            'pessoa_uuid' => $empresaVisivel['pessoa_uuid'],
+            'grupo_empresarial_uuid' => $grupoVisivel->uuid,
+        ]);
+
+        GrupoEmpresarial::query()->create([
+            'pessoa_uuid' => $empresaOculta['pessoa_uuid'],
+            'grupo_empresarial_uuid' => $grupoOculto->uuid,
+        ]);
+
+        $actor->gruposEmpresariais()->sync([$grupoVisivel->uuid]);
+
+        $target = User::create([
+            'uuid' => (string) Str::uuid(),
+            'cpf' => '33344455567',
+            'senha' => Hash::make('Senha@123'),
+            'email' => 'target@example.com',
+            'nome' => 'Alvo',
+            'status' => true,
+        ]);
+
+        $target->gruposEmpresariais()->sync([$grupoVisivel->uuid, $grupoOculto->uuid]);
+
+        $response = $this->actingAs($actor, 'sanctum')
+            ->getJson("/api/usuarios/{$target->uuid}");
+
+        $response->assertStatus(200)
+            ->assertJsonCount(1, 'data.usuario_empresarial_grupo_resumo')
+            ->assertJsonPath('data.usuario_empresarial_grupo_resumo.0.nome', 'GRUPO VISÍVEL')
+            ->assertJsonCount(1, 'data.usuario_empresarial_grupo_resumo.0.empresas')
+            ->assertJsonFragment(['uuid' => $empresaVisivel['pessoa_uuid'], 'nome' => 'Empresa Visível'])
+            ->assertJsonMissing(['uuid' => $empresaOculta['pessoa_uuid'], 'nome' => 'Empresa Oculta']);
+    }
+
     public function test_show_returns_404_for_nonexistent_user(): void
     {
         $admin = User::create([
@@ -204,6 +430,13 @@ class UserCrudTest extends TestCase
             'nome' => 'Admin',
             'status' => true,
         ]);
+
+        $adminGroup = PermissaoGrupo::create([
+            'grupo_nome' => 'SUPER ADMIN',
+            'nivel_acesso' => 3,
+        ]);
+
+        $admin->gruposPermissao()->sync([$adminGroup->uuid]);
 
         $fakeId = (string) Str::uuid();
 
@@ -224,9 +457,25 @@ class UserCrudTest extends TestCase
             'status' => true,
         ]);
 
+        $adminGroup = PermissaoGrupo::create([
+            'grupo_nome' => 'SUPER ADMIN',
+            'nivel_acesso' => 3,
+        ]);
+
+        $admin->gruposPermissao()->sync([$adminGroup->uuid]);
+
         $grupoEmpresarial = GrupoEmpresarialGrupo::create([
             'nome' => 'Grupo Empresarial Teste',
         ]);
+
+        $empresa = $this->createEmpresa('Empresa do Grupo', 'Empresa do Grupo LTDA');
+
+        GrupoEmpresarial::query()->create([
+            'pessoa_uuid' => $empresa['pessoa_uuid'],
+            'grupo_empresarial_uuid' => $grupoEmpresarial->uuid,
+        ]);
+
+        $admin->gruposEmpresariais()->sync([$grupoEmpresarial->uuid]);
 
         $grupoPermissao = PermissaoGrupo::create([
             'grupo_nome' => 'Grupo Permissao Teste',
@@ -260,6 +509,8 @@ class UserCrudTest extends TestCase
             ])
             ->assertJsonPath('usuario_empresarial_grupo.0', $grupoEmpresarial->uuid)
             ->assertJsonCount(1, 'usuario_empresarial_grupo_resumo')
+            ->assertJsonCount(1, 'usuario_empresarial_grupo_resumo.0.empresas')
+            ->assertJsonPath('usuario_empresarial_grupo_resumo.0.empresas.0.uuid', $empresa['pessoa_uuid'])
             ->assertJsonCount(0, 'pessoas_juridicas_negadas');
 
         $this->assertDatabaseHas('auth.usuario', [
@@ -289,6 +540,20 @@ class UserCrudTest extends TestCase
             'nome' => 'Admin',
             'status' => true,
         ]);
+
+        $adminGroup = PermissaoGrupo::create([
+            'grupo_nome' => 'ADMIN',
+            'nivel_acesso' => 2,
+        ]);
+
+        $admin->gruposPermissao()->sync([$adminGroup->uuid]);
+
+        $adminGroup = PermissaoGrupo::create([
+            'grupo_nome' => 'ADMIN',
+            'nivel_acesso' => 2,
+        ]);
+
+        $admin->gruposPermissao()->sync([$adminGroup->uuid]);
 
         $grupoPermissao = PermissaoGrupo::create([
             'grupo_nome' => 'Grupo Permissao Cadastro',
@@ -333,6 +598,13 @@ class UserCrudTest extends TestCase
             'status' => true,
         ]);
 
+        $adminGroup = PermissaoGrupo::create([
+            'grupo_nome' => 'ADMIN',
+            'nivel_acesso' => 2,
+        ]);
+
+        $admin->gruposPermissao()->sync([$adminGroup->uuid]);
+
         User::create([
             'uuid' => (string) Str::uuid(),
             'cpf' => '88899901122',
@@ -368,6 +640,13 @@ class UserCrudTest extends TestCase
             'nome' => 'Admin',
             'status' => true,
         ]);
+
+        $adminGroup = PermissaoGrupo::create([
+            'grupo_nome' => 'ADMIN',
+            'nivel_acesso' => 2,
+        ]);
+
+        $admin->gruposPermissao()->sync([$adminGroup->uuid]);
 
         $payload = [
             'cpf' => '99912345678',
@@ -476,6 +755,13 @@ class UserCrudTest extends TestCase
             'status' => true,
         ]);
 
+        $adminGroup = PermissaoGrupo::create([
+            'grupo_nome' => 'SUPER ADMIN',
+            'nivel_acesso' => 3,
+        ]);
+
+        $admin->gruposPermissao()->sync([$adminGroup->uuid]);
+
         $user = User::create([
             'uuid' => (string) Str::uuid(),
             'cpf' => '10123456789',
@@ -516,6 +802,13 @@ class UserCrudTest extends TestCase
             'status' => true,
         ]);
 
+        $adminGroup = PermissaoGrupo::create([
+            'grupo_nome' => 'SUPER ADMIN',
+            'nivel_acesso' => 3,
+        ]);
+
+        $admin->gruposPermissao()->sync([$adminGroup->uuid]);
+
         $user = User::create([
             'uuid' => (string) Str::uuid(),
             'cpf' => '52998224725',
@@ -547,6 +840,13 @@ class UserCrudTest extends TestCase
             'status' => true,
         ]);
 
+        $adminGroup = PermissaoGrupo::create([
+            'grupo_nome' => 'SUPER ADMIN',
+            'nivel_acesso' => 3,
+        ]);
+
+        $admin->gruposPermissao()->sync([$adminGroup->uuid]);
+
         $user = User::create([
             'uuid' => (string) Str::uuid(),
             'cpf' => '10123456789',
@@ -564,12 +864,16 @@ class UserCrudTest extends TestCase
             'nome' => 'Grupo Empresarial Novo',
         ]);
 
+        $admin->gruposEmpresariais()->sync([$grupoEmpresarialNovo->uuid]);
+
         $grupoPermissaoAntigo = PermissaoGrupo::create([
             'grupo_nome' => 'Grupo Permissao Antigo',
+            'nivel_acesso' => 1,
         ]);
 
         $grupoPermissaoNovo = PermissaoGrupo::create([
             'grupo_nome' => 'Grupo Permissao Novo',
+            'nivel_acesso' => 1,
         ]);
 
         $user->gruposEmpresariais()->sync([$grupoEmpresarialAntigo->uuid]);
@@ -599,6 +903,11 @@ class UserCrudTest extends TestCase
         $this->assertDatabaseHas('autorizacao.usuario_permissao_grupo', [
             'usuario_uuid' => $user->uuid,
             'grupo_uuid' => $grupoPermissaoNovo->uuid,
+        ]);
+
+        $this->assertDatabaseHas('autorizacao.permissao_grupo', [
+            'uuid' => $grupoPermissaoNovo->uuid,
+            'nivel_acesso' => 1,
         ]);
 
         $this->assertDatabaseMissing('autorizacao.usuario_permissao_grupo', [
@@ -657,6 +966,13 @@ class UserCrudTest extends TestCase
             'nome' => 'Admin',
             'status' => true,
         ]);
+
+        $adminGroup = PermissaoGrupo::create([
+            'grupo_nome' => 'SUPER ADMIN',
+            'nivel_acesso' => 3,
+        ]);
+
+        $admin->gruposPermissao()->sync([$adminGroup->uuid]);
 
         $user = User::create([
             'uuid' => (string) Str::uuid(),
@@ -721,6 +1037,13 @@ class UserCrudTest extends TestCase
             'nome' => 'Admin',
             'status' => true,
         ]);
+
+        $adminGroup = PermissaoGrupo::create([
+            'grupo_nome' => 'SUPER ADMIN',
+            'nivel_acesso' => 3,
+        ]);
+
+        $admin->gruposPermissao()->sync([$adminGroup->uuid]);
 
         $user = User::create([
             'uuid' => (string) Str::uuid(),
@@ -806,56 +1129,6 @@ class UserCrudTest extends TestCase
         ]);
     }
 
-    public function test_empresarial_returns_consolidated_business_payload(): void
-    {
-        $admin = User::create([
-            'uuid' => (string) Str::uuid(),
-            'cpf' => '11144477735',
-            'senha' => Hash::make('Admin@123'),
-            'email' => 'admin@example.com',
-            'nome' => 'Admin',
-            'status' => true,
-        ]);
-
-        $user = User::create([
-            'uuid' => (string) Str::uuid(),
-            'cpf' => '10123456789',
-            'senha' => Hash::make('Senha@123'),
-            'email' => 'user@example.com',
-            'nome' => 'Usuário',
-            'status' => true,
-        ]);
-
-        $grupo = GrupoEmpresarialGrupo::create(['nome' => 'GRUPO A']);
-        $pessoaUuid = (string) Str::uuid();
-
-        $this->createPessoaJuridica($pessoaUuid, 'EMPRESA A', '11111111111111');
-
-        GrupoEmpresarial::query()->create([
-            'pessoa_uuid' => $pessoaUuid,
-            'grupo_empresarial_uuid' => $grupo->uuid,
-        ]);
-
-        $user->gruposEmpresariais()->sync([$grupo->uuid]);
-
-        DB::table('autorizacao.pessoa_juridica_negada')->insert([
-            'uuid' => (string) Str::uuid(),
-            'usuario_uuid' => $user->uuid,
-            'pessoa_uuid' => $pessoaUuid,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        $response = $this->actingAs($admin, 'sanctum')
-            ->getJson("/api/usuarios/{$user->uuid}/empresarial");
-
-        $response->assertStatus(200)
-            ->assertJsonPath('usuario_empresarial_grupo.0', $grupo->uuid)
-            ->assertJsonPath('usuario_empresarial_grupo_resumo.0.uuid', $grupo->uuid)
-            ->assertJsonPath('pessoas_juridicas_negadas.0', $pessoaUuid)
-            ->assertJsonPath('pessoas_juridicas_negadas_resumo.0.uuid', $pessoaUuid);
-    }
-
     public function test_destroy_soft_deletes_user(): void
     {
         $admin = User::create([
@@ -866,6 +1139,13 @@ class UserCrudTest extends TestCase
             'nome' => 'Admin',
             'status' => true,
         ]);
+
+        $adminGroup = PermissaoGrupo::create([
+            'grupo_nome' => 'SUPER ADMIN',
+            'nivel_acesso' => 3,
+        ]);
+
+        $admin->gruposPermissao()->sync([$adminGroup->uuid]);
 
         $user = User::create([
             'uuid' => (string) Str::uuid(),
@@ -902,6 +1182,13 @@ class UserCrudTest extends TestCase
             'status' => true,
         ]);
 
+        $adminGroup = PermissaoGrupo::create([
+            'grupo_nome' => 'SUPER ADMIN',
+            'nivel_acesso' => 3,
+        ]);
+
+        $admin->gruposPermissao()->sync([$adminGroup->uuid]);
+
         $user = User::create([
             'uuid' => (string) Str::uuid(),
             'cpf' => '55566677798',
@@ -923,6 +1210,28 @@ class UserCrudTest extends TestCase
 
         $this->assertDatabaseMissing('auth.personal_access_tokens', [
             'tokenable_id' => $user->uuid,
+        ]);
+    }
+
+    public function test_destroy_blocks_self_deletion(): void
+    {
+        $user = User::create([
+            'uuid' => (string) Str::uuid(),
+            'cpf' => '11144477735',
+            'senha' => Hash::make('Admin@123'),
+            'email' => 'self@example.com',
+            'nome' => 'Self User',
+            'status' => true,
+        ]);
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->deleteJson("/api/usuarios/{$user->uuid}");
+
+        $response->assertStatus(403)
+            ->assertJsonPath('message', 'Você não pode excluir a si mesmo.');
+
+        $this->assertDatabaseHas('auth.usuario', [
+            'uuid' => $user->uuid,
         ]);
     }
 

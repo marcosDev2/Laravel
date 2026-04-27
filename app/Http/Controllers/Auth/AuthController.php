@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Auth;
 
 use App\Actions\Auth\LoginAction;
 use App\Actions\Auth\LogoutAction;
-use App\Actions\Auth\MePermissoesAction;
+use App\Actions\Auth\MePermisosesAction;
+use App\Actions\Auth\AcceptTermsOfUseAction;
+use App\Actions\Auth\GetCurrentTermsOfUseAction;
 use App\Actions\Auth\RefreshTokenAction;
 use App\Actions\Auth\ResetPasswordByEmailAction;
 use App\Actions\Auth\SendPasswordResetLinkAction;
@@ -15,6 +17,7 @@ use App\Actions\Auth\User\UpdateUserPasswordAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\EsqueciSenhaRequest;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Http\Requests\Auth\AcceptTermsOfUseRequest;
 use App\Http\Requests\Auth\RedefinirSenhaRequest;
 use App\Http\Requests\Auth\SetActiveContextRequest;
 use App\Http\Requests\Auth\SyncPermissoesDesignNegadasRequest;
@@ -22,6 +25,7 @@ use App\Http\Requests\Auth\UpdateMeRequest;
 use App\Models\Auth\PersonalAccessToken;
 use App\Repositories\Auth\AuthRepository;
 use App\Services\Auth\AuthTokenService;
+use App\Services\Auth\TermsOfUseService;
 use App\Services\Auth\UserAuthContextService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -32,12 +36,15 @@ class AuthController extends Controller
     public function __construct(
         private readonly AuthRepository $repository,
         private readonly LoginAction $loginAction,
-        private readonly MePermissoesAction $mePermissoesAction,
+        // private readonly MePermissoesAction $mePermissoesAction,
+        private readonly GetCurrentTermsOfUseAction $getCurrentTermsOfUseAction,
+        private readonly AcceptTermsOfUseAction $acceptTermsOfUseAction,
         private readonly RefreshTokenAction $refreshAction,
         private readonly LogoutAction $logoutAction,
         private readonly SendPasswordResetLinkAction $sendPasswordResetLinkAction,
         private readonly ResetPasswordByEmailAction $resetPasswordByEmailAction,
         private readonly AuthTokenService $tokenService,
+        private readonly TermsOfUseService $termsOfUseService,
         private readonly UserAuthContextService $contextService,
         private readonly SetActiveContextAction $setActiveContextAction,
         private readonly SyncPermissoesDesignNegadasAction $syncDesignNegadasAction,
@@ -54,7 +61,7 @@ class AuthController extends Controller
 
     public function refresh(Request $request): JsonResponse
     {
-        $refreshToken = $request->cookie(config('auth.cookie.refresh_name', 'refresh_token'));
+        $refreshToken = $this->cookieValue($request, config('auth.cookie.refresh_name', 'refresh_token'));
 
         if (! $refreshToken) {
             return response()->json(['message' => 'Refresh token não encontrado.'], Response::HTTP_UNAUTHORIZED);
@@ -80,12 +87,19 @@ class AuthController extends Controller
 
     public function me(Request $request): JsonResponse
     {
+        $user = $this->currentUser($request);
+
+        if (! $user) {
+            return response()->json(['message' => 'Unauthenticated.'], Response::HTTP_UNAUTHORIZED);
+        }
+
         return response()->json(
             array_merge(
-                $this->repository->getUserData($request->user()),
+                $this->repository->getUserData($user),
                 [
+                    'termos_uso' => $this->termsOfUseService->summaryForUser($user),
                     'contexto_login' => $this->contextService->buildContextPayload(
-                        $request->user(),
+                        $user,
                         $this->currentToken()?->contexto_tipo_pessoa,
                         $this->currentToken()?->contexto_pessoa_uuid,
                     ),
@@ -122,6 +136,7 @@ class AuthController extends Controller
             array_merge(
                 $this->repository->getUserData($user),
                 [
+                    'termos_uso' => $this->termsOfUseService->summaryForUser($user),
                     'contexto_login' => $contextoLogin,
                 ],
             ),
@@ -131,18 +146,30 @@ class AuthController extends Controller
 
     public function contextosDisponiveis(Request $request): JsonResponse
     {
+        $user = $this->currentUser($request);
+
+        if (! $user) {
+            return response()->json(['message' => 'Unauthenticated.'], Response::HTTP_UNAUTHORIZED);
+        }
+
         return response()->json(
-            $this->contextService->availableContextsPayload($request->user()),
+            $this->contextService->availableContextsPayload($user),
             Response::HTTP_OK
         );
     }
 
     public function contextoAtivo(SetActiveContextRequest $request): JsonResponse
     {
-        $refreshToken = $request->cookie(config('auth.cookie.refresh_name', 'refresh_token'));
+        $user = $this->currentUser($request);
+
+        if (! $user) {
+            return response()->json(['message' => 'Unauthenticated.'], Response::HTTP_UNAUTHORIZED);
+        }
+
+        $refreshToken = $this->cookieValue($request, config('auth.cookie.refresh_name', 'refresh_token'));
 
         $result = $this->setActiveContextAction->execute(
-            $request->user(),
+            $user,
             $request->validated(),
             $refreshToken,
         );
@@ -160,6 +187,37 @@ class AuthController extends Controller
 
         return response()->json(
             $this->mePermissoesAction->execute($user),
+            Response::HTTP_OK
+        );
+    }
+
+    public function termoUsoAtual(Request $request): JsonResponse
+    {
+        $user = $this->currentUser($request);
+
+        if (! $user) {
+            return response()->json(['message' => 'Unauthenticated.'], Response::HTTP_UNAUTHORIZED);
+        }
+
+        return response()->json(
+            $this->getCurrentTermsOfUseAction->execute($user),
+            Response::HTTP_OK
+        );
+    }
+
+    public function aceitarTermoUso(AcceptTermsOfUseRequest $request): JsonResponse
+    {
+        $user = $this->currentUser($request);
+
+        if (! $user) {
+            return response()->json(['message' => 'Unauthenticated.'], Response::HTTP_UNAUTHORIZED);
+        }
+
+        return response()->json(
+            $this->acceptTermsOfUseAction->execute(
+                $user,
+                $request->validated(),
+            ),
             Response::HTTP_OK
         );
     }
@@ -202,7 +260,8 @@ class AuthController extends Controller
 
     private function currentToken(): ?PersonalAccessToken
     {
-        $bearerToken = request()->bearerToken();
+        $bearerToken = request()->bearerToken()
+            ?: $this->cookieValue(request(), config('auth.cookie.access_name', 'access_token'));
 
         if (! $bearerToken) {
             return null;
@@ -224,5 +283,30 @@ class AuthController extends Controller
         $token = $this->currentToken();
 
         return $token?->tokenable instanceof \App\Models\User ? $token->tokenable : null;
+    }
+
+    private function cookieValue(Request $request, string $cookieName): ?string
+    {
+        $cookie = $request->cookie($cookieName);
+
+        if (is_string($cookie) && $cookie !== '') {
+            return $cookie;
+        }
+
+        $header = (string) $request->headers->get('Cookie', '');
+
+        if ($header === '') {
+            return null;
+        }
+
+        foreach (explode(';', $header) as $pair) {
+            [$name, $value] = array_pad(explode('=', trim($pair), 2), 2, null);
+
+            if ($name === $cookieName && is_string($value) && $value !== '') {
+                return urldecode($value);
+            }
+        }
+
+        return null;
     }
 }

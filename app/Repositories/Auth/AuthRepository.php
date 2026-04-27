@@ -28,6 +28,7 @@ class AuthRepository
     {
         $routePermissions = $this->getEffectiveRoutePermissions($user);
         $designPermissions = $this->getEffectiveDesignPermissions($user);
+        $mobileRegister = $this->getMobileRegisterSummary($user);
 
         return [
             'uuid' => $user->uuid,
@@ -38,6 +39,7 @@ class AuthRepository
             'permissao_design' => $designPermissions,
             'ativo' => (bool) $user->ativo,
             'pessoa_uuid' => $user->pessoa_uuid,
+            'cadastro_app' => $mobileRegister,
         ];
     }
 
@@ -179,5 +181,21 @@ class AuthRepository
         $token = PersonalAccessToken::findToken($bearerToken);
 
         return $token instanceof PersonalAccessToken ? $token : null;
+    }
+
+    private function getMobileRegisterSummary(User $user): ?array
+    {
+        $profile = $user->mobileRegisterProfile()->first();
+
+        if (! $profile) {
+            return null;
+        }
+
+        return [
+            'tipo_pessoa' => $profile->tipo_pessoa,
+            'status' => $profile->status,
+            'motivo_reprovacao' => $profile->motivo_reprovacao,
+            'observacao_analise' => $profile->observacao_analise,
+        ];
     }
 }

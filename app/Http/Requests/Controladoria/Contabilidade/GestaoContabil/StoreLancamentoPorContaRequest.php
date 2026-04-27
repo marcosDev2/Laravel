@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Controladoria\Contabilidade\GestaoContabil;
 
+use App\Rules\Crm\ExistsEmpresaPessoaUuid;
 use App\Models\Controladoria\Contabilidade\GestaoContabil\LancamentoDetalhado;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -16,7 +17,7 @@ class StoreLancamentoPorContaRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'empresa_uuid' => ['required', 'uuid', Rule::exists('empresa', 'uuid')],
+            'uuid_pessoa' => ['required', 'uuid', new ExistsEmpresaPessoaUuid()],
             'pessoa_uuid' => ['nullable', 'uuid', Rule::exists('pessoa', 'uuid')],
             'valor' => ['required_without:detalhes', 'numeric', 'min:0.01'],
             'data_lancamento' => ['required', 'date'],

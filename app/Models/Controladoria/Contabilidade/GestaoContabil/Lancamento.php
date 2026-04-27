@@ -21,6 +21,7 @@ class Lancamento extends BaseModel
     protected $fillable = [
         'uuid',
         'empresa_uuid',
+        'uuid_pessoa',
         'pessoa_uuid',
         'valor',
         'data_lancamento',
