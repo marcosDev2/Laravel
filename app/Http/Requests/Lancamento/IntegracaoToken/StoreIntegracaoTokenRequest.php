@@ -17,11 +17,11 @@ class StoreIntegracaoTokenRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'pessoa_uuid_transportadora' => ['required', 'uuid', Rule::exists('crm.transportadora', 'pessoa_uuid')],
+            'pessoa_uuid_transportadora' => ['required', 'uuid', Rule::exists('pgsql.crm.transportadora', 'pessoa_uuid')],
             'tms_uuid' => [
                 'required',
                 'uuid',
-                Rule::exists('crm.tms', 'uuid')
+                Rule::exists('pgsql.crm.tms', 'uuid')
                     ->where('ativo', true)
                     ->whereNull('deleted_at'),
             ],
@@ -30,7 +30,7 @@ class StoreIntegracaoTokenRequest extends FormRequest
                 'required',
                 'uuid',
                 'distinct',
-                Rule::exists('comercial.produto_servicos', 'uuid')
+                Rule::exists('pgsql.comercial.produto_servicos', 'uuid')
                     ->where('ativo', true)
                     ->whereNull('deleted_at'),
             ],
