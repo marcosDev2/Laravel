@@ -9,6 +9,9 @@ use Illuminate\Support\Facades\Route;
 
 
 Route::prefix('lancamento')->group(function () {
+    Route::post('ciot', [CiotController::class, 'store'])
+        ->middleware('integracao.access:CIOT,lancamento.ciot.store');
+
     Route::middleware('auth:sanctum')->group(function () {
         Route::get('health', [LancamentoModuleController::class, 'health']);
         Route::post('/', [LancamentoController::class, 'store']);
