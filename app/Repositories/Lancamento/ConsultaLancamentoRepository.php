@@ -48,6 +48,18 @@ class ConsultaLancamentoRepository
     {
         $query = $this->baseQuery($filters, $postoPessoaUuid);
 
+        if (! empty($filters['search'])) {
+            $search = trim((string) $filters['search']);
+
+            if ($search !== '') {
+                $query->where(function ($inner) use ($search) {
+                    $inner->where('l.numero_doc', 'ilike', '%' . $search . '%')
+                        ->orWhere('ps.nome', 'ilike', '%' . $search . '%')
+                        ->orWhere('td.nome', 'ilike', '%' . $search . '%');
+                });
+            }
+        }
+
         $total = (clone $query)->count();
         $rows = (clone $query)
             ->orderByDesc('li.created_at')
