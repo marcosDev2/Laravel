@@ -38,6 +38,14 @@ class UsuariosAuthSeeder extends Seeder
         'CRM/POSTOS',
     ];
 
+    private const POSTO_ROUTE_PERMISSIONS = [
+        ['base' => 'POSTO/PROTOCOLOS', 'metodo' => 'GET'],
+        ['base' => 'POSTO/PROTOCOLOS/RESUMO', 'metodo' => 'GET'],
+        ['base' => 'POSTO/PROTOCOLOS/CRIAR-ITENS', 'metodo' => 'GET'],
+        ['base' => 'POSTO/PROTOCOLOS/FINALIZAR', 'metodo' => 'POST'],
+        ['base' => 'POSTO/PROTOCOLOS/SEM-IDENTIFICACAO', 'metodo' => 'POST'],
+    ];
+
     public function run(): void
     {
         DB::transaction(function (): void {
@@ -79,31 +87,40 @@ class UsuariosAuthSeeder extends Seeder
     {
         foreach (self::PERMISSION_BASES as $base) {
             foreach (['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as $metodo) {
-                $existing = DB::table('autorizacao.permissao')
-                    ->where('base', $base)
-                    ->where('metodo', $metodo)
-                    ->first();
-
-                if ($existing) {
-                    DB::table('autorizacao.permissao')
-                        ->where('uuid', $existing->uuid)
-                        ->update([
-                            'updated_at' => now(),
-                        ]);
-
-                    continue;
-                }
-
-                DB::table('autorizacao.permissao')->insert([
-                    'uuid' => (string) Str::uuid(),
-                    'base' => $base,
-                    'metodo' => $metodo,
-                    'campo' => null,
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]);
+                $this->ensureRoutePermission($base, $metodo);
             }
         }
+
+        foreach (self::POSTO_ROUTE_PERMISSIONS as $permission) {
+            $this->ensureRoutePermission($permission['base'], $permission['metodo']);
+        }
+    }
+
+    private function ensureRoutePermission(string $base, string $metodo): void
+    {
+        $existing = DB::table('autorizacao.permissao')
+            ->where('base', $base)
+            ->where('metodo', $metodo)
+            ->first();
+
+        if ($existing) {
+            DB::table('autorizacao.permissao')
+                ->where('uuid', $existing->uuid)
+                ->update([
+                    'updated_at' => now(),
+                ]);
+
+            return;
+        }
+
+        DB::table('autorizacao.permissao')->insert([
+            'uuid' => (string) Str::uuid(),
+            'base' => $base,
+            'metodo' => $metodo,
+            'campo' => null,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
     }
 
     private function ensurePermissionGroup(string $nome, int $nivelAcesso, string $tipoPessoaPermitidoUuid): PermissaoGrupo

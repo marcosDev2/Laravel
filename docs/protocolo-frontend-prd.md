@@ -1,0 +1,376 @@
+# PRD: Frontend do Modulo de Protocolo
+
+Este documento descreve o que o frontend precisa implementar para consumir o modulo de Protocolo ja entregue no backend.
+
+## Objetivo
+
+Permitir que o frontend navegue, crie, edite e acompanhe o fluxo completo de protocolos:
+
+- lote
+- recepcao
+- pre-triagem
+- triagem
+- pre-expedicao
+- expedicao
+- finalizacao
+
+## Escopo entregue pelo backend
+
+O backend passou a expor rotas autenticadas em `/api/protocolo/*` para:
+
+- consultar health do modulo
+- gerenciar lotes
+- gerenciar protocolos base
+- executar as etapas do fluxo
+- consultar contexto e detalhes do protocolo
+- finalizar protocolos e registrar chegada por codigo
+
+## Regras gerais para o frontend
+
+- todas as rotas exigem `auth:sanctum`
+- `uuid` e o identificador visual e tecnico principal
+- `codigo` e o identificador de negocio exibido na tela
+- `barcode` e gerado no backend nos fluxos de criacao e deve ser tratado como string
+- listas paginadas usam a resposta padrao do projeto com `data` e `meta`
+- o frontend nao deve recalcular barcode ou status localmente
+- o frontend deve recarregar o detalhe apos criar ou editar qualquer etapa
+
+## Modulos e telas
+
+### 1. Health do modulo
+
+Rota:
+
+- `GET /api/protocolo/health`
+
+Uso:
+
+- validacao rapida do modulo em ambiente de teste
+- nao precisa de tela propria, pode alimentar um check tecnico
+
+### 2. Lotes
+
+Rotas:
+
+- `GET /api/protocolo/lotes`
+- `POST /api/protocolo/lotes`
+- `GET /api/protocolo/lotes/{uuid}`
+- `PUT /api/protocolo/lotes/{uuid}`
+- `PATCH /api/protocolo/lotes/{uuid}`
+- `DELETE /api/protocolo/lotes/{uuid}`
+
+Campos do lote:
+
+- `codigo`
+
+Regras:
+
+- `codigo` e obrigatorio
+- o backend normaliza o valor com `trim`
+- `codigo` precisa ser unico
+
+Tela sugerida:
+
+- listagem de lotes
+- formulario de criacao/edicao
+- detalhe simples do lote com quantidade de protocolos vinculados
+
+### 3. Protocolos base
+
+Rotas:
+
+- `GET /api/protocolo/protocolos`
+- `POST /api/protocolo/protocolos`
+- `GET /api/protocolo/protocolos/{uuid}`
+- `PUT /api/protocolo/protocolos/{uuid}`
+- `PATCH /api/protocolo/protocolos/{uuid}`
+- `DELETE /api/protocolo/protocolos/{uuid}`
+
+Campos relevantes:
+
+- `lote_uuid`
+- `codigo`
+- `barcode`
+- `recepcao`
+- `data_recepcao`
+- `pre_triagem`
+- `triagem`
+- `data_triagem`
+- `expedicao`
+- `data_expedicao`
+- `pessoa_remetente_uuid`
+- `pessoa_destinatario_uuid`
+- `cancelado`
+- `data_criacao`
+- `despacho`
+- `data_despacho`
+- `finalizado`
+- `observacao`
+
+O que a listagem devolve:
+
+- `uuid`
+- `codigo`
+- `lote_codigo`
+- `barcode`
+- `remetente`
+- `dados_envio`
+- `identificado`
+- `status`
+- `transportadora`
+- `quantidade_documentos`
+- `observacoes`
+- `criado_em`
+- `chegada_em`
+- `concluido_em`
+- `finalizado_em`
+
+Tela sugerida:
+
+- lista geral de protocolos
+- filtro por `codigo`, `barcode` e `lote_uuid`
+- detalhe com abas por etapa
+
+## Fluxo por etapa
+
+### 4. Recepcao
+
+Rotas:
+
+- `GET /api/protocolo/recepcao`
+- `POST /api/protocolo/recepcao`
+- `GET /api/protocolo/recepcao/{uuid}`
+- `PUT /api/protocolo/recepcao/{uuid}`
+
+Filtro da listagem:
+
+- protocolos com status `RECEPCIONADO`
+
+Payload de criacao/edicao:
+
+- `quantidade_total`
+- `via_recebimento`
+- `nome_entregador`
+- `documento_entregador`
+- `funcionario_responsavel_uuid`
+- `observacoes`
+- `envelopes_identificados`
+- `identificado` apenas na edicao
+
+Comportamento da tela:
+
+- criar recepcao e, depois do sucesso, abrir o detalhe do protocolo
+- exibir bloco de dados da recepcao no detalhe
+
+### 5. Pre-triagem
+
+Rotas:
+
+- `GET /api/protocolo/pre-triagem`
+- `GET /api/protocolo/pre-triagem/contexto`
+- `POST /api/protocolo/pre-triagem`
+- `GET /api/protocolo/pre-triagem/{uuid}`
+- `PUT /api/protocolo/pre-triagem/{uuid}`
+
+Filtro da listagem:
+
+- protocolos com status `RECEPCIONADO` e `PRE_TRIAGEM`
+
+Payload:
+
+- `item_uuid`
+- `lote_codigo`
+- `origem`
+- `entregador`
+- `data_recebimento`
+- `envelopes_registrados`
+- `anexos`
+
+Comportamento da tela:
+
+- usar `contexto` para buscar um protocolo por `codigo`, `item_uuid` ou selecao
+- permitir visualizacao dos anexos extras quando existirem em `dados_envio`
+
+### 6. Triagem
+
+Rotas:
+
+- `GET /api/protocolo/triagem`
+- `GET /api/protocolo/triagem/contexto`
+- `GET /api/protocolo/triagem/documentos-extras`
+- `POST /api/protocolo/triagem`
+- `GET /api/protocolo/triagem/{uuid}`
+- `PUT /api/protocolo/triagem/{uuid}`
+
+Filtro da listagem:
+
+- protocolos com status `TRIAGEM`
+
+Payload:
+
+- `codigo`
+- `barcode`
+- `remetente`
+- `documents`
+
+Comportamento da tela:
+
+- permitir leitura por barcode ou codigo
+- exibir os documentos extras a partir do retorno do backend
+
+### 7. Pre-expedicao
+
+Rotas:
+
+- `GET /api/protocolo/pre-expedicao`
+- `POST /api/protocolo/pre-expedicao/por-ids`
+
+Filtro da listagem:
+
+- protocolos com status `TRIAGEM` e `PRE_EXPEDICAO`
+
+Payload do endpoint por ids:
+
+- `ids: string[]`
+
+Comportamento da tela:
+
+- selecionar varios protocolos para compor a pre-expedicao
+- mostrar resumo antes de enviar para a expedicao
+
+### 8. Expedicao
+
+Rotas:
+
+- `GET /api/protocolo/expedicao`
+- `GET /api/protocolo/expedicao/contexto`
+- `GET /api/protocolo/expedicao/contexto/por-codigo`
+- `GET /api/protocolo/expedicao/documentos-extras`
+- `POST /api/protocolo/expedicao`
+- `POST /api/protocolo/expedicao/sem-identificacao`
+- `GET /api/protocolo/expedicao/{uuid}`
+- `PUT /api/protocolo/expedicao/{uuid}`
+
+Filtro da listagem:
+
+- protocolos com status `EXPEDICAO` e `PRE_EXPEDICAO`
+
+Payload de criacao/edicao:
+
+- `codigo`
+- `barcode`
+- `documents`
+- `transportadora_uuid`
+- `quantidade_documentos`
+
+Payload sem identificacao:
+
+- `remetente`
+- `observacoes`
+
+Comportamento da tela:
+
+- permitir busca por codigo ou barcode
+- usar o contexto para preencher os dados do protocolo antes de expedir
+- exibir a transportadora vinculada quando houver
+
+### 9. Finalizacao
+
+Rotas:
+
+- `GET /api/protocolo/finalizacao`
+- `GET /api/protocolo/finalizacao/por-codigo`
+- `POST /api/protocolo/finalizacao/finalizar`
+- `POST /api/protocolo/finalizacao/registrar-chegada`
+
+Filtro da listagem:
+
+- protocolos com status `CHEGOU` e `FINALIZADO`
+
+Payloads:
+
+- finalizar: `uuids: string[]`
+- registrar chegada: `codes: string[]`
+
+Comportamento da tela:
+
+- permitir localizar protocolo por codigo
+- exibir acao de registrar chegada em lote
+- exibir acao de finalizar em lote
+
+## Detalhe do protocolo
+
+O detalhe do protocolo deve exibir:
+
+- `uuid`
+- `codigo`
+- `barcode`
+- `status`
+- `lote_codigo`
+- `remetente`
+- `transportadora`
+- `quantidade_documentos`
+- `observacoes`
+- `dados_envio`
+- `recepcao_protocolo`
+- `protocolo_lancamentos`
+- datas de evento: `criado_em`, `chegada_em`, `concluido_em`, `finalizado_em`
+
+Regras de UI:
+
+- se `recepcao_protocolo` existir, renderizar bloco expandido da recepcao
+- se `protocolo_lancamentos` existir, renderizar tabela de itens vinculados
+- se `dados_envio` estiver vazio, mostrar estado neutro, nao erro
+
+## Estados visuais sugeridos
+
+- `RECEPCIONADO`
+- `PRE_TRIAGEM`
+- `TRIAGEM`
+- `PRE_EXPEDICAO`
+- `EXPEDICAO`
+- `CHEGOU`
+- `FINALIZADO`
+
+## Resposta esperada pelo frontend
+
+### Criacao/edicao
+
+O backend responde no formato:
+
+```json
+{
+  "data": {
+    "uuid": "...",
+    "codigo": "PROTO-000001",
+    "barcode": "0000000000012",
+    "status": "RECEPCIONADO"
+  }
+}
+```
+
+### Listagem
+
+Retorna paginacao padrao do projeto com `data` e `meta`.
+
+## Ambiente de teste
+
+O banco pode ser populado com seeds do fluxo inteiro do protocolo.
+
+Isso deixa disponiveis dados para testar:
+
+- recepcao
+- pre-triagem
+- triagem
+- pre-expedicao
+- expedicao
+- chegada
+- finalizacao
+
+## Critérios de aceite
+
+1. O frontend consegue listar lotes e protocolos.
+2. O frontend consegue criar e editar recepcao, pre-triagem, triagem e expedicao.
+3. O frontend consegue executar finalizacao e registrar chegada em lote.
+4. O frontend exibe detalhe completo do protocolo com dados de relacionamento.
+5. O frontend nao depende de calculo local de barcode ou status.

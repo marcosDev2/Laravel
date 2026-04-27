@@ -11,6 +11,7 @@ require __DIR__.'/api/api_logs.php';
 require __DIR__.'/api/api_auth.php';
 require __DIR__.'/api/api_notificacao_firebase.php';
 require __DIR__.'/api/api_autorizacao.php';
+require __DIR__.'/api/api_protocolo.php';
 require __DIR__.'/api/api_comercial.php';
 require __DIR__.'/api/api_lancamento.php';
 require __DIR__.'/api/api_posto.php';

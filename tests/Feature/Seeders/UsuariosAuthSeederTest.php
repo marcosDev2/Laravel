@@ -96,6 +96,31 @@ class UsuariosAuthSeederTest extends TestCase
             'permissao_uuid' => $configPermission->uuid,
         ]);
 
+        $postoProtocoloFinalizar = Permissao::query()
+            ->where('base', 'POSTO/PROTOCOLOS/FINALIZAR')
+            ->where('metodo', 'POST')
+            ->firstOrFail();
+
+        $postoProtocoloListar = Permissao::query()
+            ->where('base', 'POSTO/PROTOCOLOS')
+            ->where('metodo', 'GET')
+            ->firstOrFail();
+
+        $this->assertDatabaseHas('autorizacao.permissao_grupo_permissao', [
+            'grupo_uuid' => $postoAdminGroup->uuid,
+            'permissao_uuid' => $postoProtocoloFinalizar->uuid,
+        ]);
+
+        $this->assertDatabaseHas('autorizacao.permissao_grupo_permissao', [
+            'grupo_uuid' => $postoOperadorGroup->uuid,
+            'permissao_uuid' => $postoProtocoloListar->uuid,
+        ]);
+
+        $this->assertDatabaseMissing('autorizacao.permissao_grupo_permissao', [
+            'grupo_uuid' => $postoOperadorGroup->uuid,
+            'permissao_uuid' => $postoProtocoloFinalizar->uuid,
+        ]);
+
         $scopeService = app(UserEmpresarialScopeService::class);
 
         $this->assertCount(1, $scopeService->allowedGrupoEmpresarialUuids($postoAdmin));

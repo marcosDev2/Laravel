@@ -32,6 +32,7 @@ use Database\Seeders\Crm\RedeSeeder;
 use Database\Seeders\Crm\RegiaoSeeder;
 use Database\Seeders\Crm\SocioSeeder;
 use Database\Seeders\Crm\TmsSeeder;
+use Database\Seeders\Protocolo\ProtocoloFluxoSeeder;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
@@ -78,6 +79,7 @@ class DatabaseSeeder extends Seeder
             UsuariosAuthSeeder::class,
             AdminPermissaoSeeder::class,
             PostoConsultaLancamentoSeeder::class,
+            ProtocoloFluxoSeeder::class,
 
             // Garantia final para ambiente seedado: toda pessoa PJ deve ter especializacao de empresa.
             EmpresaSeeder::class,
