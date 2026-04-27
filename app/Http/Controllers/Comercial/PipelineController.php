@@ -6,6 +6,7 @@ use App\Actions\Comercial\Pipeline\AdvancePipelineFunilAction;
 use App\Actions\Comercial\Pipeline\CreatePipelineAction;
 use App\Actions\Comercial\Pipeline\CreatePipelineAnotacaoAction;
 use App\Actions\Comercial\Pipeline\CreatePipelineDocumentoAction;
+use App\Actions\Comercial\Pipeline\CreatePipelineEmissaoDiretaAction;
 use App\Actions\Comercial\Pipeline\CreatePipelineProdutoAction;
 use App\Actions\Comercial\Pipeline\DeactivatePipelineAction;
 use App\Actions\Comercial\Pipeline\DeletePipelineAction;
@@ -17,6 +18,7 @@ use App\Actions\Comercial\Pipeline\DownloadPipelineAnotacaoAnexoAction;
 use App\Actions\Comercial\Pipeline\DownloadPipelineDocumentoAction;
 use App\Actions\Comercial\Pipeline\ListPipelineAction;
 use App\Actions\Comercial\Pipeline\ListPipelineAnotacoesAction;
+use App\Actions\Comercial\Pipeline\ListPipelineCadastradaAction;
 use App\Actions\Comercial\Pipeline\ListPipelineContratoParticipantesAction;
 use App\Actions\Comercial\Pipeline\ListPipelineDocumentosAction;
 use App\Actions\Comercial\Pipeline\ListPipelineLogsAction;
@@ -33,12 +35,14 @@ use App\Actions\Comercial\Pipeline\UpsertPipelineParecerAltaDirecaoAction;
 use App\Actions\Comercial\Pipeline\UpdatePipelineAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Comercial\Pipeline\AdvancePipelineFunilRequest;
+use App\Http\Requests\Comercial\Pipeline\ListPipelineCadastradaRequest;
 use App\Http\Requests\Comercial\Pipeline\ListPipelineRequest;
 use App\Http\Requests\Comercial\Pipeline\ListPipelinePessoaRequest;
 use App\Http\Requests\Comercial\Pipeline\SendPipelineEmailRequest;
 use App\Http\Requests\Comercial\Pipeline\StorePipelineDocumentoRequest;
 use App\Http\Requests\Comercial\Pipeline\StorePipelineAnotacaoRequest;
 use App\Http\Requests\Comercial\Pipeline\StorePipelineProdutoRequest;
+use App\Http\Requests\Comercial\Pipeline\StorePipelineEmissaoDiretaRequest;
 use App\Http\Requests\Comercial\Pipeline\StorePipelineRequest;
 use App\Http\Requests\Comercial\Pipeline\UpsertPipelineContratoParticipantesRequest;
 use App\Http\Requests\Comercial\Pipeline\UpsertPipelineParecerAltaDirecaoRequest;
@@ -53,8 +57,10 @@ class PipelineController extends Controller
 {
     public function __construct(
         private readonly ListPipelineAction $listAction,
+        private readonly ListPipelineCadastradaAction $listCadastradaAction,
         private readonly ShowPipelineAction $showAction,
         private readonly CreatePipelineAction $createAction,
+        private readonly CreatePipelineEmissaoDiretaAction $createEmissaoDiretaAction,
         private readonly UpdatePipelineAction $updateAction,
         private readonly UpsertPipelineParecerAltaDirecaoAction $upsertParecerAltaDirecaoAction,
         private readonly DeactivatePipelineAction $deactivateAction,
@@ -89,6 +95,11 @@ class PipelineController extends Controller
         return PaginatedResponse::make($this->listAction->execute($request->validated()));
     }
 
+    public function cadastradas(ListPipelineCadastradaRequest $request): JsonResponse
+    {
+        return PaginatedResponse::make($this->listCadastradaAction->execute($request->validated()));
+    }
+
     public function show(string $uuid): JsonResponse
     {
         return response()->json($this->showAction->execute($uuid), 200, [], JSON_UNESCAPED_SLASHES);
@@ -98,6 +109,18 @@ class PipelineController extends Controller
     {
         try {
             return response()->json($this->createAction->execute($request->validated()), Response::HTTP_CREATED);
+        } catch (DomainException $e) {
+            return response()->json(['message' => $e->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+    }
+
+    public function storeEmissaoDireta(StorePipelineEmissaoDiretaRequest $request): JsonResponse
+    {
+        try {
+            return response()->json(
+                $this->createEmissaoDiretaAction->execute($request->validated()),
+                Response::HTTP_CREATED
+            );
         } catch (DomainException $e) {
             return response()->json(['message' => $e->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
         }

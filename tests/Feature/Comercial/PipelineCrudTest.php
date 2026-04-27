@@ -230,6 +230,215 @@ class PipelineCrudTest extends TestCase
         );
     }
 
+    public function test_store_emissao_direta_creates_pipeline_in_funil_6_with_propostas_and_parametros_fatura(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pessoaUuid = $this->createPessoaElegivel([
+            'nome' => 'TRANSPORTADORA DIRETA',
+            'cpf_cnpj' => '35906079000163',
+            'transportadora' => true,
+            'posto' => false,
+        ]);
+        $canalUuid = $this->createCanalOrigem();
+        $consultorUuid = $this->createConsultorVenda();
+        $produtoUuid = $this->createProdutoServico($this->createEmpresa(), 'PRODUTO DIRETO');
+        $tipoFaturamentoUuid = $this->createTipoFaturamentoWithDias([1, 2]);
+
+        $response = $this->actingAs($user, 'sanctum')->postJson('/api/comercial/pipelines/emissao-direta', [
+            'pessoa_uuid' => $pessoaUuid,
+            'nome_contato' => ' Emissao Direta ',
+            'consultor_venda_uuid' => $consultorUuid,
+            'canal_origem_uuid' => $canalUuid,
+            'propostas' => [
+                [
+                    'produto_servicos_uuid' => $produtoUuid,
+                    'tipo_faturamento_uuid' => $tipoFaturamentoUuid,
+                    'taxa' => 2.5,
+                    'taxa_pagamento_agencia' => 1.75,
+                ],
+            ],
+        ]);
+
+        $response->assertCreated()
+            ->assertJsonPath('data.funil', 6)
+            ->assertJsonPath('data.nome_contato', 'EMISSAO DIRETA')
+            ->assertJsonPath('data.visualizada', false)
+            ->assertJsonPath('data.total_produtos', 1);
+
+        $pipelineUuid = $response->json('data.uuid');
+
+        $this->assertDatabaseHas('comercial.pipeline', [
+            'uuid' => $pipelineUuid,
+            'pessoa_uuid' => $pessoaUuid,
+            'funil' => 6,
+            'ativo' => true,
+            'visualizada' => false,
+        ]);
+
+        $this->assertDatabaseHas('comercial.transacoes_funil', [
+            'pipeline_uuid' => $pipelineUuid,
+            'funil' => 6,
+        ]);
+        $this->assertDatabaseMissing('comercial.transacoes_funil', [
+            'pipeline_uuid' => $pipelineUuid,
+            'funil' => 1,
+        ]);
+
+        $this->assertDatabaseHas('comercial.anotacoes', [
+            'pipeline_uuid' => $pipelineUuid,
+            'nota' => 'Criado por emissao direta pulando o ciclo da pipeline.',
+            'funil' => 6,
+            'usuario_uuid' => $user->uuid,
+        ]);
+
+        $this->assertDatabaseHas('comercial.pipeline_produto', [
+            'pipeline_uuid' => $pipelineUuid,
+            'produto_servicos_uuid' => $produtoUuid,
+        ]);
+
+        $produtoPipelineUuid = DB::table('comercial.pipeline_produto')
+            ->where('pipeline_uuid', $pipelineUuid)
+            ->where('produto_servicos_uuid', $produtoUuid)
+            ->value('uuid');
+
+        $this->assertDatabaseHas('comercial.pipeline_produto_detalhe', [
+            'pipeline_produto_uuid' => $produtoPipelineUuid,
+            'tipo_faturamento_uuid' => $tipoFaturamentoUuid,
+            'taxa' => '2.50',
+            'taxa_pagamento_agencia' => '1.75',
+        ]);
+
+        $this->assertDatabaseHas('faturamento.parametros_fatura', [
+            'pessoa_uuid' => $pessoaUuid,
+            'produto_servicos_uuid' => $produtoUuid,
+            'tipo_faturamento_uuid' => $tipoFaturamentoUuid,
+            'taxa' => '2.50',
+            'taxa_pagamento_agencia' => '1.75',
+            'ativo' => true,
+        ]);
+    }
+
+    public function test_store_emissao_direta_ignores_existing_active_pipeline_in_funis_1_to_4(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pessoaUuid = $this->createPessoaElegivel();
+        $canalUuid = $this->createCanalOrigem();
+        $consultorUuid = $this->createConsultorVenda();
+        $produtoUuid = $this->createProdutoServico($this->createEmpresa(), 'PRODUTO DIRETO DUPLO');
+        $tipoFaturamentoUuid = $this->createTipoFaturamentoWithDias([5]);
+
+        $this->createPipelineRow([
+            'pessoa_uuid' => $pessoaUuid,
+            'funil' => 3,
+            'ativo' => true,
+        ]);
+
+        $response = $this->actingAs($user, 'sanctum')->postJson('/api/comercial/pipelines/emissao-direta', [
+            'pessoa_uuid' => $pessoaUuid,
+            'consultor_venda_uuid' => $consultorUuid,
+            'canal_origem_uuid' => $canalUuid,
+            'propostas' => [
+                [
+                    'produto_servicos_uuid' => $produtoUuid,
+                    'tipo_faturamento_uuid' => $tipoFaturamentoUuid,
+                    'taxa' => 3,
+                    'taxa_pagamento_agencia' => 1.75,
+                ],
+            ],
+        ]);
+
+        $response->assertCreated()
+            ->assertJsonPath('data.funil', 6)
+            ->assertJsonPath('data.pessoa.uuid', $pessoaUuid);
+
+        $this->assertSame(
+            2,
+            DB::table('comercial.pipeline')->where('pessoa_uuid', $pessoaUuid)->count()
+        );
+    }
+
+    public function test_store_emissao_direta_rejects_duplicate_produto_in_payload(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $produtoUuid = $this->createProdutoServico($this->createEmpresa(), 'PRODUTO DUPLICADO');
+        $tipoFaturamentoUuid = $this->createTipoFaturamentoWithDias([3]);
+
+        $response = $this->actingAs($user, 'sanctum')->postJson('/api/comercial/pipelines/emissao-direta', [
+            'pessoa_uuid' => $this->createPessoaElegivel(),
+            'consultor_venda_uuid' => $this->createConsultorVenda(),
+            'canal_origem_uuid' => $this->createCanalOrigem(),
+            'propostas' => [
+                [
+                    'produto_servicos_uuid' => $produtoUuid,
+                    'tipo_faturamento_uuid' => $tipoFaturamentoUuid,
+                    'taxa' => 3,
+                    'taxa_pagamento_agencia' => 1.75,
+                ],
+                [
+                    'produto_servicos_uuid' => $produtoUuid,
+                    'tipo_faturamento_uuid' => $tipoFaturamentoUuid,
+                    'taxa' => 4,
+                    'taxa_pagamento_agencia' => 1.75,
+                ],
+            ],
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors('propostas.1.produto_servicos_uuid');
+    }
+
+    public function test_store_emissao_direta_rejects_tipo_faturamento_without_plano_in_all_dias(): void
+    {
+        $user = $this->createAuthenticatedUser();
+
+        $response = $this->actingAs($user, 'sanctum')->postJson('/api/comercial/pipelines/emissao-direta', [
+            'pessoa_uuid' => $this->createPessoaElegivel(),
+            'consultor_venda_uuid' => $this->createConsultorVenda(),
+            'canal_origem_uuid' => $this->createCanalOrigem(),
+            'propostas' => [
+                [
+                    'produto_servicos_uuid' => $this->createProdutoServico($this->createEmpresa(), 'PRODUTO SEM PLANO'),
+                    'tipo_faturamento_uuid' => $this->createTipoFaturamento(),
+                    'taxa' => 3,
+                    'taxa_pagamento_agencia' => 1.75,
+                ],
+            ],
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJsonPath(
+                'message',
+                'O tipo de faturamento informado nao possui plano de pagamento configurado em todos os dias.'
+            );
+    }
+
+    public function test_store_emissao_direta_rejects_transportadora_without_taxa_pagamento_agencia(): void
+    {
+        $user = $this->createAuthenticatedUser();
+
+        $response = $this->actingAs($user, 'sanctum')->postJson('/api/comercial/pipelines/emissao-direta', [
+            'pessoa_uuid' => $this->createPessoaElegivel([
+                'transportadora' => true,
+                'posto' => false,
+            ]),
+            'consultor_venda_uuid' => $this->createConsultorVenda(),
+            'canal_origem_uuid' => $this->createCanalOrigem(),
+            'propostas' => [
+                [
+                    'produto_servicos_uuid' => $this->createProdutoServico($this->createEmpresa(), 'PRODUTO TAXA AGENCIA'),
+                    'tipo_faturamento_uuid' => $this->createTipoFaturamentoWithDias([4]),
+                    'taxa' => 3,
+                ],
+            ],
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJsonPath(
+                'message',
+                'A taxa de pagamento da agencia e obrigatoria para pipelines de transportadora.'
+            );
+    }
+
     public function test_deactivate_route_sets_pipeline_as_inactive_without_changing_funil(): void
     {
         $user = $this->createAuthenticatedUser();
@@ -666,6 +875,83 @@ class PipelineCrudTest extends TestCase
                 'uuid' => $pendingPipelineUuid,
                 'descricao' => 'Contrato em andamento.',
                 'tipo_empresa' => 'T',
+            ]);
+    }
+
+    public function test_cadastradas_lists_all_pipelines_with_pessoa_data_and_null_motivo_when_not_reproved(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $postoUuid = $this->createPessoaCard([
+            'nome' => 'POSTO LISTADO',
+            'cpf_cnpj' => '55503773000102',
+            'posto' => true,
+            'transportadora' => false,
+        ]);
+        $transportadoraUuid = $this->createPessoaCard([
+            'nome' => 'TRANSPORTADORA LISTADA',
+            'cpf_cnpj' => '35076418000120',
+            'posto' => false,
+            'transportadora' => true,
+        ]);
+        $pipelinePosto = $this->createPipelineRow([
+            'pessoa_uuid' => $postoUuid,
+            'ativo' => true,
+        ]);
+        $pipelineTransportadora = $this->createPipelineRow([
+            'pessoa_uuid' => $transportadoraUuid,
+            'ativo' => false,
+            'funil' => 6,
+        ]);
+
+        $response = $this->actingAs($user, 'sanctum')->getJson('/api/comercial/pipelines/cadastradas?per_page=10');
+
+        $response->assertOk()
+            ->assertJsonPath('meta.total', 2)
+            ->assertJsonFragment([
+                'pipeline_uuid' => $pipelinePosto,
+                'pessoa_uuid' => $postoUuid,
+                'nome' => 'POSTO LISTADO',
+                'cpf_cnpj' => '55503773000102',
+                'tipo_empresa' => 'P',
+                'motivo_fechamento' => null,
+            ])
+            ->assertJsonFragment([
+                'pipeline_uuid' => $pipelineTransportadora,
+                'pessoa_uuid' => $transportadoraUuid,
+                'nome' => 'TRANSPORTADORA LISTADA',
+                'cpf_cnpj' => '35076418000120',
+                'tipo_empresa' => 'T',
+                'motivo_fechamento' => null,
+            ]);
+    }
+
+    public function test_cadastradas_returns_motivo_fechamento_for_reproved_pipeline(): void
+    {
+        $user = $this->createAuthenticatedUser();
+        $pessoaUuid = $this->createPessoaCard([
+            'nome' => 'CLIENTE REPROVADO',
+            'cpf_cnpj' => '87554025000101',
+            'posto' => true,
+        ]);
+        $pipelineUuid = $this->createPipelineRow([
+            'pessoa_uuid' => $pessoaUuid,
+            'funil' => 4,
+            'ativo' => false,
+        ]);
+        $motivoUuid = $this->createMotivoReprovacaoRow('SEM LIMITE DE CREDITO');
+        $this->createParecerForPipeline($pipelineUuid, 'REPROVADO', null, $motivoUuid);
+
+        $response = $this->actingAs($user, 'sanctum')->getJson('/api/comercial/pipelines/cadastradas?per_page=10');
+
+        $response->assertOk()
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonFragment([
+                'pipeline_uuid' => $pipelineUuid,
+                'pessoa_uuid' => $pessoaUuid,
+                'nome' => 'CLIENTE REPROVADO',
+                'cpf_cnpj' => '87554025000101',
+                'tipo_empresa' => 'P',
+                'motivo_fechamento' => 'SEM LIMITE DE CREDITO',
             ]);
     }
 

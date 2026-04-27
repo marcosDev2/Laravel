@@ -100,6 +100,26 @@ class PipelineRepository
             ->firstOrFail();
     }
 
+    public function paginateCadastradas(int $perPage = 15): LengthAwarePaginator
+    {
+        $perPage = $perPage > 0 ? min($perPage, 100) : 15;
+
+        return Pipeline::query()
+            ->select('comercial.pipeline.*')
+            ->leftJoin('crm.pessoa as pessoa_pipeline', 'pessoa_pipeline.uuid', '=', 'comercial.pipeline.pessoa_uuid')
+            ->with([
+                'pessoa',
+                'analiseCredito.parecerAltaDirecao.motivoReprovacao',
+            ])
+            ->orderByRaw('coalesce(pessoa_pipeline.nome, comercial.pipeline.nome_contato)')
+            ->paginate($perPage);
+    }
+
+    public function findPessoaOrFail(string $uuid): Pessoa
+    {
+        return Pessoa::query()->where('uuid', $uuid)->firstOrFail();
+    }
+
     public function create(array $data): Pipeline
     {
         return Pipeline::query()->create($data);
