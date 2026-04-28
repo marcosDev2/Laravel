@@ -112,7 +112,7 @@ class CiotRepository
         string $numero,
         ?string $serie = null,
     ): bool {
-        return DB::table('lancamento.lancamento_detalhado_referencia_documental as ref')
+        return DB::table('lancamento.lancamento_detalhado_documentos as ref')
             ->join('lancamento.lancamento_integracao as integracao', 'integracao.lancamento_uuid', '=', 'ref.lancamento_uuid')
             ->join('lancamento.lancamento_item as li', 'li.lancamento_uuid', '=', 'ref.lancamento_uuid')
             ->where('integracao.contratante_transportadora_uuid', $contratanteTransportadoraUuid)

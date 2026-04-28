@@ -259,7 +259,7 @@ class CiotAggregateRepository
 
     private function persistReferenciasDocumentais(string $lancamentoUuid, CiotRequestData $data): void
     {
-        DB::table('lancamento.lancamento_detalhado_referencia_documental')
+        DB::table('lancamento.lancamento_detalhado_documentos')
             ->where('lancamento_uuid', $lancamentoUuid)
             ->delete();
 
@@ -302,7 +302,7 @@ class CiotAggregateRepository
             ];
         }
 
-        DB::table('lancamento.lancamento_detalhado_referencia_documental')->insert($rows);
+        DB::table('lancamento.lancamento_detalhado_documentos')->insert($rows);
     }
 
     private function persistVeiculos(string $lancamentoUuid, CiotRequestData $data): void

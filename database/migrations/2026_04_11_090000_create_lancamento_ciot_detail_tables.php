@@ -236,7 +236,7 @@ return new class extends Migration
                 ->cascadeOnDelete();
         });
 
-        Schema::create('lancamento.lancamento_detalhado_referencia_documental', function (Blueprint $table) {
+        Schema::create('lancamento.lancamento_detalhado_documentos', function (Blueprint $table) {
             $table->uuid('uuid')->primary()->default(DB::raw('gen_random_uuid()'));
             $table->uuid('lancamento_uuid');
             $table->string('tipo_referencia', 20);
@@ -250,13 +250,13 @@ return new class extends Migration
                 ->on('lancamento.lancamento')
                 ->cascadeOnDelete();
 
-            $table->unique(['lancamento_uuid', 'tipo_referencia'], 'lancamento_ref_documental_unique');
+            $table->unique(['lancamento_uuid', 'tipo_referencia'], 'lancamento_detalhado_documentos_unique');
         });
     }
 
     public function down(): void
     {
-        Schema::dropIfExists('lancamento.lancamento_detalhado_referencia_documental');
+        Schema::dropIfExists('lancamento.lancamento_detalhado_documentos');
         Schema::dropIfExists('lancamento.lancamento_detalhado_ciot');
         Schema::dropIfExists('lancamento.lancamento_detalhado_proprietario');
         Schema::dropIfExists('lancamento.lancamento_detalhado_motorista');

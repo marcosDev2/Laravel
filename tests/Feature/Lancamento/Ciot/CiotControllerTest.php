@@ -26,6 +26,8 @@ class CiotControllerTest extends TestCase
         Config::set('services.antt.cert_path', '/tmp/antt-cert.pem');
         Config::set('services.antt.key_path', '/tmp/antt-key.pem');
         Config::set('services.antt.verify_ssl', true);
+        Config::set('services.antt.ciot_ipef_codigo', '12345678');
+        Config::set('services.antt.ciot_sequencial_digitos', 9);
         Config::set('database.audit_connection', (string) config('database.default'));
 
         $this->ensureSystemLogsTable();
@@ -125,7 +127,7 @@ class CiotControllerTest extends TestCase
             'nome' => 'FROTISTA TESTE',
         ]);
 
-        $this->assertDatabaseHas('lancamento.lancamento_detalhado_referencia_documental', [
+        $this->assertDatabaseHas('lancamento.lancamento_detalhado_documentos', [
             'lancamento_uuid' => $lancamentoUuid,
             'tipo_referencia' => 'DOCUMENTO',
             'numero' => '12345',
