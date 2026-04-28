@@ -20,7 +20,7 @@ class IntegracaoAcessoEmitente extends BaseModel
     protected $fillable = [
         'uuid',
         'integracao_acesso_uuid',
-        'empresa_uuid',
+        'pessoa_uuid',
     ];
 
     protected static function booted(): void
@@ -39,6 +39,6 @@ class IntegracaoAcessoEmitente extends BaseModel
 
     public function empresa(): BelongsTo
     {
-        return $this->belongsTo(Empresa::class, 'empresa_uuid', 'uuid');
+        return $this->belongsTo(Empresa::class, 'pessoa_uuid', 'pessoa_uuid');
     }
 }

@@ -34,6 +34,22 @@ class CiotRepository
             ->first();
     }
 
+    public function findEmpresaByPessoaUuid(string $pessoaUuid): ?object
+    {
+        return DB::table('crm.empresa as e')
+            ->join('crm.pessoa as p', 'p.uuid', '=', 'e.pessoa_uuid')
+            ->where('e.pessoa_uuid', $pessoaUuid)
+            ->where('e.ativo', true)
+            ->where('p.ativo', true)
+            ->select([
+                'e.uuid',
+                'e.pessoa_uuid',
+                'p.cpf_cnpj',
+                'p.nome',
+            ])
+            ->first();
+    }
+
     public function findTransportadoraByCpfCnpj(string $cpfCnpj): ?object
     {
         return DB::table('crm.transportadora as t')

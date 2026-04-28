@@ -32,6 +32,7 @@ A rota de emissao aceita:
 
 - `Authorization: Bearer {{sanctum_token}}`
 - `Authorization: Bearer {{integracao_access_token}}`
+- `Accept: application/json`
 
 ## Regra nova de token
 
@@ -99,8 +100,7 @@ url_api=http://localhost:8080/api
 sanctum_token=
 produto_ciot_uuid=
 tms_uuid=
-transportadora_pessoa_uuid=
-emitente_empresa_uuid=
+transportadora_uuid=
 cpf_cnpj_transportadora=
 ciot_contratante_rntrc=
 ciot_emitente_cpf_cnpj=
@@ -126,16 +126,19 @@ GET {{url_api}}/shared/pessoas?tipo=transportadora&ativo=true&cpf_cnpj={{cpf_cnp
 GET {{url_api}}/shared/empresas
 ```
 
-Todas essas consultas usam `Authorization: Bearer {{sanctum_token}}`.
+Todas essas consultas usam:
+
+- `Authorization: Bearer {{sanctum_token}}`
+- `Accept: application/json`
 
 ## Ordem recomendada
 
 1. Obtenha um `sanctum_token` interno valido.
-2. Consulte `produto_ciot_uuid`, `tms_uuid`, `transportadora_pessoa_uuid` e `emitente_empresa_uuid`.
+2. Consulte `produto_ciot_uuid`, `tms_uuid` e `transportadora_uuid`.
 3. Crie o token central em `POST /lancamento/integracao-tokens`.
 4. Salve `data.uuid` em `integracao_token_uuid`.
 5. Salve `data.access_token` em `integracao_access_token`.
-6. Emita CIOT externo com `Authorization: Bearer {{integracao_access_token}}`.
+6. Emita CIOT externo com `Authorization: Bearer {{integracao_access_token}}` e `Accept: application/json`.
 7. Se quiser testar fluxo interno via Sanctum, crie tambem o acesso em `POST /lancamento/integracao-acessos`.
 
 ## Listar e consultar tokens
@@ -177,6 +180,7 @@ Resultado esperado da invalidacao: `204 No Content`.
 ## Criar acesso para teste interno via Sanctum
 
 Este passo e necessario para emissao interna com `sanctum_token`, porque o backend resolve a transportadora contratante pelo acesso ativo do produto e emitente.
+Quando o acesso for criado como ativo, a resposta ja devolve `token_type` e `access_token` em texto puro uma unica vez.
 
 ```http
 POST {{url_api}}/lancamento/integracao-acessos
@@ -189,17 +193,45 @@ Body:
 
 ```json
 {
-  "transportadora_uuid": "{{transportadora_pessoa_uuid}}",
+  "transportadora_uuid": "{{transportadora_uuid}}",
   "produto_codigo": "CIOT",
-  "emitente_uuids": [
-    "{{emitente_empresa_uuid}}"
-  ],
   "parametros": {
     "contratante_rntrc": "{{ciot_contratante_rntrc}}"
   },
   "ativo": true
 }
 ```
+
+Resposta esperada:
+
+```json
+{
+  "data": {
+    "uuid": "uuid-do-acesso",
+    "transportadora_uuid": "uuid-da-transportadora",
+    "produto_uuid": "uuid-do-produto-ciot",
+    "produto_codigo": "CIOT",
+    "produto_nome": "CIOT",
+    "ativo": true,
+    "parametros": {
+      "contratante_rntrc": "12345678"
+    },
+    "emitentes": [],
+    "token_type": "Bearer",
+    "access_token": "token_em_texto_plano",
+    "abilities": [
+      "lancamento.ciot.store"
+    ]
+  }
+}
+```
+
+Regras importantes:
+
+- `access_token` do acesso legacy so aparece na criacao ativa ou em `POST /api/lancamento/integracao-acessos/{uuid}/gerar-token`.
+- `show`, `list` e `update` nao retornam o token em texto puro.
+- O acesso e vinculado por `transportadora_uuid + produto_codigo`.
+- `cpf_cnpj_emitente` na emissao do CIOT deve ser o CPF/CNPJ da propria transportadora vinculada ao acesso ou token.
 
 ## Emitir CIOT tipo 1
 

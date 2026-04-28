@@ -19,7 +19,7 @@ class UpdateIntegracaoAcessoAction
     {
         $acesso = $this->repository->findByUuidOrFail($uuid);
 
-        if (array_key_exists('transportadora_uuid', $data) && $data['transportadora_uuid'] !== $acesso->transportadora_uuid) {
+        if (array_key_exists('pessoa_uuid', $data) && $data['pessoa_uuid'] !== $acesso->pessoa_uuid) {
             throw new HttpException(422, 'Nao e permitido alterar a transportadora do acesso.');
         }
 
@@ -36,12 +36,11 @@ class UpdateIntegracaoAcessoAction
         $parametrosNovos = array_key_exists('parametros', $data) && is_array($data['parametros'])
             ? $data['parametros']
             : $parametrosAtuais;
-
-        IntegracaoAcessoProdutoPreset::validateParametrosOrFail($produtoCodigoAtual, $parametrosNovos);
-
         $emitenteUuids = array_key_exists('emitente_uuids', $data)
             ? array_values($data['emitente_uuids'] ?? [])
             : null;
+
+        IntegracaoAcessoProdutoPreset::validateParametrosOrFail($produtoCodigoAtual, $parametrosNovos);
 
         $payload = [];
 

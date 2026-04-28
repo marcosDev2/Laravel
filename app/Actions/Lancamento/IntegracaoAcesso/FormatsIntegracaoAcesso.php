@@ -10,7 +10,8 @@ trait FormatsIntegracaoAcesso
     {
         return [
             'uuid' => $acesso->uuid,
-            'transportadora_uuid' => $acesso->transportadora_uuid,
+            'pessoa_uuid' => $acesso->pessoa_uuid,
+            'transportadora_uuid' => $acesso->pessoa_uuid,
             'transportadora_nome' => $acesso->transportadora?->pessoa?->nome,
             'produto_uuid' => $acesso->produto_uuid,
             'produto_codigo' => $acesso->produto?->codigo,
@@ -19,7 +20,7 @@ trait FormatsIntegracaoAcesso
             'parametros' => $acesso->parametros ?? [],
             'emitentes' => $acesso->emitentes
                 ->map(fn ($emitente) => [
-                    'empresa_uuid' => $emitente->empresa_uuid,
+                    'pessoa_uuid' => $emitente->pessoa_uuid,
                     'nome' => $emitente->empresa?->pessoa?->nome,
                     'cpf_cnpj' => $emitente->empresa?->pessoa?->cpf_cnpj,
                 ])

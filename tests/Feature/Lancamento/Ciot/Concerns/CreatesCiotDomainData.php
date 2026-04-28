@@ -66,12 +66,13 @@ trait CreatesCiotDomainData
     }
 
     /**
-     * @return array{uuid:string,cpf_cnpj:string,nome:string,rntrc:string}
+     * @return array{uuid:string,empresa_uuid:string,cpf_cnpj:string,nome:string,rntrc:string}
      */
     protected function createTransportadora(string $nome, string $cpfCnpj, string $rntrc): array
     {
         $pessoaUuid = (string) Str::uuid();
         $transportadoraUuid = (string) Str::uuid();
+        $empresaUuid = (string) Str::uuid();
         $now = now();
 
         DB::table('crm.pessoa')->insert([
@@ -102,8 +103,17 @@ trait CreatesCiotDomainData
             'updated_at' => $now,
         ]);
 
+        DB::table('crm.empresa')->insert([
+            'uuid' => $empresaUuid,
+            'pessoa_uuid' => $pessoaUuid,
+            'ativo' => true,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
         return [
             'uuid' => $pessoaUuid,
+            'empresa_uuid' => $empresaUuid,
             'cpf_cnpj' => preg_replace('/\D/', '', $cpfCnpj),
             'nome' => $nome,
             'rntrc' => preg_replace('/\D/', '', $rntrc),
@@ -259,7 +269,7 @@ trait CreatesCiotDomainData
     protected function createIntegracaoAcesso(
         string $transportadoraUuid,
         string $produtoUuid,
-        array $emitenteEmpresaUuids,
+        array $emitentePessoaUuids = [],
         array $parametros = ['contratante_rntrc' => '12345678'],
         bool $ativo = true,
     ): array {
@@ -267,7 +277,7 @@ trait CreatesCiotDomainData
 
         DB::table('lancamento.integracao_acesso')->insert([
             'uuid' => $acessoUuid,
-            'transportadora_uuid' => $transportadoraUuid,
+            'pessoa_uuid' => $transportadoraUuid,
             'produto_uuid' => $produtoUuid,
             'ativo' => $ativo,
             'parametros' => json_encode($parametros, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
@@ -275,11 +285,15 @@ trait CreatesCiotDomainData
             'updated_at' => now(),
         ]);
 
-        foreach ($emitenteEmpresaUuids as $empresaUuid) {
+        $emitentePessoaUuids = $emitentePessoaUuids === []
+            ? [$transportadoraUuid]
+            : array_values(array_unique($emitentePessoaUuids));
+
+        foreach ($emitentePessoaUuids as $pessoaUuid) {
             DB::table('lancamento.integracao_acesso_emitente')->insert([
                 'uuid' => (string) Str::uuid(),
                 'integracao_acesso_uuid' => $acessoUuid,
-                'empresa_uuid' => $empresaUuid,
+                'pessoa_uuid' => $pessoaUuid,
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);

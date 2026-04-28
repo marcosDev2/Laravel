@@ -156,7 +156,6 @@ class AnttPayloadMapperTest extends TestCase
             contratanteTransportadoraUuid: 'transportadora-1',
             contratanteCpfCnpj: '10.280.806/0001-99',
             contratanteRntrc: '12345678',
-            emitenteUuids: ['emitente-1'],
         );
     }
 }
