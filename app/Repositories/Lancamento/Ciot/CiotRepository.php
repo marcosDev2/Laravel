@@ -123,12 +123,25 @@ class CiotRepository
             ->exists();
     }
 
-    public function hasTipo3Pendencia(string $contratanteTransportadoraUuid, string $contratadoTransportadoraUuid): bool
+    public function hasTipo3Pendencia(
+        string $contratanteTransportadoraUuid,
+        string $contratadoCpfCnpj,
+        string $contratadoRntrc,
+    ): bool
     {
+        $contratadoCpfCnpj = preg_replace('/\D/', '', $contratadoCpfCnpj) ?: '';
+        $contratadoRntrc = preg_replace('/\D/', '', $contratadoRntrc) ?: '';
+
+        if ($contratadoCpfCnpj === '' || $contratadoRntrc === '') {
+            return false;
+        }
+
         return DB::table('lancamento.lancamento_integracao as integracao')
+            ->join('lancamento.lancamento_detalhado_proprietario as proprietario', 'proprietario.lancamento_uuid', '=', 'integracao.lancamento_uuid')
             ->join('lancamento.lancamento_item as li', 'li.lancamento_uuid', '=', 'integracao.lancamento_uuid')
             ->where('integracao.contratante_transportadora_uuid', $contratanteTransportadoraUuid)
-            ->where('li.transportadora_uuid', $contratadoTransportadoraUuid)
+            ->whereRaw("regexp_replace(coalesce(proprietario.cpf_cnpj, ''), '[^0-9]', '', 'g') = ?", [$contratadoCpfCnpj])
+            ->whereRaw("regexp_replace(coalesce(integracao.payload_entrada_json #>> '{contratado,rntrc}', ''), '[^0-9]', '', 'g') = ?", [$contratadoRntrc])
             ->whereNotNull('integracao.numero_integracao')
             ->where('li.lancamento_status', '!=', 'C')
             ->exists();

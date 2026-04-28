@@ -112,6 +112,41 @@ class IntegracaoAcessoControllerTest extends TestCase
             ->assertJsonPath('errors.emitente_uuids.0', 'Somente um emitente e permitido por produto e transportadora.');
     }
 
+    public function test_store_returns_descriptive_request_validation_errors(): void
+    {
+        $user = $this->createUser('acesso-validacao-store@example.com');
+        $this->createProdutoCiot();
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->postJson('/api/lancamento/integracao-acessos', [
+                'pessoa_uuid' => 'invalido',
+                'produto_codigo' => 'nao-suportado',
+                'emitente_uuids' => ['emitente-invalido', 'emitente-invalido'],
+                'parametros' => [
+                    'contratante_rntrc' => '123',
+                ],
+                'ativo' => 'sim',
+            ]);
+
+        $errors = $response->json('errors');
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors([
+                'pessoa_uuid',
+                'produto_codigo',
+                'emitente_uuids',
+                'emitente_uuids.0',
+                'ativo',
+            ])
+            ->assertJsonPath('errors.pessoa_uuid.0', 'A transportadora informada deve ser um UUID valido.')
+            ->assertJsonPath('errors.produto_codigo.0', 'O produto informado nao foi encontrado ou nao esta ativo.')
+            ->assertJsonPath('errors.produto_codigo.1', 'O produto informado nao e suportado para cadastro de credenciais de integracao.')
+            ->assertJsonPath('errors.ativo.0', 'O campo ativo deve ser verdadeiro ou falso.');
+
+        $this->assertContains('Somente um emitente e permitido por produto e transportadora.', $errors['emitente_uuids'] ?? []);
+        $this->assertContains('Cada emitente informado deve ser um UUID valido.', $errors['emitente_uuids.0'] ?? []);
+    }
+
     public function test_store_accepts_transportadora_uuid_as_legacy_alias(): void
     {
         $user = $this->createUser('acesso-alias@example.com');
@@ -197,6 +232,45 @@ class IntegracaoAcessoControllerTest extends TestCase
         $response->assertStatus(422)
             ->assertJsonValidationErrors(['emitente_uuids'])
             ->assertJsonPath('errors.emitente_uuids.0', 'Somente um emitente e permitido por produto e transportadora.');
+    }
+
+    public function test_update_returns_descriptive_request_validation_errors(): void
+    {
+        $user = $this->createUser('acesso-validacao-update@example.com');
+        $transportadora = $this->createTransportadora('TRANSPORTADORA TOKEN', '10280806000199', '12345678');
+        $outraTransportadora = $this->createTransportadora('TRANSPORTADORA ALTERACAO', '33759036000102', '87654321');
+        $emitente = $this->createEmpresa('EMITENTE TOKEN', '10280806000134');
+        $produtoUuid = $this->createProdutoCiot();
+        $acesso = $this->createIntegracaoAcesso($transportadora['uuid'], $produtoUuid, [$emitente['pessoa_uuid']]);
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->patchJson("/api/lancamento/integracao-acessos/{$acesso['uuid']}", [
+                'pessoa_uuid' => $outraTransportadora['uuid'],
+                'produto_codigo' => 'OUTRO',
+                'emitente_uuids' => ['emitente-invalido'],
+                'parametros' => [
+                    'contratante_rntrc' => '',
+                ],
+                'ativo' => 'sim',
+            ]);
+
+        $errors = $response->json('errors');
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors([
+                'pessoa_uuid',
+                'produto_codigo',
+                'emitente_uuids.0',
+                'parametros.contratante_rntrc',
+                'ativo',
+            ])
+            ->assertJsonPath('errors.pessoa_uuid.0', 'Nao e permitido alterar a transportadora da credencial apos o cadastro.')
+            ->assertJsonPath('errors.produto_codigo.0', 'O produto informado nao foi encontrado ou nao esta ativo.')
+            ->assertJsonPath('errors.produto_codigo.1', 'Nao e permitido alterar o produto da credencial apos o cadastro.')
+            ->assertJsonPath('errors.ativo.0', 'O campo ativo deve ser verdadeiro ou falso.');
+
+        $this->assertContains('Cada emitente informado deve ser um UUID valido.', $errors['emitente_uuids.0'] ?? []);
+        $this->assertContains('Informe o parametro contratante_rntrc para integrar o produto CIOT.', $errors['parametros.contratante_rntrc'] ?? []);
     }
 
     public function test_generate_token_rotates_previous_token_and_returns_plain_text_once(): void

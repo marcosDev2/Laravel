@@ -2,6 +2,7 @@
   "info": {
     "_postman_id": "6c8b39d7-9152-4f64-87d0-5b2d7b2a7c41",
     "name": "Lancamento CIOT",
+    "description": "Colecao do fluxo CIOT. Na emissao, apenas a transportadora emitente vinculada ao token/acesso possui vinculo interno com crm.pessoa; contratado, motorista e demais participantes sao enviados como dados declarativos do payload.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -12,6 +13,7 @@
           "name": "Listar Acessos",
           "request": {
             "method": "GET",
+            "description": "Lista os acessos de integracao do modulo de lancamento.\n\nErros comuns:\n- 401 Unauthorized: token Sanctum ausente ou invalido.",
             "header": [
               {
                 "key": "Authorization",
@@ -38,7 +40,47 @@
                 }
               ]
             }
-          }
+          },
+          "response": [
+            {
+              "name": "401 Unauthorized",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{url_api}}/lancamento/integracao-acessos?per_page=20",
+                  "host": [
+                    "{{url_api}}"
+                  ],
+                  "path": [
+                    "lancamento",
+                    "integracao-acessos"
+                  ],
+                  "query": [
+                    {
+                      "key": "per_page",
+                      "value": "20"
+                    }
+                  ]
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"Unauthenticated.\"\n}"
+            }
+          ]
         },
         {
           "name": "Criar Acesso",
@@ -58,6 +100,7 @@
           ],
           "request": {
             "method": "POST",
+            "description": "Cria um acesso interno de integracao para um produto, hoje com foco em `CIOT`.\n\nCampos principais:\n- `pessoa_uuid`: identificador canonico da transportadora em `crm.transportadora.pessoa_uuid`\n- `emitente_uuids`: lista com exatamente 1 emitente autorizado\n- `parametros.contratante_rntrc`: obrigatorio para `CIOT`\n\nErros comuns:\n- 401 Unauthorized: token Sanctum ausente ou invalido\n- 422 Unprocessable Entity: `Ja existe acesso de integracao para a transportadora e produto informados.`\n- 422 Unprocessable Entity: `O parametro 'contratante_rntrc' e obrigatorio para o produto CIOT.`\n- 422 Unprocessable Entity: `O parametro 'contratante_rntrc' e invalido.`\n- 422 Unprocessable Entity: `Somente um emitente e permitido por produto e transportadora.`",
             "header": [
               {
                 "key": "Authorization",
@@ -86,12 +129,103 @@
                 "integracao-acessos"
               ]
             }
-          }
+          },
+          "response": [
+            {
+              "name": "422 Duplicidade por Pessoa + Produto",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{sanctum_token}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"pessoa_uuid\": \"{{pessoa_uuid_transportadora}}\",\n  \"produto_codigo\": \"CIOT\",\n  \"emitente_uuids\": [\n    \"{{emitente_pessoa_uuid}}\"\n  ],\n  \"parametros\": {\n    \"contratante_rntrc\": \"{{ciot_contratante_rntrc}}\"\n  }\n}"
+                },
+                "url": {
+                  "raw": "{{url_api}}/lancamento/integracao-acessos",
+                  "host": [
+                    "{{url_api}}"
+                  ],
+                  "path": [
+                    "lancamento",
+                    "integracao-acessos"
+                  ]
+                }
+              },
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"Ja existe acesso de integracao para a transportadora e produto informados.\"\n}"
+            },
+            {
+              "name": "422 Emitente Invalido",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{sanctum_token}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"pessoa_uuid\": \"{{pessoa_uuid_transportadora}}\",\n  \"produto_codigo\": \"CIOT\",\n  \"emitente_uuids\": [\n    \"uuid-a\",\n    \"uuid-b\"\n  ],\n  \"parametros\": {\n    \"contratante_rntrc\": \"{{ciot_contratante_rntrc}}\"\n  }\n}"
+                },
+                "url": {
+                  "raw": "{{url_api}}/lancamento/integracao-acessos",
+                  "host": [
+                    "{{url_api}}"
+                  ],
+                  "path": [
+                    "lancamento",
+                    "integracao-acessos"
+                  ]
+                }
+              },
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"The given data was invalid.\",\n  \"errors\": {\n    \"emitente_uuids\": [\n      \"Somente um emitente e permitido por produto e transportadora.\"\n    ]\n  }\n}"
+            }
+          ]
         },
         {
           "name": "Detalhar Acesso",
           "request": {
             "method": "GET",
+            "description": "Retorna um acesso de integracao pelo `uuid`.\n\nErros comuns:\n- 401 Unauthorized: token Sanctum ausente ou invalido\n- 404 Not Found: acesso inexistente para o `uuid` informado.",
             "header": [
               {
                 "key": "Authorization",
@@ -113,12 +247,52 @@
                 "{{integracao_acesso_uuid}}"
               ]
             }
-          }
+          },
+          "response": [
+            {
+              "name": "404 Not Found",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{sanctum_token}}"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{url_api}}/lancamento/integracao-acessos/{{integracao_acesso_uuid}}",
+                  "host": [
+                    "{{url_api}}"
+                  ],
+                  "path": [
+                    "lancamento",
+                    "integracao-acessos",
+                    "{{integracao_acesso_uuid}}"
+                  ]
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"No query results for model [App\\\\Models\\\\Lancamento\\\\IntegracaoAcesso].\"\n}"
+            }
+          ]
         },
         {
           "name": "Atualizar Acesso",
           "request": {
             "method": "PATCH",
+            "description": "Atualiza um acesso existente. So permite alterar `ativo`, `parametros` e `emitente_uuids`.\n\nErros comuns:\n- 401 Unauthorized: token Sanctum ausente ou invalido\n- 404 Not Found: acesso inexistente para o `uuid` informado\n- 422 Unprocessable Entity: `Nao e permitido alterar a transportadora do acesso.`\n- 422 Unprocessable Entity: `Nao e permitido alterar o produto do acesso.`\n- 422 Unprocessable Entity: `O parametro 'contratante_rntrc' e obrigatorio para o produto CIOT.`\n- 422 Unprocessable Entity: `O parametro 'contratante_rntrc' e invalido.`\n- 422 Unprocessable Entity: `Somente um emitente e permitido por produto e transportadora.`",
             "header": [
               {
                 "key": "Authorization",
@@ -148,7 +322,54 @@
                 "{{integracao_acesso_uuid}}"
               ]
             }
-          }
+          },
+          "response": [
+            {
+              "name": "422 Alteracao de Transportadora Bloqueada",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{sanctum_token}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"pessoa_uuid\": \"outro-uuid\"\n}"
+                },
+                "url": {
+                  "raw": "{{url_api}}/lancamento/integracao-acessos/{{integracao_acesso_uuid}}",
+                  "host": [
+                    "{{url_api}}"
+                  ],
+                  "path": [
+                    "lancamento",
+                    "integracao-acessos",
+                    "{{integracao_acesso_uuid}}"
+                  ]
+                }
+              },
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"Nao e permitido alterar a transportadora do acesso.\"\n}"
+            }
+          ]
         },
         {
           "name": "Gerar Token",
@@ -168,6 +389,7 @@
           ],
           "request": {
             "method": "POST",
+            "description": "Gera ou rotaciona o token legado do acesso de integracao.\n\nErros comuns:\n- 401 Unauthorized: token Sanctum ausente ou invalido\n- 404 Not Found: acesso inexistente para o `uuid` informado\n- 422 Unprocessable Entity: `Acesso de integracao inativo.`",
             "header": [
               {
                 "key": "Authorization",
@@ -190,12 +412,53 @@
                 "gerar-token"
               ]
             }
-          }
+          },
+          "response": [
+            {
+              "name": "422 Acesso Inativo",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{sanctum_token}}"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{url_api}}/lancamento/integracao-acessos/{{integracao_acesso_uuid}}/gerar-token",
+                  "host": [
+                    "{{url_api}}"
+                  ],
+                  "path": [
+                    "lancamento",
+                    "integracao-acessos",
+                    "{{integracao_acesso_uuid}}",
+                    "gerar-token"
+                  ]
+                }
+              },
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"Acesso de integracao inativo.\"\n}"
+            }
+          ]
         },
         {
           "name": "Inativar Acesso",
           "request": {
             "method": "DELETE",
+            "description": "Inativa um acesso de integracao e revoga seus tokens.\n\nErros comuns:\n- 401 Unauthorized: token Sanctum ausente ou invalido\n- 404 Not Found: acesso inexistente para o `uuid` informado.",
             "header": [
               {
                 "key": "Authorization",
@@ -217,7 +480,46 @@
                 "{{integracao_acesso_uuid}}"
               ]
             }
-          }
+          },
+          "response": [
+            {
+              "name": "404 Not Found",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{sanctum_token}}"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{url_api}}/lancamento/integracao-acessos/{{integracao_acesso_uuid}}",
+                  "host": [
+                    "{{url_api}}"
+                  ],
+                  "path": [
+                    "lancamento",
+                    "integracao-acessos",
+                    "{{integracao_acesso_uuid}}"
+                  ]
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"No query results for model [App\\\\Models\\\\Lancamento\\\\IntegracaoAcesso].\"\n}"
+            }
+          ]
         }
       ]
     },

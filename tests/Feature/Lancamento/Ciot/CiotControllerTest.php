@@ -37,7 +37,6 @@ class CiotControllerTest extends TestCase
 
         $user = $this->createUser();
         $contractante = $this->createTransportadora('TRANSPORTADORA TOKEN', '10280806000199', '12345678');
-        $contratado = $this->createTransportadora('FROTISTA TESTE', '33759036000102', '055851544');
         $motorista = $this->createMotorista('VINICIUS WILLIAN RAMIRES', '08232942185');
 
         $this->createEstadoEIdentificadoresMunicipio();
@@ -48,9 +47,9 @@ class CiotControllerTest extends TestCase
         $payload = $this->basePayload([
             'cpf_cnpj_emitente' => $contractante['cpf_cnpj'],
             'contratado' => [
-                'cpf_cnpj' => $contratado['cpf_cnpj'],
-                'nome' => $contratado['nome'],
-                'rntrc' => $contratado['rntrc'],
+                'cpf_cnpj' => '33759036000102',
+                'nome' => 'FROTISTA TESTE',
+                'rntrc' => '055851544',
                 'categoria' => 'ETC',
                 'celular' => '6798400153',
             ],
@@ -83,7 +82,7 @@ class CiotControllerTest extends TestCase
         $this->assertDatabaseHas('lancamento.lancamento_item', [
             'uuid' => $itemUuids[0],
             'lancamento_uuid' => $lancamentoUuid,
-            'transportadora_uuid' => $contratado['uuid'],
+            'transportadora_uuid' => $contractante['uuid'],
             'empresa_uuid' => $contractante['empresa_uuid'],
             'peso_chegada' => null,
         ]);
@@ -115,8 +114,15 @@ class CiotControllerTest extends TestCase
 
         $this->assertDatabaseHas('lancamento.lancamento_detalhado_motorista', [
             'lancamento_uuid' => $lancamentoUuid,
-            'motorista_pessoa_uuid' => $motorista['uuid'],
+            'motorista_pessoa_uuid' => null,
             'cpf' => $motorista['cpf'],
+        ]);
+
+        $this->assertDatabaseHas('lancamento.lancamento_detalhado_proprietario', [
+            'lancamento_uuid' => $lancamentoUuid,
+            'proprietario_pessoa_uuid' => null,
+            'cpf_cnpj' => '33759036000102',
+            'nome' => 'FROTISTA TESTE',
         ]);
 
         $this->assertDatabaseHas('lancamento.lancamento_detalhado_referencia_documental', [
@@ -658,7 +664,6 @@ class CiotControllerTest extends TestCase
 
         $user = $this->createUser('tipo3@example.com');
         $contractante = $this->createTransportadora('TRANSPORTADORA TOKEN', '10280806000199', '12345678');
-        $contratado = $this->createTransportadora('FROTISTA TESTE', '33759036000102', '055851544');
 
         $this->createEstadoEIdentificadoresMunicipio();
         $produtoUuid = $this->createProdutoCiot();
@@ -681,9 +686,9 @@ class CiotControllerTest extends TestCase
                 'valor' => 1000,
             ],
             'contratado' => [
-                'cpf_cnpj' => $contratado['cpf_cnpj'],
-                'nome' => $contratado['nome'],
-                'rntrc' => $contratado['rntrc'],
+                'cpf_cnpj' => '33759036000102',
+                'nome' => 'FROTISTA TESTE',
+                'rntrc' => '055851544',
                 'categoria' => 'TAC',
                 'celular' => '6798400153',
             ],

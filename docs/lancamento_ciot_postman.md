@@ -34,6 +34,12 @@ A rota de emissao aceita:
 - `Authorization: Bearer {{integracao_access_token}}`
 - `Accept: application/json`
 
+Regra de vinculo interno na emissao:
+
+- apenas a transportadora emitente vinculada ao token/acesso possui relacao obrigatoria com `crm.pessoa`
+- `contratado`, `motorista`, `remetente`, `destinatario` e `tomador` sao tratados como dados declarados no payload
+- o RNTRC do contratante e o RNTRC da transportadora emitente vinculada ao token/acesso
+
 ## Regra nova de token
 
 O token externo recomendado agora e criado em:
@@ -361,6 +367,12 @@ Body valido:
   }
 }
 ```
+
+Observacoes sobre o payload:
+
+- o bloco `contratado` permanece no contrato por compatibilidade, mas nao exige cadastro interno previo
+- o bloco `motorista` tambem nao exige cadastro interno; o sistema persiste apenas os dados informados na emissao
+- o item financeiro do lancamento fica vinculado a `transportadora_uuid` da emitente autorizada pelo token/acesso
 
 Para evitar duplicidade, gere `ciot_documento_numero` novo antes de cada envio. Exemplo de pre-request script:
 

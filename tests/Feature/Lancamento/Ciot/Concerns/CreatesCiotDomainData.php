@@ -68,7 +68,7 @@ trait CreatesCiotDomainData
     /**
      * @return array{uuid:string,empresa_uuid:string,cpf_cnpj:string,nome:string,rntrc:string}
      */
-    protected function createTransportadora(string $nome, string $cpfCnpj, string $rntrc): array
+    protected function createTransportadora(string $nome, string $cpfCnpj, string $rntrc, bool $ativoPessoa = true): array
     {
         $pessoaUuid = (string) Str::uuid();
         $transportadoraUuid = (string) Str::uuid();
@@ -88,7 +88,7 @@ trait CreatesCiotDomainData
             'posto' => false,
             'prospect' => false,
             'socio' => false,
-            'ativo' => true,
+            'ativo' => $ativoPessoa,
             'created_at' => $now,
             'updated_at' => $now,
         ]);

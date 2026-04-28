@@ -810,7 +810,6 @@ Accept: application/json
 - `403 Acesso de integracao invalido para o produto.`
 - `403 Transportadora informada nao corresponde ao token de integracao.`
 - `422 Campo 'cpf_cnpj_emitente' não foi encontrado.`
-- `422 Transportadora contratada não encontrada.`
 - `422 Transportadora não liberada para emissão de ciot.`
 - `422 Ciot já existente para o número do CT-e.`
 - `422 Nao pode haver CIOT pendente anterior para o mesmo contratado + contratante.`
@@ -818,5 +817,6 @@ Accept: application/json
 ## Observacoes importantes
 
 - A rota de emissao implementada hoje e apenas `POST /api/lancamento/ciot`.
+- Apenas a transportadora emitente vinculada ao token/acesso exige vinculo interno; `contratado`, `motorista` e demais participantes sao aceitos como dados declarados no payload.
 - Rotas como consulta, cancelamento e encerramento de CIOT aparecem em documentos de produto, mas nao estao expostas em [api_lancamento.php](/home/vinao/api-laravel/routes/api/api_lancamento.php:1) neste momento.
 - Para guia operacional no Postman, ver [lancamento_ciot_postman.md](/home/vinao/api-laravel/docs/lancamento_ciot_postman.md:1).

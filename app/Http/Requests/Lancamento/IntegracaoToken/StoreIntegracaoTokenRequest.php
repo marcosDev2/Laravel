@@ -38,6 +38,26 @@ class StoreIntegracaoTokenRequest extends FormRequest
         ];
     }
 
+    public function messages(): array
+    {
+        return [
+            'pessoa_uuid_transportadora.required' => 'Informe a transportadora vinculada a credencial de integracao.',
+            'pessoa_uuid_transportadora.uuid' => 'A transportadora informada deve ser um UUID valido.',
+            'pessoa_uuid_transportadora.exists' => 'A transportadora informada nao foi encontrada.',
+            'tms_uuid.required' => 'Informe o TMS vinculado a credencial de integracao.',
+            'tms_uuid.uuid' => 'O TMS informado deve ser um UUID valido.',
+            'tms_uuid.exists' => 'O TMS informado nao foi encontrado ou nao esta ativo.',
+            'produto_uuids.required' => 'Informe pelo menos um produto para a credencial de integracao.',
+            'produto_uuids.array' => 'Os produtos devem ser enviados em formato de lista.',
+            'produto_uuids.min' => 'Informe pelo menos um produto para a credencial de integracao.',
+            'produto_uuids.*.required' => 'Cada produto informado precisa ter um UUID.',
+            'produto_uuids.*.uuid' => 'Cada produto informado deve ser um UUID valido.',
+            'produto_uuids.*.distinct' => 'Nao e permitido repetir o mesmo produto na lista.',
+            'produto_uuids.*.exists' => 'O produto informado nao foi encontrado ou nao esta ativo.',
+            'ativo.boolean' => 'O campo ativo deve ser verdadeiro ou falso.',
+        ];
+    }
+
     public function withValidator(Validator $validator): void
     {
         $validator->after(function (Validator $validator): void {

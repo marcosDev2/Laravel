@@ -124,6 +124,37 @@ class IntegracaoTokenControllerTest extends TestCase
         $this->assertSame(2, $count);
     }
 
+    public function test_store_returns_descriptive_request_validation_errors(): void
+    {
+        $user = $this->createUser('token-validacao@example.com');
+        $transportadoraInativa = $this->createTransportadora('TRANSPORTADORA INATIVA', '10280806000199', '12345678', ativoPessoa: false);
+        $this->createTms();
+        $produtoCiot = $this->createProdutoCiot();
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->postJson('/api/lancamento/integracao-tokens', [
+                'pessoa_uuid_transportadora' => $transportadoraInativa['uuid'],
+                'tms_uuid' => 'tms-invalido',
+                'produto_uuids' => [$produtoCiot, $produtoCiot],
+                'ativo' => 'sim',
+            ]);
+
+        $errors = $response->json('errors');
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors([
+                'pessoa_uuid_transportadora',
+                'tms_uuid',
+                'produto_uuids.1',
+                'ativo',
+            ])
+            ->assertJsonPath('errors.pessoa_uuid_transportadora.0', 'A transportadora informada deve estar ativa.')
+            ->assertJsonPath('errors.tms_uuid.0', 'O TMS informado deve ser um UUID valido.')
+            ->assertJsonPath('errors.ativo.0', 'O campo ativo deve ser verdadeiro ou falso.');
+
+        $this->assertContains('Nao e permitido repetir o mesmo produto na lista.', $errors['produto_uuids.1'] ?? []);
+    }
+
     public function test_external_token_cannot_manage_integration_tokens(): void
     {
         $this->withMiddleware([

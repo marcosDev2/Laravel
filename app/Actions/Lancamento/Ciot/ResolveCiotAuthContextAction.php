@@ -24,13 +24,6 @@ class ResolveCiotAuthContextAction
             throw new HttpException(422, "Campo 'cpf_cnpj_emitente' não foi encontrado.");
         }
 
-        $contratadoCpfCnpj = preg_replace('/\D/', '', (string) ($data->contratado['cpf_cnpj'] ?? ''));
-        $contratado = $this->ciotRepository->findTransportadoraByCpfCnpj($contratadoCpfCnpj);
-
-        if ($contratado === null) {
-            throw new HttpException(422, 'Transportadora contratada não encontrada.');
-        }
-
         if ($baseContext->mode === 'integration') {
             $contratanteUuid = (string) $baseContext->contratanteTransportadoraUuid;
             $contratante = $contratanteUuid !== ''
@@ -45,7 +38,6 @@ class ResolveCiotAuthContextAction
                 contratanteRntrc: (string) $baseContext->contratanteRntrc,
                 emitenteUuids: $baseContext->emitenteUuids,
                 emitenteEmpresaUuid: (string) $emitente->uuid,
-                contratadoTransportadoraUuid: (string) $contratado->uuid,
             );
         }
 
@@ -66,7 +58,6 @@ class ResolveCiotAuthContextAction
             contratanteRntrc: (string) data_get($acesso->parametros ?? [], 'contratante_rntrc'),
             emitenteUuids: $emitenteUuids,
             emitenteEmpresaUuid: (string) $emitente->uuid,
-            contratadoTransportadoraUuid: (string) $contratado->uuid,
         );
     }
 
