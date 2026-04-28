@@ -2,11 +2,12 @@
 
 namespace App\Services\Lancamento\Ciot\Support;
 
+use Carbon\CarbonInterface;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class AnttOperationIdGenerator
 {
-    public function generate(): string
+    public function generate(?CarbonInterface $dataDeclaracao = null): string
     {
         $codigoIpef = preg_replace('/\D/', '', (string) config('services.antt.ciot_ipef_codigo'));
 
@@ -14,47 +15,34 @@ class AnttOperationIdGenerator
             throw new HttpException(500, 'Configuracao do codigo IPEF do CIOT incompleta.');
         }
 
-        $sequencialDigitos = max(1, (int) config('services.antt.ciot_sequencial_digitos', 9));
-        $sequencialMax = (10 ** min($sequencialDigitos, 9)) - 1;
-        $sequencial = str_pad((string) random_int(0, $sequencialMax), $sequencialDigitos, '0', STR_PAD_LEFT);
-        $dv = $this->calculateLuhnDigit($codigoIpef, $sequencial);
+        $codigoIpef = str_pad(substr($codigoIpef, -2), 2, '0', STR_PAD_LEFT);
+        $sequencialDigitos = (int) config('services.antt.ciot_sequencial_digitos', 9);
+
+        if ($sequencialDigitos !== 9) {
+            throw new HttpException(500, 'Configuracao do sequencial do CIOT invalida.');
+        }
+
+        $sequencial = str_pad((string) random_int(0, 999999999), 9, '0', STR_PAD_LEFT);
+        $anoDeclaracao = (string) ($dataDeclaracao?->setTimezone('America/Sao_Paulo')->format('y') ?? now('America/Sao_Paulo')->format('y'));
+        $dv = $this->calculateLuhnDigit($anoDeclaracao, $codigoIpef, $sequencial);
 
         return $codigoIpef.$dv.$sequencial;
     }
 
-    private function calculateLuhnDigit(string $codigoIpef, string $sequencial): string
+    private function calculateLuhnDigit(string $anoDeclaracao, string $codigoIpef, string $sequencial): string
     {
-        for ($dv = 0; $dv <= 9; $dv++) {
-            $candidate = $codigoIpef.$dv.$sequencial;
-
-            if ($this->isValidLuhn($candidate)) {
-                return (string) $dv;
-            }
-        }
-
-        throw new HttpException(500, 'Nao foi possivel calcular o DV do CIOT.');
-    }
-
-    private function isValidLuhn(string $digits): bool
-    {
+        $digits = $anoDeclaracao.$codigoIpef.$sequencial;
         $sum = 0;
-        $shouldDouble = false;
+        $multiplier = 2;
 
         for ($index = strlen($digits) - 1; $index >= 0; $index--) {
-            $digit = (int) $digits[$index];
-
-            if ($shouldDouble) {
-                $digit *= 2;
-
-                if ($digit > 9) {
-                    $digit -= 9;
-                }
-            }
-
-            $sum += $digit;
-            $shouldDouble = ! $shouldDouble;
+            $product = ((int) $digits[$index]) * $multiplier;
+            $sum += $product > 9 ? intdiv($product, 10) + ($product % 10) : $product;
+            $multiplier = $multiplier === 2 ? 1 : 2;
         }
 
-        return $sum % 10 === 0;
+        $rest = $sum % 10;
+
+        return (string) ($rest === 0 ? 0 : 10 - $rest);
     }
 }

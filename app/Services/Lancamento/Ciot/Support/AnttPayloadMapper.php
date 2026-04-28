@@ -4,6 +4,7 @@ namespace App\Services\Lancamento\Ciot\Support;
 
 use App\DTOs\Lancamento\Ciot\CiotAuthContext;
 use App\DTOs\Lancamento\Ciot\CiotRequestData;
+use Illuminate\Support\Carbon;
 
 class AnttPayloadMapper
 {
@@ -66,7 +67,7 @@ class AnttPayloadMapper
             'FlagCliente' => 'false',
             'DataInicioViagem' => $data->dataInicio,
             'DataFimViagem' => $data->dataFim,
-            'DataDeclaracaoTransporte' => $dataDeclaracao ?? now()->format('Y-m-d H:i:s'),
+            'DataDeclaracaoTransporte' => $dataDeclaracao ?? Carbon::now('America/Sao_Paulo')->format('Y-m-d H:i:s'),
             'TipoViagem' => $data->tipoViagem,
             'RNTRCContratante' => $data->tipoViagem === 3 ? $this->normalizeRntrc($context->contratanteRntrc) : null,
             'QuantidadeTarifas' => 0,

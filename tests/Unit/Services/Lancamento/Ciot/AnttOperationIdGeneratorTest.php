@@ -3,6 +3,7 @@
 namespace Tests\Unit\Services\Lancamento\Ciot;
 
 use App\Services\Lancamento\Ciot\Support\AnttOperationIdGenerator;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Config;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
@@ -11,14 +12,35 @@ class AnttOperationIdGeneratorTest extends TestCase
 {
     public function test_generate_returns_codigo_ipef_dv_and_padded_sequence(): void
     {
-        Config::set('services.antt.ciot_ipef_codigo', '12345678');
+        Config::set('services.antt.ciot_ipef_codigo', '44');
         Config::set('services.antt.ciot_sequencial_digitos', 9);
 
-        $numero = app(AnttOperationIdGenerator::class)->generate();
+        $numero = app(AnttOperationIdGenerator::class)->generate(Carbon::parse('2026-04-28 10:00:00', 'America/Sao_Paulo'));
 
-        $this->assertMatchesRegularExpression('/^\d{18}$/', $numero);
-        $this->assertSame('12345678', substr($numero, 0, 8));
-        $this->assertTrue($this->isValidLuhn($numero));
+        $this->assertMatchesRegularExpression('/^\d{12}$/', $numero);
+        $this->assertSame('44', substr($numero, 0, 2));
+        $this->assertTrue($this->isValidForDeclarationYear($numero, '26'));
+    }
+
+    public function test_generate_matches_known_antt_example(): void
+    {
+        Config::set('services.antt.ciot_ipef_codigo', '99');
+        Config::set('services.antt.ciot_sequencial_digitos', 9);
+
+        $generator = new class extends AnttOperationIdGenerator
+        {
+            public function generateFromKnownSequence(string $year, string $ipef, string $sequencial): string
+            {
+                $reflection = new \ReflectionClass(AnttOperationIdGenerator::class);
+                $method = $reflection->getMethod('calculateLuhnDigit');
+                $method->setAccessible(true);
+                $dv = $method->invoke($this, $year, $ipef, $sequencial);
+
+                return $ipef.$dv.$sequencial;
+            }
+        };
+
+        $this->assertSame('992000000126', $generator->generateFromKnownSequence('11', '99', '000000126'));
     }
 
     public function test_generate_throws_when_codigo_ipef_is_missing(): void
@@ -32,26 +54,21 @@ class AnttOperationIdGeneratorTest extends TestCase
         app(AnttOperationIdGenerator::class)->generate();
     }
 
-    private function isValidLuhn(string $digits): bool
+    private function isValidForDeclarationYear(string $ciot, string $year): bool
     {
+        $base = $year.substr($ciot, 0, 2).substr($ciot, 3);
         $sum = 0;
-        $shouldDouble = false;
+        $multiplier = 2;
 
-        for ($index = strlen($digits) - 1; $index >= 0; $index--) {
-            $digit = (int) $digits[$index];
-
-            if ($shouldDouble) {
-                $digit *= 2;
-
-                if ($digit > 9) {
-                    $digit -= 9;
-                }
-            }
-
-            $sum += $digit;
-            $shouldDouble = ! $shouldDouble;
+        for ($index = strlen($base) - 1; $index >= 0; $index--) {
+            $product = ((int) $base[$index]) * $multiplier;
+            $sum += $product > 9 ? intdiv($product, 10) + ($product % 10) : $product;
+            $multiplier = $multiplier === 2 ? 1 : 2;
         }
 
-        return $sum % 10 === 0;
+        $rest = $sum % 10;
+        $dv = $rest === 0 ? 0 : 10 - $rest;
+
+        return (string) $dv === $ciot[2];
     }
 }

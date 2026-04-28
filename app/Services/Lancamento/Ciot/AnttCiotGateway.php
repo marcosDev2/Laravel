@@ -7,6 +7,7 @@ use App\DTOs\Lancamento\Ciot\CiotRequestData;
 use App\Services\Lancamento\Ciot\Contracts\CiotGatewayInterface;
 use App\Services\Lancamento\Ciot\Support\AnttOperationIdGenerator;
 use App\Services\Lancamento\Ciot\Support\AnttPayloadMapper;
+use Illuminate\Support\Carbon;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class AnttCiotGateway implements CiotGatewayInterface
@@ -24,10 +25,16 @@ class AnttCiotGateway implements CiotGatewayInterface
             throw new HttpException(422, 'Transportadora contratante nao encontrada.');
         }
 
-        $inteiroBase = $this->operationIdGenerator->generate();
+        $dataDeclaracao = Carbon::now('America/Sao_Paulo');
+        $inteiroBase = $this->operationIdGenerator->generate($dataDeclaracao);
         $response = $this->client->post(
             'DeclaracaoOperacaoTransporte',
-            $this->payloadMapper->mapDeclaracaoOperacaoTransporte($data, $context, $inteiroBase)
+            $this->payloadMapper->mapDeclaracaoOperacaoTransporte(
+                $data,
+                $context,
+                $inteiroBase,
+                $dataDeclaracao->format('Y-m-d H:i:s')
+            )
         );
 
         if ($response->isContingency()) {
