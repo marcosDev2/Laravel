@@ -106,9 +106,19 @@ class UsuariosAuthSeederTest extends TestCase
             ->where('metodo', 'GET')
             ->firstOrFail();
 
+        $postoProtocoloCancelar = Permissao::query()
+            ->where('base', 'POSTO/PROTOCOLOS/CANCELAR')
+            ->where('metodo', 'PATCH')
+            ->firstOrFail();
+
         $this->assertDatabaseHas('autorizacao.permissao_grupo_permissao', [
             'grupo_uuid' => $postoAdminGroup->uuid,
             'permissao_uuid' => $postoProtocoloFinalizar->uuid,
+        ]);
+
+        $this->assertDatabaseHas('autorizacao.permissao_grupo_permissao', [
+            'grupo_uuid' => $postoAdminGroup->uuid,
+            'permissao_uuid' => $postoProtocoloCancelar->uuid,
         ]);
 
         $this->assertDatabaseHas('autorizacao.permissao_grupo_permissao', [
@@ -119,6 +129,11 @@ class UsuariosAuthSeederTest extends TestCase
         $this->assertDatabaseMissing('autorizacao.permissao_grupo_permissao', [
             'grupo_uuid' => $postoOperadorGroup->uuid,
             'permissao_uuid' => $postoProtocoloFinalizar->uuid,
+        ]);
+
+        $this->assertDatabaseMissing('autorizacao.permissao_grupo_permissao', [
+            'grupo_uuid' => $postoOperadorGroup->uuid,
+            'permissao_uuid' => $postoProtocoloCancelar->uuid,
         ]);
 
         $scopeService = app(UserEmpresarialScopeService::class);

@@ -7,7 +7,9 @@ use App\Repositories\Faturamento\LancamentoItemRepository as PostoLancamentoItem
 use App\Repositories\Lancamento\ConsultaLancamentoRepository;
 use App\Repositories\Protocolo\ProtocoloRepository;
 use App\Services\Protocolo\BarcodeService;
+use App\Services\Protocolo\ProtocoloStatusTransitionService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\QueryException;
 use Illuminate\Pagination\LengthAwarePaginator as Paginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -20,6 +22,7 @@ class ProtocoloService
         private readonly PostoLancamentoItemRepository $lancamentoItemRepository,
         private readonly ProtocoloRepository $protocoloRepository,
         private readonly BarcodeService $barcodeService,
+        private readonly ProtocoloStatusTransitionService $statusTransition,
     ) {
     }
 
@@ -67,6 +70,7 @@ class ProtocoloService
                 'Enviado' => 0,
                 'Chegou na APROMS' => 0,
                 'Finalizado' => 0,
+                'Cancelado' => 0,
             ],
         ];
 
@@ -84,14 +88,17 @@ class ProtocoloService
         $perPage = max(1, min(100, (int) ($filters['per_page'] ?? 15)));
         $page = max(1, (int) ($filters['page'] ?? 1));
         $selectedItemUuids = [];
+        $protocol = null;
 
         if (! empty($filters['protocolo_uuid'])) {
-            $selectedItemUuids = $this->selectedItemUuidsForProtocol(
-                $this->findProtocolOrFail((string) $filters['protocolo_uuid'], $postoPessoaUuid)
-            );
+            $protocol = $this->findProtocolOrFail((string) $filters['protocolo_uuid'], $postoPessoaUuid);
+            $selectedItemUuids = $this->selectedItemUuidsForProtocol($protocol);
         }
 
-        $paginator = $this->consultaLancamentoRepository->paginate($filters, $postoPessoaUuid, $page, $perPage);
+        $paginator = $this->consultaLancamentoRepository->paginate(array_merge($filters, [
+            'disponivel_para_protocolo' => true,
+            'ignorar_protocolo_uuid' => $protocol?->uuid,
+        ]), $postoPessoaUuid, $page, $perPage);
 
         $paginator->setCollection(
             $paginator->getCollection()->map(fn (object $row) => $this->formatCreateItem($row, $selectedItemUuids))
@@ -123,11 +130,15 @@ class ProtocoloService
 
         $postoNome = $this->resolvePostoNome($postoPessoaUuid, $payload);
 
-        $protocol = DB::transaction(function () use ($protocol, $selected, $postoPessoaUuid, $usuarioUuid, $payload, $postoNome, $uuids) {
-            $protocol = $this->persistPostoProtocol($protocol, $selected, $postoPessoaUuid, $usuarioUuid, $payload, true, $postoNome, $uuids, 'ABERTO');
-            $this->replaceProtocolLancamentos($protocol, $selected);
+        $existingProtocol = $protocol;
 
-            return $protocol->fresh(['lote', 'transportadora', 'recepcaoProtocolo', 'lancamentos']);
+        $protocol = $this->transactionWithActiveLinkGuard(function () use ($existingProtocol, $selected, $postoPessoaUuid, $usuarioUuid, $payload, $postoNome, $uuids) {
+            $this->ensureLancamentosAvailableForActiveProtocol($selected, $existingProtocol?->uuid);
+
+            $savedProtocol = $this->persistPostoProtocol($existingProtocol, $selected, $postoPessoaUuid, $usuarioUuid, $payload, true, $postoNome, $uuids, Protocolo::STATUS_ABERTO);
+            $this->replaceProtocolLancamentos($savedProtocol, $selected);
+
+            return $savedProtocol->fresh(['lote', 'transportadora', 'recepcaoProtocolo', 'lancamentos']);
         });
 
         return ['data' => $this->formatProtocolDetail($protocol)];
@@ -151,11 +162,49 @@ class ProtocoloService
 
         $postoNome = $this->resolvePostoNome($postoPessoaUuid, $payload);
 
-        $protocol = DB::transaction(function () use ($protocol, $selected, $postoPessoaUuid, $usuarioUuid, $payload, $identificado, $postoNome, $uuids) {
-            $protocol = $this->persistPostoProtocol($protocol, $selected, $postoPessoaUuid, $usuarioUuid, $payload, $identificado, $postoNome, $uuids, 'PRE_TRIAGEM');
-            $this->replaceProtocolLancamentos($protocol, $selected);
+        $existingProtocol = $protocol;
 
-            return $protocol->fresh(['lote', 'transportadora', 'recepcaoProtocolo', 'lancamentos']);
+        $protocol = $this->transactionWithActiveLinkGuard(function () use ($existingProtocol, $selected, $postoPessoaUuid, $usuarioUuid, $payload, $identificado, $postoNome, $uuids) {
+            $this->ensureLancamentosAvailableForActiveProtocol($selected, $existingProtocol?->uuid);
+
+            $savedProtocol = $this->persistPostoProtocol($existingProtocol, $selected, $postoPessoaUuid, $usuarioUuid, $payload, $identificado, $postoNome, $uuids, Protocolo::STATUS_PRE_TRIAGEM);
+            $this->replaceProtocolLancamentos($savedProtocol, $selected);
+
+            return $savedProtocol->fresh(['lote', 'transportadora', 'recepcaoProtocolo', 'lancamentos']);
+        });
+
+        return ['data' => $this->formatProtocolDetail($protocol)];
+    }
+
+    public function cancel(string $uuid, string $postoPessoaUuid, string $usuarioUuid, array $payload = []): array
+    {
+        $protocol = $this->findProtocolOrFail($uuid, $postoPessoaUuid);
+
+        $this->statusTransition->assertCanCancelFromPosto($protocol);
+
+        $dadosEnvio = $protocol->dados_envio ?? [];
+        data_set($dadosEnvio, 'posto.cancelado', true);
+        data_set($dadosEnvio, 'posto.cancelado_em', now()->toDateTimeString());
+        data_set($dadosEnvio, 'posto.usuario_cancelamento_uuid', $usuarioUuid);
+
+        if (array_key_exists('observacoes', $payload)) {
+            data_set($dadosEnvio, 'posto.observacoes_cancelamento', $payload['observacoes']);
+        }
+
+        $protocol = DB::transaction(function () use ($protocol, $usuarioUuid, $payload, $dadosEnvio) {
+            $savedProtocol = $this->protocoloRepository->updateProtocolo($protocol, array_merge(
+                $this->statusTransition->attributesForStatus(Protocolo::STATUS_CANCELADO, $protocol),
+                [
+                    'cancelado_por_uuid' => $usuarioUuid,
+                    'motivo_cancelamento' => $payload['observacoes'] ?? null,
+                    'dados_envio' => $dadosEnvio,
+                    'observacoes' => $payload['observacoes'] ?? $protocol->observacoes,
+                ]
+            ));
+
+            $this->inactivateProtocolLancamentos($savedProtocol->uuid, 'cancelado');
+
+            return $savedProtocol->fresh(['lote', 'transportadora', 'recepcaoProtocolo', 'lancamentos']);
         });
 
         return ['data' => $this->formatProtocolDetail($protocol)];
@@ -208,6 +257,8 @@ class ProtocoloService
             'observacoes' => $payload['observacoes'] ?? null,
         ];
 
+        $attributes = array_merge($attributes, $this->statusTransition->attributesForStatus($status, $protocol));
+
         if ($protocol === null) {
             $lote = $this->protocoloRepository->createLote([
                 'codigo' => 'POSTO-' . Str::upper(Str::substr((string) Str::uuid(), 0, 8)),
@@ -251,7 +302,13 @@ class ProtocoloService
     {
         DB::table('protocolo.protocolo_lancamento')
             ->where('protocolo_uuid', $protocol->uuid)
-            ->delete();
+            ->where('ativo', true)
+            ->update([
+                'ativo' => false,
+                'desvinculado_em' => now(),
+                'desvinculado_motivo' => 'substituido',
+                'updated_at' => now(),
+            ]);
 
         foreach ($selected as $row) {
             $this->protocoloRepository->createProtocoloLancamento([
@@ -268,20 +325,85 @@ class ProtocoloService
                 'pre_expedicao' => true,
                 'existe' => true,
                 'expedicao_aproms' => false,
+                'ativo' => true,
+                'desvinculado_em' => null,
+                'desvinculado_motivo' => null,
             ]);
         }
     }
 
     private function ensureOpenProtocol(Protocolo $protocol): void
     {
-        if ($protocol->status !== 'ABERTO') {
+        if ($protocol->status !== Protocolo::STATUS_ABERTO) {
             abort(409, 'Somente protocolos em aberto podem ser alterados.');
         }
     }
 
+    private function inactivateProtocolLancamentos(string $protocolUuid, string $motivo): void
+    {
+        DB::table('protocolo.protocolo_lancamento')
+            ->where('protocolo_uuid', $protocolUuid)
+            ->where('ativo', true)
+            ->update([
+                'ativo' => false,
+                'desvinculado_em' => now(),
+                'desvinculado_motivo' => $motivo,
+                'updated_at' => now(),
+            ]);
+    }
+
+    private function ensureLancamentosAvailableForActiveProtocol(array $selected, ?string $currentProtocolUuid = null): void
+    {
+        $lancamentoUuids = array_values(array_unique(array_map(
+            static fn (object $row): string => (string) $row->lancamento_uuid,
+            $selected
+        )));
+
+        if ($lancamentoUuids === []) {
+            return;
+        }
+
+        $conflictingProtocol = DB::table('protocolo.protocolo_lancamento as pl')
+            ->join('protocolo.protocolo as p', 'p.uuid', '=', 'pl.protocolo_uuid')
+            ->whereIn('pl.lancamento_uuid', $lancamentoUuids)
+            ->where('pl.ativo', true)
+            ->when($currentProtocolUuid !== null, fn ($query) => $query->where('p.uuid', '<>', $currentProtocolUuid))
+            ->select('p.codigo')
+            ->first();
+
+        if ($conflictingProtocol !== null) {
+            abort(409, sprintf(
+                'Lancamento ja vinculado ao protocolo ativo %s.',
+                $conflictingProtocol->codigo ?? 'sem codigo'
+            ));
+        }
+    }
+
+    private function transactionWithActiveLinkGuard(callable $callback): mixed
+    {
+        try {
+            return DB::transaction($callback);
+        } catch (QueryException $exception) {
+            if ($this->isActiveLinkUniqueViolation($exception)) {
+                abort(409, 'Lancamento ja vinculado a outro protocolo ativo.');
+            }
+
+            throw $exception;
+        }
+    }
+
+    private function isActiveLinkUniqueViolation(QueryException $exception): bool
+    {
+        $message = $exception->getMessage();
+
+        return str_contains($message, 'protocolo_lancamento_lancamento_ativo_unique')
+            || str_contains($message, 'SQLSTATE[23505]')
+            || (string) $exception->getCode() === '23505';
+    }
+
     private function selectedItemUuidsForProtocol(Protocolo $protocol): array
     {
-        $lancamentoUuids = $protocol->lancamentos()->pluck('lancamento_uuid')->all();
+        $lancamentoUuids = $protocol->lancamentosAtivos()->pluck('lancamento_uuid')->all();
 
         if ($lancamentoUuids === []) {
             return [];
@@ -351,9 +473,20 @@ class ProtocoloService
             'quantidade_documentos' => $this->countDocuments($protocol),
             'status' => $this->mapStatus($protocol->status),
             'dados_envio' => $protocol->dados_envio ?? [],
-            'protocolo_lancamentos' => $protocol->lancamentos?->map(fn ($item) => $item->toArray())->values()->all() ?? [],
+            'protocolo_lancamentos' => $this->displayLancamentos($protocol),
             'observacoes' => $protocol->observacoes,
         ];
+    }
+
+    private function displayLancamentos(Protocolo $protocol): array
+    {
+        $lancamentos = $protocol->lancamentos ?? collect();
+        $ativos = $lancamentos->where('ativo', true);
+
+        return ($ativos->isNotEmpty() ? $ativos : $lancamentos)
+            ->map(fn ($item) => $item->toArray())
+            ->values()
+            ->all();
     }
 
     private function countDocuments(Protocolo $protocol): int
@@ -370,10 +503,12 @@ class ProtocoloService
     private function mapStatus(string $status): string
     {
         return match ($status) {
-            'ABERTO' => 'Em aberto',
-            'FINALIZADO' => 'Finalizado',
-            'CHEGOU', 'EXPEDICAO' => 'Chegou na APROMS',
-            'PRE_TRIAGEM', 'TRIAGEM' => 'Enviado',
+            Protocolo::STATUS_ABERTO => 'Em aberto',
+            Protocolo::STATUS_RECEPCIONADO, Protocolo::STATUS_PRE_EXPEDICAO => 'Enviado',
+            Protocolo::STATUS_CANCELADO => 'Cancelado',
+            Protocolo::STATUS_FINALIZADO => 'Finalizado',
+            Protocolo::STATUS_CHEGOU, Protocolo::STATUS_EXPEDICAO => 'Chegou na APROMS',
+            Protocolo::STATUS_PRE_TRIAGEM, Protocolo::STATUS_TRIAGEM => 'Enviado',
             default => 'Em aberto',
         };
     }

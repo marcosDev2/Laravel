@@ -19,21 +19,11 @@ class UpdateProtocoloRequest extends FormRequest
             'lote_uuid' => ['sometimes', 'nullable', 'uuid', 'exists:' . $connection . '.protocolo.lote,uuid'],
             'codigo' => ['sometimes', 'nullable', 'string', 'max:80'],
             'barcode' => ['sometimes', 'nullable', 'string', 'max:20'],
-            'recepcao' => ['sometimes', 'boolean'],
-            'data_recepcao' => ['sometimes', 'nullable', 'date'],
-            'pre_triagem' => ['sometimes', 'boolean'],
-            'triagem' => ['sometimes', 'boolean'],
-            'data_triagem' => ['sometimes', 'nullable', 'date'],
-            'expedicao' => ['sometimes', 'boolean'],
-            'data_expedicao' => ['sometimes', 'nullable', 'date'],
+            'status' => ['sometimes', 'nullable', 'string', 'in:ABERTO,RECEPCIONADO,PRE_TRIAGEM,TRIAGEM,PRE_EXPEDICAO,EXPEDICAO,CHEGOU,FINALIZADO,CANCELADO'],
             'pessoa_remetente_uuid' => ['sometimes', 'nullable', 'uuid', 'exists:' . $connection . '.crm.pessoa,uuid'],
             'pessoa_destinatario_uuid' => ['sometimes', 'nullable', 'uuid', 'exists:' . $connection . '.crm.pessoa,uuid'],
-            'cancelado' => ['sometimes', 'boolean'],
             'data_criacao' => ['sometimes', 'nullable', 'date'],
-            'despacho' => ['sometimes', 'boolean'],
-            'data_despacho' => ['sometimes', 'nullable', 'date'],
-            'finalizado' => ['sometimes', 'boolean'],
-            'observacao' => ['sometimes', 'nullable', 'string'],
+            'observacoes' => ['sometimes', 'nullable', 'string'],
         ];
     }
 
@@ -46,7 +36,7 @@ class UpdateProtocoloRequest extends FormRequest
     {
         $merge = [];
 
-        foreach (['lote_uuid', 'codigo', 'barcode', 'pessoa_remetente_uuid', 'pessoa_destinatario_uuid', 'observacao'] as $key) {
+        foreach (['lote_uuid', 'codigo', 'barcode', 'pessoa_remetente_uuid', 'pessoa_destinatario_uuid', 'observacoes'] as $key) {
             if ($this->has($key)) {
                 $merge[$key] = $this->normalizeNullableString($key);
             }

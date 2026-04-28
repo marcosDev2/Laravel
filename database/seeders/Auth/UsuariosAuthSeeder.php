@@ -44,6 +44,7 @@ class UsuariosAuthSeeder extends Seeder
         ['base' => 'POSTO/PROTOCOLOS/CRIAR-ITENS', 'metodo' => 'GET'],
         ['base' => 'POSTO/PROTOCOLOS/FINALIZAR', 'metodo' => 'POST'],
         ['base' => 'POSTO/PROTOCOLOS/SEM-IDENTIFICACAO', 'metodo' => 'POST'],
+        ['base' => 'POSTO/PROTOCOLOS/CANCELAR', 'metodo' => 'PATCH'],
     ];
 
     public function run(): void

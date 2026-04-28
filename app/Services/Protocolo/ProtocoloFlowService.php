@@ -13,6 +13,7 @@ class ProtocoloFlowService
     public function __construct(
         private readonly ProtocoloRepository $repository,
         private readonly BarcodeService $barcodeService,
+        private readonly ProtocoloStatusTransitionService $statusTransition,
     ) {
     }
 
@@ -91,7 +92,7 @@ class ProtocoloFlowService
         ], static fn ($value) => $value !== null));
 
         $protocolo = $this->repository->updateProtocolo($protocolo, [
-            'status' => 'RECEPCIONADO',
+            ...$this->statusTransition->attributesForStatus(Protocolo::STATUS_RECEPCIONADO, $protocolo, $data),
             'identificado' => (bool) ($data['identificado'] ?? $protocolo->identificado),
             'observacoes' => $data['observacoes'] ?? $protocolo->observacoes,
             'dados_envio' => $this->mergeDadosEnvio($protocolo->dados_envio, $data, 'recepcao'),
@@ -145,12 +146,13 @@ class ProtocoloFlowService
                 continue;
             }
 
-            $this->repository->updateProtocolo($protocol, [
-                'status' => 'FINALIZADO',
-                'finalizado_em' => now(),
-                'concluido_em' => now(),
-                'dados_envio' => $this->mergeDadosEnvio($protocol->dados_envio, ['finalizado_em' => now()->toDateTimeString()], 'finalizacao'),
-            ]);
+            DB::transaction(function () use ($protocol): void {
+                $this->repository->updateProtocolo($protocol, [
+                    ...$this->statusTransition->attributesForStatus(Protocolo::STATUS_FINALIZADO, $protocol),
+                    'dados_envio' => $this->mergeDadosEnvio($protocol->dados_envio, ['finalizado_em' => now()->toDateTimeString()], 'finalizacao'),
+                ]);
+                $this->inactivateProtocolLancamentos($protocol->uuid, 'finalizado');
+            });
             $updated++;
         }
 
@@ -176,8 +178,7 @@ class ProtocoloFlowService
             }
 
             $this->repository->updateProtocolo($protocol, [
-                'status' => 'CHEGOU',
-                'chegada_em' => now(),
+                ...$this->statusTransition->attributesForStatus(Protocolo::STATUS_CHEGOU, $protocol),
                 'dados_envio' => $this->mergeDadosEnvio($protocol->dados_envio, ['chegada_em' => now()->toDateTimeString()], 'chegada'),
             ]);
             $updated++;
@@ -274,16 +275,14 @@ class ProtocoloFlowService
                 'lote_uuid' => $lote->uuid,
                 'codigo' => null,
                 'barcode' => null,
-                'status' => $status,
                 'identificado' => (bool) ($data['identificado'] ?? false),
                 'dados_envio' => [$stageKey => $data],
                 'transportadora_uuid' => $data['transportadora_uuid'] ?? null,
                 'quantidade_documentos' => $data['quantidade_documentos'] ?? $data['quantidade_total'] ?? null,
                 'funcionario_responsavel_uuid' => $data['funcionario_responsavel_uuid'] ?? null,
                 'observacoes' => $data['observacoes'] ?? $data['obs_avaria'] ?? null,
-                'chegada_em' => $data['chegada_em'] ?? null,
-                'concluido_em' => $data['concluido_em'] ?? null,
                 'finalizado_em' => $data['finalizado_em'] ?? null,
+                ...$this->statusTransition->attributesForStatus($status, null, $data),
             ]);
 
             $protocol = $protocol->fresh();
@@ -311,16 +310,14 @@ class ProtocoloFlowService
         $protocol = $this->repository->findByUuidOrFail($uuid);
 
         $protocol = $this->repository->updateProtocolo($protocol, [
-            'status' => $status,
             'identificado' => array_key_exists('identificado', $data) ? (bool) $data['identificado'] : $protocol->identificado,
             'transportadora_uuid' => $data['transportadora_uuid'] ?? $protocol->transportadora_uuid,
             'quantidade_documentos' => $data['quantidade_documentos'] ?? $protocol->quantidade_documentos,
-            'chegada_em' => $data['chegada_em'] ?? $protocol->chegada_em,
-            'concluido_em' => $data['concluido_em'] ?? $protocol->concluido_em,
             'finalizado_em' => $data['finalizado_em'] ?? $protocol->finalizado_em,
             'funcionario_responsavel_uuid' => $data['funcionario_responsavel_uuid'] ?? $protocol->funcionario_responsavel_uuid,
             'observacoes' => $data['observacoes'] ?? $protocol->observacoes,
             'dados_envio' => $this->mergeDadosEnvio($protocol->dados_envio, $data, $this->stageKey($status)),
+            ...$this->statusTransition->attributesForStatus($status, $protocol, $data),
         ]);
 
         return ['data' => $this->formatProtocolDetail($protocol->fresh(['lote', 'remetente', 'transportadora', 'recepcaoProtocolo', 'lancamentos']))];
@@ -376,6 +373,19 @@ class ProtocoloFlowService
         };
     }
 
+    private function inactivateProtocolLancamentos(string $protocolUuid, string $motivo): void
+    {
+        DB::table('protocolo.protocolo_lancamento')
+            ->where('protocolo_uuid', $protocolUuid)
+            ->where('ativo', true)
+            ->update([
+                'ativo' => false,
+                'desvinculado_em' => now(),
+                'desvinculado_motivo' => $motivo,
+                'updated_at' => now(),
+            ]);
+    }
+
     private function findByCodeOrBarcode(string $code): ?Protocolo
     {
         return Protocolo::query()
@@ -409,9 +419,13 @@ class ProtocoloFlowService
             'quantidade_documentos' => $protocol->quantidade_documentos,
             'observacoes' => $protocol->observacoes,
             'criado_em' => optional($protocol->created_at)?->toDateTimeString(),
-            'chegada_em' => optional($protocol->chegada_em)?->toDateTimeString(),
-            'concluido_em' => optional($protocol->concluido_em)?->toDateTimeString(),
+            'chegou_em' => optional($protocol->chegou_em)?->toDateTimeString(),
+            'enviado_em' => optional($protocol->enviado_em)?->toDateTimeString(),
+            'recepcionado_em' => optional($protocol->recepcionado_em)?->toDateTimeString(),
+            'triado_em' => optional($protocol->triado_em)?->toDateTimeString(),
+            'expedido_em' => optional($protocol->expedido_em)?->toDateTimeString(),
             'finalizado_em' => optional($protocol->finalizado_em)?->toDateTimeString(),
+            'cancelado_em' => optional($protocol->cancelado_em)?->toDateTimeString(),
         ];
     }
 

@@ -52,8 +52,11 @@ Permitir que o usuario do posto envie protocolos com documentos/lancamentos sele
 - `GET /api/posto/protocolos`
 - `GET /api/posto/protocolos/resumo`
 - `GET /api/posto/protocolos/criar-itens`
+- `POST /api/posto/protocolos`
 - `POST /api/posto/protocolos/finalizar`
 - `POST /api/posto/protocolos/sem-identificacao`
+- `PUT /api/posto/protocolos/{uuid}`
+- `PATCH /api/posto/protocolos/{uuid}/cancelar`
 - `GET /api/posto/protocolos/{uuid}`
 
 ### Rotas internas fora do contrato do posto
@@ -126,6 +129,8 @@ Endpoint:
 Comportamento:
 
 - usar esta listagem como base de selecao para cadastro do protocolo
+- a listagem oculta lancamentos que ja estejam em vinculo ativo de outro protocolo
+- ao editar um protocolo, enviar `protocolo_uuid` para manter seus itens ativos visiveis e marcados como `selecionado`
 - manter a selecao local enquanto o usuario navega
 - recarregar a listagem apos sucesso
 
@@ -137,6 +142,7 @@ Finalidade:
 
 Endpoint:
 
+- `POST /api/posto/protocolos`
 - `POST /api/posto/protocolos/finalizar`
 
 Payload:
@@ -150,6 +156,7 @@ Regras de tela:
 
 - exigir ao menos um item selecionado
 - desabilitar a acao sem selecao
+- tratar erro `409` quando um lancamento ja estiver em outro protocolo ativo
 - ao concluir, salvar o `protocolo_uuid` retornado como identificador do protocolo no frontend
 - atualizar listagens apos sucesso
 
@@ -186,6 +193,7 @@ Endpoints:
 - `GET /api/posto/protocolos`
 - `GET /api/posto/protocolos/resumo`
 - `GET /api/posto/protocolos/{uuid}`
+- `PATCH /api/posto/protocolos/{uuid}/cancelar`
 
 Campos de listagem:
 
@@ -197,6 +205,27 @@ Campos de listagem:
 - `remetente`
 - `transportadora`
 - `observacoes`
+
+### 7. Cancelamento de protocolo
+
+Finalidade:
+
+- cancelar protocolo do posto antes de ele avancar para estados recebidos pela APROMS
+
+Endpoint:
+
+- `PATCH /api/posto/protocolos/{uuid}/cancelar`
+
+Payload:
+
+- `observacoes` opcional
+
+Regras:
+
+- permitido somente para protocolos `ABERTO`, `PRE_TRIAGEM` ou `TRIAGEM`
+- bloqueado para protocolos recebidos, expedidos, finalizados ou ja cancelados
+- protocolo cancelado libera seus lancamentos para aparecerem novamente em `criar-itens`
+- a resposta retorna `status` como `Cancelado`
 
 Campos do detalhe:
 

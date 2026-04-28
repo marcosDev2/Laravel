@@ -20,5 +20,6 @@ Route::middleware('auth:sanctum')->prefix('posto')->group(function () {
     Route::post('protocolos/finalizar', [ProtocoloController::class, 'finalizar']);
     Route::post('protocolos/sem-identificacao', [ProtocoloController::class, 'semIdentificacao']);
     Route::put('protocolos/{uuid}', [ProtocoloController::class, 'update']);
+    Route::patch('protocolos/{uuid}/cancelar', [ProtocoloController::class, 'cancelar']);
     Route::get('protocolos/{uuid}', [ProtocoloController::class, 'show']);
 });

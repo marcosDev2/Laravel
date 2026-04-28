@@ -13,6 +13,35 @@ use Illuminate\Support\Str;
 
 class Protocolo extends BaseModel
 {
+    public const STATUS_ABERTO = 'ABERTO';
+
+    public const STATUS_RECEPCIONADO = 'RECEPCIONADO';
+
+    public const STATUS_PRE_TRIAGEM = 'PRE_TRIAGEM';
+
+    public const STATUS_TRIAGEM = 'TRIAGEM';
+
+    public const STATUS_PRE_EXPEDICAO = 'PRE_EXPEDICAO';
+
+    public const STATUS_EXPEDICAO = 'EXPEDICAO';
+
+    public const STATUS_CHEGOU = 'CHEGOU';
+
+    public const STATUS_FINALIZADO = 'FINALIZADO';
+
+    public const STATUS_CANCELADO = 'CANCELADO';
+
+    public const POSTO_CANCELABLE_STATUSES = [
+        self::STATUS_ABERTO,
+        self::STATUS_PRE_TRIAGEM,
+        self::STATUS_TRIAGEM,
+    ];
+
+    public const INACTIVE_STATUSES = [
+        self::STATUS_FINALIZADO,
+        self::STATUS_CANCELADO,
+    ];
+
     protected $table = 'protocolo.protocolo';
 
     protected $primaryKey = 'uuid';
@@ -32,26 +61,20 @@ class Protocolo extends BaseModel
         'dados_envio',
         'transportadora_uuid',
         'quantidade_documentos',
-        'chegada_em',
-        'concluido_em',
+        'chegou_em',
         'finalizado_em',
+        'cancelado_em',
+        'cancelado_por_uuid',
+        'motivo_cancelamento',
+        'enviado_em',
+        'recepcionado_em',
+        'triado_em',
+        'expedido_em',
         'funcionario_responsavel_uuid',
         'observacoes',
-        'recepcao',
-        'data_recepcao',
-        'pre_triagem',
-        'triagem',
-        'data_triagem',
-        'expedicao',
-        'data_expedicao',
         'pessoa_remetente_uuid',
         'pessoa_destinatario_uuid',
-        'cancelado',
         'data_criacao',
-        'despacho',
-        'data_despacho',
-        'finalizado',
-        'observacao',
     ];
 
     protected $casts = [
@@ -60,26 +83,53 @@ class Protocolo extends BaseModel
         'identificado' => 'boolean',
         'dados_envio' => 'array',
         'quantidade_documentos' => 'integer',
-        'chegada_em' => 'datetime',
-        'concluido_em' => 'datetime',
+        'chegou_em' => 'datetime',
         'finalizado_em' => 'datetime',
-        'recepcao' => 'boolean',
-        'data_recepcao' => 'datetime',
-        'pre_triagem' => 'boolean',
-        'triagem' => 'boolean',
-        'data_triagem' => 'datetime',
-        'expedicao' => 'boolean',
-        'data_expedicao' => 'datetime',
-        'cancelado' => 'boolean',
+        'cancelado_em' => 'datetime',
+        'enviado_em' => 'datetime',
+        'recepcionado_em' => 'datetime',
+        'triado_em' => 'datetime',
+        'expedido_em' => 'datetime',
         'data_criacao' => 'datetime',
-        'despacho' => 'boolean',
-        'data_despacho' => 'datetime',
-        'finalizado' => 'boolean',
     ];
 
     public function getRouteKeyName(): string
     {
         return 'uuid';
+    }
+
+    public function isAtivo(): bool
+    {
+        return ! in_array($this->status, self::INACTIVE_STATUSES, true);
+    }
+
+    public function isCancelavelPeloPosto(): bool
+    {
+        return in_array($this->status, self::POSTO_CANCELABLE_STATUSES, true);
+    }
+
+    public function isFinalizado(): bool
+    {
+        return $this->status === self::STATUS_FINALIZADO;
+    }
+
+    public function isCancelado(): bool
+    {
+        return $this->status === self::STATUS_CANCELADO;
+    }
+
+    public static function timestampColumnForStatus(string $status): ?string
+    {
+        return match ($status) {
+            self::STATUS_PRE_TRIAGEM => 'enviado_em',
+            self::STATUS_RECEPCIONADO => 'recepcionado_em',
+            self::STATUS_TRIAGEM => 'triado_em',
+            self::STATUS_EXPEDICAO, self::STATUS_PRE_EXPEDICAO => 'expedido_em',
+            self::STATUS_CHEGOU => 'chegou_em',
+            self::STATUS_FINALIZADO => 'finalizado_em',
+            self::STATUS_CANCELADO => 'cancelado_em',
+            default => null,
+        };
     }
 
     protected static function booted(): void
@@ -119,6 +169,11 @@ class Protocolo extends BaseModel
     public function lancamentos(): HasMany
     {
         return $this->hasMany(ProtocoloLancamento::class, 'protocolo_uuid', 'uuid');
+    }
+
+    public function lancamentosAtivos(): HasMany
+    {
+        return $this->lancamentos()->where('ativo', true);
     }
 
     public function recepcaoProtocolo(): HasOne

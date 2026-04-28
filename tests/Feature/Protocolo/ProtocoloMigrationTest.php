@@ -27,24 +27,25 @@ class ProtocoloMigrationTest extends TestCase
             'lote_uuid',
             'codigo',
             'barcode',
-            'recepcao',
-            'data_recepcao',
-            'pre_triagem',
-            'triagem',
-            'data_triagem',
-            'expedicao',
-            'data_expedicao',
             'pessoa_remetente_uuid',
             'pessoa_destinatario_uuid',
-            'cancelado',
             'data_criacao',
-            'despacho',
-            'data_despacho',
-            'finalizado',
-            'observacao',
+            'enviado_em',
+            'recepcionado_em',
+            'triado_em',
+            'expedido_em',
+            'chegou_em',
+            'cancelado_em',
+            'cancelado_por_uuid',
+            'motivo_cancelamento',
             'created_at',
             'updated_at',
         ]));
+
+        $this->assertFalse(Schema::hasColumn('protocolo.protocolo', 'cancelado'));
+        $this->assertFalse(Schema::hasColumn('protocolo.protocolo', 'finalizado'));
+        $this->assertFalse(Schema::hasColumn('protocolo.protocolo', 'recepcao'));
+        $this->assertFalse(Schema::hasColumn('protocolo.protocolo', 'observacao'));
 
         $this->assertTrue(Schema::hasTable('protocolo.protocolo_lancamento'));
         $this->assertTrue(Schema::hasColumns('protocolo.protocolo_lancamento', [
@@ -62,6 +63,9 @@ class ProtocoloMigrationTest extends TestCase
             'pre_expedicao',
             'existe',
             'expedicao_aproms',
+            'ativo',
+            'desvinculado_em',
+            'desvinculado_motivo',
             'created_at',
             'updated_at',
         ]));
@@ -99,6 +103,8 @@ class ProtocoloMigrationTest extends TestCase
         $this->assertForeignKeyExists('protocolo', 'recepcao_protocolo', 'protocolo_recepcao_protocolo_protocolo_uuid_foreign');
         $this->assertForeignKeyExists('protocolo', 'despacho_protocolo', 'protocolo_despacho_protocolo_protocolo_uuid_foreign');
         $this->assertForeignKeyExists('protocolo', 'despacho_protocolo', 'protocolo_despacho_protocolo_usuario_uuid_foreign');
+        $this->assertForeignKeyExists('protocolo', 'protocolo', 'protocolo_protocolo_cancelado_por_uuid_foreign');
+        $this->assertIndexExists('protocolo', 'protocolo_lancamento_lancamento_ativo_unique');
     }
 
     private function assertForeignKeyExists(string $schema, string $table, string $constraintName): void
@@ -111,5 +117,15 @@ class ProtocoloMigrationTest extends TestCase
             ->exists();
 
         $this->assertTrue($exists, "Expected foreign key {$constraintName} on {$schema}.{$table}");
+    }
+
+    private function assertIndexExists(string $schema, string $indexName): void
+    {
+        $exists = DB::table('pg_indexes')
+            ->where('schemaname', $schema)
+            ->where('indexname', $indexName)
+            ->exists();
+
+        $this->assertTrue($exists, "Expected index {$schema}.{$indexName}");
     }
 }

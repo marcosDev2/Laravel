@@ -22,14 +22,8 @@ class ProtocoloRepositoryTest extends TestCase
             'lote_uuid' => $lote->uuid,
             'codigo' => 'PROTO-0001',
             'barcode' => '7891234567890',
-            'recepcao' => true,
-            'pre_triagem' => false,
-            'triagem' => false,
-            'expedicao' => false,
-            'cancelado' => false,
-            'despacho' => false,
-            'finalizado' => false,
-            'observacao' => 'registro inicial',
+            'status' => 'RECEPCIONADO',
+            'observacoes' => 'registro inicial',
         ]);
 
         $recepcao = $repository->createRecepcaoProtocolo([
@@ -48,6 +42,6 @@ class ProtocoloRepositoryTest extends TestCase
         $this->assertSame('LOTE-0001', $loaded->lote->codigo);
         $this->assertSame('ENTREGADOR TESTE', $recepcao->nome_entregador);
         $this->assertSame('ENTREGADOR TESTE', $loaded->recepcaoProtocolo->nome_entregador);
-        $this->assertTrue($loaded->recepcao);
+        $this->assertSame('RECEPCIONADO', $loaded->status);
     }
 }

@@ -4,8 +4,11 @@ namespace Tests\Feature\Posto;
 
 use App\Models\Crm\Empresa;
 use App\Models\Crm\Pessoa;
+use App\Models\Protocolo\Protocolo;
+use App\Repositories\Protocolo\ProtocoloRepository;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -22,6 +25,7 @@ class ProtocoloControllerTest extends TestCase
     protected function tearDown(): void
     {
         Carbon::setTestNow();
+        \Mockery::close();
 
         parent::tearDown();
     }
@@ -193,6 +197,56 @@ class ProtocoloControllerTest extends TestCase
             ->assertJsonPath('data.0.selecionado', true);
     }
 
+    public function test_create_items_hides_lancamento_linked_to_active_protocol_except_current_protocol(): void
+    {
+        Carbon::setTestNow('2026-04-23 12:30:00');
+
+        $user = $this->createUser();
+        $posto = $this->createPosto('AUTO POSTO TESTE');
+        $transportadora = $this->createTransportadora('TRANSPORTADORA TESTE');
+        $tipoDocumentoUuid = $this->createTipoDocumento('SALDO', 'SD');
+
+        $this->createProduto(self::PRODUTO_FRETE_UUID, 'FRETE_DIGITAL', 'FRETE DIGITAL');
+
+        $itemUuid = $this->createLancamentoItem(
+            empresaUuid: $posto['empresa_uuid'],
+            transportadoraUuid: $transportadora['pessoa_uuid'],
+            tipoDocumentoUuid: $tipoDocumentoUuid,
+            postoCnpj: $posto['cpf_cnpj'],
+            numeroDoc: '12353',
+            status: 'A',
+            valor: '190.00',
+            faturadoTransportadora: false,
+            createdAt: now(),
+        );
+
+        $this->createAuthContextForPosto($user->uuid, $posto['pessoa_uuid']);
+
+        $user = $this->userWithContext($user, [
+            'contexto_tipo_pessoa' => 'posto',
+            'contexto_pessoa_uuid' => $posto['pessoa_uuid'],
+        ]);
+
+        $created = $this->actingAs($user, 'sanctum')->postJson('/api/posto/protocolos', [
+            'uuids' => [$itemUuid],
+        ]);
+
+        $created->assertCreated();
+        $protocolUuid = $created->json('data.uuid');
+
+        $this->actingAs($user, 'sanctum')
+            ->getJson('/api/posto/protocolos/criar-itens?search=12353')
+            ->assertOk()
+            ->assertJsonCount(0, 'data');
+
+        $this->actingAs($user, 'sanctum')
+            ->getJson("/api/posto/protocolos/criar-itens?protocolo_uuid={$protocolUuid}&search=12353")
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.uuid', $itemUuid)
+            ->assertJsonPath('data.0.selecionado', true);
+    }
+
     public function test_update_open_protocol_replaces_saved_items(): void
     {
         Carbon::setTestNow('2026-04-23 13:00:00');
@@ -255,11 +309,197 @@ class ProtocoloControllerTest extends TestCase
             ->where('uuid', $secondItemUuid)
             ->value('lancamento_uuid');
 
-        $this->assertSame(1, DB::table('protocolo.protocolo_lancamento')->where('protocolo_uuid', $protocolUuid)->count());
+        $this->assertSame(1, DB::table('protocolo.protocolo_lancamento')
+            ->where('protocolo_uuid', $protocolUuid)
+            ->where('ativo', true)
+            ->count());
         $this->assertTrue(DB::table('protocolo.protocolo_lancamento')
             ->where('protocolo_uuid', $protocolUuid)
             ->where('lancamento_uuid', $secondLancamentoUuid)
+            ->where('ativo', true)
             ->exists());
+    }
+
+    public function test_store_rejects_lancamento_already_linked_to_another_active_protocol(): void
+    {
+        Carbon::setTestNow('2026-04-23 13:30:00');
+
+        $user = $this->createUser();
+        $posto = $this->createPosto('AUTO POSTO TESTE');
+        $transportadora = $this->createTransportadora('TRANSPORTADORA TESTE');
+        $tipoDocumentoUuid = $this->createTipoDocumento('SALDO', 'SD');
+
+        $this->createProduto(self::PRODUTO_FRETE_UUID, 'FRETE_DIGITAL', 'FRETE DIGITAL');
+
+        $itemUuid = $this->createLancamentoItem(
+            empresaUuid: $posto['empresa_uuid'],
+            transportadoraUuid: $transportadora['pessoa_uuid'],
+            tipoDocumentoUuid: $tipoDocumentoUuid,
+            postoCnpj: $posto['cpf_cnpj'],
+            numeroDoc: '12352',
+            status: 'A',
+            valor: '80.00',
+            faturadoTransportadora: false,
+            createdAt: now(),
+        );
+
+        $this->createAuthContextForPosto($user->uuid, $posto['pessoa_uuid']);
+
+        $user = $this->userWithContext($user, [
+            'contexto_tipo_pessoa' => 'posto',
+            'contexto_pessoa_uuid' => $posto['pessoa_uuid'],
+        ]);
+
+        $created = $this->actingAs($user, 'sanctum')->postJson('/api/posto/protocolos', [
+            'uuids' => [$itemUuid],
+        ]);
+
+        $created->assertCreated();
+
+        $this->actingAs($user, 'sanctum')->postJson('/api/posto/protocolos', [
+            'uuids' => [$itemUuid],
+        ])->assertStatus(409)
+            ->assertJsonPath('message', sprintf(
+                'Lancamento ja vinculado ao protocolo ativo %s.',
+                $created->json('data.codigo')
+            ));
+
+        $lancamentoUuid = (string) DB::table('lancamento.lancamento_item')
+            ->where('uuid', $itemUuid)
+            ->value('lancamento_uuid');
+
+        $this->assertSame(1, DB::table('protocolo.protocolo_lancamento')
+            ->where('lancamento_uuid', $lancamentoUuid)
+            ->count());
+    }
+
+    public function test_cancel_protocol_releases_lancamento_for_new_protocol(): void
+    {
+        Carbon::setTestNow('2026-04-23 13:45:00');
+
+        $user = $this->createUser();
+        $posto = $this->createPosto('AUTO POSTO TESTE');
+        $transportadora = $this->createTransportadora('TRANSPORTADORA TESTE');
+        $tipoDocumentoUuid = $this->createTipoDocumento('SALDO', 'SD');
+
+        $this->createProduto(self::PRODUTO_FRETE_UUID, 'FRETE_DIGITAL', 'FRETE DIGITAL');
+
+        $itemUuid = $this->createLancamentoItem(
+            empresaUuid: $posto['empresa_uuid'],
+            transportadoraUuid: $transportadora['pessoa_uuid'],
+            tipoDocumentoUuid: $tipoDocumentoUuid,
+            postoCnpj: $posto['cpf_cnpj'],
+            numeroDoc: '12354',
+            status: 'A',
+            valor: '210.00',
+            faturadoTransportadora: false,
+            createdAt: now(),
+        );
+
+        $this->createAuthContextForPosto($user->uuid, $posto['pessoa_uuid']);
+
+        $user = $this->userWithContext($user, [
+            'contexto_tipo_pessoa' => 'posto',
+            'contexto_pessoa_uuid' => $posto['pessoa_uuid'],
+        ]);
+
+        $created = $this->actingAs($user, 'sanctum')->postJson('/api/posto/protocolos', [
+            'uuids' => [$itemUuid],
+        ]);
+
+        $created->assertCreated();
+        $protocolUuid = $created->json('data.uuid');
+
+        $this->actingAs($user, 'sanctum')
+            ->getJson('/api/posto/protocolos/criar-itens?search=12354')
+            ->assertOk()
+            ->assertJsonCount(0, 'data');
+
+        $cancelled = $this->actingAs($user, 'sanctum')
+            ->patchJson("/api/posto/protocolos/{$protocolUuid}/cancelar", [
+                'observacoes' => 'Cancelado pelo posto',
+            ]);
+
+        $cancelled->assertOk()
+            ->assertJsonPath('data.uuid', $protocolUuid)
+            ->assertJsonPath('data.status', 'Cancelado')
+            ->assertJsonPath('data.dados_envio.posto.cancelado', true)
+            ->assertJsonPath('data.dados_envio.posto.observacoes_cancelamento', 'Cancelado pelo posto')
+            ->assertJsonPath('data.protocolo_lancamentos.0.ativo', false)
+            ->assertJsonPath('data.protocolo_lancamentos.0.desvinculado_motivo', 'cancelado');
+
+        $this->actingAs($user, 'sanctum')
+            ->getJson('/api/posto/protocolos/criar-itens?search=12354')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.uuid', $itemUuid)
+            ->assertJsonPath('data.0.selecionado', false);
+
+        $newProtocol = $this->actingAs($user, 'sanctum')->postJson('/api/posto/protocolos', [
+            'uuids' => [$itemUuid],
+        ]);
+
+        $newProtocol->assertCreated()
+            ->assertJsonPath('data.status', 'Em aberto');
+
+        $this->assertNotSame($protocolUuid, $newProtocol->json('data.uuid'));
+    }
+
+    public function test_cancel_protocol_rejects_protocol_already_received_by_aproms(): void
+    {
+        Carbon::setTestNow('2026-04-23 13:50:00');
+
+        $user = $this->createUser();
+        $posto = $this->createPosto('AUTO POSTO TESTE');
+        $transportadora = $this->createTransportadora('TRANSPORTADORA TESTE');
+        $tipoDocumentoUuid = $this->createTipoDocumento('SALDO', 'SD');
+
+        $this->createProduto(self::PRODUTO_FRETE_UUID, 'FRETE_DIGITAL', 'FRETE DIGITAL');
+
+        $itemUuid = $this->createLancamentoItem(
+            empresaUuid: $posto['empresa_uuid'],
+            transportadoraUuid: $transportadora['pessoa_uuid'],
+            tipoDocumentoUuid: $tipoDocumentoUuid,
+            postoCnpj: $posto['cpf_cnpj'],
+            numeroDoc: '12355',
+            status: 'A',
+            valor: '230.00',
+            faturadoTransportadora: false,
+            createdAt: now(),
+        );
+
+        $this->createAuthContextForPosto($user->uuid, $posto['pessoa_uuid']);
+
+        $user = $this->userWithContext($user, [
+            'contexto_tipo_pessoa' => 'posto',
+            'contexto_pessoa_uuid' => $posto['pessoa_uuid'],
+        ]);
+
+        $created = $this->actingAs($user, 'sanctum')->postJson('/api/posto/protocolos/finalizar', [
+            'uuids' => [$itemUuid],
+        ]);
+
+        $created->assertCreated();
+        $protocolUuid = $created->json('data.uuid');
+
+        DB::table('protocolo.protocolo')
+            ->where('uuid', $protocolUuid)
+            ->update([
+                'status' => 'CHEGOU',
+                'chegou_em' => now(),
+                'updated_at' => now(),
+            ]);
+
+        $this->actingAs($user, 'sanctum')
+            ->patchJson("/api/posto/protocolos/{$protocolUuid}/cancelar", [
+                'observacoes' => 'Tentativa apos recebimento',
+            ])->assertStatus(409)
+            ->assertJsonPath('message', 'Somente protocolos em aberto ou enviados podem ser cancelados.');
+
+        $this->assertDatabaseHas('protocolo.protocolo', [
+            'uuid' => $protocolUuid,
+            'status' => 'CHEGOU',
+        ]);
     }
 
     public function test_finalize_with_open_protocol_reuses_current_protocol(): void
@@ -327,6 +567,83 @@ class ProtocoloControllerTest extends TestCase
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.uuid', $protocolUuid)
             ->assertJsonPath('data.0.status', 'Enviado');
+    }
+
+    public function test_list_and_resumo_treat_recepcionado_and_pre_expedicao_as_enviado(): void
+    {
+        Carbon::setTestNow('2026-04-23 14:00:00');
+
+        $user = $this->createUser();
+        $posto = $this->createPosto('AUTO POSTO TESTE');
+
+        $this->createAuthContextForPosto($user->uuid, $posto['pessoa_uuid']);
+
+        $user = $this->userWithContext($user, [
+            'contexto_tipo_pessoa' => 'posto',
+            'contexto_pessoa_uuid' => $posto['pessoa_uuid'],
+        ]);
+
+        $this->createPostoProtocolRecord($posto['pessoa_uuid'], 'PROTO-RECEP', Protocolo::STATUS_RECEPCIONADO);
+        $this->createPostoProtocolRecord($posto['pessoa_uuid'], 'PROTO-PREEXP', Protocolo::STATUS_PRE_EXPEDICAO);
+
+        $list = $this->actingAs($user, 'sanctum')->getJson('/api/posto/protocolos');
+
+        $list->assertOk()->assertJsonCount(2, 'data');
+
+        foreach ($list->json('data') as $row) {
+            $this->assertSame('Enviado', $row['status']);
+        }
+
+        $resumo = $this->actingAs($user, 'sanctum')->getJson('/api/posto/protocolos/resumo');
+
+        $resumo->assertOk()
+            ->assertJsonPath('data.total_protocolos', 2)
+            ->assertJsonPath('data.por_status.Enviado', 2);
+    }
+
+    public function test_store_rolls_back_and_returns_409_when_active_link_unique_index_is_hit(): void
+    {
+        Carbon::setTestNow('2026-04-23 14:30:00');
+
+        $user = $this->createUser();
+        $posto = $this->createPosto('AUTO POSTO TESTE');
+        $transportadora = $this->createTransportadora('TRANSPORTADORA TESTE');
+        $tipoDocumentoUuid = $this->createTipoDocumento('SALDO', 'SD');
+
+        $this->createProduto(self::PRODUTO_FRETE_UUID, 'FRETE_DIGITAL', 'FRETE DIGITAL');
+
+        $itemUuid = $this->createLancamentoItem(
+            empresaUuid: $posto['empresa_uuid'],
+            transportadoraUuid: $transportadora['pessoa_uuid'],
+            tipoDocumentoUuid: $tipoDocumentoUuid,
+            postoCnpj: $posto['cpf_cnpj'],
+            numeroDoc: '12352',
+            status: 'A',
+            valor: '88.00',
+            faturadoTransportadora: false,
+            createdAt: now(),
+        );
+
+        $this->createAuthContextForPosto($user->uuid, $posto['pessoa_uuid']);
+
+        $user = $this->userWithContext($user, [
+            'contexto_tipo_pessoa' => 'posto',
+            'contexto_pessoa_uuid' => $posto['pessoa_uuid'],
+        ]);
+
+        $repository = \Mockery::mock(ProtocoloRepository::class)->makePartial();
+        $repository->shouldReceive('createProtocoloLancamento')->andThrow($this->makeUniqueViolationException());
+        $this->app->instance(ProtocoloRepository::class, $repository);
+
+        $response = $this->actingAs($user, 'sanctum')->postJson('/api/posto/protocolos', [
+            'uuids' => [$itemUuid],
+        ]);
+
+        $response->assertStatus(409)
+            ->assertJsonPath('message', 'Lancamento ja vinculado a outro protocolo ativo.');
+
+        $this->assertSame(0, DB::table('protocolo.protocolo')->count());
+        $this->assertSame(0, DB::table('protocolo.protocolo_lancamento')->count());
     }
 
     private function createUser(): User
@@ -453,6 +770,45 @@ class ProtocoloControllerTest extends TestCase
         ]);
 
         return $itemUuid;
+    }
+
+    private function createPostoProtocolRecord(string $postoPessoaUuid, string $codigo, string $status): void
+    {
+        $repository = app(ProtocoloRepository::class);
+        $lote = $repository->createLote([
+            'codigo' => 'L-' . Str::upper(Str::substr((string) Str::uuid(), 0, 8)),
+        ]);
+
+        $repository->createProtocolo([
+            'lote_uuid' => $lote->uuid,
+            'codigo' => $codigo,
+            'barcode' => 'B' . Str::upper(Str::substr((string) Str::uuid(), 0, 12)),
+            'status' => $status,
+            'identificado' => true,
+            'dados_envio' => [
+                'posto' => [
+                    'posto_pessoa_uuid' => $postoPessoaUuid,
+                    'posto_nome' => 'AUTO POSTO TESTE',
+                    'remetente' => 'REMETENTE ' . $codigo,
+                    'observacoes' => null,
+                    'identificado' => true,
+                    'uuids' => [],
+                    'documentos' => [
+                        ['numero_doc' => $codigo],
+                    ],
+                ],
+            ],
+            'quantidade_documentos' => 1,
+            'data_criacao' => now(),
+            'observacoes' => 'Seed do teste',
+        ]);
+    }
+
+    private function makeUniqueViolationException(): QueryException
+    {
+        $previous = new \PDOException('duplicate key value violates unique constraint "protocolo_lancamento_lancamento_ativo_unique"', '23505');
+
+        return new QueryException('pgsql', 'insert into protocolo.protocolo_lancamento (...)', [], $previous);
     }
 
     private function userWithContext(User $user, array $contexto): User

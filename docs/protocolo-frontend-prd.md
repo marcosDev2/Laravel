@@ -33,6 +33,7 @@ O backend passou a expor rotas autenticadas em `/api/protocolo/*` para:
 - `barcode` e gerado no backend nos fluxos de criacao e deve ser tratado como string
 - listas paginadas usam a resposta padrao do projeto com `data` e `meta`
 - o frontend nao deve recalcular barcode ou status localmente
+- `status` e a fonte oficial do estado do protocolo; flags booleanas antigas devem ser tratadas apenas como compatibilidade enquanto existirem
 - o frontend deve recarregar o detalhe apos criar ou editar qualquer etapa
 
 ## Modulos e telas
@@ -91,21 +92,11 @@ Campos relevantes:
 - `lote_uuid`
 - `codigo`
 - `barcode`
-- `recepcao`
-- `data_recepcao`
-- `pre_triagem`
-- `triagem`
-- `data_triagem`
-- `expedicao`
-- `data_expedicao`
+- `status`
 - `pessoa_remetente_uuid`
 - `pessoa_destinatario_uuid`
-- `cancelado`
 - `data_criacao`
-- `despacho`
-- `data_despacho`
-- `finalizado`
-- `observacao`
+- `observacoes`
 
 O que a listagem devolve:
 
@@ -121,9 +112,29 @@ O que a listagem devolve:
 - `quantidade_documentos`
 - `observacoes`
 - `criado_em`
-- `chegada_em`
-- `concluido_em`
 - `finalizado_em`
+- `enviado_em`
+- `recepcionado_em`
+- `triado_em`
+- `expedido_em`
+- `chegou_em`
+- `cancelado_em`
+
+Observacao de contrato:
+
+- `status` e a fonte oficial do estado. Campos booleanos legados como `cancelado`, `finalizado`, `recepcao`, `pre_triagem`, `triagem`, `expedicao` e `despacho` nao fazem parte do contrato novo.
+
+Estados canonicos:
+
+- `ABERTO`
+- `RECEPCIONADO`
+- `PRE_TRIAGEM`
+- `TRIAGEM`
+- `PRE_EXPEDICAO`
+- `EXPEDICAO`
+- `CHEGOU`
+- `FINALIZADO`
+- `CANCELADO`
 
 Tela sugerida:
 
@@ -314,7 +325,7 @@ O detalhe do protocolo deve exibir:
 - `dados_envio`
 - `recepcao_protocolo`
 - `protocolo_lancamentos`
-- datas de evento: `criado_em`, `chegada_em`, `concluido_em`, `finalizado_em`
+- datas de evento: `criado_em`, `enviado_em`, `recepcionado_em`, `triado_em`, `expedido_em`, `chegou_em`, `finalizado_em`, `cancelado_em`
 
 Regras de UI:
 

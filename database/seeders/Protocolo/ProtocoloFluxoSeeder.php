@@ -338,7 +338,7 @@ class ProtocoloFluxoSeeder extends Seeder
         );
 
         DB::table('protocolo.protocolo')->upsert(
-            $protocolos,
+            array_map(fn (array $protocolo): array => $this->withoutLegacyProtocolColumns($protocolo), $protocolos),
             ['uuid'],
             [
                 'lote_uuid',
@@ -352,23 +352,13 @@ class ProtocoloFluxoSeeder extends Seeder
                 'quantidade_documentos',
                 'funcionario_responsavel_uuid',
                 'observacoes',
-                'recepcao',
-                'data_recepcao',
-                'pre_triagem',
-                'triagem',
-                'data_triagem',
-                'expedicao',
-                'data_expedicao',
+                'recepcionado_em',
+                'triado_em',
+                'expedido_em',
                 'pessoa_remetente_uuid',
                 'pessoa_destinatario_uuid',
-                'cancelado',
                 'data_criacao',
-                'despacho',
-                'data_despacho',
-                'finalizado',
-                'observacao',
-                'chegada_em',
-                'concluido_em',
+                'chegou_em',
                 'finalizado_em',
                 'updated_at',
             ]
@@ -497,6 +487,35 @@ class ProtocoloFluxoSeeder extends Seeder
     private function jsonPayload(array $payload): string
     {
         return json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
+
+    private function withoutLegacyProtocolColumns(array $protocolo): array
+    {
+        $protocolo['recepcionado_em'] = $protocolo['recepcionado_em'] ?? $protocolo['data_recepcao'] ?? null;
+        $protocolo['triado_em'] = $protocolo['triado_em'] ?? $protocolo['data_triagem'] ?? null;
+        $protocolo['expedido_em'] = $protocolo['expedido_em'] ?? $protocolo['data_expedicao'] ?? null;
+        $protocolo['chegou_em'] = $protocolo['chegou_em'] ?? $protocolo['chegada_em'] ?? null;
+
+        foreach ([
+            'recepcao',
+            'data_recepcao',
+            'pre_triagem',
+            'triagem',
+            'data_triagem',
+            'expedicao',
+            'data_expedicao',
+            'cancelado',
+            'despacho',
+            'data_despacho',
+            'finalizado',
+            'observacao',
+            'chegada_em',
+            'concluido_em',
+        ] as $column) {
+            unset($protocolo[$column]);
+        }
+
+        return $protocolo;
     }
 
     private function seedTransportadorasMinimas(): void

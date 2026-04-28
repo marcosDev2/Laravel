@@ -34,6 +34,9 @@ class ProtocoloLancamento extends BaseModel
         'pre_expedicao',
         'existe',
         'expedicao_aproms',
+        'ativo',
+        'desvinculado_em',
+        'desvinculado_motivo',
     ];
 
     protected $casts = [
@@ -43,6 +46,8 @@ class ProtocoloLancamento extends BaseModel
         'pre_expedicao' => 'boolean',
         'existe' => 'boolean',
         'expedicao_aproms' => 'boolean',
+        'ativo' => 'boolean',
+        'desvinculado_em' => 'datetime',
     ];
 
     public function getRouteKeyName(): string

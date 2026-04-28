@@ -221,7 +221,6 @@ class ProtocoloFluxoController extends Controller
             'documents' => ['sometimes', 'nullable', 'array'],
             'transportadora_uuid' => ['sometimes', 'nullable', 'uuid', 'exists:' . config('database.default') . '.crm.transportadora,pessoa_uuid'],
             'quantidade_documentos' => ['sometimes', 'nullable', 'integer', 'min:0'],
-            'concluido_em' => ['sometimes', 'nullable', 'date'],
             'finalizado_em' => ['sometimes', 'nullable', 'date'],
         ]);
 

@@ -17,7 +17,7 @@ class UpdateProtocoloAction
 
         $payload = [];
 
-        foreach (['codigo', 'barcode', 'data_recepcao', 'data_triagem', 'data_expedicao', 'pessoa_remetente_uuid', 'pessoa_destinatario_uuid', 'data_criacao', 'data_despacho', 'observacao'] as $field) {
+        foreach (['codigo', 'barcode', 'status', 'pessoa_remetente_uuid', 'pessoa_destinatario_uuid', 'data_criacao', 'observacoes'] as $field) {
             if (array_key_exists($field, $data)) {
                 $payload[$field] = $data[$field];
             }
@@ -25,12 +25,6 @@ class UpdateProtocoloAction
 
         if (array_key_exists('lote_uuid', $data) && $data['lote_uuid'] !== null) {
             $payload['lote_uuid'] = $data['lote_uuid'];
-        }
-
-        foreach (['recepcao', 'pre_triagem', 'triagem', 'expedicao', 'cancelado', 'despacho', 'finalizado'] as $field) {
-            if (array_key_exists($field, $data)) {
-                $payload[$field] = (bool) $data[$field];
-            }
         }
 
         if (array_key_exists('lote_uuid', $payload)) {

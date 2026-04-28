@@ -97,6 +97,18 @@ class ProtocoloController extends Controller
         return response()->json($this->service->show($uuid, $postoPessoaUuid));
     }
 
+    public function cancelar(Request $request, string $uuid): JsonResponse
+    {
+        $postoPessoaUuid = $this->resolvePostoContext($request);
+        $usuarioUuid = $this->resolveUsuarioUuid($request);
+
+        $validated = $request->validate([
+            'observacoes' => ['sometimes', 'nullable', 'string'],
+        ]);
+
+        return response()->json($this->service->cancel($uuid, $postoPessoaUuid, $usuarioUuid, $validated));
+    }
+
     public function finalizar(Request $request): JsonResponse
     {
         $postoPessoaUuid = $this->resolvePostoContext($request);

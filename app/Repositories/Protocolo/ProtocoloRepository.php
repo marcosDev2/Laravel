@@ -53,14 +53,9 @@ class ProtocoloRepository
             }
         }
 
-        foreach (['recepcao', 'pre_triagem', 'triagem', 'expedicao', 'cancelado', 'despacho', 'finalizado'] as $field) {
-            if (array_key_exists($field, $params)) {
-                $value = filter_var($params[$field], FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE);
-
-                if ($value !== null) {
-                    $query->where($field, $value);
-                }
-            }
+        if (! empty($params['status'])) {
+            $statuses = is_array($params['status']) ? $params['status'] : [$params['status']];
+            $query->whereIn('status', array_map(static fn ($status) => strtoupper(trim((string) $status)), $statuses));
         }
 
         $paginator = $query->orderByDesc('created_at')->paginate($perPage);
@@ -208,9 +203,13 @@ class ProtocoloRepository
             'quantidade_documentos' => $protocol->quantidade_documentos,
             'observacoes' => $protocol->observacoes,
             'criado_em' => optional($protocol->created_at)?->toDateTimeString(),
-            'chegada_em' => optional($protocol->chegada_em)?->toDateTimeString(),
-            'concluido_em' => optional($protocol->concluido_em)?->toDateTimeString(),
+            'chegou_em' => optional($protocol->chegou_em)?->toDateTimeString(),
+            'enviado_em' => optional($protocol->enviado_em)?->toDateTimeString(),
+            'recepcionado_em' => optional($protocol->recepcionado_em)?->toDateTimeString(),
+            'triado_em' => optional($protocol->triado_em)?->toDateTimeString(),
+            'expedido_em' => optional($protocol->expedido_em)?->toDateTimeString(),
             'finalizado_em' => optional($protocol->finalizado_em)?->toDateTimeString(),
+            'cancelado_em' => optional($protocol->cancelado_em)?->toDateTimeString(),
         ];
     }
 }
