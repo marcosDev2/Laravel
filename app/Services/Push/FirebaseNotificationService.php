@@ -74,6 +74,8 @@ class FirebaseNotificationService
                 'notification_uuid' => $record->uuid,
             ];
         } catch (Throwable $exception) {
+            $this->invalidateDeviceTokenIfUnregistered($user, $fcmToken, $exception);
+
             Log::warning('Falha ao enviar notificacao Firebase para o usuario.', [
                 'user_uuid' => $user->uuid,
                 'notification_uuid' => $record->uuid,
@@ -108,5 +110,48 @@ class FirebaseNotificationService
             'provider_status' => $exception->response->status(),
             'provider_body' => $exception->response->body(),
         ]);
+    }
+
+    private function invalidateDeviceTokenIfUnregistered(User $user, string $fcmToken, Throwable $exception): void
+    {
+        if (! $this->isUnregisteredDeviceToken($exception)) {
+            return;
+        }
+
+        if (trim((string) $user->fcm_token) === $fcmToken) {
+            $user->forceFill([
+                'fcm_token' => null,
+            ])->save();
+        }
+
+        $profile = $user->mobileRegisterProfile;
+
+        if ($profile !== null && trim((string) $profile->push_token) === $fcmToken) {
+            $profile->forceFill([
+                'push_token' => null,
+                'push_token_updated_at' => null,
+            ])->save();
+        }
+    }
+
+    private function isUnregisteredDeviceToken(Throwable $exception): bool
+    {
+        if (! $exception instanceof RequestException || $exception->response === null) {
+            return false;
+        }
+
+        $body = $exception->response->body();
+        $decoded = json_decode($body, true);
+        $details = data_get($decoded, 'error.details', []);
+
+        if (is_array($details)) {
+            foreach ($details as $detail) {
+                if (data_get($detail, 'errorCode') === 'UNREGISTERED') {
+                    return true;
+                }
+            }
+        }
+
+        return str_contains($body, 'UNREGISTERED');
     }
 }

@@ -11,6 +11,7 @@ trait FormatsMobileRegisterDocument
         return [
             'uuid' => $document->uuid,
             'requirement_uuid' => $document->requirement_uuid,
+            'eh_extra' => $document->requirement_uuid === null,
             'chave' => $document->chave,
             'nome' => $document->nome,
             'original_name' => $document->original_name,

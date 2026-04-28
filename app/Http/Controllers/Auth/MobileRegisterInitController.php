@@ -166,7 +166,7 @@ class MobileRegisterInitController extends Controller
         /** @var \App\Models\User $actor */
         $actor = $request->user();
 
-        return DataResponse::make($this->uploadDocumentsAction->execute($id, $request->allFiles(), $actor), 201);
+        return DataResponse::make($this->uploadDocumentsAction->execute($id, $request->validated(), $request->allFiles(), $actor), 201);
     }
 
     public function visualizeUserDocument(string $id, string $documento): StreamedResponse

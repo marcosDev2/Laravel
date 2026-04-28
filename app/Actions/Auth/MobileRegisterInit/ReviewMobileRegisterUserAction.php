@@ -24,15 +24,15 @@ class ReviewMobileRegisterUserAction
 
         $status = $data['status'];
 
-        if ($status === 'R' && $profile->status !== 'P') {
+        if ($status === 'R' && ! in_array($profile->status, ['P', 'A'], true)) {
             throw ValidationException::withMessages([
-                'status' => ['Somente cadastros pendentes podem ser reprovados.'],
+                'status' => ['Somente cadastros pendentes ou aprovados podem ser reprovados.'],
             ]);
         }
 
-        if ($status === 'A' && $profile->status !== 'P') {
+        if ($status === 'A' && ! in_array($profile->status, ['P', 'R', 'I'], true)) {
             throw ValidationException::withMessages([
-                'status' => ['Somente cadastros pendentes podem ser aprovados.'],
+                'status' => ['Somente cadastros pendentes, reprovados ou inativos podem ser aprovados.'],
             ]);
         }
 
