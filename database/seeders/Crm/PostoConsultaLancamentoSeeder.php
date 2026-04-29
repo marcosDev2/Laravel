@@ -8,6 +8,7 @@ use App\Models\Autorizacao\PermissaoGrupo;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class PostoConsultaLancamentoSeeder extends Seeder
 {
@@ -274,6 +275,7 @@ class PostoConsultaLancamentoSeeder extends Seeder
         }
 
         return Permissao::create([
+            'uuid' => (string) Str::uuid(),
             'base' => $base,
             'metodo' => $metodo,
             'campo' => null,
