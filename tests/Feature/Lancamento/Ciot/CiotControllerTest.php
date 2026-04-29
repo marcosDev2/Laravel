@@ -660,11 +660,67 @@ class CiotControllerTest extends TestCase
             ->assertJsonPath('message', 'Ciot já existente para o número do CT-e.');
     }
 
-    public function test_store_rejects_tipo_viagem_3_with_pending_previous_ciot(): void
+    public function test_store_allows_tipo_viagem_1_with_same_plate_as_open_ciot(): void
     {
         $this->fakeAnttSuccessFlow();
 
-        $user = $this->createUser('tipo3@example.com');
+        $user = $this->createUser('tipo1-placa@example.com');
+        $contractante = $this->createTransportadora('TRANSPORTADORA TOKEN', '10280806000199', '12345678');
+        $contratado = $this->createTransportadora('FROTISTA TESTE', '33759036000102', '055851544');
+
+        $this->createEstadoEIdentificadoresMunicipio();
+        $produtoUuid = $this->createProdutoCiot();
+        $this->createTiposDocumento();
+        $this->createIntegracaoAcesso($contractante['uuid'], $produtoUuid);
+
+        $payload = $this->basePayload([
+            'cpf_cnpj_emitente' => $contractante['cpf_cnpj'],
+            'contratado' => [
+                'cpf_cnpj' => $contratado['cpf_cnpj'],
+                'nome' => $contratado['nome'],
+                'rntrc' => $contratado['rntrc'],
+                'categoria' => 'ETC',
+                'celular' => '6798400153',
+            ],
+        ]);
+
+        $segundoPayload = $this->basePayload([
+            'cpf_cnpj_emitente' => $contractante['cpf_cnpj'],
+            'documento' => [
+                'tipo' => 'CTE',
+                'numero' => '12346',
+                'serie' => '1',
+            ],
+            'cte' => [
+                'numero' => '12346',
+                'serie' => '1',
+            ],
+            'nfe' => [
+                'numero' => '12346',
+                'serie' => '1',
+            ],
+            'contratado' => [
+                'cpf_cnpj' => $contratado['cpf_cnpj'],
+                'nome' => $contratado['nome'],
+                'rntrc' => $contratado['rntrc'],
+                'categoria' => 'ETC',
+                'celular' => '6798400153',
+            ],
+        ]);
+
+        $this->actingAs($user, 'sanctum')->postJson('/api/lancamento/ciot', $payload)->assertCreated();
+
+        $response = $this->actingAs($user, 'sanctum')->postJson('/api/lancamento/ciot', $segundoPayload);
+
+        $response->assertCreated()
+            ->assertJsonPath('data.tipo_operacao', 'PADRAO');
+    }
+
+    public function test_store_allows_second_tipo_viagem_3_for_same_contratante_contratado_and_vehicle(): void
+    {
+        $this->fakeAnttSuccessFlow();
+
+        $user = $this->createUser('tipo3-duplo@example.com');
         $contractante = $this->createTransportadora('TRANSPORTADORA TOKEN', '10280806000199', '12345678');
 
         $this->createEstadoEIdentificadoresMunicipio();
@@ -696,9 +752,283 @@ class CiotControllerTest extends TestCase
             ],
         ]);
 
+        $segundoPayload = $this->basePayload([
+            'tipo_viagem' => 3,
+            'data_inicio' => null,
+            'cpf_cnpj_emitente' => $contractante['cpf_cnpj'],
+            'documento' => [
+                'tipo' => 'CTE',
+                'numero' => '12346',
+                'serie' => '1',
+            ],
+            'cte' => [
+                'numero' => '12346',
+                'serie' => '1',
+            ],
+            'nfe' => [
+                'numero' => '12346',
+                'serie' => '1',
+            ],
+            'destinatario' => [
+                'cpf_cnpj' => null,
+                'nome' => null,
+            ],
+            'codigo_municipio_origem' => null,
+            'codigo_municipio_destino' => null,
+            'mercadoria' => [
+                'ncm' => null,
+                'peso_carga' => null,
+                'valor' => 1000,
+            ],
+            'contratado' => [
+                'cpf_cnpj' => '33759036000102',
+                'nome' => 'FROTISTA TESTE',
+                'rntrc' => '055851544',
+                'categoria' => 'TAC',
+                'celular' => '6798400153',
+            ],
+        ]);
+
         $this->actingAs($user, 'sanctum')->postJson('/api/lancamento/ciot', $payload)->assertCreated();
 
-        $response = $this->actingAs($user, 'sanctum')->postJson('/api/lancamento/ciot', $payload);
+        $response = $this->actingAs($user, 'sanctum')->postJson('/api/lancamento/ciot', $segundoPayload);
+
+        $response->assertCreated()
+            ->assertJsonPath('data.tipo_operacao', 'TAC_AGREGADO');
+    }
+
+    public function test_store_rejects_third_tipo_viagem_3_for_same_contratante_contratado_and_vehicle(): void
+    {
+        $this->fakeAnttSuccessFlow();
+
+        $user = $this->createUser('tipo3-limite@example.com');
+        $contractante = $this->createTransportadora('TRANSPORTADORA TOKEN', '10280806000199', '12345678');
+
+        $this->createEstadoEIdentificadoresMunicipio();
+        $produtoUuid = $this->createProdutoCiot();
+        $this->createTiposDocumento();
+        $this->createIntegracaoAcesso($contractante['uuid'], $produtoUuid);
+
+        $payloadBase = [
+            'tipo_viagem' => 3,
+            'data_inicio' => null,
+            'cpf_cnpj_emitente' => $contractante['cpf_cnpj'],
+            'destinatario' => [
+                'cpf_cnpj' => null,
+                'nome' => null,
+            ],
+            'codigo_municipio_origem' => null,
+            'codigo_municipio_destino' => null,
+            'mercadoria' => [
+                'ncm' => null,
+                'peso_carga' => null,
+                'valor' => 1000,
+            ],
+            'contratado' => [
+                'cpf_cnpj' => '33759036000102',
+                'nome' => 'FROTISTA TESTE',
+                'rntrc' => '055851544',
+                'categoria' => 'TAC',
+                'celular' => '6798400153',
+            ],
+        ];
+
+        $this->actingAs($user, 'sanctum')->postJson('/api/lancamento/ciot', $this->basePayload($payloadBase))->assertCreated();
+
+        $this->actingAs($user, 'sanctum')->postJson('/api/lancamento/ciot', $this->basePayload(array_replace_recursive($payloadBase, [
+            'documento' => [
+                'tipo' => 'CTE',
+                'numero' => '12346',
+                'serie' => '1',
+            ],
+            'cte' => [
+                'numero' => '12346',
+                'serie' => '1',
+            ],
+            'nfe' => [
+                'numero' => '12346',
+                'serie' => '1',
+            ],
+        ])))->assertCreated();
+
+        $response = $this->actingAs($user, 'sanctum')->postJson('/api/lancamento/ciot', $this->basePayload(array_replace_recursive($payloadBase, [
+            'documento' => [
+                'tipo' => 'CTE',
+                'numero' => '12347',
+                'serie' => '1',
+            ],
+            'cte' => [
+                'numero' => '12347',
+                'serie' => '1',
+            ],
+            'nfe' => [
+                'numero' => '12347',
+                'serie' => '1',
+            ],
+        ])));
+
+        $response->assertStatus(422)
+            ->assertJsonPath('message', 'Existe conflito de veiculos em CIOTs abertos.');
+    }
+
+    public function test_store_rejects_tipo_viagem_3_with_vehicle_conflict_from_other_contratante(): void
+    {
+        $this->fakeAnttSuccessFlow();
+
+        $user = $this->createUser('tipo3-conflito@example.com');
+        $primeiroContratante = $this->createTransportadora('TRANSPORTADORA A', '10280806000199', '12345678');
+        $segundoContratante = $this->createTransportadora('TRANSPORTADORA B', '55555555000155', '87654321');
+
+        $this->createEstadoEIdentificadoresMunicipio();
+        $produtoUuid = $this->createProdutoCiot();
+        $this->createTiposDocumento();
+        $this->createIntegracaoAcesso($primeiroContratante['uuid'], $produtoUuid);
+        $this->createIntegracaoAcesso($segundoContratante['uuid'], $produtoUuid);
+
+        $primeiroPayload = $this->basePayload([
+            'tipo_viagem' => 3,
+            'data_inicio' => null,
+            'cpf_cnpj_emitente' => $primeiroContratante['cpf_cnpj'],
+            'destinatario' => [
+                'cpf_cnpj' => null,
+                'nome' => null,
+            ],
+            'codigo_municipio_origem' => null,
+            'codigo_municipio_destino' => null,
+            'mercadoria' => [
+                'ncm' => null,
+                'peso_carga' => null,
+                'valor' => 1000,
+            ],
+            'contratado' => [
+                'cpf_cnpj' => '33759036000102',
+                'nome' => 'FROTISTA TESTE',
+                'rntrc' => '055851544',
+                'categoria' => 'TAC',
+                'celular' => '6798400153',
+            ],
+        ]);
+
+        $segundoPayload = $this->basePayload([
+            'tipo_viagem' => 3,
+            'data_inicio' => null,
+            'cpf_cnpj_emitente' => $segundoContratante['cpf_cnpj'],
+            'documento' => [
+                'tipo' => 'CTE',
+                'numero' => '12346',
+                'serie' => '1',
+            ],
+            'cte' => [
+                'numero' => '12346',
+                'serie' => '1',
+            ],
+            'nfe' => [
+                'numero' => '12346',
+                'serie' => '1',
+            ],
+            'destinatario' => [
+                'cpf_cnpj' => null,
+                'nome' => null,
+            ],
+            'codigo_municipio_origem' => null,
+            'codigo_municipio_destino' => null,
+            'mercadoria' => [
+                'ncm' => null,
+                'peso_carga' => null,
+                'valor' => 1000,
+            ],
+            'contratado' => [
+                'cpf_cnpj' => '33759036000102',
+                'nome' => 'FROTISTA TESTE',
+                'rntrc' => '055851544',
+                'categoria' => 'TAC',
+                'celular' => '6798400153',
+            ],
+        ]);
+
+        $this->actingAs($user, 'sanctum')->postJson('/api/lancamento/ciot', $primeiroPayload)->assertCreated();
+
+        $response = $this->actingAs($user, 'sanctum')->postJson('/api/lancamento/ciot', $segundoPayload);
+
+        $response->assertStatus(422)
+            ->assertJsonPath('message', 'Existe conflito de veiculos em CIOTs abertos.');
+    }
+
+    public function test_store_rejects_tipo_viagem_3_with_pending_previous_ciot(): void
+    {
+        $this->fakeAnttSuccessFlow();
+
+        $user = $this->createUser('tipo3@example.com');
+        $contractante = $this->createTransportadora('TRANSPORTADORA TOKEN', '10280806000199', '12345678');
+
+        $this->createEstadoEIdentificadoresMunicipio();
+        $produtoUuid = $this->createProdutoCiot();
+        $this->createTiposDocumento();
+        $this->createIntegracaoAcesso($contractante['uuid'], $produtoUuid);
+
+        $payload = $this->basePayload([
+            'tipo_viagem' => 3,
+            'data_inicio' => null,
+            'data_fim' => '2026-03-01',
+            'cpf_cnpj_emitente' => $contractante['cpf_cnpj'],
+            'destinatario' => [
+                'cpf_cnpj' => null,
+                'nome' => null,
+            ],
+            'codigo_municipio_origem' => null,
+            'codigo_municipio_destino' => null,
+            'mercadoria' => [
+                'ncm' => null,
+                'peso_carga' => null,
+                'valor' => 1000,
+            ],
+            'contratado' => [
+                'cpf_cnpj' => '33759036000102',
+                'nome' => 'FROTISTA TESTE',
+                'rntrc' => '055851544',
+                'categoria' => 'TAC',
+                'celular' => '6798400153',
+            ],
+        ]);
+
+        $this->actingAs($user, 'sanctum')->postJson('/api/lancamento/ciot', $payload)->assertCreated();
+
+        $response = $this->actingAs($user, 'sanctum')->postJson('/api/lancamento/ciot', $this->basePayload([
+            'tipo_viagem' => 3,
+            'data_inicio' => null,
+            'documento' => [
+                'tipo' => 'CTE',
+                'numero' => '12346',
+                'serie' => '1',
+            ],
+            'cte' => [
+                'numero' => '12346',
+                'serie' => '1',
+            ],
+            'nfe' => [
+                'numero' => '12346',
+                'serie' => '1',
+            ],
+            'cpf_cnpj_emitente' => $contractante['cpf_cnpj'],
+            'destinatario' => [
+                'cpf_cnpj' => null,
+                'nome' => null,
+            ],
+            'codigo_municipio_origem' => null,
+            'codigo_municipio_destino' => null,
+            'mercadoria' => [
+                'ncm' => null,
+                'peso_carga' => null,
+                'valor' => 1000,
+            ],
+            'contratado' => [
+                'cpf_cnpj' => '33759036000102',
+                'nome' => 'FROTISTA TESTE',
+                'rntrc' => '055851544',
+                'categoria' => 'TAC',
+                'celular' => '6798400153',
+            ],
+        ]));
 
         $response->assertStatus(422)
             ->assertJsonPath('message', 'Nao pode haver CIOT pendente anterior para o mesmo contratado + contratante.');

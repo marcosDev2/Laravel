@@ -512,7 +512,15 @@ Para `tipo_viagem = 1`, estes campos sao obrigatorios:
 - `codigo_municipio_origem`
 - `codigo_municipio_destino`
 
+Nao existe bloqueio por conflito de placa apenas porque outro CIOT aberto usa o mesmo veiculo.
+
 Para `tipo_viagem = 3`, esses mesmos campos devem ficar ausentes ou nulos, e `contratado.categoria` deve ser `TAC` ou conter a ideia de `EQUIPAR...TAC`.
+
+Para `tipo_viagem = 3`, a ANTT exige exclusividade do veiculo no vinculo `TAC-Agregado`:
+
+- o mesmo veiculo nao pode ficar aberto para outro contratante
+- a mesma relacao `contratante + contratado + veiculo` admite no maximo `2` CIOTs abertos simultaneos
+- CIOT antigo vencido ha mais de `30` dias sem encerramento passa a bloquear nova emissao para o mesmo contratado
 
 ## Erros comuns
 
@@ -529,6 +537,7 @@ Validacao e dominio:
 - `422 Transportadora contratada nao encontrada.`
 - `422 Transportadora nao liberada para emissao de ciot.`
 - `422 Ciot ja existente para o numero do CT-e.`
+- `422 Existe conflito de veiculos em CIOTs abertos.`
 - `422 Nao pode haver CIOT pendente anterior para o mesmo contratado + contratante.`
 - `422 Transportador invalido na ANTT.`
 - `422 Frota invalida na ANTT.`

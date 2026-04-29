@@ -75,9 +75,14 @@ class EmitCiotAction
 
         $this->anttGateway->validateFrota($data, $context);
 
-        if ($data->tipoViagem === 1) {
+        if ($data->tipoViagem === 3) {
             $placas = array_map(static fn (array $veiculo) => $veiculo['placa'], $veiculos);
-            $conflitos = $this->repository->placasComCiotAberto($placas);
+            $conflitos = $this->repository->placasEmConflitoTipo3(
+                $placas,
+                (string) $context->contratanteTransportadoraUuid,
+                (string) ($data->contratado['cpf_cnpj'] ?? ''),
+                (string) ($data->contratado['rntrc'] ?? ''),
+            );
 
             if ($conflitos !== []) {
                 throw new HttpException(422, 'Existe conflito de veiculos em CIOTs abertos.');

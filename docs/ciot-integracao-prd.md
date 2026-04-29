@@ -280,8 +280,9 @@ PENDENTE -> EMITIDO -> ENCERRADO
 - Nao pode encerrar CIOT `CANCELADO`.
 - Nao pode cancelar CIOT `CANCELADO`.
 - Nao pode encerrar CIOT `ENCERRADO`.
-- Nao pode emitir novo CIOT com conflito de veiculo/contrato se houver CIOT `PENDENTE`.
-- Conflitos de veiculo em CIOT aberto devem considerar ao menos `PENDENTE` e `EMITIDO`.
+- Em `TAC-AGREGADO`, nao pode vincular veiculo a outro contratante enquanto houver CIOT aberto.
+- Em `TAC-AGREGADO`, a mesma relacao `contratante + contratado + veiculo` admite no maximo 2 CIOTs abertos simultaneos.
+- `VIAGEM PADRAO` nao deve bloquear nova emissao apenas por reaproveitamento de placa.
 - `CANCELADO` e `ENCERRADO` nao devem bloquear nova emissao, salvo regra especifica da ANTT ou duplicidade documental.
 
 ### Tabela de transicao
@@ -663,7 +664,7 @@ Para `tipo_viagem = 1`, estes campos sao obrigatorios:
 - `codigo_municipio_origem`
 - `codigo_municipio_destino`
 
-Tambem ha validacao de conflito de placas em CIOTs abertos.
+Nao ha bloqueio de conflito de placas apenas por existir outro CIOT aberto com o mesmo veiculo.
 
 ### Tipo de viagem `3`
 
@@ -678,7 +679,9 @@ Para `tipo_viagem = 3`, estes campos sao proibidos:
 
 O contratado precisa ser `TAC` ou `ETC` equiparada a TAC.
 
-Nao pode haver CIOT pendente anterior para a mesma combinacao:
+Existe bloqueio de conflito de placas em CIOTs abertos quando a nova emissao violar a exclusividade do `TAC-AGREGADO`.
+
+Tambem nao pode haver CIOT pendente anterior para a mesma combinacao:
 
 - contratante
 - contratado

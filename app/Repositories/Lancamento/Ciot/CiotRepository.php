@@ -3,6 +3,7 @@
 namespace App\Repositories\Lancamento\Ciot;
 
 use App\DTOs\Lancamento\Ciot\CiotParcelaData;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class CiotRepository
@@ -136,7 +137,7 @@ class CiotRepository
             return false;
         }
 
-        return DB::table('lancamento.lancamento_integracao as integracao')
+        $rows = DB::table('lancamento.lancamento_integracao as integracao')
             ->join('lancamento.lancamento_detalhado_proprietario as proprietario', 'proprietario.lancamento_uuid', '=', 'integracao.lancamento_uuid')
             ->join('lancamento.lancamento_item as li', 'li.lancamento_uuid', '=', 'integracao.lancamento_uuid')
             ->where('integracao.contratante_transportadora_uuid', $contratanteTransportadoraUuid)
@@ -144,29 +145,102 @@ class CiotRepository
             ->whereRaw("regexp_replace(coalesce(integracao.payload_entrada_json #>> '{contratado,rntrc}', ''), '[^0-9]', '', 'g') = ?", [$contratadoRntrc])
             ->whereNotNull('integracao.numero_integracao')
             ->where('li.lancamento_status', '!=', 'C')
-            ->exists();
+            ->select([
+                'integracao.lancamento_uuid',
+                DB::raw("integracao.payload_entrada_json #>> '{data_fim}' as data_fim"),
+            ])
+            ->distinct()
+            ->get();
+
+        $limitePendencia = Carbon::now()->subDays(30)->startOfDay();
+
+        foreach ($rows as $row) {
+            $dataFim = $row->data_fim;
+
+            if (! is_string($dataFim) || trim($dataFim) === '') {
+                continue;
+            }
+
+            try {
+                if (Carbon::createFromFormat('Y-m-d', $dataFim)->startOfDay()->lte($limitePendencia)) {
+                    return true;
+                }
+            } catch (\Throwable) {
+                continue;
+            }
+        }
+
+        return false;
     }
 
     /**
      * @param  array<int, string>  $placas
      */
-    public function placasComCiotAberto(array $placas): array
+    public function placasEmConflitoTipo3(
+        array $placas,
+        string $contratanteTransportadoraUuid,
+        string $contratadoCpfCnpj,
+        string $contratadoRntrc,
+    ): array
     {
         if ($placas === []) {
             return [];
         }
 
-        return DB::table('lancamento.lancamento_detalhado_veiculo as ldv')
+        $contratadoCpfCnpj = preg_replace('/\D/', '', $contratadoCpfCnpj) ?: '';
+        $contratadoRntrc = preg_replace('/\D/', '', $contratadoRntrc) ?: '';
+
+        $rows = DB::table('lancamento.lancamento_detalhado_veiculo as ldv')
             ->join('lancamento.veiculo as v', 'v.uuid', '=', 'ldv.veiculo_uuid')
             ->join('lancamento.lancamento_item as li', 'li.lancamento_uuid', '=', 'ldv.lancamento_uuid')
             ->join('lancamento.lancamento_integracao as integracao', 'integracao.lancamento_uuid', '=', 'ldv.lancamento_uuid')
+            ->leftJoin('lancamento.lancamento_detalhado_proprietario as proprietario', 'proprietario.lancamento_uuid', '=', 'integracao.lancamento_uuid')
             ->whereIn('v.placa', $placas)
             ->where('li.lancamento_status', '!=', 'C')
             ->whereNotNull('integracao.numero_integracao')
+            ->select([
+                'v.placa',
+                'integracao.lancamento_uuid',
+                'integracao.contratante_transportadora_uuid',
+                'proprietario.cpf_cnpj as contratado_cpf_cnpj',
+                DB::raw("integracao.payload_entrada_json #>> '{contratado,rntrc}' as contratado_rntrc"),
+            ])
             ->distinct()
             ->orderBy('v.placa')
-            ->pluck('v.placa')
-            ->all();
+            ->get();
+
+        $contagemMesmaRelacaoPorPlaca = [];
+        $conflitos = [];
+
+        foreach ($rows as $row) {
+            $placa = strtoupper((string) $row->placa);
+            $rowContratadoCpfCnpj = preg_replace('/\D/', '', (string) ($row->contratado_cpf_cnpj ?? '')) ?: '';
+            $rowContratadoRntrc = preg_replace('/\D/', '', (string) ($row->contratado_rntrc ?? '')) ?: '';
+
+            $mesmaRelacao = $row->contratante_transportadora_uuid === $contratanteTransportadoraUuid
+                && $rowContratadoCpfCnpj === $contratadoCpfCnpj
+                && $rowContratadoRntrc === $contratadoRntrc;
+
+            if (! $mesmaRelacao) {
+                $conflitos[$placa] = true;
+
+                continue;
+            }
+
+            $chaveRelacao = $placa.'|'.$row->lancamento_uuid;
+            $contagemMesmaRelacaoPorPlaca[$placa][$chaveRelacao] = true;
+        }
+
+        foreach ($contagemMesmaRelacaoPorPlaca as $placa => $lancamentos) {
+            if (count($lancamentos) >= 2) {
+                $conflitos[$placa] = true;
+            }
+        }
+
+        $placasConflitantes = array_keys($conflitos);
+        sort($placasConflitantes);
+
+        return $placasConflitantes;
     }
 
     /**

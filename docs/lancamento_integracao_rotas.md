@@ -812,6 +812,7 @@ Accept: application/json
 - `422 Campo 'cpf_cnpj_emitente' não foi encontrado.`
 - `422 Transportadora não liberada para emissão de ciot.`
 - `422 Ciot já existente para o número do CT-e.`
+- `422 Existe conflito de veiculos em CIOTs abertos.`
 - `422 Nao pode haver CIOT pendente anterior para o mesmo contratado + contratante.`
 
 ## Observacoes importantes
