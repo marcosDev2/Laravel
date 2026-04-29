@@ -11,6 +11,12 @@ use App\Http\Controllers\Shared\PermissaoGrupoController as SharedPermissaoGrupo
 use App\Http\Controllers\Shared\ProdutoServicoController as SharedProdutoServicoController;
 use Illuminate\Support\Facades\Route;
 
+Route::prefix('shared')->group(function () {
+    Route::get('mobile-upload-sessions/{sessionId}', [MobileUploadSessionController::class, 'show']);
+    Route::get('mobile-upload-sessions/{sessionId}/files', [MobileUploadSessionController::class, 'files']);
+    Route::post('mobile-upload-sessions/{sessionId}/files', [MobileUploadSessionController::class, 'uploadFiles']);
+});
+
 Route::middleware('auth:sanctum')->prefix('shared')->group(function () {
     Route::apiResource('campos-padroes', CampoPadraoController::class)
         ->parameters(['campos-padroes' => 'campo_padrao']);

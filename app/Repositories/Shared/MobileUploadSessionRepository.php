@@ -3,6 +3,7 @@
 namespace App\Repositories\Shared;
 
 use App\Models\Shared\MobileUploadSession;
+use App\Models\Shared\MobileUploadFile;
 
 class MobileUploadSessionRepository
 {
@@ -16,5 +17,47 @@ class MobileUploadSessionRepository
         return MobileUploadSession::query()
             ->where('session_id', $sessionId)
             ->exists();
+    }
+
+    public function findBySessionId(string $sessionId): ?MobileUploadSession
+    {
+        return MobileUploadSession::query()
+            ->where('session_id', $sessionId)
+            ->first();
+    }
+
+    public function findBySessionIdWithFiles(string $sessionId): ?MobileUploadSession
+    {
+        return MobileUploadSession::query()
+            ->with([
+                'files' => static fn ($query) => $query
+                    ->orderBy('created_at')
+                    ->orderBy('id'),
+            ])
+            ->where('session_id', $sessionId)
+            ->first();
+    }
+
+    public function markExpired(MobileUploadSession $session): MobileUploadSession
+    {
+        $session->forceFill([
+            'status' => MobileUploadSession::STATUS_EXPIRED,
+        ])->save();
+
+        return $session->refresh();
+    }
+
+    public function markCompleted(MobileUploadSession $session): MobileUploadSession
+    {
+        $session->forceFill([
+            'status' => MobileUploadSession::STATUS_COMPLETED,
+        ])->save();
+
+        return $session->refresh();
+    }
+
+    public function createFile(MobileUploadSession $session, array $data): MobileUploadFile
+    {
+        return $session->files()->create($data);
     }
 }

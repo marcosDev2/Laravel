@@ -6,8 +6,10 @@ use App\Models\Shared\MobileUploadSession;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -23,6 +25,7 @@ class MobileUploadSessionTest extends TestCase
 
         $this->withMiddleware();
         config(['mobile_upload.frontend_url' => 'https://front.aproms.com.br']);
+        Storage::fake((string) config('filesystems.default'));
     }
 
     protected function tearDown(): void
@@ -132,6 +135,420 @@ class MobileUploadSessionTest extends TestCase
         $this->assertStringNotContainsString('//mobile-upload/', $response->json('uploadUrl'));
     }
 
+    public function test_show_returns_pending_session_without_authentication(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-04-28 11:15:00', config('app.timezone')));
+
+        $session = $this->createSession([
+            'expires_at' => now()->addMinutes(15),
+        ]);
+
+        $response = $this->getJson(self::ENDPOINT.'/'.$session->session_id);
+
+        $response->assertOk()
+            ->assertJsonPath('sessionId', $session->session_id)
+            ->assertJsonPath('uploadUrl', 'https://front.aproms.com.br/mobile-upload/'.$session->session_id)
+            ->assertJsonPath('status', MobileUploadSession::STATUS_PENDING)
+            ->assertJsonPath('accept', $session->accept)
+            ->assertJsonPath('multiple', true)
+            ->assertJsonPath('maxFileSizeMb', 10)
+            ->assertJsonPath('expiresAt', '2026-04-28T15:30:00.000Z')
+            ->assertJsonMissingPath('context');
+
+        $this->assertSame($this->responseKeys(), array_keys($response->json()));
+    }
+
+    public function test_show_returns_404_when_session_does_not_exist(): void
+    {
+        $response = $this->getJson(self::ENDPOINT.'/'.str_repeat('a', 32));
+
+        $response->assertNotFound()
+            ->assertJsonPath('message', 'Sessao de upload mobile nao encontrada.');
+    }
+
+    public function test_show_returns_expired_session_status(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-04-28 11:15:00', config('app.timezone')));
+
+        $session = $this->createSession([
+            'status' => MobileUploadSession::STATUS_EXPIRED,
+            'expires_at' => now()->subMinute(),
+        ]);
+
+        $response = $this->getJson(self::ENDPOINT.'/'.$session->session_id);
+
+        $response->assertOk()
+            ->assertJsonPath('status', MobileUploadSession::STATUS_EXPIRED)
+            ->assertJsonPath('sessionId', $session->session_id);
+
+        $this->assertSame($this->responseKeys(), array_keys($response->json()));
+    }
+
+    public function test_show_marks_expired_pending_session_before_responding(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-04-28 11:15:00', config('app.timezone')));
+
+        $session = $this->createSession([
+            'status' => MobileUploadSession::STATUS_PENDING,
+            'expires_at' => now()->subMinute(),
+        ]);
+
+        $response = $this->getJson(self::ENDPOINT.'/'.$session->session_id);
+
+        $response->assertOk()
+            ->assertJsonPath('status', MobileUploadSession::STATUS_EXPIRED);
+
+        $this->assertDatabaseHas('mobile_upload_sessions', [
+            'session_id' => $session->session_id,
+            'status' => MobileUploadSession::STATUS_EXPIRED,
+        ]);
+    }
+
+    public function test_show_upload_url_uses_configured_frontend_url_without_duplicate_slash(): void
+    {
+        config(['mobile_upload.frontend_url' => 'https://mobile.aproms.com.br/']);
+
+        $session = $this->createSession();
+
+        $response = $this->getJson(self::ENDPOINT.'/'.$session->session_id);
+
+        $response->assertOk();
+
+        $this->assertSame(
+            'https://mobile.aproms.com.br/mobile-upload/'.$session->session_id,
+            $response->json('uploadUrl')
+        );
+        $this->assertStringNotContainsString('//mobile-upload/', $response->json('uploadUrl'));
+    }
+
+    public function test_upload_accepts_valid_pdf_file(): void
+    {
+        $session = $this->createSession();
+
+        $response = $this->post(self::ENDPOINT.'/'.$session->session_id.'/files', [
+            'files' => [
+                UploadedFile::fake()->create('documento.pdf', 120, 'application/pdf'),
+            ],
+        ], ['Accept' => 'application/json']);
+
+        $response->assertOk()
+            ->assertJson([
+                'sessionId' => $session->session_id,
+                'status' => MobileUploadSession::STATUS_COMPLETED,
+                'filesCount' => 1,
+            ]);
+
+        $this->assertSame(MobileUploadSession::STATUS_COMPLETED, $session->fresh()->status);
+
+        $file = $session->files()->firstOrFail();
+        $this->assertSame('documento.pdf', $file->original_name);
+        $this->assertSame('application/pdf', $file->mime_type);
+        Storage::disk((string) $file->disk)->assertExists($file->path);
+    }
+
+    public function test_upload_accepts_valid_jpg_jpeg_and_png_images(): void
+    {
+        $session = $this->createSession();
+
+        $response = $this->post(self::ENDPOINT.'/'.$session->session_id.'/files', [
+            'files' => [
+                UploadedFile::fake()->create('foto-jpg.jpg', 20, 'image/jpg'),
+                UploadedFile::fake()->image('foto-jpeg.jpeg'),
+                UploadedFile::fake()->image('foto-png.png'),
+            ],
+        ], ['Accept' => 'application/json']);
+
+        $response->assertOk()
+            ->assertJsonPath('filesCount', 3)
+            ->assertJsonPath('status', MobileUploadSession::STATUS_COMPLETED);
+
+        $this->assertSame(3, $session->files()->count());
+        $this->assertEqualsCanonicalizing(
+            ['image/jpeg', 'image/jpeg', 'image/png'],
+            $session->files()->pluck('mime_type')->all()
+        );
+    }
+
+    public function test_upload_accepts_multiple_files_when_session_allows_multiple(): void
+    {
+        $session = $this->createSession(['multiple' => true]);
+
+        $response = $this->post(self::ENDPOINT.'/'.$session->session_id.'/files', [
+            'files' => [
+                UploadedFile::fake()->create('primeiro.pdf', 20, 'application/pdf'),
+                UploadedFile::fake()->create('segundo.pdf', 20, 'application/pdf'),
+            ],
+        ], ['Accept' => 'application/json']);
+
+        $response->assertOk()
+            ->assertJsonPath('filesCount', 2);
+
+        $this->assertSame(2, $session->files()->count());
+    }
+
+    public function test_upload_rejects_multiple_files_when_session_does_not_allow_multiple(): void
+    {
+        $session = $this->createSession(['multiple' => false]);
+
+        $response = $this->post(self::ENDPOINT.'/'.$session->session_id.'/files', [
+            'files' => [
+                UploadedFile::fake()->create('primeiro.pdf', 20, 'application/pdf'),
+                UploadedFile::fake()->create('segundo.pdf', 20, 'application/pdf'),
+            ],
+        ], ['Accept' => 'application/json']);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['files']);
+
+        $this->assertSame(MobileUploadSession::STATUS_PENDING, $session->fresh()->status);
+        $this->assertSame(0, $session->files()->count());
+    }
+
+    public function test_upload_rejects_invalid_mime_type(): void
+    {
+        $session = $this->createSession();
+
+        $response = $this->post(self::ENDPOINT.'/'.$session->session_id.'/files', [
+            'files' => [
+                UploadedFile::fake()->create('script.txt', 20, 'text/plain'),
+            ],
+        ], ['Accept' => 'application/json']);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['files.0']);
+
+        $this->assertSame(MobileUploadSession::STATUS_PENDING, $session->fresh()->status);
+    }
+
+    public function test_upload_rejects_file_larger_than_session_max_file_size(): void
+    {
+        $session = $this->createSession(['max_file_size_mb' => 1]);
+
+        $response = $this->post(self::ENDPOINT.'/'.$session->session_id.'/files', [
+            'files' => [
+                UploadedFile::fake()->create('grande.pdf', 2048, 'application/pdf'),
+            ],
+        ], ['Accept' => 'application/json']);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['files.0']);
+
+        $this->assertSame(MobileUploadSession::STATUS_PENDING, $session->fresh()->status);
+    }
+
+    public function test_upload_returns_404_when_session_does_not_exist(): void
+    {
+        $response = $this->post(self::ENDPOINT.'/'.str_repeat('b', 32).'/files', [
+            'files' => [
+                UploadedFile::fake()->create('documento.pdf', 20, 'application/pdf'),
+            ],
+        ], ['Accept' => 'application/json']);
+
+        $response->assertNotFound()
+            ->assertJsonPath('message', 'Sessao de upload mobile nao encontrada.');
+    }
+
+    public function test_upload_blocks_expired_session(): void
+    {
+        $session = $this->createSession([
+            'status' => MobileUploadSession::STATUS_EXPIRED,
+            'expires_at' => now()->subMinute(),
+        ]);
+
+        $response = $this->post(self::ENDPOINT.'/'.$session->session_id.'/files', [
+            'files' => [
+                UploadedFile::fake()->create('documento.pdf', 20, 'application/pdf'),
+            ],
+        ], ['Accept' => 'application/json']);
+
+        $response->assertStatus(410)
+            ->assertJsonPath('message', 'Sessao de upload mobile expirada.');
+    }
+
+    public function test_upload_marks_pending_expired_session_and_blocks_upload(): void
+    {
+        $session = $this->createSession([
+            'status' => MobileUploadSession::STATUS_PENDING,
+            'expires_at' => now()->subMinute(),
+        ]);
+
+        $response = $this->post(self::ENDPOINT.'/'.$session->session_id.'/files', [
+            'files' => [
+                UploadedFile::fake()->create('documento.pdf', 20, 'application/pdf'),
+            ],
+        ], ['Accept' => 'application/json']);
+
+        $response->assertStatus(410);
+        $this->assertSame(MobileUploadSession::STATUS_EXPIRED, $session->fresh()->status);
+    }
+
+    public function test_upload_blocks_completed_session(): void
+    {
+        $session = $this->createSession([
+            'status' => MobileUploadSession::STATUS_COMPLETED,
+        ]);
+
+        $response = $this->post(self::ENDPOINT.'/'.$session->session_id.'/files', [
+            'files' => [
+                UploadedFile::fake()->create('documento.pdf', 20, 'application/pdf'),
+            ],
+        ], ['Accept' => 'application/json']);
+
+        $response->assertStatus(409)
+            ->assertJsonPath('message', 'Sessao de upload mobile ja concluida.');
+    }
+
+    public function test_upload_persists_files_in_storage_and_database(): void
+    {
+        $session = $this->createSession();
+
+        $response = $this->post(self::ENDPOINT.'/'.$session->session_id.'/files', [
+            'files' => [
+                UploadedFile::fake()->create('comprovante.pdf', 20, 'application/pdf'),
+                UploadedFile::fake()->image('canhoto.png'),
+            ],
+        ], ['Accept' => 'application/json']);
+
+        $response->assertOk()
+            ->assertJsonPath('filesCount', 2);
+
+        $this->assertDatabaseHas('mobile_upload_sessions', [
+            'session_id' => $session->session_id,
+            'status' => MobileUploadSession::STATUS_COMPLETED,
+        ]);
+
+        $files = $session->files()->orderBy('original_name')->get();
+        $this->assertCount(2, $files);
+        $pathSessionId = Str::slug($session->session_id, '-');
+
+        foreach ($files as $file) {
+            $this->assertStringStartsWith('mobile-upload-sessions/'.$pathSessionId.'/files/', $file->path);
+            $this->assertDatabaseHas('mobile_upload_files', [
+                'id' => $file->id,
+                'mobile_upload_session_id' => $session->id,
+                'original_name' => $file->original_name,
+                'path' => $file->path,
+                'disk' => $file->disk,
+            ]);
+            Storage::disk((string) $file->disk)->assertExists($file->path);
+        }
+    }
+
+    public function test_files_returns_uploaded_files_in_base64_when_session_is_completed(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-04-28 12:00:00', 'UTC'));
+
+        $session = $this->createSession([
+            'status' => MobileUploadSession::STATUS_COMPLETED,
+        ]);
+
+        $firstContent = 'primeiro arquivo pdf';
+        $secondContent = 'segunda imagem png';
+
+        $firstFile = $session->files()->create([
+            'original_name' => 'documento.pdf',
+            'mime_type' => 'application/pdf',
+            'size' => 12000,
+            'path' => 'mobile-upload-sessions/'.$session->session_id.'/files/documento.pdf',
+            'disk' => (string) config('filesystems.default'),
+            'last_modified' => 1777390200000,
+        ]);
+        $firstFile->forceFill([
+            'created_at' => Carbon::parse('2026-04-28 12:00:00', 'UTC'),
+            'updated_at' => Carbon::parse('2026-04-28 12:00:00', 'UTC'),
+        ])->save();
+
+        $secondFile = $session->files()->create([
+            'original_name' => 'imagem.png',
+            'mime_type' => 'image/png',
+            'size' => 3400,
+            'path' => 'mobile-upload-sessions/'.$session->session_id.'/files/imagem.png',
+            'disk' => (string) config('filesystems.default'),
+            'last_modified' => null,
+        ]);
+        $secondFile->forceFill([
+            'created_at' => Carbon::parse('2026-04-28 12:00:01', 'UTC'),
+            'updated_at' => Carbon::parse('2026-04-28 12:00:01', 'UTC'),
+        ])->save();
+
+        Storage::disk((string) config('filesystems.default'))->put($firstFile->path, $firstContent);
+        Storage::disk((string) config('filesystems.default'))->put($secondFile->path, $secondContent);
+
+        $response = $this->getJson(self::ENDPOINT.'/'.$session->session_id.'/files');
+
+        $response->assertOk()
+            ->assertJsonCount(2, 'files')
+            ->assertJsonPath('files.0.name', 'documento.pdf')
+            ->assertJsonPath('files.0.type', 'application/pdf')
+            ->assertJsonPath('files.0.size', 12000)
+            ->assertJsonPath('files.0.lastModified', 1777390200000)
+            ->assertJsonPath('files.0.contentBase64', base64_encode($firstContent))
+            ->assertJsonPath('files.1.name', 'imagem.png')
+            ->assertJsonPath('files.1.type', 'image/png')
+            ->assertJsonPath('files.1.size', 3400)
+            ->assertJsonPath('files.1.lastModified', (int) Carbon::parse('2026-04-28 12:00:01', 'UTC')->valueOf())
+            ->assertJsonPath('files.1.contentBase64', base64_encode($secondContent));
+
+        $this->assertSame(['files'], array_keys($response->json()));
+        $this->assertSame(
+            ['name', 'type', 'size', 'lastModified', 'contentBase64'],
+            array_keys($response->json('files.0'))
+        );
+        $this->assertStringStartsNotWith('data:', $response->json('files.0.contentBase64'));
+        $this->assertSame(
+            ['documento.pdf', 'imagem.png'],
+            array_column($response->json('files'), 'name')
+        );
+    }
+
+    public function test_files_returns_404_when_session_does_not_exist(): void
+    {
+        $response = $this->getJson(self::ENDPOINT.'/'.str_repeat('c', 32).'/files');
+
+        $response->assertNotFound()
+            ->assertJsonPath('message', 'Sessao de upload mobile nao encontrada.');
+    }
+
+    public function test_files_blocks_expired_session(): void
+    {
+        $session = $this->createSession([
+            'status' => MobileUploadSession::STATUS_EXPIRED,
+            'expires_at' => now()->subMinute(),
+        ]);
+
+        $response = $this->getJson(self::ENDPOINT.'/'.$session->session_id.'/files');
+
+        $response->assertStatus(410)
+            ->assertJsonPath('message', 'Sessao de upload mobile expirada.');
+    }
+
+    public function test_files_marks_pending_expired_session_and_blocks_access(): void
+    {
+        $session = $this->createSession([
+            'status' => MobileUploadSession::STATUS_PENDING,
+            'expires_at' => now()->subMinute(),
+        ]);
+
+        $response = $this->getJson(self::ENDPOINT.'/'.$session->session_id.'/files');
+
+        $response->assertStatus(410)
+            ->assertJsonPath('message', 'Sessao de upload mobile expirada.');
+
+        $this->assertSame(MobileUploadSession::STATUS_EXPIRED, $session->fresh()->status);
+    }
+
+    public function test_files_returns_409_when_session_is_pending(): void
+    {
+        $session = $this->createSession([
+            'status' => MobileUploadSession::STATUS_PENDING,
+        ]);
+
+        $response = $this->getJson(self::ENDPOINT.'/'.$session->session_id.'/files');
+
+        $response->assertStatus(409)
+            ->assertJsonPath('message', 'Sessao de upload mobile ainda nao esta concluida.');
+    }
+
     private function validPayload(): array
     {
         return [
@@ -170,5 +587,31 @@ class MobileUploadSessionTest extends TestCase
         ]);
 
         return User::query()->where('uuid', $uuid)->firstOrFail();
+    }
+
+    private function createSession(array $overrides = []): MobileUploadSession
+    {
+        return MobileUploadSession::query()->create(array_merge([
+            'session_id' => Str::random(32),
+            'status' => MobileUploadSession::STATUS_PENDING,
+            'accept' => 'image/jpg,image/jpeg,image/png,application/pdf',
+            'multiple' => true,
+            'max_file_size_mb' => 10,
+            'expires_at' => now()->addMinutes(15),
+            'context' => $this->validPayload()['context'],
+        ], $overrides));
+    }
+
+    private function responseKeys(): array
+    {
+        return [
+            'sessionId',
+            'uploadUrl',
+            'status',
+            'accept',
+            'multiple',
+            'maxFileSizeMb',
+            'expiresAt',
+        ];
     }
 }
