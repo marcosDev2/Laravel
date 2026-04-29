@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Lancamento\Ciot\Concerns;
 
-use App\Models\Lancamento\IntegracaoAcesso;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -266,52 +265,6 @@ trait CreatesCiotDomainData
         return $rows;
     }
 
-    protected function createIntegracaoAcesso(
-        string $transportadoraUuid,
-        string $produtoUuid,
-        array $emitentePessoaUuids = [],
-        array $parametros = ['contratante_rntrc' => '12345678'],
-        bool $ativo = true,
-    ): array {
-        $acessoUuid = (string) Str::uuid();
-
-        DB::table('lancamento.integracao_acesso')->insert([
-            'uuid' => $acessoUuid,
-            'pessoa_uuid' => $transportadoraUuid,
-            'produto_uuid' => $produtoUuid,
-            'ativo' => $ativo,
-            'parametros' => json_encode($parametros, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        $emitentePessoaUuids = $emitentePessoaUuids === []
-            ? [$transportadoraUuid]
-            : array_values(array_unique($emitentePessoaUuids));
-
-        foreach ($emitentePessoaUuids as $pessoaUuid) {
-            DB::table('lancamento.integracao_acesso_emitente')->insert([
-                'uuid' => (string) Str::uuid(),
-                'integracao_acesso_uuid' => $acessoUuid,
-                'pessoa_uuid' => $pessoaUuid,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-        }
-
-        return [
-            'uuid' => $acessoUuid,
-        ];
-    }
-
-    protected function issueIntegracaoToken(string $integracaoAcessoUuid, array $abilities = ['lancamento.ciot.store']): string
-    {
-        /** @var IntegracaoAcesso $acesso */
-        $acesso = IntegracaoAcesso::query()->where('uuid', $integracaoAcessoUuid)->firstOrFail();
-
-        return $acesso->createToken('teste-integracao', $abilities)->plainTextToken;
-    }
-
     /**
      * @param  array<int, string>  $produtoUuids
      * @return array{uuid:string,plain_text_token:string}
@@ -356,6 +309,26 @@ trait CreatesCiotDomainData
             'uuid' => $tokenUuid,
             'plain_text_token' => $plainTextToken,
         ];
+    }
+
+    /**
+     * @return array{uuid:string,plain_text_token:string}
+     */
+    protected function issueCiotIntegrationToken(
+        string $transportadoraPessoaUuid,
+        string $produtoUuid,
+        bool $ativo = true,
+        bool $invalidated = false,
+    ): array {
+        $tms = $this->createTms();
+
+        return $this->issueCentralIntegracaoToken(
+            $transportadoraPessoaUuid,
+            $tms['uuid'],
+            [$produtoUuid],
+            $ativo,
+            invalidated: $invalidated,
+        );
     }
 
     protected function basePayload(array $overrides = []): array

@@ -45,4 +45,10 @@ class LancamentoModuleBootstrapTest extends TestCase
         $this->assertSame('api/lancamento/ciot', $route->uri());
         $this->assertContains('integracao.access:CIOT,lancamento.ciot.store', $route->gatherMiddleware());
     }
+
+    public function test_legacy_integracao_acessos_routes_are_unavailable(): void
+    {
+        $this->getJson('/api/lancamento/integracao-acessos')->assertNotFound();
+        $this->postJson('/api/lancamento/integracao-acessos', [])->assertNotFound();
+    }
 }

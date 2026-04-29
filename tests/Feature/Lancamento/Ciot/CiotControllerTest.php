@@ -33,18 +33,17 @@ class CiotControllerTest extends TestCase
         $this->ensureSystemLogsTable();
     }
 
-    public function test_store_emits_ciot_via_sanctum_and_persists_aggregate(): void
+    public function test_store_emits_ciot_via_integration_token_and_persists_aggregate(): void
     {
         $this->fakeAnttSuccessFlow();
 
-        $user = $this->createUser();
         $contractante = $this->createTransportadora('TRANSPORTADORA TOKEN', '10280806000199', '12345678');
         $motorista = $this->createMotorista('VINICIUS WILLIAN RAMIRES', '08232942185');
 
         $this->createEstadoEIdentificadoresMunicipio();
         $produtoUuid = $this->createProdutoCiot();
         $this->createTiposDocumento();
-        $acesso = $this->createIntegracaoAcesso($contractante['uuid'], $produtoUuid);
+        $token = $this->issueCiotIntegrationToken($contractante['uuid'], $produtoUuid);
 
         $payload = $this->basePayload([
             'cpf_cnpj_emitente' => $contractante['cpf_cnpj'],
@@ -62,7 +61,7 @@ class CiotControllerTest extends TestCase
             ],
         ]);
 
-        $response = $this->actingAs($user, 'sanctum')
+        $response = $this->withHeader('Authorization', 'Bearer '.$token['plain_text_token'])
             ->postJson('/api/lancamento/ciot', $payload);
 
         $response->assertCreated()
@@ -97,7 +96,7 @@ class CiotControllerTest extends TestCase
 
         $this->assertDatabaseHas('lancamento.lancamento_integracao', [
             'lancamento_uuid' => $lancamentoUuid,
-            'integracao_acesso_uuid' => $acesso['uuid'],
+            'integracao_token_uuid' => $token['uuid'],
             'contratante_transportadora_uuid' => $contractante['uuid'],
             'contratante_rntrc' => '12345678',
             'numero_integracao' => $inteiroBase.'4321',
@@ -111,7 +110,7 @@ class CiotControllerTest extends TestCase
         $this->assertSame('POST', $log->new_values['http_method'] ?? null);
         $this->assertSame('CIOT', $log->new_values['produto_codigo_esperado'] ?? null);
         $this->assertSame('lancamento.ciot.store', $log->new_values['ability_esperada'] ?? null);
-        $this->assertSame('sanctum_user', $log->new_values['auth_mode_detectado'] ?? null);
+        $this->assertSame('bearer_token', $log->new_values['auth_mode_detectado'] ?? null);
         $this->assertSame($contractante['cpf_cnpj'], $log->new_values['body']['cpf_cnpj_emitente'] ?? null);
 
         $this->assertDatabaseHas('lancamento.lancamento_detalhado_motorista', [
@@ -176,52 +175,13 @@ class CiotControllerTest extends TestCase
             ->assertJsonPath('data.tipo_operacao', 'PADRAO');
 
         $this->assertDatabaseHas('lancamento.lancamento_integracao', [
-            'integracao_acesso_uuid' => null,
             'integracao_token_uuid' => $token['uuid'],
             'contratante_transportadora_uuid' => $contractante['uuid'],
             'contratante_rntrc' => '12345678',
         ]);
     }
 
-    public function test_store_emits_ciot_via_integracao_acesso_token(): void
-    {
-        $this->fakeAnttSuccessFlow();
-        $contractante = $this->createTransportadora('TRANSPORTADORA TOKEN', '10280806000199', '12345678');
-        $contratado = $this->createTransportadora('FROTISTA TESTE', '33759036000102', '055851544');
-
-        $this->createEstadoEIdentificadoresMunicipio();
-        $produtoUuid = $this->createProdutoCiot();
-        $this->createTiposDocumento();
-        $acesso = $this->createIntegracaoAcesso($contractante['uuid'], $produtoUuid);
-        $token = $this->issueIntegracaoToken($acesso['uuid']);
-
-        $payload = $this->basePayload([
-            'cpf_cnpj_emitente' => $contractante['cpf_cnpj'],
-            'contratado' => [
-                'cpf_cnpj' => $contratado['cpf_cnpj'],
-                'nome' => $contratado['nome'],
-                'rntrc' => $contratado['rntrc'],
-                'categoria' => 'ETC',
-                'celular' => '6798400153',
-            ],
-        ]);
-
-        $response = $this->withHeader('Authorization', 'Bearer '.$token)
-            ->postJson('/api/lancamento/ciot', $payload);
-
-        $response->assertCreated()
-            ->assertJsonPath('data.protocolo_antt', 'PROTOCOLO-123')
-            ->assertJsonPath('data.tipo_operacao', 'PADRAO');
-
-        $this->assertDatabaseHas('lancamento.lancamento_integracao', [
-            'integracao_acesso_uuid' => $acesso['uuid'],
-            'integracao_token_uuid' => null,
-            'contratante_transportadora_uuid' => $contractante['uuid'],
-            'contratante_rntrc' => '12345678',
-        ]);
-    }
-
-    public function test_store_rejects_integracao_acesso_token_when_emitente_transportadora_differs_from_token(): void
+    public function test_store_allows_emitente_different_from_token_transportadora(): void
     {
         $this->fakeAnttSuccessFlow();
         $contractante = $this->createTransportadora('TRANSPORTADORA TOKEN', '10280806000199', '12345678');
@@ -231,8 +191,7 @@ class CiotControllerTest extends TestCase
         $this->createEstadoEIdentificadoresMunicipio();
         $produtoUuid = $this->createProdutoCiot();
         $this->createTiposDocumento();
-        $acesso = $this->createIntegracaoAcesso($contractante['uuid'], $produtoUuid);
-        $token = $this->issueIntegracaoToken($acesso['uuid']);
+        $token = $this->issueCiotIntegrationToken($contractante['uuid'], $produtoUuid);
 
         $payload = $this->basePayload([
             'cpf_cnpj_emitente' => $outraTransportadora['cpf_cnpj'],
@@ -245,25 +204,43 @@ class CiotControllerTest extends TestCase
             ],
         ]);
 
-        $response = $this->withHeader('Authorization', 'Bearer '.$token)
+        $response = $this->withHeader('Authorization', 'Bearer '.$token['plain_text_token'])
+            ->postJson('/api/lancamento/ciot', $payload);
+
+        $response->assertCreated()
+            ->assertJsonPath('data.protocolo_antt', 'PROTOCOLO-123')
+            ->assertJsonPath('data.tipo_operacao', 'PADRAO');
+
+        $this->assertDatabaseHas('lancamento.lancamento_integracao', [
+            'integracao_token_uuid' => $token['uuid'],
+            'contratante_transportadora_uuid' => $contractante['uuid'],
+            'contratante_rntrc' => '12345678',
+        ]);
+    }
+
+    public function test_store_rejects_sanctum_user_for_external_only_flow(): void
+    {
+        $user = $this->createUser('externo-only@example.com');
+        $payload = $this->basePayload();
+
+        $response = $this->actingAs($user, 'sanctum')
             ->postJson('/api/lancamento/ciot', $payload);
 
         $response->assertStatus(403)
-            ->assertJsonPath('message', 'Transportadora informada nao corresponde ao token de integracao.');
+            ->assertJsonPath('message', 'Emissao interna de CIOT nao esta disponivel neste fluxo.');
     }
 
     public function test_store_rejects_when_antt_transportador_validation_fails(): void
     {
         $this->fakeAnttTransportadorError();
 
-        $user = $this->createUser('transportador-error@example.com');
         $contractante = $this->createTransportadora('TRANSPORTADORA TOKEN', '10280806000199', '12345678');
         $contratado = $this->createTransportadora('FROTISTA TESTE', '33759036000102', '055851544');
 
         $this->createEstadoEIdentificadoresMunicipio();
         $produtoUuid = $this->createProdutoCiot();
         $this->createTiposDocumento();
-        $this->createIntegracaoAcesso($contractante['uuid'], $produtoUuid);
+        $token = $this->issueCiotIntegrationToken($contractante['uuid'], $produtoUuid);
 
         $payload = $this->basePayload([
             'cpf_cnpj_emitente' => $contractante['cpf_cnpj'],
@@ -276,7 +253,7 @@ class CiotControllerTest extends TestCase
             ],
         ]);
 
-        $response = $this->actingAs($user, 'sanctum')
+        $response = $this->withHeader('Authorization', 'Bearer '.$token['plain_text_token'])
             ->postJson('/api/lancamento/ciot', $payload);
 
         $response->assertStatus(422)
@@ -291,14 +268,13 @@ class CiotControllerTest extends TestCase
     {
         $this->fakeAnttFrotaError();
 
-        $user = $this->createUser('frota-error@example.com');
         $contractante = $this->createTransportadora('TRANSPORTADORA TOKEN', '10280806000199', '12345678');
         $contratado = $this->createTransportadora('FROTISTA TESTE', '33759036000102', '055851544');
 
         $this->createEstadoEIdentificadoresMunicipio();
         $produtoUuid = $this->createProdutoCiot();
         $this->createTiposDocumento();
-        $this->createIntegracaoAcesso($contractante['uuid'], $produtoUuid);
+        $token = $this->issueCiotIntegrationToken($contractante['uuid'], $produtoUuid);
 
         $payload = $this->basePayload([
             'cpf_cnpj_emitente' => $contractante['cpf_cnpj'],
@@ -311,7 +287,7 @@ class CiotControllerTest extends TestCase
             ],
         ]);
 
-        $response = $this->actingAs($user, 'sanctum')
+        $response = $this->withHeader('Authorization', 'Bearer '.$token['plain_text_token'])
             ->postJson('/api/lancamento/ciot', $payload);
 
         $response->assertStatus(422)
@@ -326,14 +302,13 @@ class CiotControllerTest extends TestCase
     {
         $this->fakeAnttDeclaracaoError();
 
-        $user = $this->createUser('declaracao-error@example.com');
         $contractante = $this->createTransportadora('TRANSPORTADORA TOKEN', '10280806000199', '12345678');
         $contratado = $this->createTransportadora('FROTISTA TESTE', '33759036000102', '055851544');
 
         $this->createEstadoEIdentificadoresMunicipio();
         $produtoUuid = $this->createProdutoCiot();
         $this->createTiposDocumento();
-        $this->createIntegracaoAcesso($contractante['uuid'], $produtoUuid);
+        $token = $this->issueCiotIntegrationToken($contractante['uuid'], $produtoUuid);
 
         $payload = $this->basePayload([
             'cpf_cnpj_emitente' => $contractante['cpf_cnpj'],
@@ -346,7 +321,7 @@ class CiotControllerTest extends TestCase
             ],
         ]);
 
-        $response = $this->actingAs($user, 'sanctum')
+        $response = $this->withHeader('Authorization', 'Bearer '.$token['plain_text_token'])
             ->postJson('/api/lancamento/ciot', $payload);
 
         $response->assertStatus(422)
@@ -388,7 +363,7 @@ class CiotControllerTest extends TestCase
         $this->assertStringNotContainsString('token-inexistente', json_encode($log->new_values, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
     }
 
-    public function test_store_rejects_inactive_integration_access_token(): void
+    public function test_store_rejects_inactive_integration_token(): void
     {
         $contractante = $this->createTransportadora('TRANSPORTADORA TOKEN', '10280806000199', '12345678');
         $contratado = $this->createTransportadora('FROTISTA TESTE', '33759036000102', '055851544');
@@ -523,12 +498,11 @@ class CiotControllerTest extends TestCase
     {
         $contractante = $this->createTransportadora('TRANSPORTADORA TOKEN', '10280806000199', '12345678');
         $contratado = $this->createTransportadora('FROTISTA TESTE', '33759036000102', '055851544');
-        $user = $this->createUser('formula@example.com');
 
         $this->createEstadoEIdentificadoresMunicipio();
         $produtoUuid = $this->createProdutoCiot();
         $this->createTiposDocumento();
-        $this->createIntegracaoAcesso($contractante['uuid'], $produtoUuid);
+        $token = $this->issueCiotIntegrationToken($contractante['uuid'], $produtoUuid);
 
         $payload = $this->basePayload([
             'cpf_cnpj_emitente' => $contractante['cpf_cnpj'],
@@ -546,7 +520,7 @@ class CiotControllerTest extends TestCase
             ],
         ]);
 
-        $response = $this->actingAs($user, 'sanctum')
+        $response = $this->withHeader('Authorization', 'Bearer '.$token['plain_text_token'])
             ->postJson('/api/lancamento/ciot', $payload);
 
         $response->assertStatus(422)
@@ -555,14 +529,13 @@ class CiotControllerTest extends TestCase
 
     public function test_store_rejects_when_pagamento_valores_has_no_sd(): void
     {
-        $user = $this->createUser('sem-sd@example.com');
         $contractante = $this->createTransportadora('TRANSPORTADORA TOKEN', '10280806000199', '12345678');
         $contratado = $this->createTransportadora('FROTISTA TESTE', '33759036000102', '055851544');
 
         $this->createEstadoEIdentificadoresMunicipio();
         $produtoUuid = $this->createProdutoCiot();
         $this->createTiposDocumento();
-        $this->createIntegracaoAcesso($contractante['uuid'], $produtoUuid);
+        $token = $this->issueCiotIntegrationToken($contractante['uuid'], $produtoUuid);
 
         $payload = $this->basePayload([
             'cpf_cnpj_emitente' => $contractante['cpf_cnpj'],
@@ -582,7 +555,7 @@ class CiotControllerTest extends TestCase
             ],
         ]);
 
-        $response = $this->actingAs($user, 'sanctum')
+        $response = $this->withHeader('Authorization', 'Bearer '.$token['plain_text_token'])
             ->postJson('/api/lancamento/ciot', $payload);
 
         $response->assertStatus(422)
@@ -591,14 +564,13 @@ class CiotControllerTest extends TestCase
 
     public function test_store_rejects_when_more_than_three_carretas_are_sent(): void
     {
-        $user = $this->createUser('carretas@example.com');
         $contractante = $this->createTransportadora('TRANSPORTADORA TOKEN', '10280806000199', '12345678');
         $contratado = $this->createTransportadora('FROTISTA TESTE', '33759036000102', '055851544');
 
         $this->createEstadoEIdentificadoresMunicipio();
         $produtoUuid = $this->createProdutoCiot();
         $this->createTiposDocumento();
-        $this->createIntegracaoAcesso($contractante['uuid'], $produtoUuid);
+        $token = $this->issueCiotIntegrationToken($contractante['uuid'], $produtoUuid);
 
         $payload = $this->basePayload([
             'cpf_cnpj_emitente' => $contractante['cpf_cnpj'],
@@ -621,7 +593,7 @@ class CiotControllerTest extends TestCase
             ],
         ]);
 
-        $response = $this->actingAs($user, 'sanctum')
+        $response = $this->withHeader('Authorization', 'Bearer '.$token['plain_text_token'])
             ->postJson('/api/lancamento/ciot', $payload);
 
         $response->assertStatus(422)
@@ -632,14 +604,13 @@ class CiotControllerTest extends TestCase
     {
         $this->fakeAnttSuccessFlow();
 
-        $user = $this->createUser('duplicate@example.com');
         $contractante = $this->createTransportadora('TRANSPORTADORA TOKEN', '10280806000199', '12345678');
         $contratado = $this->createTransportadora('FROTISTA TESTE', '33759036000102', '055851544');
 
         $this->createEstadoEIdentificadoresMunicipio();
         $produtoUuid = $this->createProdutoCiot();
         $this->createTiposDocumento();
-        $this->createIntegracaoAcesso($contractante['uuid'], $produtoUuid);
+        $token = $this->issueCiotIntegrationToken($contractante['uuid'], $produtoUuid);
 
         $payload = $this->basePayload([
             'cpf_cnpj_emitente' => $contractante['cpf_cnpj'],
@@ -652,9 +623,12 @@ class CiotControllerTest extends TestCase
             ],
         ]);
 
-        $this->actingAs($user, 'sanctum')->postJson('/api/lancamento/ciot', $payload)->assertCreated();
+        $this->withHeader('Authorization', 'Bearer '.$token['plain_text_token'])
+            ->postJson('/api/lancamento/ciot', $payload)
+            ->assertCreated();
 
-        $response = $this->actingAs($user, 'sanctum')->postJson('/api/lancamento/ciot', $payload);
+        $response = $this->withHeader('Authorization', 'Bearer '.$token['plain_text_token'])
+            ->postJson('/api/lancamento/ciot', $payload);
 
         $response->assertStatus(422)
             ->assertJsonPath('message', 'Ciot já existente para o número do CT-e.');
@@ -664,14 +638,13 @@ class CiotControllerTest extends TestCase
     {
         $this->fakeAnttSuccessFlow();
 
-        $user = $this->createUser('tipo1-placa@example.com');
         $contractante = $this->createTransportadora('TRANSPORTADORA TOKEN', '10280806000199', '12345678');
         $contratado = $this->createTransportadora('FROTISTA TESTE', '33759036000102', '055851544');
 
         $this->createEstadoEIdentificadoresMunicipio();
         $produtoUuid = $this->createProdutoCiot();
         $this->createTiposDocumento();
-        $this->createIntegracaoAcesso($contractante['uuid'], $produtoUuid);
+        $token = $this->issueCiotIntegrationToken($contractante['uuid'], $produtoUuid);
 
         $payload = $this->basePayload([
             'cpf_cnpj_emitente' => $contractante['cpf_cnpj'],
@@ -708,9 +681,12 @@ class CiotControllerTest extends TestCase
             ],
         ]);
 
-        $this->actingAs($user, 'sanctum')->postJson('/api/lancamento/ciot', $payload)->assertCreated();
+        $this->withHeader('Authorization', 'Bearer '.$token['plain_text_token'])
+            ->postJson('/api/lancamento/ciot', $payload)
+            ->assertCreated();
 
-        $response = $this->actingAs($user, 'sanctum')->postJson('/api/lancamento/ciot', $segundoPayload);
+        $response = $this->withHeader('Authorization', 'Bearer '.$token['plain_text_token'])
+            ->postJson('/api/lancamento/ciot', $segundoPayload);
 
         $response->assertCreated()
             ->assertJsonPath('data.tipo_operacao', 'PADRAO');
@@ -720,13 +696,12 @@ class CiotControllerTest extends TestCase
     {
         $this->fakeAnttSuccessFlow();
 
-        $user = $this->createUser('tipo3-duplo@example.com');
         $contractante = $this->createTransportadora('TRANSPORTADORA TOKEN', '10280806000199', '12345678');
 
         $this->createEstadoEIdentificadoresMunicipio();
         $produtoUuid = $this->createProdutoCiot();
         $this->createTiposDocumento();
-        $this->createIntegracaoAcesso($contractante['uuid'], $produtoUuid);
+        $token = $this->issueCiotIntegrationToken($contractante['uuid'], $produtoUuid);
 
         $payload = $this->basePayload([
             'tipo_viagem' => 3,
@@ -789,9 +764,12 @@ class CiotControllerTest extends TestCase
             ],
         ]);
 
-        $this->actingAs($user, 'sanctum')->postJson('/api/lancamento/ciot', $payload)->assertCreated();
+        $this->withHeader('Authorization', 'Bearer '.$token['plain_text_token'])
+            ->postJson('/api/lancamento/ciot', $payload)
+            ->assertCreated();
 
-        $response = $this->actingAs($user, 'sanctum')->postJson('/api/lancamento/ciot', $segundoPayload);
+        $response = $this->withHeader('Authorization', 'Bearer '.$token['plain_text_token'])
+            ->postJson('/api/lancamento/ciot', $segundoPayload);
 
         $response->assertCreated()
             ->assertJsonPath('data.tipo_operacao', 'TAC_AGREGADO');
@@ -801,13 +779,12 @@ class CiotControllerTest extends TestCase
     {
         $this->fakeAnttSuccessFlow();
 
-        $user = $this->createUser('tipo3-limite@example.com');
         $contractante = $this->createTransportadora('TRANSPORTADORA TOKEN', '10280806000199', '12345678');
 
         $this->createEstadoEIdentificadoresMunicipio();
         $produtoUuid = $this->createProdutoCiot();
         $this->createTiposDocumento();
-        $this->createIntegracaoAcesso($contractante['uuid'], $produtoUuid);
+        $token = $this->issueCiotIntegrationToken($contractante['uuid'], $produtoUuid);
 
         $payloadBase = [
             'tipo_viagem' => 3,
@@ -833,9 +810,12 @@ class CiotControllerTest extends TestCase
             ],
         ];
 
-        $this->actingAs($user, 'sanctum')->postJson('/api/lancamento/ciot', $this->basePayload($payloadBase))->assertCreated();
+        $this->withHeader('Authorization', 'Bearer '.$token['plain_text_token'])
+            ->postJson('/api/lancamento/ciot', $this->basePayload($payloadBase))
+            ->assertCreated();
 
-        $this->actingAs($user, 'sanctum')->postJson('/api/lancamento/ciot', $this->basePayload(array_replace_recursive($payloadBase, [
+        $this->withHeader('Authorization', 'Bearer '.$token['plain_text_token'])
+            ->postJson('/api/lancamento/ciot', $this->basePayload(array_replace_recursive($payloadBase, [
             'documento' => [
                 'tipo' => 'CTE',
                 'numero' => '12346',
@@ -851,7 +831,8 @@ class CiotControllerTest extends TestCase
             ],
         ])))->assertCreated();
 
-        $response = $this->actingAs($user, 'sanctum')->postJson('/api/lancamento/ciot', $this->basePayload(array_replace_recursive($payloadBase, [
+        $response = $this->withHeader('Authorization', 'Bearer '.$token['plain_text_token'])
+            ->postJson('/api/lancamento/ciot', $this->basePayload(array_replace_recursive($payloadBase, [
             'documento' => [
                 'tipo' => 'CTE',
                 'numero' => '12347',
@@ -875,15 +856,14 @@ class CiotControllerTest extends TestCase
     {
         $this->fakeAnttSuccessFlow();
 
-        $user = $this->createUser('tipo3-conflito@example.com');
         $primeiroContratante = $this->createTransportadora('TRANSPORTADORA A', '10280806000199', '12345678');
         $segundoContratante = $this->createTransportadora('TRANSPORTADORA B', '55555555000155', '87654321');
 
         $this->createEstadoEIdentificadoresMunicipio();
         $produtoUuid = $this->createProdutoCiot();
         $this->createTiposDocumento();
-        $this->createIntegracaoAcesso($primeiroContratante['uuid'], $produtoUuid);
-        $this->createIntegracaoAcesso($segundoContratante['uuid'], $produtoUuid);
+        $primeiroToken = $this->issueCiotIntegrationToken($primeiroContratante['uuid'], $produtoUuid);
+        $segundoToken = $this->issueCiotIntegrationToken($segundoContratante['uuid'], $produtoUuid);
 
         $primeiroPayload = $this->basePayload([
             'tipo_viagem' => 3,
@@ -946,9 +926,12 @@ class CiotControllerTest extends TestCase
             ],
         ]);
 
-        $this->actingAs($user, 'sanctum')->postJson('/api/lancamento/ciot', $primeiroPayload)->assertCreated();
+        $this->withHeader('Authorization', 'Bearer '.$primeiroToken['plain_text_token'])
+            ->postJson('/api/lancamento/ciot', $primeiroPayload)
+            ->assertCreated();
 
-        $response = $this->actingAs($user, 'sanctum')->postJson('/api/lancamento/ciot', $segundoPayload);
+        $response = $this->withHeader('Authorization', 'Bearer '.$segundoToken['plain_text_token'])
+            ->postJson('/api/lancamento/ciot', $segundoPayload);
 
         $response->assertStatus(422)
             ->assertJsonPath('message', 'Existe conflito de veiculos em CIOTs abertos.');
@@ -958,13 +941,12 @@ class CiotControllerTest extends TestCase
     {
         $this->fakeAnttSuccessFlow();
 
-        $user = $this->createUser('tipo3@example.com');
         $contractante = $this->createTransportadora('TRANSPORTADORA TOKEN', '10280806000199', '12345678');
 
         $this->createEstadoEIdentificadoresMunicipio();
         $produtoUuid = $this->createProdutoCiot();
         $this->createTiposDocumento();
-        $this->createIntegracaoAcesso($contractante['uuid'], $produtoUuid);
+        $token = $this->issueCiotIntegrationToken($contractante['uuid'], $produtoUuid);
 
         $payload = $this->basePayload([
             'tipo_viagem' => 3,
@@ -991,9 +973,12 @@ class CiotControllerTest extends TestCase
             ],
         ]);
 
-        $this->actingAs($user, 'sanctum')->postJson('/api/lancamento/ciot', $payload)->assertCreated();
+        $this->withHeader('Authorization', 'Bearer '.$token['plain_text_token'])
+            ->postJson('/api/lancamento/ciot', $payload)
+            ->assertCreated();
 
-        $response = $this->actingAs($user, 'sanctum')->postJson('/api/lancamento/ciot', $this->basePayload([
+        $response = $this->withHeader('Authorization', 'Bearer '.$token['plain_text_token'])
+            ->postJson('/api/lancamento/ciot', $this->basePayload([
             'tipo_viagem' => 3,
             'data_inicio' => null,
             'documento' => [

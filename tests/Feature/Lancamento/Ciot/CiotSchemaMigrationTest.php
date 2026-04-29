@@ -14,6 +14,7 @@ class CiotSchemaMigrationTest extends TestCase
     {
         $this->assertTrue(Schema::hasTable('lancamento.lancamento_integracao'));
         $this->assertFalse(Schema::hasTable('lancamento.lancamento_detalhado_ciot'));
+        $this->assertFalse(Schema::hasColumn('lancamento.lancamento_integracao', 'integracao_acesso_uuid'));
         $this->assertTrue(Schema::hasColumn('lancamento.lancamento_integracao', 'integracao_token_uuid'));
     }
 
@@ -21,5 +22,7 @@ class CiotSchemaMigrationTest extends TestCase
     {
         $this->assertTrue(Schema::hasTable('lancamento.integracao_tokens'));
         $this->assertTrue(Schema::hasTable('lancamento.integracao_token_produtos'));
+        $this->assertFalse(Schema::hasTable('lancamento.integracao_acesso'));
+        $this->assertFalse(Schema::hasTable('lancamento.integracao_acesso_emitente'));
     }
 }

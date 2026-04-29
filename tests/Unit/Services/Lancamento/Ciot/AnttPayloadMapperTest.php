@@ -151,8 +151,7 @@ class AnttPayloadMapperTest extends TestCase
     private function makeContext(): CiotAuthContext
     {
         return new CiotAuthContext(
-            mode: 'integration',
-            integracaoAcessoUuid: 'acesso-1',
+            integracaoTokenUuid: 'token-1',
             contratanteTransportadoraUuid: 'transportadora-1',
             contratanteCpfCnpj: '10.280.806/0001-99',
             contratanteRntrc: '12345678',

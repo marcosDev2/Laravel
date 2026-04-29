@@ -10,7 +10,7 @@ class SimulatedCiotGateway implements CiotGatewayInterface
 {
     public function emitir(CiotRequestData $data, CiotAuthContext $context): array
     {
-        $seed = ($context->integracaoAcessoUuid ?? '').'|'.$data->documentoNumero.'|'.$data->documentoSerie.'|'.$data->tipoViagem;
+        $seed = $context->integracaoTokenUuid.'|'.$data->documentoNumero.'|'.$data->documentoSerie.'|'.$data->tipoViagem;
         $hash = preg_replace('/\D/', '', hash('sha256', $seed)) ?: '0';
         $numero = substr(str_pad($hash, 12, '0'), 0, 12);
         $inteiroBase = substr(str_pad(strrev($hash), 10, '0'), 0, 10);
