@@ -5,8 +5,11 @@ namespace App\Actions\Shared\MobileUploadSession;
 use App\Models\Shared\MobileUploadSession;
 use App\Repositories\Shared\MobileUploadSessionRepository;
 use App\Services\Arquivos\ArquivoStorageService;
+use App\Services\Shared\MobileUploadSession\MobileUploadContextHandlerInterface;
+use App\Services\Shared\MobileUploadSession\MobileUploadContextHandlerResolver;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 use Symfony\Component\HttpKernel\Exception\GoneHttpException;
@@ -25,6 +28,7 @@ class UploadMobileUploadSessionFilesAction
     public function __construct(
         private readonly MobileUploadSessionRepository $repository,
         private readonly ArquivoStorageService $storageService,
+        private readonly MobileUploadContextHandlerResolver $contextHandlerResolver,
     ) {
     }
 
@@ -88,6 +92,8 @@ class UploadMobileUploadSessionFilesAction
 
             throw $exception;
         }
+
+        $this->processContextHandler($session, count($storedFiles));
 
         return [
             'sessionId' => $session->session_id,
@@ -156,6 +162,46 @@ class UploadMobileUploadSessionFilesAction
             } catch (Throwable) {
                 // Ignore cleanup failures and keep the original exception as the response source.
             }
+        }
+    }
+
+    private function processContextHandler(MobileUploadSession $session, int $filesCount): void
+    {
+        $origin = data_get($session->context, 'origin');
+        $handler = $this->contextHandlerResolver->resolve(is_string($origin) ? $origin : null);
+
+        if (!$handler instanceof MobileUploadContextHandlerInterface) {
+            Log::info('mobile_upload.context_handler.skipped', [
+                'sessionId' => $session->session_id,
+                'origin' => $origin,
+                'filesCount' => $filesCount,
+                'handlerResult' => 'no_handler',
+            ]);
+
+            return;
+        }
+
+        try {
+            $result = $handler->handle($session, $filesCount);
+
+            Log::info('mobile_upload.context_handler.processed', [
+                'sessionId' => $session->session_id,
+                'origin' => $origin,
+                'filesCount' => $filesCount,
+                'handler' => $handler::class,
+                'handlerResult' => $result['status'] ?? 'processed',
+            ]);
+        } catch (Throwable $exception) {
+            Log::error('mobile_upload.context_handler.failed', [
+                'sessionId' => $session->session_id,
+                'origin' => $origin,
+                'filesCount' => $filesCount,
+                'handler' => $handler::class,
+                'handlerResult' => 'failed',
+                'error' => $exception->getMessage(),
+            ]);
+
+            report($exception);
         }
     }
 }

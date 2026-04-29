@@ -2,13 +2,16 @@
 
 namespace Tests\Feature\Shared;
 
+use App\Services\Shared\MobileUploadSession\PostoLancamentoManualMobileUploadHandler;
 use App\Models\Shared\MobileUploadSession;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -221,6 +224,19 @@ class MobileUploadSessionTest extends TestCase
         $this->assertStringNotContainsString('//mobile-upload/', $response->json('uploadUrl'));
     }
 
+    public function test_public_mobile_upload_show_route_remains_accessible_even_for_authenticated_inactive_user(): void
+    {
+        $session = $this->createSession();
+        $inactiveUser = $this->createUser(active: false);
+
+        $response = $this->actingAs($inactiveUser, 'sanctum')
+            ->getJson(self::ENDPOINT.'/'.$session->session_id);
+
+        $response->assertOk()
+            ->assertJsonPath('sessionId', $session->session_id)
+            ->assertJsonPath('status', MobileUploadSession::STATUS_PENDING);
+    }
+
     public function test_upload_accepts_valid_pdf_file(): void
     {
         $session = $this->createSession();
@@ -243,7 +259,7 @@ class MobileUploadSessionTest extends TestCase
         $file = $session->files()->firstOrFail();
         $this->assertSame('documento.pdf', $file->original_name);
         $this->assertSame('application/pdf', $file->mime_type);
-        Storage::disk((string) $file->disk)->assertExists($file->path);
+        $this->assertStoredFileExists((string) $file->disk, $file->path);
     }
 
     public function test_upload_accepts_valid_jpg_jpeg_and_png_images(): void
@@ -430,8 +446,150 @@ class MobileUploadSessionTest extends TestCase
                 'path' => $file->path,
                 'disk' => $file->disk,
             ]);
-            Storage::disk((string) $file->disk)->assertExists($file->path);
+            $this->assertStoredFileExists((string) $file->disk, $file->path);
         }
+    }
+
+    public function test_upload_calls_known_context_handler_for_posto_lancamento_manual_origin(): void
+    {
+        $session = $this->createSession();
+
+        $handler = \Mockery::mock(PostoLancamentoManualMobileUploadHandler::class);
+        $handler->shouldReceive('origin')
+            ->atLeast()
+            ->once()
+            ->andReturn('posto-lancamento.manual');
+        $handler->shouldReceive('handle')
+            ->once()
+            ->with(
+                \Mockery::on(fn (MobileUploadSession $handledSession): bool => $handledSession->is($session)),
+                1
+            )
+            ->andReturn(['status' => 'logged']);
+
+        $this->app->instance(PostoLancamentoManualMobileUploadHandler::class, $handler);
+
+        $response = $this->post(self::ENDPOINT.'/'.$session->session_id.'/files', [
+            'files' => [
+                UploadedFile::fake()->create('documento.pdf', 20, 'application/pdf'),
+            ],
+        ], ['Accept' => 'application/json']);
+
+        $response->assertOk()
+            ->assertJsonPath('status', MobileUploadSession::STATUS_COMPLETED)
+            ->assertJsonPath('filesCount', 1);
+    }
+
+    public function test_upload_with_unknown_origin_does_not_break_and_logs_no_handler(): void
+    {
+        Log::spy();
+
+        $session = $this->createSession([
+            'context' => [
+                'origin' => 'origem.desconhecida',
+                'document' => [
+                    'numero_documento' => 'NF999',
+                ],
+            ],
+        ]);
+
+        $response = $this->post(self::ENDPOINT.'/'.$session->session_id.'/files', [
+            'files' => [
+                UploadedFile::fake()->create('documento.pdf', 20, 'application/pdf'),
+            ],
+        ], ['Accept' => 'application/json']);
+
+        $response->assertOk()
+            ->assertJsonPath('status', MobileUploadSession::STATUS_COMPLETED)
+            ->assertJsonPath('filesCount', 1);
+
+        $this->assertSame(MobileUploadSession::STATUS_COMPLETED, $session->fresh()->status);
+        $this->assertSame(1, $session->files()->count());
+
+        Log::shouldHaveReceived('info')->once()->with(
+            'mobile_upload.context_handler.skipped',
+            \Mockery::on(fn (array $context): bool => $context['sessionId'] === $session->session_id
+                && $context['origin'] === 'origem.desconhecida'
+                && $context['filesCount'] === 1
+                && $context['handlerResult'] === 'no_handler')
+        );
+    }
+
+    public function test_handler_errors_do_not_cause_file_loss_or_revert_completed_session(): void
+    {
+        Log::spy();
+
+        $session = $this->createSession();
+
+        $handler = \Mockery::mock(PostoLancamentoManualMobileUploadHandler::class);
+        $handler->shouldReceive('origin')
+            ->atLeast()
+            ->once()
+            ->andReturn('posto-lancamento.manual');
+        $handler->shouldReceive('handle')
+            ->once()
+            ->andThrow(new \RuntimeException('handler failure'));
+
+        $this->app->instance(PostoLancamentoManualMobileUploadHandler::class, $handler);
+
+        $response = $this->post(self::ENDPOINT.'/'.$session->session_id.'/files', [
+            'files' => [
+                UploadedFile::fake()->create('documento.pdf', 20, 'application/pdf'),
+            ],
+        ], ['Accept' => 'application/json']);
+
+        $response->assertOk()
+            ->assertJsonPath('status', MobileUploadSession::STATUS_COMPLETED)
+            ->assertJsonPath('filesCount', 1);
+
+        $this->assertSame(MobileUploadSession::STATUS_COMPLETED, $session->fresh()->status);
+
+        $file = $session->files()->firstOrFail();
+        $this->assertStoredFileExists((string) $file->disk, $file->path);
+
+        Log::shouldHaveReceived('error')->with(
+            'mobile_upload.context_handler.failed',
+            \Mockery::on(fn (array $context): bool => $context['sessionId'] === $session->session_id
+                && $context['origin'] === 'posto-lancamento.manual'
+                && $context['filesCount'] === 1
+                && $context['handlerResult'] === 'failed'
+                && $context['error'] === 'handler failure')
+        );
+    }
+
+    public function test_upload_logs_context_for_posto_lancamento_manual_handler(): void
+    {
+        Log::spy();
+
+        $session = $this->createSession();
+
+        $response = $this->post(self::ENDPOINT.'/'.$session->session_id.'/files', [
+            'files' => [
+                UploadedFile::fake()->create('documento.pdf', 20, 'application/pdf'),
+            ],
+        ], ['Accept' => 'application/json']);
+
+        $response->assertOk()
+            ->assertJsonPath('status', MobileUploadSession::STATUS_COMPLETED);
+
+        Log::shouldHaveReceived('info')->with(
+            'mobile_upload.context_handler.posto_lancamento_manual.received',
+            \Mockery::on(fn (array $context): bool => $context['sessionId'] === $session->session_id
+                && $context['origin'] === 'posto-lancamento.manual'
+                && $context['filesCount'] === 1
+                && $context['handlerResult'] === 'logged'
+                && ($context['document']['numero_documento'] ?? null) === 'NF123456'
+                && ($context['document']['posto_uuid'] ?? null) === '11111111-1111-4111-8111-111111111111')
+        );
+
+        Log::shouldHaveReceived('info')->with(
+            'mobile_upload.context_handler.processed',
+            \Mockery::on(fn (array $context): bool => $context['sessionId'] === $session->session_id
+                && $context['origin'] === 'posto-lancamento.manual'
+                && $context['filesCount'] === 1
+                && $context['handler'] === PostoLancamentoManualMobileUploadHandler::class
+                && $context['handlerResult'] === 'logged')
+        );
     }
 
     public function test_files_returns_uploaded_files_in_base64_when_session_is_completed(): void
@@ -549,6 +707,102 @@ class MobileUploadSessionTest extends TestCase
             ->assertJsonPath('message', 'Sessao de upload mobile ainda nao esta concluida.');
     }
 
+    public function test_files_returns_500_when_database_file_is_missing_in_storage(): void
+    {
+        $session = $this->createSession([
+            'status' => MobileUploadSession::STATUS_COMPLETED,
+        ]);
+
+        $session->files()->create([
+            'original_name' => 'documento.pdf',
+            'mime_type' => 'application/pdf',
+            'size' => 12000,
+            'path' => 'mobile-upload-sessions/'.$session->session_id.'/files/documento-ausente.pdf',
+            'disk' => (string) config('filesystems.default'),
+            'last_modified' => 1777390200000,
+        ]);
+
+        $response = $this->getJson(self::ENDPOINT.'/'.$session->session_id.'/files');
+
+        $response->assertStatus(500)
+            ->assertJsonPath('message', 'Inconsistencia de armazenamento dos arquivos da sessao mobile.');
+    }
+
+    public function test_expire_action_marks_overdue_pending_session_as_expired_and_returns_updated_count(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-04-29 10:00:00', 'UTC'));
+        Log::spy();
+
+        $expiredSession = $this->createSession([
+            'status' => MobileUploadSession::STATUS_PENDING,
+            'expires_at' => now()->subMinute(),
+        ]);
+        $activeSession = $this->createSession([
+            'status' => MobileUploadSession::STATUS_PENDING,
+            'expires_at' => now()->addMinute(),
+        ]);
+        $completedSession = $this->createSession([
+            'status' => MobileUploadSession::STATUS_COMPLETED,
+            'expires_at' => now()->subMinute(),
+        ]);
+
+        $updatedCount = app(\App\Actions\Shared\MobileUploadSession\ExpireMobileUploadSessionsAction::class)->execute();
+
+        $this->assertSame(1, $updatedCount);
+        $this->assertSame(MobileUploadSession::STATUS_EXPIRED, $expiredSession->fresh()->status);
+        $this->assertSame(MobileUploadSession::STATUS_PENDING, $activeSession->fresh()->status);
+        $this->assertSame(MobileUploadSession::STATUS_COMPLETED, $completedSession->fresh()->status);
+
+        Log::shouldHaveReceived('info')->once()->with(
+            'mobile_upload.sessions.expired',
+            \Mockery::on(fn (array $context): bool => $context['expired_count'] === 1)
+        );
+    }
+
+    public function test_expire_action_keeps_non_overdue_pending_session_pending(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-04-29 10:00:00', 'UTC'));
+
+        $session = $this->createSession([
+            'status' => MobileUploadSession::STATUS_PENDING,
+            'expires_at' => now()->addMinutes(5),
+        ]);
+
+        $updatedCount = app(\App\Actions\Shared\MobileUploadSession\ExpireMobileUploadSessionsAction::class)->execute();
+
+        $this->assertSame(0, $updatedCount);
+        $this->assertSame(MobileUploadSession::STATUS_PENDING, $session->fresh()->status);
+    }
+
+    public function test_expire_action_keeps_overdue_completed_session_completed(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-04-29 10:00:00', 'UTC'));
+
+        $session = $this->createSession([
+            'status' => MobileUploadSession::STATUS_COMPLETED,
+            'expires_at' => now()->subMinutes(10),
+        ]);
+
+        $updatedCount = app(\App\Actions\Shared\MobileUploadSession\ExpireMobileUploadSessionsAction::class)->execute();
+
+        $this->assertSame(0, $updatedCount);
+        $this->assertSame(MobileUploadSession::STATUS_COMPLETED, $session->fresh()->status);
+    }
+
+    public function test_expire_command_executes_without_errors(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-04-29 10:00:00', 'UTC'));
+
+        $this->createSession([
+            'status' => MobileUploadSession::STATUS_PENDING,
+            'expires_at' => now()->subMinute(),
+        ]);
+
+        $this->artisan('mobile-upload:expire-sessions')
+            ->expectsOutput('Sessoes de upload mobile expiradas: 1.')
+            ->assertExitCode(0);
+    }
+
     private function validPayload(): array
     {
         return [
@@ -571,7 +825,7 @@ class MobileUploadSessionTest extends TestCase
         ];
     }
 
-    private function createUser(): User
+    private function createUser(bool $active = true): User
     {
         $uuid = (string) Str::uuid();
 
@@ -581,7 +835,7 @@ class MobileUploadSessionTest extends TestCase
             'senha' => Hash::make('Senha@123'),
             'email' => 'mobile-upload@example.com',
             'nome' => 'Usuario Mobile Upload',
-            'ativo' => true,
+            'ativo' => $active,
             'created_at' => now(),
             'updated_at' => now(),
         ]);
@@ -613,5 +867,13 @@ class MobileUploadSessionTest extends TestCase
             'maxFileSizeMb',
             'expiresAt',
         ];
+    }
+
+    private function assertStoredFileExists(string $disk, string $path): void
+    {
+        $this->assertTrue(
+            Storage::disk($disk)->exists($path),
+            sprintf('Expected stored file to exist on disk [%s]: %s', $disk, $path)
+        );
     }
 }

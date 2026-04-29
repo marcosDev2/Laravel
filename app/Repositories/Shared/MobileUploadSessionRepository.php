@@ -4,6 +4,7 @@ namespace App\Repositories\Shared;
 
 use App\Models\Shared\MobileUploadSession;
 use App\Models\Shared\MobileUploadFile;
+use Illuminate\Support\Carbon;
 
 class MobileUploadSessionRepository
 {
@@ -59,5 +60,16 @@ class MobileUploadSessionRepository
     public function createFile(MobileUploadSession $session, array $data): MobileUploadFile
     {
         return $session->files()->create($data);
+    }
+
+    public function expireOverduePendingSessions(Carbon $referenceTime): int
+    {
+        return MobileUploadSession::query()
+            ->where('status', MobileUploadSession::STATUS_PENDING)
+            ->where('expires_at', '<', $referenceTime)
+            ->update([
+                'status' => MobileUploadSession::STATUS_EXPIRED,
+                'updated_at' => $referenceTime,
+            ]);
     }
 }

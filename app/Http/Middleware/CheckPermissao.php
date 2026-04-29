@@ -19,6 +19,7 @@ class CheckPermissao
     protected array $rotasLivres = [
         'auth/*',
         'health',
+        'shared/mobile-upload-sessions/*',
     ];
 
     public function handle(Request $request, Closure $next): Response
@@ -26,6 +27,10 @@ class CheckPermissao
         $user = $this->resolveUser($request);
 
         if (! $user) {
+            return $next($request);
+        }
+
+        if ($this->isRotaLivre($request)) {
             return $next($request);
         }
 
@@ -38,10 +43,6 @@ class CheckPermissao
         $base = mb_strtoupper($this->extrairBase($request));
         $metodo = mb_strtoupper($request->method());
         $contextoTipoPessoa = $this->currentContextTipoPessoa($request);
-
-        if ($this->isRotaLivre($request)) {
-            return $next($request);
-        }
 
         if ($this->accessService->currentUserIsRootAdmin()) {
             return $next($request);
