@@ -30,6 +30,14 @@ class MetaWebhookService
         ]);
     }
 
+    public function sendMessageRecoverPassword(string $to, string $link): Response
+    {
+        return $this->post('sendMessageRecoverPassword', [
+            'link' => $link,
+            'to' => $to,
+        ]);
+    }
+
     public function post(string $route, array $payload): Response
     {
         return Http::withToken($this->generateJwt())

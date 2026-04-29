@@ -15,6 +15,7 @@ class EsqueciSenhaRequest extends FormRequest
     {
         $this->merge([
             'cpf' => preg_replace('/\D/', '', (string) $this->input('cpf', '')),
+            'via_app' => $this->boolean('via_app'),
         ]);
     }
 
@@ -22,6 +23,7 @@ class EsqueciSenhaRequest extends FormRequest
     {
         return [
             'cpf' => ['required', 'string', 'cpf_cnpj'],
+            'via_app' => ['sometimes', 'boolean'],
         ];
     }
 
