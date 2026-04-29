@@ -3,19 +3,29 @@
 namespace App\Repositories\Autorizacao;
 
 use App\Models\Autorizacao\Permissao;
+use App\Services\Autorizacao\PermissionRouteService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 class PermissaoRepository
 {
+    public function __construct(
+        private readonly PermissionRouteService $permissionRouteService,
+    ) {
+    }
+
     public function paginate(int $perPage = 15, array $filters = []): LengthAwarePaginator
     {
         $base = $filters['base'] ?? null;
         $metodo = $filters['metodo'] ?? null;
         $campo = $filters['campo'] ?? null;
 
-        return Permissao::query()
+        $query = Permissao::query();
+        $this->excludeSkippedRoutePermissions($query);
+
+        return $query
             ->when($base, fn($query) => $query->where('base', 'ilike', "%{$base}%"))
             ->when($metodo, fn($query) => $query->where('metodo', 'ilike', "%{$metodo}%"))
             ->when($campo, fn($query) => $query->where('campo', 'ilike', "%{$campo}%"))
@@ -35,11 +45,15 @@ class PermissaoRepository
         $metodo = $filters['metodo'] ?? null;
         $campo = $filters['campo'] ?? null;
 
-        $permissoes = Permissao::query()
+        $query = Permissao::query()
             ->select(['uuid', 'base', 'metodo'])
             ->when($base, fn($query) => $query->where('base', 'ilike', "%{$base}%"))
             ->when($metodo, fn($query) => $query->where('metodo', 'ilike', "%{$metodo}%"))
-            ->when($campo, fn($query) => $query->where('campo', 'ilike', "%{$campo}%"))
+            ->when($campo, fn($query) => $query->where('campo', 'ilike', "%{$campo}%"));
+
+        $this->excludeSkippedRoutePermissions($query);
+
+        $permissoes = $query
             ->orderBy('base')
             ->orderBy('metodo')
             ->get();
@@ -81,6 +95,16 @@ class PermissaoRepository
                 'areas' => $areas,
             ],
         ];
+    }
+
+    private function excludeSkippedRoutePermissions(Builder $query): void
+    {
+        foreach ($this->permissionRouteService->skippedPermissionPairs() as $pair) {
+            $query->where(function (Builder $builder) use ($pair) {
+                $builder->where('base', '!=', $pair['base'])
+                    ->orWhere('metodo', '!=', $pair['metodo']);
+            });
+        }
     }
 
     private function areaKey(string $resource): string

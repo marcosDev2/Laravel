@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Models\Auth\PersonalAccessToken;
 use App\Models\Autorizacao\Permissao;
+use App\Services\Autorizacao\PermissionRouteService;
 use App\Services\Autorizacao\PermissaoGrupoAccessService;
 use Closure;
 use Illuminate\Http\Request;
@@ -13,6 +14,7 @@ class CheckPermissao
 {
     public function __construct(
         private readonly PermissaoGrupoAccessService $accessService,
+        private readonly PermissionRouteService $permissionRouteService,
     ) {
     }
 
@@ -43,11 +45,16 @@ class CheckPermissao
             return $next($request);
         }
 
+        if ($this->permissionRouteService->shouldSkipRequest($request)) {
+            return $next($request);
+        }
+
         if ($this->accessService->currentUserIsRootAdmin()) {
             return $next($request);
         }
 
-        $permissao = Permissao::where('base', $base)
+        $permissao = Permissao::query()
+            ->where('base', $base)
             ->where('metodo', $metodo)
             ->whereNull('campo')
             ->first();
@@ -88,15 +95,7 @@ class CheckPermissao
 
     protected function extrairBase(Request $request): string
     {
-        $path = $request->route()?->uri() ?? $request->path();
-
-        $path = preg_replace('#^api/#', '', $path);
-
-        $segments = collect(explode('/', $path))
-            ->filter(fn ($s) => ! str_starts_with($s, '{'))
-            ->values();
-
-        return $segments->implode('/');
+        return $this->permissionRouteService->extractBase($request->route()?->uri() ?? $request->path());
     }
 
     protected function isRotaLivre(Request $request): bool
