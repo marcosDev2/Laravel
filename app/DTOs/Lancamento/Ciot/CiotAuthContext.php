@@ -17,7 +17,6 @@ final class CiotAuthContext
         public readonly array $emitenteUuids = [],
         public readonly ?string $userUuid = null,
         public readonly ?string $emitenteEmpresaUuid = null,
-        public readonly ?string $contratadoTransportadoraUuid = null,
     ) {
     }
 
@@ -65,7 +64,6 @@ final class CiotAuthContext
         string $contratanteRntrc,
         array $emitenteUuids,
         string $emitenteEmpresaUuid,
-        string $contratadoTransportadoraUuid,
     ): self {
         return new self(
             mode: $this->mode,
@@ -77,7 +75,6 @@ final class CiotAuthContext
             emitenteUuids: $emitenteUuids,
             userUuid: $this->userUuid,
             emitenteEmpresaUuid: $emitenteEmpresaUuid,
-            contratadoTransportadoraUuid: $contratadoTransportadoraUuid,
         );
     }
 }

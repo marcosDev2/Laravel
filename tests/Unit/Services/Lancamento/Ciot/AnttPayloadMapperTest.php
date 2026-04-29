@@ -84,7 +84,7 @@ class AnttPayloadMapperTest extends TestCase
         ]));
         $context = $this->makeContext();
 
-        $payload = $mapper->mapDeclaracaoOperacaoTransporte($data, $context, '1234567890', '2026-04-22 12:00:00');
+        $payload = $mapper->mapDeclaracaoOperacaoTransporte($data, $context, '123456789123456789', '2026-04-22 12:00:00');
 
         $this->assertSame([
             'CpfCnpjContratado' => '33759036000102',
@@ -94,7 +94,7 @@ class AnttPayloadMapperTest extends TestCase
                 ['Placa' => 'LXJ4J09', 'RNTRC' => '055851544'],
                 ['Placa' => 'AWJ9E50', 'RNTRC' => '055851544'],
             ],
-            'CodigoIdentificacaoOperacao' => '1234567890',
+            'CodigoIdentificacaoOperacao' => '123456789123456789',
             'CpfCnpjContratante' => '10280806000199',
             'CpfCnpjDestinatario' => '29316596000468',
             'CodigoMunicipioOrigem' => '5000609',
@@ -139,7 +139,7 @@ class AnttPayloadMapperTest extends TestCase
         ]));
         $context = $this->makeContext();
 
-        $payload = $mapper->mapDeclaracaoOperacaoTransporte($data, $context, '1234567890', '2026-04-22 12:00:00');
+        $payload = $mapper->mapDeclaracaoOperacaoTransporte($data, $context, '123456789123456789', '2026-04-22 12:00:00');
 
         $this->assertSame('12345678', $payload['RNTRCContratante']);
         $this->assertNull($payload['DataInicioViagem']);
@@ -156,7 +156,6 @@ class AnttPayloadMapperTest extends TestCase
             contratanteTransportadoraUuid: 'transportadora-1',
             contratanteCpfCnpj: '10.280.806/0001-99',
             contratanteRntrc: '12345678',
-            emitenteUuids: ['emitente-1'],
         );
     }
 }

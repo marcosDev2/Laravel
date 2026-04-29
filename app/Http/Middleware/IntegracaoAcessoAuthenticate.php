@@ -5,7 +5,9 @@ namespace App\Http\Middleware;
 use App\Actions\Lancamento\Support\IntegracaoAcessoProdutoPreset;
 use App\DTOs\Lancamento\Ciot\CiotAuthContext;
 use App\Models\Auth\PersonalAccessToken;
+use App\Models\Lancamento\IntegracaoAcesso;
 use App\Models\User;
+use App\Repositories\Lancamento\IntegracaoAcessoRepository;
 use App\Repositories\Lancamento\IntegracaoTokenRepository;
 use App\Services\Lancamento\IntegrationRequestAuditLogger;
 use Closure;
@@ -19,6 +21,7 @@ class IntegracaoAcessoAuthenticate
     public const REQUEST_ATTRIBUTE = 'integracao_auth_context';
 
     public function __construct(
+        private readonly IntegracaoAcessoRepository $integracaoAcessoRepository,
         private readonly IntegracaoTokenRepository $repository,
         private readonly IntegrationRequestAuditLogger $auditLogger,
     ) {
@@ -53,6 +56,45 @@ class IntegracaoAcessoAuthenticate
 
             $request->setUserResolver(static fn () => $tokenable->withAccessToken($sanctumToken));
             $request->attributes->set(self::REQUEST_ATTRIBUTE, CiotAuthContext::sanctum($tokenable->uuid));
+
+            return $next($request);
+        }
+
+        if ($tokenable instanceof IntegracaoAcesso) {
+            if ($sanctumToken->expires_at !== null && $sanctumToken->expires_at->isPast()) {
+                throw new HttpException(401, 'Token invalido.');
+            }
+
+            $acesso = $this->integracaoAcessoRepository->findByUuidOrFail($tokenable->uuid);
+
+            if (! $acesso->ativo) {
+                throw new HttpException(403, 'Acesso de integracao inativo.');
+            }
+
+            $produtoCodigoNormalizado = IntegracaoAcessoProdutoPreset::normalize($produtoCodigo);
+            $produtoCodigoAcesso = IntegracaoAcessoProdutoPreset::normalize($acesso->produto?->codigo);
+
+            if ($produtoCodigoAcesso !== $produtoCodigoNormalizado || ! $sanctumToken->can($ability)) {
+                throw new HttpException(403, 'Token sem acesso ao produto solicitado.');
+            }
+
+            $contratanteRntrc = preg_replace('/\D/', '', (string) ($acesso->transportadora?->rntrc ?? ''));
+
+            if ($contratanteRntrc === '') {
+                throw new HttpException(403, 'Acesso de integracao invalido para o produto.');
+            }
+
+            $request->attributes->set(
+                self::REQUEST_ATTRIBUTE,
+                CiotAuthContext::integration(
+                    integracaoAcessoUuid: $acesso->uuid,
+                    integracaoTokenUuid: null,
+                    contratanteTransportadoraUuid: $acesso->pessoa_uuid,
+                    contratanteCpfCnpj: preg_replace('/\D/', '', (string) ($acesso->transportadora?->pessoa?->cpf_cnpj ?? '')) ?: null,
+                    contratanteRntrc: $contratanteRntrc,
+                    emitenteUuids: $this->integracaoAcessoRepository->emitenteUuids($acesso->uuid),
+                )
+            );
 
             return $next($request);
         }

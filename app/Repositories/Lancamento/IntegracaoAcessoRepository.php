@@ -13,13 +13,14 @@ class IntegracaoAcessoRepository
     public function paginate(array $filters, int $perPage = 15): LengthAwarePaginator
     {
         $perPage = max(1, min($perPage, 100));
+        $pessoaUuid = $filters['pessoa_uuid'] ?? $filters['transportadora_uuid'] ?? null;
 
         $query = IntegracaoAcesso::query()
             ->with(['emitentes.empresa.pessoa', 'transportadora.pessoa', 'produto'])
             ->orderByDesc('created_at');
 
-        if (filled($filters['transportadora_uuid'] ?? null)) {
-            $query->where('transportadora_uuid', $filters['transportadora_uuid']);
+        if (filled($pessoaUuid)) {
+            $query->where('pessoa_uuid', $pessoaUuid);
         }
 
         if (filled($filters['produto_codigo'] ?? null)) {
@@ -86,8 +87,8 @@ class IntegracaoAcessoRepository
     {
         return IntegracaoAcessoEmitente::query()
             ->where('integracao_acesso_uuid', $integracaoAcessoUuid)
-            ->orderBy('empresa_uuid')
-            ->pluck('empresa_uuid')
+            ->orderBy('pessoa_uuid')
+            ->pluck('pessoa_uuid')
             ->all();
     }
 
@@ -101,7 +102,7 @@ class IntegracaoAcessoRepository
             ->first();
     }
 
-    public function findActiveByProdutoAndEmitenteUuid(string $produtoCodigo, string $empresaUuid): ?IntegracaoAcesso
+    public function findActiveByProdutoAndEmitenteUuid(string $produtoCodigo, string $pessoaUuid): ?IntegracaoAcesso
     {
         return IntegracaoAcesso::query()
             ->with(['emitentes', 'produto'])
@@ -109,17 +110,17 @@ class IntegracaoAcessoRepository
             ->whereHas('produto', function ($produtoQuery) use ($produtoCodigo): void {
                 $produtoQuery->whereRaw('upper(codigo) = ?', [strtoupper(trim($produtoCodigo))]);
             })
-            ->whereHas('emitentes', function ($emitenteQuery) use ($empresaUuid): void {
-                $emitenteQuery->where('empresa_uuid', $empresaUuid);
+            ->whereHas('emitentes', function ($emitenteQuery) use ($pessoaUuid): void {
+                $emitenteQuery->where('pessoa_uuid', $pessoaUuid);
             })
             ->orderByDesc('created_at')
             ->first();
     }
 
-    public function existsByTransportadoraAndProdutoUuid(string $transportadoraUuid, string $produtoUuid, ?string $ignoreUuid = null): bool
+    public function existsByPessoaUuidAndProdutoUuid(string $pessoaUuid, string $produtoUuid, ?string $ignoreUuid = null): bool
     {
         $query = IntegracaoAcesso::query()
-            ->where('transportadora_uuid', $transportadoraUuid)
+            ->where('pessoa_uuid', $pessoaUuid)
             ->where('produto_uuid', $produtoUuid);
 
         if ($ignoreUuid !== null) {
@@ -158,10 +159,10 @@ class IntegracaoAcessoRepository
             ->where('integracao_acesso_uuid', $integracaoAcessoUuid)
             ->delete();
 
-        foreach (array_values(array_unique($emitenteUuids)) as $empresaUuid) {
+        foreach (array_values(array_unique($emitenteUuids)) as $pessoaUuid) {
             IntegracaoAcessoEmitente::query()->create([
                 'integracao_acesso_uuid' => $integracaoAcessoUuid,
-                'empresa_uuid' => $empresaUuid,
+                'pessoa_uuid' => $pessoaUuid,
             ]);
         }
     }

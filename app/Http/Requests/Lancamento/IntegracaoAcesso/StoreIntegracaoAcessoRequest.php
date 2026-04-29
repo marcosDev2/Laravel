@@ -2,43 +2,26 @@
 
 namespace App\Http\Requests\Lancamento\IntegracaoAcesso;
 
-use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-class StoreIntegracaoAcessoRequest extends FormRequest
+class StoreIntegracaoAcessoRequest extends IntegracaoAcessoRequest
 {
-    protected function prepareForValidation(): void
-    {
-        $payload = $this->all();
-
-        if (array_key_exists('produto_codigo', $payload)) {
-            $payload['produto_codigo'] = strtoupper(trim((string) $payload['produto_codigo']));
-        }
-
-        if (is_array($payload['parametros'] ?? null) && array_key_exists('contratante_rntrc', $payload['parametros'])) {
-            $payload['parametros']['contratante_rntrc'] = preg_replace(
-                '/\D/',
-                '',
-                (string) $payload['parametros']['contratante_rntrc']
-            );
-        }
-
-        $this->replace($payload);
-    }
-
-    public function authorize(): bool
-    {
-        return true;
-    }
-
     public function rules(): array
     {
         return [
-            'transportadora_uuid' => ['required', 'uuid', Rule::exists('transportadora', 'pessoa_uuid')],
-            'produto_codigo' => ['required', 'string', 'max:80'],
-            'emitente_uuids' => ['required', 'array', 'min:1'],
-            'emitente_uuids.*' => ['uuid', Rule::exists('empresa', 'uuid')],
+            'pessoa_uuid' => ['required', 'uuid', Rule::exists('transportadora', 'pessoa_uuid')],
+            'produto_codigo' => [
+                'required',
+                'string',
+                'max:80',
+                Rule::exists(config('database.default').'.comercial.produto_servicos', 'codigo')
+                    ->where('ativo', true)
+                    ->whereNull('deleted_at'),
+            ],
+            'emitente_uuids' => ['required', 'array', 'size:1'],
+            'emitente_uuids.*' => ['required', 'uuid', 'distinct', Rule::exists('empresa', 'pessoa_uuid')],
             'parametros' => ['required', 'array'],
+            'parametros.*' => ['nullable'],
             'ativo' => ['sometimes', 'boolean'],
         ];
     }

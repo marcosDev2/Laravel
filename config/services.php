@@ -43,6 +43,8 @@ return [
         'key_path' => env('ANTT_KEY_PATH'),
         'ca_path' => env('ANTT_CA_PATH'),
         'verify_ssl' => filter_var(env('ANTT_VERIFY_SSL', true), FILTER_VALIDATE_BOOL),
+        'ciot_ipef_codigo' => env('CIOT_IPEF_CODIGO'),
+        'ciot_sequencial_digitos' => (int) env('CIOT_SEQUENCIAL_DIGITOS', 9),
     ],
     'meta_webhook' => [
         'base_url' => env('URL_WHATS'),

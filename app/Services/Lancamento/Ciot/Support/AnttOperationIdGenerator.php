@@ -2,14 +2,47 @@
 
 namespace App\Services\Lancamento\Ciot\Support;
 
-use Illuminate\Support\Str;
+use Carbon\CarbonInterface;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class AnttOperationIdGenerator
 {
-    public function generate(): string
+    public function generate(?CarbonInterface $dataDeclaracao = null): string
     {
-        $digits = preg_replace('/\D/', '', hash('sha256', Str::uuid()->toString().microtime(true))) ?: '0';
+        $codigoIpef = preg_replace('/\D/', '', (string) config('services.antt.ciot_ipef_codigo'));
 
-        return substr(str_pad($digits, 10, '0'), 0, 10);
+        if ($codigoIpef === '') {
+            throw new HttpException(500, 'Configuracao do codigo IPEF do CIOT incompleta.');
+        }
+
+        $codigoIpef = str_pad(substr($codigoIpef, -2), 2, '0', STR_PAD_LEFT);
+        $sequencialDigitos = (int) config('services.antt.ciot_sequencial_digitos', 9);
+
+        if ($sequencialDigitos !== 9) {
+            throw new HttpException(500, 'Configuracao do sequencial do CIOT invalida.');
+        }
+
+        $sequencial = str_pad((string) random_int(0, 999999999), 9, '0', STR_PAD_LEFT);
+        $anoDeclaracao = (string) ($dataDeclaracao?->setTimezone('America/Sao_Paulo')->format('y') ?? now('America/Sao_Paulo')->format('y'));
+        $dv = $this->calculateLuhnDigit($anoDeclaracao, $codigoIpef, $sequencial);
+
+        return $codigoIpef.$dv.$sequencial;
+    }
+
+    private function calculateLuhnDigit(string $anoDeclaracao, string $codigoIpef, string $sequencial): string
+    {
+        $digits = $anoDeclaracao.$codigoIpef.$sequencial;
+        $sum = 0;
+        $multiplier = 2;
+
+        for ($index = strlen($digits) - 1; $index >= 0; $index--) {
+            $product = ((int) $digits[$index]) * $multiplier;
+            $sum += $product > 9 ? intdiv($product, 10) + ($product % 10) : $product;
+            $multiplier = $multiplier === 2 ? 1 : 2;
+        }
+
+        $rest = $sum % 10;
+
+        return (string) ($rest === 0 ? 0 : 10 - $rest);
     }
 }

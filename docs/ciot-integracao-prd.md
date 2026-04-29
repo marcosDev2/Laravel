@@ -70,7 +70,7 @@ Permitir que parceiros/sistemas externos e usuarios internos emitam, consultem, 
 - `POST /api/lancamento/integracao-acessos/{uuid}/gerar-token`
 - `DELETE /api/lancamento/integracao-acessos/{uuid}`
 
-Essas rotas controlam quais transportadoras, emitentes e produtos podem usar o fluxo interno autenticado via Sanctum. O endpoint de geracao de token desse bloco e legado para o fluxo atual de CIOT.
+Essas rotas controlam quais transportadoras e produtos podem usar o fluxo interno autenticado via Sanctum. O endpoint de geracao de token desse bloco e legado para o fluxo atual de CIOT.
 
 ### Rotas de token central de integracao
 
@@ -1543,7 +1543,7 @@ Campos sugeridos:
 | `payload_hash` | string | Sim | Hash canonico do payload recebido |
 | `correlation_id` | string | Sim | Rastreamento ponta a ponta |
 | `contratante_pessoa_uuid` | uuid | Sim | Pessoa contratante no dominio interno |
-| `emitente_pessoa_uuid` | uuid | Sim | Empresa emitente/autorizada |
+| `emitente_transportadora_uuid` | uuid | Sim | Transportadora emitente/autorizada |
 | `contratado_documento` | string | Sim | CPF/CNPJ do contratado |
 | `motorista_documento` | string | Nao | CPF do motorista quando existir |
 | `documento_tipo` | string | Sim | Ex.: `CTE`, `MDFE`, `OUTRO` |
@@ -1579,7 +1579,7 @@ Indices e constraints obrigatorios:
 - indice em `status`
 - indice em `status_integracao`
 - indice em `contratante_pessoa_uuid`
-- indice em `emitente_pessoa_uuid`
+- indice em `emitente_transportadora_uuid`
 - indice em `contratado_documento`
 - indice GIN ou normalizado para consulta por placa, se PostgreSQL/jsonb for usado
 - indice em `documento_tipo + documento_numero + documento_serie + contratante_pessoa_uuid`
@@ -2199,7 +2199,7 @@ Filtros recomendados:
 - `status`
 - `status_integracao`
 - `contratante_pessoa_uuid`
-- `emitente_pessoa_uuid`
+- `emitente_transportadora_uuid`
 - `contratado_documento`
 - `placa`
 - `documento_numero`

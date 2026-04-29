@@ -61,7 +61,7 @@ class CiotAggregateRepository
                     'token' => (string) Str::uuid(),
                     'tipo_documento_uuid' => $resolvedParcela['tipo_documento_uuid'],
                     'empresa_uuid' => $context->emitenteEmpresaUuid,
-                    'transportadora_uuid' => $context->contratadoTransportadoraUuid,
+                    'transportadora_uuid' => $context->contratanteTransportadoraUuid,
                     'faturado_transportadora' => false,
                     'fatura_transportadora_uuid' => null,
                     'lancamento_uuid' => $lancamentoUuid,
@@ -94,7 +94,7 @@ class CiotAggregateRepository
             $this->persistPessoaTable('lancamento.lancamento_detalhado_destinatario', $lancamentoUuid, $data->destinatario);
             $this->persistBeneficiario($lancamentoUuid, $data);
             $this->persistMotorista($lancamentoUuid, $data);
-            $this->persistProprietario($lancamentoUuid);
+            $this->persistProprietario($lancamentoUuid, $data);
             $this->persistReferenciasDocumentais($lancamentoUuid, $data);
             $this->persistVeiculos($lancamentoUuid, $data);
             $this->persistCiot($lancamentoUuid, $data, $context, $integrationResponse);
@@ -229,13 +229,12 @@ class CiotAggregateRepository
     private function persistMotorista(string $lancamentoUuid, CiotRequestData $data): void
     {
         $cpf = preg_replace('/\D/', '', (string) ($data->motorista['cpf'] ?? ''));
-        $motorista = $cpf !== '' ? $this->ciotRepository->findMotoristaByCpf($cpf) : null;
 
         $this->upsertByLancamentoUuid(
             'lancamento.lancamento_detalhado_motorista',
             $lancamentoUuid,
             [
-                'motorista_pessoa_uuid' => $motorista?->uuid,
+                'motorista_pessoa_uuid' => null,
                 'cpf' => $cpf !== '' ? $cpf : null,
                 'nome' => filled($data->motorista['nome'] ?? null) ? (string) $data->motorista['nome'] : null,
                 'celular' => filled($data->motorista['celular'] ?? null) ? preg_replace('/\D/', '', (string) $data->motorista['celular']) : null,
@@ -243,22 +242,24 @@ class CiotAggregateRepository
         );
     }
 
-    private function persistProprietario(string $lancamentoUuid): void
+    private function persistProprietario(string $lancamentoUuid, CiotRequestData $data): void
     {
+        $contratado = $data->contratado;
+
         $this->upsertByLancamentoUuid(
             'lancamento.lancamento_detalhado_proprietario',
             $lancamentoUuid,
             [
                 'proprietario_pessoa_uuid' => null,
-                'cpf_cnpj' => null,
-                'nome' => null,
+                'cpf_cnpj' => filled($contratado['cpf_cnpj'] ?? null) ? preg_replace('/\D/', '', (string) $contratado['cpf_cnpj']) : null,
+                'nome' => filled($contratado['nome'] ?? null) ? (string) $contratado['nome'] : null,
             ]
         );
     }
 
     private function persistReferenciasDocumentais(string $lancamentoUuid, CiotRequestData $data): void
     {
-        DB::table('lancamento.lancamento_detalhado_referencia_documental')
+        DB::table('lancamento.lancamento_detalhado_documentos')
             ->where('lancamento_uuid', $lancamentoUuid)
             ->delete();
 
@@ -301,7 +302,7 @@ class CiotAggregateRepository
             ];
         }
 
-        DB::table('lancamento.lancamento_detalhado_referencia_documental')->insert($rows);
+        DB::table('lancamento.lancamento_detalhado_documentos')->insert($rows);
     }
 
     private function persistVeiculos(string $lancamentoUuid, CiotRequestData $data): void

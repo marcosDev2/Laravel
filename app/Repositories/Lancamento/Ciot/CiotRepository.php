@@ -34,6 +34,22 @@ class CiotRepository
             ->first();
     }
 
+    public function findEmpresaByPessoaUuid(string $pessoaUuid): ?object
+    {
+        return DB::table('crm.empresa as e')
+            ->join('crm.pessoa as p', 'p.uuid', '=', 'e.pessoa_uuid')
+            ->where('e.pessoa_uuid', $pessoaUuid)
+            ->where('e.ativo', true)
+            ->where('p.ativo', true)
+            ->select([
+                'e.uuid',
+                'e.pessoa_uuid',
+                'p.cpf_cnpj',
+                'p.nome',
+            ])
+            ->first();
+    }
+
     public function findTransportadoraByCpfCnpj(string $cpfCnpj): ?object
     {
         return DB::table('crm.transportadora as t')
@@ -96,7 +112,7 @@ class CiotRepository
         string $numero,
         ?string $serie = null,
     ): bool {
-        return DB::table('lancamento.lancamento_detalhado_referencia_documental as ref')
+        return DB::table('lancamento.lancamento_detalhado_documentos as ref')
             ->join('lancamento.lancamento_integracao as integracao', 'integracao.lancamento_uuid', '=', 'ref.lancamento_uuid')
             ->join('lancamento.lancamento_item as li', 'li.lancamento_uuid', '=', 'ref.lancamento_uuid')
             ->where('integracao.contratante_transportadora_uuid', $contratanteTransportadoraUuid)
@@ -107,12 +123,25 @@ class CiotRepository
             ->exists();
     }
 
-    public function hasTipo3Pendencia(string $contratanteTransportadoraUuid, string $contratadoTransportadoraUuid): bool
+    public function hasTipo3Pendencia(
+        string $contratanteTransportadoraUuid,
+        string $contratadoCpfCnpj,
+        string $contratadoRntrc,
+    ): bool
     {
+        $contratadoCpfCnpj = preg_replace('/\D/', '', $contratadoCpfCnpj) ?: '';
+        $contratadoRntrc = preg_replace('/\D/', '', $contratadoRntrc) ?: '';
+
+        if ($contratadoCpfCnpj === '' || $contratadoRntrc === '') {
+            return false;
+        }
+
         return DB::table('lancamento.lancamento_integracao as integracao')
+            ->join('lancamento.lancamento_detalhado_proprietario as proprietario', 'proprietario.lancamento_uuid', '=', 'integracao.lancamento_uuid')
             ->join('lancamento.lancamento_item as li', 'li.lancamento_uuid', '=', 'integracao.lancamento_uuid')
             ->where('integracao.contratante_transportadora_uuid', $contratanteTransportadoraUuid)
-            ->where('li.transportadora_uuid', $contratadoTransportadoraUuid)
+            ->whereRaw("regexp_replace(coalesce(proprietario.cpf_cnpj, ''), '[^0-9]', '', 'g') = ?", [$contratadoCpfCnpj])
+            ->whereRaw("regexp_replace(coalesce(integracao.payload_entrada_json #>> '{contratado,rntrc}', ''), '[^0-9]', '', 'g') = ?", [$contratadoRntrc])
             ->whereNotNull('integracao.numero_integracao')
             ->where('li.lancamento_status', '!=', 'C')
             ->exists();

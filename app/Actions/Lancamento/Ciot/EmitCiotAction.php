@@ -51,7 +51,8 @@ class EmitCiotAction
 
         if ($data->tipoViagem === 3 && $this->repository->hasTipo3Pendencia(
             (string) $context->contratanteTransportadoraUuid,
-            (string) $context->contratadoTransportadoraUuid,
+            (string) ($data->contratado['cpf_cnpj'] ?? ''),
+            (string) ($data->contratado['rntrc'] ?? ''),
         )) {
             throw new HttpException(422, 'Nao pode haver CIOT pendente anterior para o mesmo contratado + contratante.');
         }
