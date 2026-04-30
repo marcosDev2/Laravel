@@ -128,6 +128,11 @@ class Pessoa extends BaseModel
         return $this->hasMany(DadoBancario::class, 'pessoa_uuid', 'uuid');
     }
 
+    public function pixKeys(): HasMany
+    {
+        return $this->hasMany(PessoaPix::class, 'pessoa_uuid', 'uuid');
+    }
+
     // Vínculos de sócios (quando é PJ - retorna os sócios desta PJ)
     public function sociosVinculos(): HasMany
     {

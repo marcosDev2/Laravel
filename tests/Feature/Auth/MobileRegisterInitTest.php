@@ -7,10 +7,13 @@ use App\Models\Auth\MobileRegisterDocument;
 use App\Models\Auth\MobileRegisterProfile;
 use App\Models\Auth\MobileRegisterSubmission;
 use App\Models\Auth\TermsOfUse;
+use App\Models\Crm\Banco;
 use App\Models\Crm\Email;
 use App\Models\Crm\Fisica;
 use App\Models\Crm\Juridica;
+use App\Models\Crm\DadoBancario;
 use App\Models\Crm\Pessoa;
+use App\Models\Crm\PessoaPix;
 use App\Models\Crm\Telefone;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -225,6 +228,400 @@ class MobileRegisterInitTest extends TestCase
             ->assertJsonPath('data.status', 'P')
             ->assertJsonPath('data.user_uuid', $user->uuid)
             ->assertJsonPath('data.profile_uuid', $user->mobileRegisterProfile->uuid);
+    }
+
+    public function test_pf_mobile_user_can_sync_and_list_own_bank_accounts(): void
+    {
+        $user = $this->makeUserWithProfile(
+            'P',
+            'PF',
+            'Motorista Conta',
+            'motorista.conta@example.com',
+            '98765432100',
+        );
+
+        $banco = Banco::create([
+            'uuid' => (string) Str::uuid(),
+            'codigo' => '001',
+            'nome' => 'Banco do Brasil',
+            'ativo' => true,
+        ]);
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->patchJson('/api/mobile-register-init/me/dados-bancarios', [
+                'dados_bancarios' => [
+                    [
+                        'banco_uuid' => $banco->uuid,
+                        'agencia' => '1234',
+                        'conta' => '56789-0',
+                        'tipo_conta' => 'corrente',
+                        'ativo' => true,
+                    ],
+                    [
+                        'banco_uuid' => $banco->uuid,
+                        'agencia' => '9999',
+                        'conta' => '00001-2',
+                        'tipo_conta' => 'poupanca',
+                        'ativo' => true,
+                    ],
+                ],
+            ]);
+
+        $response->assertOk()
+            ->assertJsonCount(2, 'data')
+            ->assertJsonPath('data.0.agencia', '1234')
+            ->assertJsonPath('data.0.conta', '56789-0')
+            ->assertJsonPath('data.0.tipo_conta', 'corrente')
+            ->assertJsonMissingPath('data.0.principal')
+            ->assertJsonPath('data.0.banco.nome', 'BANCO DO BRASIL');
+
+        $this->assertDatabaseHas('crm.dado_bancario', [
+            'pessoa_uuid' => $user->pessoa_uuid,
+            'banco_uuid' => $banco->uuid,
+            'agencia' => '1234',
+            'conta' => '56789-0',
+            'tipo_conta' => 'CORRENTE',
+        ]);
+        $this->assertDatabaseHas('crm.dado_bancario', [
+            'pessoa_uuid' => $user->pessoa_uuid,
+            'agencia' => '9999',
+            'conta' => '00001-2',
+            'tipo_conta' => 'POUPANCA',
+        ]);
+
+        $listResponse = $this->actingAs($user, 'sanctum')
+            ->getJson('/api/mobile-register-init/me/dados-bancarios');
+
+        $listResponse->assertOk()
+            ->assertJsonCount(2, 'data')
+            ->assertJsonPath('data.0.tipo_conta', 'corrente');
+    }
+
+    public function test_pf_mobile_user_can_update_and_delete_own_bank_accounts(): void
+    {
+        $user = $this->makeUserWithProfile(
+            'A',
+            'PF',
+            'Motorista Conta Update',
+            'motorista.conta.update@example.com',
+            '65498732100',
+        );
+
+        $banco = Banco::create([
+            'uuid' => (string) Str::uuid(),
+            'codigo' => '237',
+            'nome' => 'Bradesco',
+            'ativo' => true,
+        ]);
+
+        $first = DadoBancario::create([
+            'uuid' => (string) Str::uuid(),
+            'pessoa_uuid' => $user->pessoa_uuid,
+            'banco_uuid' => $banco->uuid,
+            'agencia' => '1000',
+            'conta' => '11111-1',
+            'tipo_conta' => 'corrente',
+            'principal' => true,
+            'ativo' => true,
+        ]);
+
+        $second = DadoBancario::create([
+            'uuid' => (string) Str::uuid(),
+            'pessoa_uuid' => $user->pessoa_uuid,
+            'banco_uuid' => $banco->uuid,
+            'agencia' => '2000',
+            'conta' => '22222-2',
+            'tipo_conta' => 'poupanca',
+            'principal' => false,
+            'ativo' => true,
+        ]);
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->patchJson('/api/mobile-register-init/me/dados-bancarios', [
+                'dados_bancarios' => [
+                    [
+                        'uuid' => $first->uuid,
+                        'banco_uuid' => $banco->uuid,
+                        'agencia' => '3000',
+                        'conta' => '33333-3',
+                        'tipo_conta' => 'corrente',
+                        'ativo' => true,
+                    ],
+                    [
+                        'uuid' => $second->uuid,
+                        'banco_uuid' => $banco->uuid,
+                        'agencia' => '4000',
+                        'conta' => '44444-4',
+                        'tipo_conta' => 'poupanca',
+                        'ativo' => true,
+                    ],
+                ],
+            ]);
+
+        $response->assertOk()
+            ->assertJsonCount(2, 'data');
+
+        $this->assertDatabaseHas('crm.dado_bancario', [
+            'uuid' => $first->uuid,
+            'agencia' => '3000',
+            'conta' => '33333-3',
+            'tipo_conta' => 'CORRENTE',
+        ]);
+        $this->assertDatabaseHas('crm.dado_bancario', [
+            'uuid' => $second->uuid,
+            'agencia' => '4000',
+            'conta' => '44444-4',
+            'tipo_conta' => 'POUPANCA',
+        ]);
+
+        $deleteResponse = $this->actingAs($user, 'sanctum')
+            ->patchJson('/api/mobile-register-init/me/dados-bancarios', [
+                'dados_bancarios_deleted_uuids' => [$first->uuid],
+            ]);
+
+        $deleteResponse->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.uuid', $second->uuid)
+            ->assertJsonMissingPath('data.0.principal');
+
+        $this->assertSoftDeleted('crm.dado_bancario', [
+            'uuid' => $first->uuid,
+        ]);
+    }
+
+    public function test_pj_mobile_user_can_manage_bank_accounts(): void
+    {
+        $user = $this->makeUserWithProfile(
+            'A',
+            'PJ',
+            'Empresa Conta',
+            'empresa.conta@example.com',
+            '11222333000181',
+            null,
+            null,
+            'device-token-pj',
+            '11222333000181',
+        );
+
+        $banco = Banco::create([
+            'uuid' => (string) Str::uuid(),
+            'codigo' => '341',
+            'nome' => 'Itau',
+            'ativo' => true,
+        ]);
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->patchJson('/api/mobile-register-init/me/dados-bancarios', [
+                'dados_bancarios' => [
+                    [
+                        'banco_uuid' => $banco->uuid,
+                        'agencia' => '1234',
+                        'conta' => '56789-0',
+                        'tipo_conta' => 'corrente',
+                        'ativo' => true,
+                    ],
+                ],
+            ]);
+
+        $response->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.conta', '56789-0')
+            ->assertJsonMissingPath('data.0.principal');
+    }
+
+    public function test_pending_pf_user_can_access_bank_accounts_route_when_middlewares_are_enabled(): void
+    {
+        $this->withMiddleware();
+        $user = $this->makeUserWithProfile(
+            'P',
+            'PF',
+            'Motorista Conta Pendente',
+            'pendente.conta@example.com',
+            '12345678909',
+        );
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->getJson('/api/mobile-register-init/me/dados-bancarios');
+
+        $response->assertOk()
+            ->assertJsonCount(0, 'data');
+    }
+
+    public function test_pf_mobile_user_can_sync_and_list_own_pix_keys(): void
+    {
+        $user = $this->makeUserWithProfile(
+            'P',
+            'PF',
+            'Motorista PIX',
+            'motorista.pix@example.com',
+            '11144477735',
+        );
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->patchJson('/api/mobile-register-init/me/pix', [
+                'pix' => [
+                    [
+                        'tipo_chave' => 'email',
+                        'chave' => 'PIX@EXAMPLE.COM',
+                        'ativo' => true,
+                    ],
+                    [
+                        'tipo_chave' => 'telefone',
+                        'chave' => '(65) 99999-1111',
+                        'ativo' => true,
+                    ],
+                ],
+            ]);
+
+        $response->assertOk()
+            ->assertJsonCount(2, 'data')
+            ->assertJsonPath('data.0.tipo_chave', 'email')
+            ->assertJsonPath('data.0.chave', 'pix@example.com')
+            ->assertJsonMissingPath('data.0.principal')
+            ->assertJsonPath('data.1.tipo_chave', 'telefone')
+            ->assertJsonPath('data.1.chave', '65999991111');
+
+        $this->assertDatabaseHas('crm.pessoa_pix', [
+            'pessoa_uuid' => $user->pessoa_uuid,
+            'tipo_chave' => 'email',
+            'chave' => 'pix@example.com',
+        ]);
+        $this->assertDatabaseHas('crm.pessoa_pix', [
+            'pessoa_uuid' => $user->pessoa_uuid,
+            'tipo_chave' => 'telefone',
+            'chave' => '65999991111',
+        ]);
+
+        $listResponse = $this->actingAs($user, 'sanctum')
+            ->getJson('/api/mobile-register-init/me/pix');
+
+        $listResponse->assertOk()
+            ->assertJsonCount(2, 'data')
+            ->assertJsonPath('data.0.chave', 'pix@example.com');
+    }
+
+    public function test_pf_mobile_user_can_update_and_delete_own_pix_keys(): void
+    {
+        $user = $this->makeUserWithProfile(
+            'A',
+            'PF',
+            'Motorista PIX Update',
+            'motorista.pix.update@example.com',
+            '52998224725',
+        );
+
+        $firstPix = PessoaPix::create([
+            'uuid' => (string) Str::uuid(),
+            'pessoa_uuid' => $user->pessoa_uuid,
+            'tipo_chave' => 'email',
+            'chave' => 'antigo@example.com',
+            'principal' => true,
+            'ativo' => true,
+        ]);
+
+        $secondPix = PessoaPix::create([
+            'uuid' => (string) Str::uuid(),
+            'pessoa_uuid' => $user->pessoa_uuid,
+            'tipo_chave' => 'telefone',
+            'chave' => '65999990000',
+            'principal' => false,
+            'ativo' => true,
+        ]);
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->patchJson('/api/mobile-register-init/me/pix', [
+                'pix' => [
+                    [
+                        'uuid' => $firstPix->uuid,
+                        'tipo_chave' => 'cpf',
+                        'chave' => '529.982.247-25',
+                        'ativo' => true,
+                    ],
+                    [
+                        'uuid' => $secondPix->uuid,
+                        'tipo_chave' => 'telefone',
+                        'chave' => '(65) 99999-0000',
+                        'ativo' => true,
+                    ],
+                ],
+            ]);
+
+        $response->assertOk()
+            ->assertJsonCount(2, 'data');
+
+        $this->assertDatabaseHas('crm.pessoa_pix', [
+            'uuid' => $firstPix->uuid,
+            'tipo_chave' => 'cpf',
+            'chave' => '52998224725',
+        ]);
+        $this->assertDatabaseHas('crm.pessoa_pix', [
+            'uuid' => $secondPix->uuid,
+            'tipo_chave' => 'telefone',
+            'chave' => '65999990000',
+        ]);
+
+        $deleteResponse = $this->actingAs($user, 'sanctum')
+            ->patchJson('/api/mobile-register-init/me/pix', [
+                'pix_deleted_uuids' => [$firstPix->uuid],
+            ]);
+
+        $deleteResponse->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.uuid', $secondPix->uuid)
+            ->assertJsonMissingPath('data.0.principal');
+
+        $this->assertSoftDeleted('crm.pessoa_pix', [
+            'uuid' => $firstPix->uuid,
+        ]);
+    }
+
+    public function test_pj_mobile_user_can_manage_pix_keys(): void
+    {
+        $user = $this->makeUserWithProfile(
+            'A',
+            'PJ',
+            'Empresa PIX',
+            'empresa.pix@example.com',
+            '04369329000185',
+            null,
+            null,
+            'device-token-pj',
+            '04369329000185',
+        );
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->patchJson('/api/mobile-register-init/me/pix', [
+                'pix' => [
+                    [
+                        'tipo_chave' => 'email',
+                        'chave' => 'financeiro@empresa.com.br',
+                        'ativo' => true,
+                    ],
+                ],
+            ]);
+
+        $response->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.chave', 'financeiro@empresa.com.br')
+            ->assertJsonMissingPath('data.0.principal');
+    }
+
+    public function test_pending_pf_user_can_access_pix_route_when_middlewares_are_enabled(): void
+    {
+        $this->withMiddleware();
+        $user = $this->makeUserWithProfile(
+            'P',
+            'PF',
+            'Motorista Pendente PIX',
+            'pendente.pix@example.com',
+            '12312312387',
+        );
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->getJson('/api/mobile-register-init/me/pix');
+
+        $response->assertOk()
+            ->assertJsonCount(0, 'data');
     }
 
     public function test_register_pf_creates_user_profile_submission_and_document(): void

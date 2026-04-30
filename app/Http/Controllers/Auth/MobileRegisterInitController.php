@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Actions\Auth\MobileRegisterInit\ListMobileDocumentRequirementsAction;
+use App\Actions\Auth\MobileRegisterInit\ListMyMobileRegisterBankAccountsAction;
+use App\Actions\Auth\MobileRegisterInit\ListMyMobileRegisterPixKeysAction;
 use App\Actions\Auth\MobileRegisterInit\ListMobileRegisterUsersAction;
 use App\Actions\Auth\MobileRegisterInit\CheckMobileRegisterDocumentAction;
 use App\Actions\Auth\MobileRegisterInit\CheckMobileRegisterEmailAction;
@@ -15,6 +17,8 @@ use App\Actions\Auth\MobileRegisterInit\SendMobileRegisterTokenAction;
 use App\Actions\Auth\MobileRegisterInit\ShowMobileRegisterUserAction;
 use App\Actions\Auth\MobileRegisterInit\ShowRejectedMobileRegisterMeAction;
 use App\Actions\Auth\MobileRegisterInit\StoreMobileDocumentRequirementAction;
+use App\Actions\Auth\MobileRegisterInit\SyncMyMobileRegisterBankAccountsAction;
+use App\Actions\Auth\MobileRegisterInit\SyncMyMobileRegisterPixKeysAction;
 use App\Actions\Auth\MobileRegisterInit\UpdateMobileDocumentRequirementAction;
 use App\Actions\Auth\MobileRegisterInit\UploadAdminMobileRegisterDocumentsAction;
 use App\Actions\Auth\MobileRegisterInit\ValidateMobileRegisterTokenAction;
@@ -29,6 +33,8 @@ use App\Http\Requests\Auth\MobileRegisterInit\ResubmitRejectedDocumentsRequest;
 use App\Http\Requests\Auth\MobileRegisterInit\ReviewUserRequest;
 use App\Http\Requests\Auth\MobileRegisterInit\SendTokenRequest;
 use App\Http\Requests\Auth\MobileRegisterInit\StoreDocumentRequirementRequest;
+use App\Http\Requests\Auth\MobileRegisterInit\SyncMyBankAccountsRequest;
+use App\Http\Requests\Auth\MobileRegisterInit\SyncMyPixKeysRequest;
 use App\Http\Requests\Auth\MobileRegisterInit\UpdateDocumentRequirementRequest;
 use App\Http\Requests\Auth\MobileRegisterInit\UploadUserDocumentsRequest;
 use App\Http\Requests\Auth\MobileRegisterInit\ValidateTokenRequest;
@@ -53,6 +59,10 @@ class MobileRegisterInitController extends Controller
         private readonly ReviewMobileRegisterUserAction $reviewUserAction,
         private readonly ShowRejectedMobileRegisterMeAction $showRejectedMeAction,
         private readonly ResubmitRejectedMobileRegisterAction $resubmitRejectedAction,
+        private readonly ListMyMobileRegisterBankAccountsAction $listMyBankAccountsAction,
+        private readonly SyncMyMobileRegisterBankAccountsAction $syncMyBankAccountsAction,
+        private readonly ListMyMobileRegisterPixKeysAction $listMyPixKeysAction,
+        private readonly SyncMyMobileRegisterPixKeysAction $syncMyPixKeysAction,
         private readonly ListMobileDocumentRequirementsAction $listRequirementsAction,
         private readonly StoreMobileDocumentRequirementAction $storeRequirementAction,
         private readonly UpdateMobileDocumentRequirementAction $updateRequirementAction,
@@ -137,6 +147,38 @@ class MobileRegisterInitController extends Controller
         $user = $request->user();
 
         return DataResponse::make($this->resubmitRejectedAction->execute($user, $request->validated(), $request->allFiles()));
+    }
+
+    public function listMyBankAccounts(Request $request)
+    {
+        /** @var \App\Models\User $user */
+        $user = $request->user();
+
+        return DataResponse::make($this->listMyBankAccountsAction->execute($user));
+    }
+
+    public function syncMyBankAccounts(SyncMyBankAccountsRequest $request)
+    {
+        /** @var \App\Models\User $user */
+        $user = $request->user();
+
+        return DataResponse::make($this->syncMyBankAccountsAction->execute($user, $request->validated()));
+    }
+
+    public function listMyPixKeys(Request $request)
+    {
+        /** @var \App\Models\User $user */
+        $user = $request->user();
+
+        return DataResponse::make($this->listMyPixKeysAction->execute($user));
+    }
+
+    public function syncMyPixKeys(SyncMyPixKeysRequest $request)
+    {
+        /** @var \App\Models\User $user */
+        $user = $request->user();
+
+        return DataResponse::make($this->syncMyPixKeysAction->execute($user, $request->validated()));
     }
 
     public function listRequirements(Request $request)

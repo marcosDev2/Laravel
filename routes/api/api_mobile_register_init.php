@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\MobileRegisterInitController;
+use App\Http\Controllers\Shared\BancoController as SharedBancoController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('mobile-register-init')->group(function () {
@@ -14,6 +15,11 @@ Route::prefix('mobile-register-init')->group(function () {
     Route::get('/documentos-requeridos', [MobileRegisterInitController::class, 'listRequirements'])->defaults('skip_permission', true);
 
     Route::middleware('auth:sanctum')->group(function () {
+        Route::get('/bancos', [SharedBancoController::class, 'index'])->defaults('skip_permission', true);
+        Route::get('/me/dados-bancarios', [MobileRegisterInitController::class, 'listMyBankAccounts'])->defaults('skip_permission', true);
+        Route::patch('/me/dados-bancarios', [MobileRegisterInitController::class, 'syncMyBankAccounts'])->defaults('skip_permission', true);
+        Route::get('/me/pix', [MobileRegisterInitController::class, 'listMyPixKeys'])->defaults('skip_permission', true);
+        Route::patch('/me/pix', [MobileRegisterInitController::class, 'syncMyPixKeys'])->defaults('skip_permission', true);
         Route::get('/cadastro-reprovado/me', [MobileRegisterInitController::class, 'showRejectedMe'])->defaults('skip_permission', true);
         Route::post('/cadastro-reprovado/documentos', [MobileRegisterInitController::class, 'resubmitRejected'])->defaults('skip_permission', true);
         Route::post('/diagnostico/whatsapp', [MobileRegisterInitController::class, 'diagnoseWhatsApp'])->defaults('skip_permission', true);
