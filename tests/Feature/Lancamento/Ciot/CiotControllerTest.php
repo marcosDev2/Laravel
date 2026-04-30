@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Lancamento\Ciot;
 
+use App\Models\Logs\IntegracaoAuditoria;
 use App\Models\Logs\SystemLog;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -32,6 +33,7 @@ class CiotControllerTest extends TestCase
         Config::set('database.audit_connection', (string) config('database.default'));
 
         $this->ensureSystemLogsTable();
+        $this->ensureIntegracaoAuditoriasTable();
     }
 
     public function test_store_emits_ciot_via_integration_token_and_persists_aggregate(): void
@@ -121,6 +123,39 @@ class CiotControllerTest extends TestCase
         $this->assertSame('lancamento.ciot.store', $log->new_values['ability_esperada'] ?? null);
         $this->assertSame('bearer_token', $log->new_values['auth_mode_detectado'] ?? null);
         $this->assertSame($contractante['cpf_cnpj'], $log->new_values['body']['cpf_cnpj_emitente'] ?? null);
+
+        $audit = $this->latestIntegrationAudit();
+        $this->assertSame('CIOT', $audit->produto_codigo);
+        $this->assertSame('lancamento.ciot.store', $audit->ability);
+        $this->assertSame('POST', $audit->http_method);
+        $this->assertSame('api/lancamento/ciot', $audit->route);
+        $this->assertSame('bearer_token', $audit->auth_mode);
+        $this->assertSame($token['plain_text_token'], $audit->bearer_token);
+        $this->assertSame($token['uuid'], $audit->integracao_token_uuid);
+        $this->assertSame($lancamentoUuid, $audit->lancamento_uuid);
+        $this->assertSame('success', $audit->final_status);
+        $this->assertSame(201, $audit->http_status);
+        $this->assertSame('Request completed successfully.', $audit->message);
+        $this->assertNotNull($audit->started_at);
+        $this->assertNotNull($audit->finished_at);
+        $this->assertCount(3, $audit->integration_request_json ?? []);
+        $this->assertCount(3, $audit->integration_response_json ?? []);
+        $this->assertSame(
+            'DeclaracaoOperacaoTransporte',
+            $audit->integration_request_json[2]['operation'] ?? null
+        );
+        $this->assertSame(
+            'DeclaracaoOperacaoTransporte',
+            $audit->integration_response_json[2]['operation'] ?? null
+        );
+        $this->assertSame(
+            'PROTOCOLO-123',
+            $audit->integration_response_json[2]['payload']['Protocolo'] ?? null
+        );
+        $this->assertSame(
+            $lancamentoUuid,
+            $audit->api_response_json['data']['lancamento_uuid'] ?? null
+        );
 
         $this->assertDatabaseHas('lancamento.lancamento_detalhado_motorista', [
             'lancamento_uuid' => $lancamentoUuid,
@@ -359,6 +394,24 @@ class CiotControllerTest extends TestCase
         $this->assertDatabaseCount('lancamento.lancamento', 0);
         $this->assertDatabaseCount('lancamento.lancamento_item', 0);
         $this->assertDatabaseCount('lancamento.lancamento_integracao', 0);
+
+        $audit = $this->latestIntegrationAudit();
+        $this->assertSame($token['plain_text_token'], $audit->bearer_token);
+        $this->assertSame($token['uuid'], $audit->integracao_token_uuid);
+        $this->assertSame('error', $audit->final_status);
+        $this->assertSame(422, $audit->http_status);
+        $this->assertSame('Erro de negocio ANTT.', $audit->message);
+        $this->assertSame('App\\Exceptions\\ExternalIntegrationException', $audit->exception_class);
+        $this->assertCount(3, $audit->integration_request_json ?? []);
+        $this->assertCount(3, $audit->integration_response_json ?? []);
+        $this->assertSame(
+            '301',
+            $audit->integration_response_json[2]['payload']['CodigoResposta'] ?? null
+        );
+        $this->assertSame(
+            'Erro de negocio ANTT.',
+            $audit->integration_response_json[2]['payload']['Mensagem'] ?? null
+        );
     }
 
     public function test_store_rejects_revoked_integration_token(): void
@@ -390,6 +443,13 @@ class CiotControllerTest extends TestCase
         $this->assertSame('bearer_token', $log->new_values['auth_mode_detectado'] ?? null);
         $this->assertTrue($log->new_values['has_bearer_token'] ?? false);
         $this->assertStringNotContainsString('token-inexistente', json_encode($log->new_values, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+
+        $audit = $this->latestIntegrationAudit();
+        $this->assertSame('error', $audit->final_status);
+        $this->assertSame(401, $audit->http_status);
+        $this->assertSame('Token invalido.', $audit->message);
+        $this->assertSame('token-inexistente', $audit->bearer_token);
+        $this->assertNull($audit->integracao_token_uuid);
     }
 
     public function test_store_rejects_inactive_integration_token(): void
@@ -423,6 +483,13 @@ class CiotControllerTest extends TestCase
         $log = $this->latestRequestEntryLog();
         $this->assertSame('bearer_token', $log->new_values['auth_mode_detectado'] ?? null);
         $this->assertTrue($log->new_values['has_bearer_token'] ?? false);
+
+        $audit = $this->latestIntegrationAudit();
+        $this->assertSame('error', $audit->final_status);
+        $this->assertSame(403, $audit->http_status);
+        $this->assertSame('Acesso de integracao inativo.', $audit->message);
+        $this->assertSame($token['plain_text_token'], $audit->bearer_token);
+        $this->assertSame($token['uuid'], $audit->integracao_token_uuid);
     }
 
     public function test_store_rejects_invalidated_integration_token(): void
@@ -1148,11 +1215,55 @@ class CiotControllerTest extends TestCase
         });
     }
 
+    private function ensureIntegracaoAuditoriasTable(): void
+    {
+        if (Schema::hasTable('integracao_auditorias')) {
+            return;
+        }
+
+        Schema::create('integracao_auditorias', function (Blueprint $table) {
+            $table->id();
+            $table->uuid('uuid')->unique();
+            $table->string('produto_codigo', 60)->nullable()->index();
+            $table->string('ability', 120)->nullable();
+            $table->string('http_method', 12)->nullable();
+            $table->string('route')->nullable()->index();
+            $table->string('route_name')->nullable();
+            $table->string('ip', 45)->nullable();
+            $table->text('user_agent')->nullable();
+            $table->string('auth_mode', 40)->nullable();
+            $table->text('bearer_token')->nullable();
+            $table->uuid('integracao_token_uuid')->nullable()->index();
+            $table->uuid('user_uuid')->nullable();
+            $table->uuid('lancamento_uuid')->nullable()->index();
+            $table->jsonb('query_params_json')->nullable();
+            $table->jsonb('request_body_json')->nullable();
+            $table->jsonb('integration_request_json')->nullable();
+            $table->jsonb('integration_response_json')->nullable();
+            $table->jsonb('api_response_json')->nullable();
+            $table->string('final_status', 20)->nullable()->index();
+            $table->unsignedSmallInteger('http_status')->nullable();
+            $table->text('message')->nullable();
+            $table->string('exception_class')->nullable();
+            $table->string('protocolo_externo', 120)->nullable();
+            $table->timestamp('started_at')->nullable();
+            $table->timestamp('finished_at')->nullable();
+            $table->timestamps();
+        });
+    }
+
     private function latestRequestEntryLog(): SystemLog
     {
         return SystemLog::query()
             ->where('operation', 'request_entry')
             ->where('table_name', 'lancamento.integracao_request')
+            ->orderByDesc('id')
+            ->firstOrFail();
+    }
+
+    private function latestIntegrationAudit(): IntegracaoAuditoria
+    {
+        return IntegracaoAuditoria::query()
             ->orderByDesc('id')
             ->firstOrFail();
     }

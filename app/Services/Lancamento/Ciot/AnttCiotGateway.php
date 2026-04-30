@@ -2,6 +2,7 @@
 
 namespace App\Services\Lancamento\Ciot;
 
+use App\Exceptions\ExternalIntegrationException;
 use App\DTOs\Lancamento\Ciot\CiotAuthContext;
 use App\DTOs\Lancamento\Ciot\CiotRequestData;
 use App\Services\Lancamento\Ciot\Contracts\CiotGatewayInterface;
@@ -27,28 +28,50 @@ class AnttCiotGateway implements CiotGatewayInterface
 
         $dataDeclaracao = Carbon::now('America/Sao_Paulo');
         $inteiroBase = $this->operationIdGenerator->generate($numeroUnico, $dataDeclaracao);
+        $payload = $this->payloadMapper->mapDeclaracaoOperacaoTransporte(
+            $data,
+            $context,
+            $inteiroBase,
+            $dataDeclaracao->format('Y-m-d H:i:s')
+        );
         $response = $this->client->post(
             'DeclaracaoOperacaoTransporte',
-            $this->payloadMapper->mapDeclaracaoOperacaoTransporte(
-                $data,
-                $context,
-                $inteiroBase,
-                $dataDeclaracao->format('Y-m-d H:i:s')
-            )
+            $payload
         );
 
         if ($response->isContingency()) {
-            throw new HttpException(422, 'ANTT em contingencia para declaracao de CIOT.');
+            throw new ExternalIntegrationException(
+                422,
+                'ANTT em contingencia para declaracao de CIOT.',
+                'DeclaracaoOperacaoTransporte',
+                $payload,
+                $response->payload,
+                $response->httpStatus,
+            );
         }
 
         if (! $response->isDeclaracaoSuccess()) {
-            throw new HttpException(422, $response->messageOr('Falha ao declarar CIOT na ANTT.'));
+            throw new ExternalIntegrationException(
+                422,
+                $response->messageOr('Falha ao declarar CIOT na ANTT.'),
+                'DeclaracaoOperacaoTransporte',
+                $payload,
+                $response->payload,
+                $response->httpStatus,
+            );
         }
 
         $codigoVerificador = $response->codigoVerificador();
 
         if (! filled($codigoVerificador)) {
-            throw new HttpException(422, 'Resposta da ANTT sem CodigoVerificador.');
+            throw new ExternalIntegrationException(
+                422,
+                'Resposta da ANTT sem CodigoVerificador.',
+                'DeclaracaoOperacaoTransporte',
+                $payload,
+                $response->payload,
+                $response->httpStatus,
+            );
         }
 
         return [
