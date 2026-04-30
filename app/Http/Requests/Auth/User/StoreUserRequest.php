@@ -28,7 +28,7 @@ class StoreUserRequest extends FormRequest
             'cpf' => [
                 'required',
                 'string',
-                'cpf',
+                'cpf_cnpj',
                 Rule::unique(config('database.default').'.auth.usuario', 'cpf')->withoutTrashed(),
             ],
             'password' => [
@@ -78,8 +78,9 @@ class StoreUserRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'cpf.required' => 'O CPF é obrigatório.',
-            'cpf.unique' => 'Já existe um usuário cadastrado com esse CPF.',
+            'cpf.required' => 'O CPF/CNPJ é obrigatório.',
+            'cpf.cpf_cnpj' => 'O CPF/CNPJ informado deve ser válido.',
+            'cpf.unique' => 'Já existe um usuário cadastrado com esse CPF/CNPJ.',
             'password.required' => 'A senha é obrigatória.',
             'password.confirmed' => 'A confirmação de senha não confere.',
             'email.required' => 'O e-mail é obrigatório.',

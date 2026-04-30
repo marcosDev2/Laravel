@@ -15,13 +15,23 @@ class EsqueciSenhaRequest extends FormRequest
     {
         $this->merge([
             'cpf' => preg_replace('/\D/', '', (string) $this->input('cpf', '')),
+            'via_app' => $this->boolean('via_app'),
         ]);
     }
 
     public function rules(): array
     {
         return [
-            'cpf' => ['required', 'string', 'cpf'],
+            'cpf' => ['required', 'string', 'cpf_cnpj'],
+            'via_app' => ['sometimes', 'boolean'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'cpf.required' => 'O CPF/CNPJ é obrigatório.',
+            'cpf.cpf_cnpj' => 'O CPF/CNPJ informado deve ser válido.',
         ];
     }
 }

@@ -94,6 +94,30 @@ class MetaWebhookServiceTest extends TestCase
         });
     }
 
+    public function test_send_message_recover_password_posts_expected_payload(): void
+    {
+        config()->set('services.meta_webhook.base_url', 'https://whats.example.com/base');
+        config()->set('services.meta_webhook.jwt_key', 'segredo-meta');
+
+        Http::fake([
+            '*' => Http::response(['ok' => true], 200),
+        ]);
+
+        $response = app(MetaWebhookService::class)->sendMessageRecoverPassword(
+            '5511999999999',
+            'https://app.example.com/redefinir-senha?token=abc123'
+        );
+
+        $this->assertTrue($response->successful());
+
+        Http::assertSent(function (Request $request): bool {
+            return $request->url() === 'https://whats.example.com/base/sendMessageRecoverPassword'
+                && $request->method() === 'POST'
+                && $request['to'] === '5511999999999'
+                && $request['link'] === 'https://app.example.com/redefinir-senha?token=abc123';
+        });
+    }
+
     public function test_post_throws_when_provider_returns_http_error(): void
     {
         config()->set('services.meta_webhook.base_url', 'https://whats.example.com/base');

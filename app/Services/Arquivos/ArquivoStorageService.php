@@ -86,6 +86,15 @@ class ArquivoStorageService
         return Storage::disk($disk)->download($path, $downloadName);
     }
 
+    public function streamInline(string $disk, string $path, string $displayName): StreamedResponse
+    {
+        if (!Storage::disk($disk)->exists($path)) {
+            throw new StorageWriteException('Arquivo não encontrado no disco informado.');
+        }
+
+        return Storage::disk($disk)->response($path, $displayName);
+    }
+
     private function ensureUploadedFileIsValid(UploadedFile $file): void
     {
         if (!$file->isValid()) {

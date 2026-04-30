@@ -26,6 +26,7 @@ class RegisterMobileRegisterUserAction
     public function execute(array $data, array $files, string $tipoPessoa): array
     {
         $cpf = preg_replace('/\D/', '', (string) $data['cpf']);
+        $documentoPessoa = $cpf;
         $email = mb_strtolower(trim((string) $data['email']));
         $nome = trim((string) $data['nome_completo']);
         $celular = preg_replace('/\D/', '', (string) $data['celular']);
@@ -40,6 +41,26 @@ class RegisterMobileRegisterUserAction
         if ($this->repository->findUserByCpfOrEmail($cpf, $email)) {
             throw ValidationException::withMessages([
                 'cpf' => ['Já existe usuário cadastrado com este CPF ou e-mail.'],
+            ]);
+        }
+
+        if ($this->repository->findProfileByDocument($documentoPessoa)) {
+            throw ValidationException::withMessages([
+                'cpf' => ['Já existe cadastro mobile para este CPF/CNPJ.'],
+            ]);
+        }
+
+        $existingPessoa = $this->repository->findPessoaByCpfCnpj($documentoPessoa);
+
+        if ($existingPessoa && $tipoPessoa === 'PF') {
+            throw ValidationException::withMessages([
+                'cpf' => ['Já existe uma pessoa cadastrada com este CPF.'],
+            ]);
+        }
+
+        if ($existingPessoa && $tipoPessoa === 'PJ' && $existingPessoa->pf_pj !== 'PJ') {
+            throw ValidationException::withMessages([
+                'cpf' => ['O documento informado já pertence a uma pessoa física cadastrada.'],
             ]);
         }
 
@@ -61,27 +82,31 @@ class RegisterMobileRegisterUserAction
         $storedFiles = [];
 
         try {
-            $result = DB::transaction(function () use ($cpf, $email, $nome, $celular, $data, $tipoPessoa, $requirements, $normalizedFiles, &$storedFiles): array {
-                $pessoa = $this->repository->createPessoa([
-                    'uuid' => (string) Str::uuid(),
-                    'internacional' => false,
-                    'ruc' => null,
-                    'cpf_cnpj' => $cpf,
-                    'pf_pj' => $tipoPessoa,
-                    'nome' => $nome,
-                    'cliente' => false,
-                    'fornecedor' => false,
-                    'frota' => false,
-                    'motorista' => false,
-                    'transportadora' => false,
-                    'posto' => false,
-                    'prospect' => false,
-                    'socio' => false,
-                    'empresa' => false,
-                    'ativo' => true,
-                ]);
+            $result = DB::transaction(function () use ($cpf, $documentoPessoa, $email, $nome, $celular, $data, $tipoPessoa, $requirements, $normalizedFiles, $existingPessoa, &$storedFiles): array {
+                $pessoa = $existingPessoa;
 
-                if ($tipoPessoa === 'PF') {
+                if (! $pessoa) {
+                    $pessoa = $this->repository->createPessoa([
+                        'uuid' => (string) Str::uuid(),
+                        'internacional' => false,
+                        'ruc' => null,
+                        'cpf_cnpj' => $documentoPessoa,
+                        'pf_pj' => $tipoPessoa,
+                        'nome' => $nome,
+                        'cliente' => false,
+                        'fornecedor' => false,
+                        'frota' => false,
+                        'motorista' => false,
+                        'transportadora' => false,
+                        'posto' => false,
+                        'prospect' => false,
+                        'socio' => false,
+                        'empresa' => false,
+                        'ativo' => true,
+                    ]);
+                }
+
+                if ($tipoPessoa === 'PF' && ! $existingPessoa) {
                     $this->repository->createPessoaFisica([
                         'uuid' => (string) Str::uuid(),
                         'pessoa_uuid' => $pessoa->uuid,
@@ -89,29 +114,35 @@ class RegisterMobileRegisterUserAction
                 }
 
                 if ($tipoPessoa === 'PJ') {
-                    $this->repository->createPessoaJuridica([
-                        'uuid' => (string) Str::uuid(),
-                        'pessoa_uuid' => $pessoa->uuid,
-                    ]);
+                    $pessoa->loadMissing('juridica');
+
+                    if (! $pessoa->juridica) {
+                        $this->repository->createPessoaJuridica([
+                            'uuid' => (string) Str::uuid(),
+                            'pessoa_uuid' => $pessoa->uuid,
+                        ]);
+                    }
                 }
 
-                $this->repository->createTelefone([
-                    'uuid' => (string) Str::uuid(),
-                    'pessoa_uuid' => $pessoa->uuid,
-                    'tipo' => 'CELULAR',
-                    'telefone' => $celular,
-                    'principal' => true,
-                    'ativo' => true,
-                ]);
+                if (! $existingPessoa) {
+                    $this->repository->createTelefone([
+                        'uuid' => (string) Str::uuid(),
+                        'pessoa_uuid' => $pessoa->uuid,
+                        'tipo' => 'CELULAR',
+                        'telefone' => $celular,
+                        'principal' => true,
+                        'ativo' => true,
+                    ]);
 
-                $this->repository->createEmail([
-                    'uuid' => (string) Str::uuid(),
-                    'pessoa_uuid' => $pessoa->uuid,
-                    'tipo' => 'PESSOAL',
-                    'email' => $email,
-                    'principal' => true,
-                    'ativo' => true,
-                ]);
+                    $this->repository->createEmail([
+                        'uuid' => (string) Str::uuid(),
+                        'pessoa_uuid' => $pessoa->uuid,
+                        'tipo' => 'PESSOAL',
+                        'email' => $email,
+                        'principal' => true,
+                        'ativo' => true,
+                    ]);
+                }
 
                 $user = $this->repository->createUser([
                     'cpf' => $cpf,
@@ -142,7 +173,7 @@ class RegisterMobileRegisterUserAction
                 $requirementsByKey = $requirements->keyBy('chave');
 
                 foreach ($normalizedFiles as $key => $file) {
-                    $stored = $this->storageService->store($tipoPessoa, $cpf, $key, $file);
+                    $stored = $this->storageService->store($tipoPessoa, $documentoPessoa, $key, $file);
                     $storedFiles[] = $stored;
 
                     $requirement = $requirementsByKey->get($key);

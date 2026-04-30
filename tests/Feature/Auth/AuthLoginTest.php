@@ -60,6 +60,28 @@ class AuthLoginTest extends TestCase
             ->assertCookie('refresh_token');
     }
 
+    public function test_login_with_valid_cnpj_returns_success(): void
+    {
+        User::create([
+            'id' => (string) Str::uuid(),
+            'cpf' => '04369329000185',
+            'senha' => Hash::make('Senha@123'),
+            'email' => 'pj-login@example.com',
+            'nome' => 'Usuario PJ',
+            'status' => true,
+        ]);
+
+        $response = $this->postJson('/api/auth/login', [
+            'cpf' => '04.369.329/0001-85',
+            'password' => 'Senha@123',
+        ]);
+
+        $response->assertStatus(200)
+            ->assertJson(['token_type' => 'Bearer'])
+            ->assertCookie('access_token')
+            ->assertCookie('refresh_token');
+    }
+
     public function test_login_with_invalid_password_returns_unauthorized(): void
     {
         User::create([

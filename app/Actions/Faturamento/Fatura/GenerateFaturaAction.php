@@ -12,6 +12,7 @@ use App\Repositories\Faturamento\LancamentoItemRepository;
 use App\Repositories\Faturamento\OperacaoRepository;
 use App\Repositories\Faturamento\ParametroFaturaRepository;
 use App\Services\Faturamento\ParametroFaturaFinanceiroValidator;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -188,7 +189,7 @@ class GenerateFaturaAction
                         'pessoa_uuid' => $parametro->pessoa_uuid,
                         'produto_servicos_uuid' => $parametro->produto_servicos_uuid,
                         'tipo' => $rule['tipo'],
-                        'erro' => $exception->getMessage(),
+                        'erro' => $this->resolvePublicErrorMessage($exception, $rule['tipo']),
                     ];
                 }
             }
@@ -439,5 +440,20 @@ class GenerateFaturaAction
     private function sumMoney(string $current, string $addition): string
     {
         return number_format((float) $current + (float) $addition, 2, '.', '');
+    }
+
+    private function resolvePublicErrorMessage(Throwable $exception, string $tipo): string
+    {
+        if ($exception instanceof QueryException) {
+            if (($exception->errorInfo[0] ?? null) === '23505') {
+                return $tipo === 'CONSUMO'
+                    ? 'Ja existem itens de faturamento vinculados para uma ou mais operacoes selecionadas.'
+                    : 'Ja existem itens de faturamento vinculados para um ou mais lancamentos selecionados.';
+            }
+
+            return 'Erro ao persistir faturamento.';
+        }
+
+        return $exception->getMessage();
     }
 }

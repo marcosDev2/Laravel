@@ -17,6 +17,7 @@ class PessoaRepository
                 'grupoEmpresarial',
                 'classificacao',
                 'regiao',
+                'juridica',
                 'telefones',
                 'emails',
             ])

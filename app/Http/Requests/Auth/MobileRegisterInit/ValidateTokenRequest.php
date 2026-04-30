@@ -22,8 +22,16 @@ class ValidateTokenRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'cpf' => ['required', 'string', 'cpf'],
+            'cpf' => ['required', 'string', 'cpf_cnpj'],
             'token' => ['required', 'digits:6'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'cpf.required' => 'O CPF/CNPJ e obrigatorio.',
+            'cpf.cpf_cnpj' => 'O CPF/CNPJ informado deve ser valido.',
         ];
     }
 }

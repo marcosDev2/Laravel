@@ -142,7 +142,37 @@ Resposta:
 
 ### `POST /api/mobile-register-init/pessoa-juridica/cadastro`
 
-Mesmo contrato da rota PF, mudando o tipo interno para `PJ`.
+Content-Type:
+
+- `multipart/form-data`
+
+Campos:
+
+- `json`: string JSON com `cpf`, `nome_completo`, `email`, `celular`, `senha`, `aceitou_termos`
+- `cpf`: documento do cadastro PJ no mesmo campo do contrato legado
+- `fcm_token`: opcional dentro do JSON
+- arquivos dinamicos com a chave configurada em `auth.mobile_document_requirements`
+
+Exemplo:
+
+```json
+{
+  "cpf": "04369329000185",
+  "nome_completo": "Empresa App",
+  "email": "empresa@app.com",
+  "celular": "65999994444",
+  "senha": "Senha@123",
+  "aceitou_termos": true,
+  "fcm_token": "fcm-device-token"
+}
+```
+
+Regras do baseline:
+
+- no fluxo PJ, o `cpf` do payload pode ser CNPJ
+- `auth.usuario.cpf` agora aceita CPF ou CNPJ
+- a pessoa juridica do CRM e identificada pelo mesmo documento informado no campo `cpf`
+- se a PJ ja existir no CRM e ainda nao tiver cadastro mobile, a rota reaproveita a mesma `pessoa`
 
 ### `GET /api/mobile-register-init/documentos-requeridos`
 
@@ -164,6 +194,112 @@ Resposta por item:
 ## Rotas autenticadas
 
 Todas as rotas abaixo exigem `auth:sanctum`.
+
+### `GET /api/mobile-register-init/bancos`
+
+Disponivel para o app autenticado sem exigencia de permissao de rota.
+
+Uso:
+
+- alimentar seletor/autocomplete de banco no fluxo mobile
+
+Query suportada:
+
+- `q`
+- `per_page`
+
+Resposta paginada por item:
+
+- `uuid`
+- `codigo`
+- `nome`
+- `ativo`
+
+### `GET /api/mobile-register-init/me/dados-bancarios`
+
+Disponivel para cadastro mobile PF e PJ do app.
+
+Resposta por item:
+
+- `uuid`
+- `banco_uuid`
+- `banco`
+- `agencia`
+- `conta`
+- `tipo_conta`
+- `ativo`
+- `created_at`
+- `updated_at`
+
+### `PATCH /api/mobile-register-init/me/dados-bancarios`
+
+Body JSON:
+
+```json
+{
+  "dados_bancarios": [
+    {
+      "uuid": "opcional-em-update",
+      "banco_uuid": "uuid-do-banco",
+      "agencia": "1234",
+      "conta": "56789-0",
+      "tipo_conta": "corrente",
+      "ativo": true
+    }
+  ],
+  "dados_bancarios_deleted_uuids": [
+    "uuid-opcional"
+  ]
+}
+```
+
+Regras do baseline:
+
+- disponivel para cadastro mobile PF e PJ
+- opera sempre sobre a `pessoa` vinculada ao usuario autenticado
+- nao aceita editar ou remover contas bancarias de outra pessoa
+
+### `GET /api/mobile-register-init/me/pix`
+
+Disponivel para cadastro mobile PF e PJ do app.
+
+Resposta por item:
+
+- `uuid`
+- `tipo_chave`
+- `chave`
+- `ativo`
+- `observacao`
+- `created_at`
+- `updated_at`
+
+### `PATCH /api/mobile-register-init/me/pix`
+
+Body JSON:
+
+```json
+{
+  "pix": [
+    {
+      "uuid": "opcional-em-update",
+      "tipo_chave": "cpf|cnpj|email|telefone|aleatoria",
+      "chave": "valor-da-chave",
+      "ativo": true,
+      "observacao": "texto opcional"
+    }
+  ],
+  "pix_deleted_uuids": [
+    "uuid-opcional"
+  ]
+}
+```
+
+Regras do baseline:
+
+- disponivel para cadastro mobile PF e PJ
+- opera sempre sobre a `pessoa` vinculada ao usuario autenticado
+- normaliza CPF, CNPJ, e-mail e telefone antes de salvar
+- nao aceita editar ou remover chaves PIX de outra pessoa
 
 ### `GET /api/mobile-register-init/cadastro-reprovado/me`
 

@@ -20,7 +20,8 @@ class ConferenciaProdutoServicoSchemaRegressionTest extends TestCase
 
         $response = $this->getJson('/api/faturamento/conferencia');
 
-        $response->assertOk();
+        $response->assertOk()
+            ->assertJsonStructure(['data', 'meta', 'links', 'resumo_periodo']);
 
         $lancamentos = $this->extractLancamentos($response->json('data'));
 
