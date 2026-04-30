@@ -12,8 +12,15 @@ class CiotSchemaMigrationTest extends TestCase
 
     public function test_ciot_persistence_uses_generic_integration_table(): void
     {
+        $this->assertTrue(Schema::hasColumn('lancamento.lancamento', 'numero_unico'));
         $this->assertTrue(Schema::hasTable('lancamento.lancamento_integracao'));
+        $this->assertTrue(Schema::hasTable('lancamento.lancamento_detalhado_contratante'));
         $this->assertFalse(Schema::hasTable('lancamento.lancamento_detalhado_ciot'));
+        $this->assertFalse(Schema::hasColumn('lancamento.lancamento_integracao', 'integracao_acesso_uuid'));
+        $this->assertFalse(Schema::hasColumn('lancamento.lancamento_integracao', 'contratante_transportadora_uuid'));
+        $this->assertFalse(Schema::hasColumn('lancamento.lancamento_integracao', 'contratante_rntrc'));
+        $this->assertFalse(Schema::hasColumn('lancamento.lancamento_integracao', 'numero_integracao'));
+        $this->assertFalse(Schema::hasColumn('lancamento.lancamento_integracao', 'numero_base_integracao'));
         $this->assertTrue(Schema::hasColumn('lancamento.lancamento_integracao', 'integracao_token_uuid'));
     }
 
@@ -21,5 +28,7 @@ class CiotSchemaMigrationTest extends TestCase
     {
         $this->assertTrue(Schema::hasTable('lancamento.integracao_tokens'));
         $this->assertTrue(Schema::hasTable('lancamento.integracao_token_produtos'));
+        $this->assertFalse(Schema::hasTable('lancamento.integracao_acesso'));
+        $this->assertFalse(Schema::hasTable('lancamento.integracao_acesso_emitente'));
     }
 }

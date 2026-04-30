@@ -8,6 +8,7 @@ use App\Services\Lancamento\Ciot\Contracts\LimiteFinanceiroGatewayInterface;
 use App\Services\Lancamento\Ciot\AnttCiotGateway;
 use App\Services\Lancamento\Ciot\AnttGateway;
 use App\Services\Lancamento\Ciot\NullLimiteFinanceiroGateway;
+use App\Services\Lancamento\IntegrationAuditContext;
 use App\Models\Auth\PersonalAccessToken;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -22,6 +23,7 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->scoped(IntegrationAuditContext::class);
         $this->app->singleton(AnttGatewayInterface::class, AnttGateway::class);
         $this->app->singleton(CiotGatewayInterface::class, AnttCiotGateway::class);
         $this->app->singleton(LimiteFinanceiroGatewayInterface::class, NullLimiteFinanceiroGateway::class);

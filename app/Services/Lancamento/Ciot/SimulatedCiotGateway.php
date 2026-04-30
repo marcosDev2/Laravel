@@ -5,15 +5,21 @@ namespace App\Services\Lancamento\Ciot;
 use App\DTOs\Lancamento\Ciot\CiotAuthContext;
 use App\DTOs\Lancamento\Ciot\CiotRequestData;
 use App\Services\Lancamento\Ciot\Contracts\CiotGatewayInterface;
+use App\Services\Lancamento\Ciot\Support\AnttOperationIdGenerator;
 
 class SimulatedCiotGateway implements CiotGatewayInterface
 {
-    public function emitir(CiotRequestData $data, CiotAuthContext $context): array
+    public function __construct(
+        private readonly AnttOperationIdGenerator $operationIdGenerator,
+    ) {
+    }
+
+    public function emitir(CiotRequestData $data, CiotAuthContext $context, int $numeroUnico): array
     {
-        $seed = ($context->integracaoAcessoUuid ?? '').'|'.$data->documentoNumero.'|'.$data->documentoSerie.'|'.$data->tipoViagem;
+        $seed = $numeroUnico.'|'.$context->integracaoTokenUuid.'|'.$data->documentoNumero.'|'.$data->documentoSerie.'|'.$data->tipoViagem;
         $hash = preg_replace('/\D/', '', hash('sha256', $seed)) ?: '0';
-        $numero = substr(str_pad($hash, 12, '0'), 0, 12);
-        $inteiroBase = substr(str_pad(strrev($hash), 10, '0'), 0, 10);
+        $inteiroBase = $this->operationIdGenerator->generate($numeroUnico);
+        $numero = $inteiroBase.substr(str_pad($hash, 4, '0'), 0, 4);
         $tipoOperacao = $data->tipoViagem === 3 ? 'TAC_AGREGADO' : 'PADRAO';
 
         return [

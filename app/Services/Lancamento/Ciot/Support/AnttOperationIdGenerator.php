@@ -7,7 +7,7 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class AnttOperationIdGenerator
 {
-    public function generate(?CarbonInterface $dataDeclaracao = null): string
+    public function generate(int $numeroUnico, ?CarbonInterface $dataDeclaracao = null): string
     {
         $codigoIpef = preg_replace('/\D/', '', (string) config('services.antt.ciot_ipef_codigo'));
 
@@ -22,11 +22,26 @@ class AnttOperationIdGenerator
             throw new HttpException(500, 'Configuracao do sequencial do CIOT invalida.');
         }
 
-        $sequencial = str_pad((string) random_int(0, 999999999), 9, '0', STR_PAD_LEFT);
-        $anoDeclaracao = (string) ($dataDeclaracao?->setTimezone('America/Sao_Paulo')->format('y') ?? now('America/Sao_Paulo')->format('y'));
+        $sequencial = $this->resolveSequencial($numeroUnico, $sequencialDigitos);
+        $anoDeclaracao = (string) ($dataDeclaracao?->setTimezone('America/Sao_Paulo')->format('Y') ?? now('America/Sao_Paulo')->format('Y'));
         $dv = $this->calculateLuhnDigit($anoDeclaracao, $codigoIpef, $sequencial);
 
         return $codigoIpef.$dv.$sequencial;
+    }
+
+    private function resolveSequencial(int $numeroUnico, int $sequencialDigitos): string
+    {
+        if ($numeroUnico <= 0) {
+            throw new HttpException(500, 'Numero unico do lancamento invalido para gerar o CIOT.');
+        }
+
+        $sequencial = (string) $numeroUnico;
+
+        if (strlen($sequencial) > $sequencialDigitos) {
+            throw new HttpException(500, 'Numero unico do lancamento excede o limite do sequencial do CIOT.');
+        }
+
+        return str_pad($sequencial, $sequencialDigitos, '0', STR_PAD_LEFT);
     }
 
     private function calculateLuhnDigit(string $anoDeclaracao, string $codigoIpef, string $sequencial): string

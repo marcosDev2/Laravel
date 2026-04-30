@@ -2,527 +2,10 @@
   "info": {
     "_postman_id": "6c8b39d7-9152-4f64-87d0-5b2d7b2a7c41",
     "name": "Lancamento CIOT",
-    "description": "Colecao do fluxo CIOT. Na emissao, apenas a transportadora emitente vinculada ao token/acesso possui vinculo interno com crm.pessoa; contratado, motorista e demais participantes sao enviados como dados declarativos do payload.",
+    "description": "Colecao do fluxo atual de emissao e consulta externa de CIOT com token central de integracao.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
-    {
-      "name": "Integracao Acessos (Sanctum)",
-      "item": [
-        {
-          "name": "Listar Acessos",
-          "request": {
-            "method": "GET",
-            "description": "Lista os acessos de integracao do modulo de lancamento.\n\nErros comuns:\n- 401 Unauthorized: token Sanctum ausente ou invalido.",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{sanctum_token}}"
-              },
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{url_api}}/lancamento/integracao-acessos?per_page=20",
-              "host": [
-                "{{url_api}}"
-              ],
-              "path": [
-                "lancamento",
-                "integracao-acessos"
-              ],
-              "query": [
-                {
-                  "key": "per_page",
-                  "value": "20"
-                }
-              ]
-            }
-          },
-          "response": [
-            {
-              "name": "401 Unauthorized",
-              "originalRequest": {
-                "method": "GET",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json"
-                  }
-                ],
-                "url": {
-                  "raw": "{{url_api}}/lancamento/integracao-acessos?per_page=20",
-                  "host": [
-                    "{{url_api}}"
-                  ],
-                  "path": [
-                    "lancamento",
-                    "integracao-acessos"
-                  ],
-                  "query": [
-                    {
-                      "key": "per_page",
-                      "value": "20"
-                    }
-                  ]
-                }
-              },
-              "status": "Unauthorized",
-              "code": 401,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"message\": \"Unauthenticated.\"\n}"
-            }
-          ]
-        },
-        {
-          "name": "Criar Acesso",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "const json = pm.response.json();",
-                  "const data = json.data || {};",
-                  "if (data.uuid) pm.collectionVariables.set('integracao_acesso_uuid', data.uuid);",
-                  "if (data.access_token) pm.collectionVariables.set('integracao_access_token', data.access_token);"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "description": "Cria um acesso interno de integracao para um produto, hoje com foco em `CIOT`.\n\nCampos principais:\n- `pessoa_uuid`: identificador canonico da transportadora em `crm.transportadora.pessoa_uuid`\n- `emitente_uuids`: lista com exatamente 1 emitente autorizado\n- `parametros.contratante_rntrc`: obrigatorio para `CIOT`\n\nErros comuns:\n- 401 Unauthorized: token Sanctum ausente ou invalido\n- 422 Unprocessable Entity: `Ja existe acesso de integracao para a transportadora e produto informados.`\n- 422 Unprocessable Entity: `O parametro 'contratante_rntrc' e obrigatorio para o produto CIOT.`\n- 422 Unprocessable Entity: `O parametro 'contratante_rntrc' e invalido.`\n- 422 Unprocessable Entity: `Somente um emitente e permitido por produto e transportadora.`",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{sanctum_token}}"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"pessoa_uuid\": \"{{pessoa_uuid_transportadora}}\",\n  \"produto_codigo\": \"CIOT\",\n  \"emitente_uuids\": [\n    \"{{emitente_pessoa_uuid}}\"\n  ],\n  \"parametros\": {\n    \"contratante_rntrc\": \"{{ciot_contratante_rntrc}}\"\n  },\n  \"ativo\": true\n}"
-            },
-            "url": {
-              "raw": "{{url_api}}/lancamento/integracao-acessos",
-              "host": [
-                "{{url_api}}"
-              ],
-              "path": [
-                "lancamento",
-                "integracao-acessos"
-              ]
-            }
-          },
-          "response": [
-            {
-              "name": "422 Duplicidade por Pessoa + Produto",
-              "originalRequest": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Authorization",
-                    "value": "Bearer {{sanctum_token}}"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  },
-                  {
-                    "key": "Accept",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"pessoa_uuid\": \"{{pessoa_uuid_transportadora}}\",\n  \"produto_codigo\": \"CIOT\",\n  \"emitente_uuids\": [\n    \"{{emitente_pessoa_uuid}}\"\n  ],\n  \"parametros\": {\n    \"contratante_rntrc\": \"{{ciot_contratante_rntrc}}\"\n  }\n}"
-                },
-                "url": {
-                  "raw": "{{url_api}}/lancamento/integracao-acessos",
-                  "host": [
-                    "{{url_api}}"
-                  ],
-                  "path": [
-                    "lancamento",
-                    "integracao-acessos"
-                  ]
-                }
-              },
-              "status": "Unprocessable Entity",
-              "code": 422,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"message\": \"Ja existe acesso de integracao para a transportadora e produto informados.\"\n}"
-            },
-            {
-              "name": "422 Emitente Invalido",
-              "originalRequest": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Authorization",
-                    "value": "Bearer {{sanctum_token}}"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  },
-                  {
-                    "key": "Accept",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"pessoa_uuid\": \"{{pessoa_uuid_transportadora}}\",\n  \"produto_codigo\": \"CIOT\",\n  \"emitente_uuids\": [\n    \"uuid-a\",\n    \"uuid-b\"\n  ],\n  \"parametros\": {\n    \"contratante_rntrc\": \"{{ciot_contratante_rntrc}}\"\n  }\n}"
-                },
-                "url": {
-                  "raw": "{{url_api}}/lancamento/integracao-acessos",
-                  "host": [
-                    "{{url_api}}"
-                  ],
-                  "path": [
-                    "lancamento",
-                    "integracao-acessos"
-                  ]
-                }
-              },
-              "status": "Unprocessable Entity",
-              "code": 422,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"message\": \"The given data was invalid.\",\n  \"errors\": {\n    \"emitente_uuids\": [\n      \"Somente um emitente e permitido por produto e transportadora.\"\n    ]\n  }\n}"
-            }
-          ]
-        },
-        {
-          "name": "Detalhar Acesso",
-          "request": {
-            "method": "GET",
-            "description": "Retorna um acesso de integracao pelo `uuid`.\n\nErros comuns:\n- 401 Unauthorized: token Sanctum ausente ou invalido\n- 404 Not Found: acesso inexistente para o `uuid` informado.",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{sanctum_token}}"
-              },
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{url_api}}/lancamento/integracao-acessos/{{integracao_acesso_uuid}}",
-              "host": [
-                "{{url_api}}"
-              ],
-              "path": [
-                "lancamento",
-                "integracao-acessos",
-                "{{integracao_acesso_uuid}}"
-              ]
-            }
-          },
-          "response": [
-            {
-              "name": "404 Not Found",
-              "originalRequest": {
-                "method": "GET",
-                "header": [
-                  {
-                    "key": "Authorization",
-                    "value": "Bearer {{sanctum_token}}"
-                  },
-                  {
-                    "key": "Accept",
-                    "value": "application/json"
-                  }
-                ],
-                "url": {
-                  "raw": "{{url_api}}/lancamento/integracao-acessos/{{integracao_acesso_uuid}}",
-                  "host": [
-                    "{{url_api}}"
-                  ],
-                  "path": [
-                    "lancamento",
-                    "integracao-acessos",
-                    "{{integracao_acesso_uuid}}"
-                  ]
-                }
-              },
-              "status": "Not Found",
-              "code": 404,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"message\": \"No query results for model [App\\\\Models\\\\Lancamento\\\\IntegracaoAcesso].\"\n}"
-            }
-          ]
-        },
-        {
-          "name": "Atualizar Acesso",
-          "request": {
-            "method": "PATCH",
-            "description": "Atualiza um acesso existente. So permite alterar `ativo`, `parametros` e `emitente_uuids`.\n\nErros comuns:\n- 401 Unauthorized: token Sanctum ausente ou invalido\n- 404 Not Found: acesso inexistente para o `uuid` informado\n- 422 Unprocessable Entity: `Nao e permitido alterar a transportadora do acesso.`\n- 422 Unprocessable Entity: `Nao e permitido alterar o produto do acesso.`\n- 422 Unprocessable Entity: `O parametro 'contratante_rntrc' e obrigatorio para o produto CIOT.`\n- 422 Unprocessable Entity: `O parametro 'contratante_rntrc' e invalido.`\n- 422 Unprocessable Entity: `Somente um emitente e permitido por produto e transportadora.`",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{sanctum_token}}"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"parametros\": {\n    \"contratante_rntrc\": \"{{ciot_contratante_rntrc}}\"\n  },\n  \"ativo\": true\n}"
-            },
-            "url": {
-              "raw": "{{url_api}}/lancamento/integracao-acessos/{{integracao_acesso_uuid}}",
-              "host": [
-                "{{url_api}}"
-              ],
-              "path": [
-                "lancamento",
-                "integracao-acessos",
-                "{{integracao_acesso_uuid}}"
-              ]
-            }
-          },
-          "response": [
-            {
-              "name": "422 Alteracao de Transportadora Bloqueada",
-              "originalRequest": {
-                "method": "PATCH",
-                "header": [
-                  {
-                    "key": "Authorization",
-                    "value": "Bearer {{sanctum_token}}"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  },
-                  {
-                    "key": "Accept",
-                    "value": "application/json"
-                  }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"pessoa_uuid\": \"outro-uuid\"\n}"
-                },
-                "url": {
-                  "raw": "{{url_api}}/lancamento/integracao-acessos/{{integracao_acesso_uuid}}",
-                  "host": [
-                    "{{url_api}}"
-                  ],
-                  "path": [
-                    "lancamento",
-                    "integracao-acessos",
-                    "{{integracao_acesso_uuid}}"
-                  ]
-                }
-              },
-              "status": "Unprocessable Entity",
-              "code": 422,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"message\": \"Nao e permitido alterar a transportadora do acesso.\"\n}"
-            }
-          ]
-        },
-        {
-          "name": "Gerar Token",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "const json = pm.response.json();",
-                  "const data = json.data || {};",
-                  "if (data.access_token) pm.collectionVariables.set('integracao_access_token', data.access_token);",
-                  "if (data.integracao_acesso_uuid) pm.collectionVariables.set('integracao_acesso_uuid', data.integracao_acesso_uuid);"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "description": "Gera ou rotaciona o token legado do acesso de integracao.\n\nErros comuns:\n- 401 Unauthorized: token Sanctum ausente ou invalido\n- 404 Not Found: acesso inexistente para o `uuid` informado\n- 422 Unprocessable Entity: `Acesso de integracao inativo.`",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{sanctum_token}}"
-              },
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{url_api}}/lancamento/integracao-acessos/{{integracao_acesso_uuid}}/gerar-token",
-              "host": [
-                "{{url_api}}"
-              ],
-              "path": [
-                "lancamento",
-                "integracao-acessos",
-                "{{integracao_acesso_uuid}}",
-                "gerar-token"
-              ]
-            }
-          },
-          "response": [
-            {
-              "name": "422 Acesso Inativo",
-              "originalRequest": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Authorization",
-                    "value": "Bearer {{sanctum_token}}"
-                  },
-                  {
-                    "key": "Accept",
-                    "value": "application/json"
-                  }
-                ],
-                "url": {
-                  "raw": "{{url_api}}/lancamento/integracao-acessos/{{integracao_acesso_uuid}}/gerar-token",
-                  "host": [
-                    "{{url_api}}"
-                  ],
-                  "path": [
-                    "lancamento",
-                    "integracao-acessos",
-                    "{{integracao_acesso_uuid}}",
-                    "gerar-token"
-                  ]
-                }
-              },
-              "status": "Unprocessable Entity",
-              "code": 422,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"message\": \"Acesso de integracao inativo.\"\n}"
-            }
-          ]
-        },
-        {
-          "name": "Inativar Acesso",
-          "request": {
-            "method": "DELETE",
-            "description": "Inativa um acesso de integracao e revoga seus tokens.\n\nErros comuns:\n- 401 Unauthorized: token Sanctum ausente ou invalido\n- 404 Not Found: acesso inexistente para o `uuid` informado.",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{sanctum_token}}"
-              },
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{url_api}}/lancamento/integracao-acessos/{{integracao_acesso_uuid}}",
-              "host": [
-                "{{url_api}}"
-              ],
-              "path": [
-                "lancamento",
-                "integracao-acessos",
-                "{{integracao_acesso_uuid}}"
-              ]
-            }
-          },
-          "response": [
-            {
-              "name": "404 Not Found",
-              "originalRequest": {
-                "method": "DELETE",
-                "header": [
-                  {
-                    "key": "Authorization",
-                    "value": "Bearer {{sanctum_token}}"
-                  },
-                  {
-                    "key": "Accept",
-                    "value": "application/json"
-                  }
-                ],
-                "url": {
-                  "raw": "{{url_api}}/lancamento/integracao-acessos/{{integracao_acesso_uuid}}",
-                  "host": [
-                    "{{url_api}}"
-                  ],
-                  "path": [
-                    "lancamento",
-                    "integracao-acessos",
-                    "{{integracao_acesso_uuid}}"
-                  ]
-                }
-              },
-              "status": "Not Found",
-              "code": 404,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"message\": \"No query results for model [App\\\\Models\\\\Lancamento\\\\IntegracaoAcesso].\"\n}"
-            }
-          ]
-        }
-      ]
-    },
     {
       "name": "Integracao Tokens (Sanctum)",
       "item": [
@@ -670,64 +153,6 @@
       "name": "CIOT",
       "item": [
         {
-          "name": "Emitir Tipo 1 (Sanctum)",
-          "event": [
-            {
-              "listen": "prerequest",
-              "script": {
-                "exec": [
-                  "pm.collectionVariables.set('ciot_documento_numero', String(Date.now()).slice(-8));"
-                ],
-                "type": "text/javascript"
-              }
-            },
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "const json = pm.response.json();",
-                  "const data = json.data || {};",
-                  "if (data.lancamento_uuid) pm.collectionVariables.set('lancamento_uuid', data.lancamento_uuid);",
-                  "if (data.ciot_numero) pm.collectionVariables.set('ciot_numero', data.ciot_numero);",
-                  "if (data.inteiro_base) pm.collectionVariables.set('inteiro_base', data.inteiro_base);"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{sanctum_token}}"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"tipo_produto\": \"ciot\",\n  \"tipo_viagem\": 1,\n  \"data_inicio\": \"2026-04-05\",\n  \"data_fim\": \"2026-04-05\",\n  \"cpf_cnpj_emitente\": \"{{ciot_emitente_cpf_cnpj}}\",\n  \"documento\": {\n    \"tipo\": \"CTE\",\n    \"numero\": \"{{ciot_documento_numero}}\",\n    \"serie\": \"1\"\n  },\n  \"cte\": {\n    \"numero\": \"{{ciot_documento_numero}}\",\n    \"serie\": \"1\"\n  },\n  \"nfe\": {\n    \"numero\": \"{{ciot_documento_numero}}\",\n    \"serie\": \"1\"\n  },\n  \"veiculo\": {\n    \"placa\": \"LXJ4J09\",\n    \"rntrc\": \"055851544\",\n    \"carretas\": [\n      {\n        \"placa\": \"AWJ9E50\",\n        \"rntrc\": \"055851544\"\n      }\n    ]\n  },\n  \"contratado\": {\n    \"cpf_cnpj\": \"{{ciot_contratado_cpf_cnpj}}\",\n    \"nome\": \"{{ciot_contratado_nome}}\",\n    \"rntrc\": \"{{ciot_contratado_rntrc}}\",\n    \"categoria\": \"ETC\",\n    \"celular\": \"6798400153\"\n  },\n  \"motorista\": {\n    \"cpf\": \"{{ciot_motorista_cpf}}\",\n    \"nome\": \"{{ciot_motorista_nome}}\",\n    \"celular\": \"{{ciot_motorista_celular}}\"\n  },\n  \"remetente\": {\n    \"cpf_cnpj\": \"72156267000183\",\n    \"nome\": \"REMETENTE TESTE\"\n  },\n  \"destinatario\": {\n    \"cpf_cnpj\": \"29316596000468\",\n    \"nome\": \"DESTINATARIO TESTE\"\n  },\n  \"tomador\": {\n    \"cpf_cnpj\": \"59542101000137\",\n    \"nome\": \"TOMADOR TESTE\",\n    \"endereco\": \"Rua Teste\",\n    \"cep\": \"79813030\",\n    \"codigo_municipio\": \"5000609\"\n  },\n  \"codigo_municipio_origem\": \"5000609\",\n  \"codigo_municipio_destino\": \"5008305\",\n  \"mercadoria\": {\n    \"ncm\": \"1201\",\n    \"peso_carga\": 90000,\n    \"valor\": 1000\n  },\n  \"obs\": \"COMPROVANTES: TICKET BALANCA;\",\n  \"pagamento\": {\n    \"aplicar_quebra\": true,\n    \"recalcular_frete\": true,\n    \"tolerancia\": 0.22,\n    \"tipo_quebra\": \"T\",\n    \"ppt_motorista\": 100,\n    \"frete_empresa\": null,\n    \"valor_frete\": 8100,\n    \"valor_acrescimo\": 0,\n    \"gris\": 0,\n    \"irrf\": 0,\n    \"inss\": 0,\n    \"sest\": 0,\n    \"taxa\": 0,\n    \"outros\": 0,\n    \"icms\": 0,\n    \"valor_pedagio\": 63.7,\n    \"valor_estadia\": 0,\n    \"beneficiado\": \"M\",\n    \"valores\": [\n      {\n        \"tipo\": \"SD\",\n        \"valor\": 1000,\n        \"data_liberacao\": \"2026-04-05\"\n      },\n      {\n        \"tipo\": \"AD\",\n        \"valor\": 7000,\n        \"data_liberacao\": \"2026-04-05\"\n      },\n      {\n        \"tipo\": \"AD1\",\n        \"valor\": 100,\n        \"data_liberacao\": \"2026-04-05\"\n      }\n    ]\n  }\n}"
-            },
-            "url": {
-              "raw": "{{url_api}}/lancamento/ciot",
-              "host": [
-                "{{url_api}}"
-              ],
-              "path": [
-                "lancamento",
-                "ciot"
-              ]
-            }
-          }
-        },
-        {
           "name": "Emitir Tipo 1 (Token de Integracao)",
           "event": [
             {
@@ -784,6 +209,92 @@
               ]
             }
           }
+        },
+        {
+          "name": "Emitir Tipo 3 (Token de Integracao)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "pm.collectionVariables.set('ciot_documento_numero', String(Date.now()).slice(-8));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{integracao_access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo_produto\": \"ciot\",\n  \"tipo_viagem\": 3,\n  \"data_fim\": \"2026-04-05\",\n  \"cpf_cnpj_emitente\": \"{{ciot_emitente_cpf_cnpj}}\",\n  \"documento\": {\n    \"tipo\": \"CTE\",\n    \"numero\": \"{{ciot_documento_numero}}\",\n    \"serie\": \"1\"\n  },\n  \"cte\": {\n    \"numero\": \"{{ciot_documento_numero}}\",\n    \"serie\": \"1\"\n  },\n  \"veiculo\": {\n    \"placa\": \"LXJ4J09\",\n    \"rntrc\": \"055851544\",\n    \"carretas\": []\n  },\n  \"contratado\": {\n    \"cpf_cnpj\": \"{{ciot_contratado_cpf_cnpj}}\",\n    \"nome\": \"{{ciot_contratado_nome}}\",\n    \"rntrc\": \"{{ciot_contratado_rntrc}}\",\n    \"categoria\": \"TAC\",\n    \"celular\": \"6798400153\"\n  },\n  \"motorista\": {\n    \"cpf\": \"{{ciot_motorista_cpf}}\",\n    \"nome\": \"{{ciot_motorista_nome}}\",\n    \"celular\": \"{{ciot_motorista_celular}}\"\n  },\n  \"remetente\": {\n    \"cpf_cnpj\": \"72156267000183\",\n    \"nome\": \"REMETENTE TESTE\"\n  },\n  \"tomador\": {\n    \"cpf_cnpj\": \"59542101000137\",\n    \"nome\": \"TOMADOR TESTE\",\n    \"endereco\": \"Rua Teste\",\n    \"cep\": \"79813030\"\n  },\n  \"mercadoria\": {\n    \"valor\": 1000\n  },\n  \"obs\": \"Teste CIOT tipo 3 via Postman\",\n  \"pagamento\": {\n    \"aplicar_quebra\": false,\n    \"recalcular_frete\": false,\n    \"tolerancia\": 0,\n    \"tipo_quebra\": \"P\",\n    \"ppt_motorista\": 0,\n    \"frete_empresa\": 0,\n    \"valor_frete\": 1000,\n    \"valor_acrescimo\": 0,\n    \"gris\": 0,\n    \"irrf\": 0,\n    \"inss\": 0,\n    \"sest\": 0,\n    \"taxa\": 0,\n    \"outros\": 0,\n    \"icms\": 0,\n    \"valor_pedagio\": 0,\n    \"valor_estadia\": 0,\n    \"beneficiado\": \"M\",\n    \"valores\": [\n      {\n        \"tipo\": \"SD\",\n        \"valor\": 1000,\n        \"data_liberacao\": \"2026-04-05\"\n      }\n    ]\n  }\n}"
+            },
+            "url": {
+              "raw": "{{url_api}}/lancamento/ciot",
+              "host": [
+                "{{url_api}}"
+              ],
+              "path": [
+                "lancamento",
+                "ciot"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Consultar CIOT (Token de Integracao)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "const data = json.data || {};",
+                  "if (data.lancamento_uuid) pm.collectionVariables.set('lancamento_uuid', data.lancamento_uuid);",
+                  "if (data.ciot_numero) pm.collectionVariables.set('ciot_numero', data.ciot_numero);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{integracao_access_token}}"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{url_api}}/lancamento/ciot/{{ciot_numero}}",
+              "host": [
+                "{{url_api}}"
+              ],
+              "path": [
+                "lancamento",
+                "ciot",
+                "{{ciot_numero}}"
+              ]
+            }
+          }
         }
       ]
     }
@@ -802,23 +313,11 @@
       "value": ""
     },
     {
-      "key": "transportadora_uuid",
-      "value": ""
-    },
-    {
       "key": "produto_ciot_uuid",
       "value": ""
     },
     {
       "key": "tms_uuid",
-      "value": ""
-    },
-    {
-      "key": "emitente_pessoa_uuid",
-      "value": ""
-    },
-    {
-      "key": "integracao_acesso_uuid",
       "value": ""
     },
     {
@@ -828,10 +327,6 @@
     {
       "key": "integracao_access_token",
       "value": ""
-    },
-    {
-      "key": "ciot_contratante_rntrc",
-      "value": "12345678"
     },
     {
       "key": "ciot_emitente_cpf_cnpj",

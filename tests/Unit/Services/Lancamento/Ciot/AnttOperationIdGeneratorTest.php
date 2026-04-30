@@ -15,11 +15,12 @@ class AnttOperationIdGeneratorTest extends TestCase
         Config::set('services.antt.ciot_ipef_codigo', '44');
         Config::set('services.antt.ciot_sequencial_digitos', 9);
 
-        $numero = app(AnttOperationIdGenerator::class)->generate(Carbon::parse('2026-04-28 10:00:00', 'America/Sao_Paulo'));
+        $numero = app(AnttOperationIdGenerator::class)->generate(123, Carbon::parse('2026-04-28 10:00:00', 'America/Sao_Paulo'));
 
         $this->assertMatchesRegularExpression('/^\d{12}$/', $numero);
         $this->assertSame('44', substr($numero, 0, 2));
-        $this->assertTrue($this->isValidForDeclarationYear($numero, '26'));
+        $this->assertSame('000000123', substr($numero, -9));
+        $this->assertTrue($this->isValidForDeclarationYear($numero, '2026'));
     }
 
     public function test_generate_matches_known_antt_example(): void
@@ -40,7 +41,7 @@ class AnttOperationIdGeneratorTest extends TestCase
             }
         };
 
-        $this->assertSame('992000000126', $generator->generateFromKnownSequence('11', '99', '000000126'));
+        $this->assertSame('998000000126', $generator->generateFromKnownSequence('2011', '99', '000000126'));
     }
 
     public function test_generate_throws_when_codigo_ipef_is_missing(): void
@@ -51,7 +52,18 @@ class AnttOperationIdGeneratorTest extends TestCase
         $this->expectException(HttpException::class);
         $this->expectExceptionMessage('Configuracao do codigo IPEF do CIOT incompleta.');
 
-        app(AnttOperationIdGenerator::class)->generate();
+        app(AnttOperationIdGenerator::class)->generate(1);
+    }
+
+    public function test_generate_throws_when_numero_unico_exceeds_supported_size(): void
+    {
+        Config::set('services.antt.ciot_ipef_codigo', '44');
+        Config::set('services.antt.ciot_sequencial_digitos', 9);
+
+        $this->expectException(HttpException::class);
+        $this->expectExceptionMessage('Numero unico do lancamento excede o limite do sequencial do CIOT.');
+
+        app(AnttOperationIdGenerator::class)->generate(1_000_000_000);
     }
 
     private function isValidForDeclarationYear(string $ciot, string $year): bool

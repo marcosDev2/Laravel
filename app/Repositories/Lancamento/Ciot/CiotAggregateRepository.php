@@ -8,15 +8,12 @@ use App\Enums\LancamentoBeneficiarioStatus;
 use App\Enums\LancamentoStatus;
 use App\Repositories\Faturamento\ConferenciaLogRepository;
 use App\Repositories\Lancamento\LancamentoItemRepository;
-use App\Repositories\Lancamento\LancamentoRepository;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class CiotAggregateRepository
 {
     public function __construct(
-        private readonly LancamentoRepository $lancamentoRepository,
         private readonly LancamentoItemRepository $lancamentoItemRepository,
         private readonly ConferenciaLogRepository $conferenciaLogRepository,
         private readonly CiotRepository $ciotRepository,
@@ -27,83 +24,71 @@ class CiotAggregateRepository
      * @param  array{numero:string,inteiro_base:string,protocolo_antt:?string,tipo_operacao:string,payload_resposta:array<string,mixed>}  $integrationResponse
      * @return array{lancamento_uuid:string,lancamento_item_uuids:array<int,string>}
      */
-    public function persist(CiotRequestData $data, CiotAuthContext $context, array $integrationResponse): array
+    public function persist(string $lancamentoUuid, CiotRequestData $data, CiotAuthContext $context, array $integrationResponse): array
     {
-        return DB::transaction(function () use ($data, $context, $integrationResponse) {
-            $produtoUuid = $this->ciotRepository->findProdutoUuidByCodigo($data->tipoProduto);
+        $resolvedParcelas = $this->ciotRepository->resolveParcelaTipos($data->parcelas);
+        $itemUuids = [];
 
-            if ($produtoUuid === null) {
-                throw new HttpException(422, 'Produto de CIOT nao encontrado.');
-            }
+        foreach ($resolvedParcelas as $resolvedParcela) {
+            $parcela = $resolvedParcela['parcela'];
 
-            $lancamentoUuid = $this->lancamentoRepository->createLancamento([
-                'numero_doc' => $data->documentoNumero,
-                'produto_uuid' => $produtoUuid,
+            $item = $this->lancamentoItemRepository->createItem([
+                'valor' => $parcela->valor,
+                'data' => $parcela->dataLiberacao ?? $data->dataFim,
+                'peso_chegada' => null,
+                'lancamento_beneficiario_status' => LancamentoBeneficiarioStatus::DISPONIVEL->value,
+                'lancamento_status' => LancamentoStatus::LANCADO->value,
+                'saldo_residual' => 0,
+                'conferido' => false,
+                'valor_taxa_posto_transp' => 0,
+                'valor_taxa_transportadora' => 0,
+                'cnpj_cpf_beneficiario' => $data->cpfCnpjEmitente,
+                'token' => (string) Str::uuid(),
+                'tipo_documento_uuid' => $resolvedParcela['tipo_documento_uuid'],
+                'empresa_uuid' => $context->emitenteEmpresaUuid,
+                'transportadora_uuid' => $context->contratanteTransportadoraUuid,
+                'faturado_transportadora' => false,
+                'fatura_transportadora_uuid' => null,
+                'lancamento_uuid' => $lancamentoUuid,
             ]);
 
-            $resolvedParcelas = $this->ciotRepository->resolveParcelaTipos($data->parcelas);
-            $itemUuids = [];
+            $itemUuids[] = $item->uuid;
 
-            foreach ($resolvedParcelas as $resolvedParcela) {
-                $parcela = $resolvedParcela['parcela'];
-
-                $item = $this->lancamentoItemRepository->createItem([
-                    'valor' => $parcela->valor,
-                    'data' => $parcela->dataLiberacao ?? $data->dataFim,
-                    'peso_chegada' => null,
-                    'lancamento_beneficiario_status' => LancamentoBeneficiarioStatus::DISPONIVEL->value,
-                    'lancamento_status' => LancamentoStatus::LANCADO->value,
-                    'saldo_residual' => 0,
-                    'conferido' => false,
-                    'valor_taxa_posto_transp' => 0,
-                    'valor_taxa_transportadora' => 0,
-                    'cnpj_cpf_beneficiario' => $data->cpfCnpjEmitente,
-                    'token' => (string) Str::uuid(),
-                    'tipo_documento_uuid' => $resolvedParcela['tipo_documento_uuid'],
-                    'empresa_uuid' => $context->emitenteEmpresaUuid,
-                    'transportadora_uuid' => $context->contratanteTransportadoraUuid,
-                    'faturado_transportadora' => false,
-                    'fatura_transportadora_uuid' => null,
-                    'lancamento_uuid' => $lancamentoUuid,
+            if ($context->userUuid !== null) {
+                $this->conferenciaLogRepository->create([
+                    'lancamento_item_uuid' => $item->uuid,
+                    'usuario_uuid' => $context->userUuid,
+                    'acao' => 'CADASTRAR',
+                    'mudancas' => [
+                        'origem' => 'CIOT',
+                        'tipo_documento' => $parcela->tipo,
+                        'valor' => $parcela->valor,
+                        'lancamento_uuid' => $lancamentoUuid,
+                    ],
                 ]);
-
-                $itemUuids[] = $item->uuid;
-
-                if ($context->userUuid !== null) {
-                    $this->conferenciaLogRepository->create([
-                        'lancamento_item_uuid' => $item->uuid,
-                        'usuario_uuid' => $context->userUuid,
-                        'acao' => 'CADASTRAR',
-                        'mudancas' => [
-                            'origem' => 'CIOT',
-                            'tipo_documento' => $parcela->tipo,
-                            'valor' => $parcela->valor,
-                            'lancamento_uuid' => $lancamentoUuid,
-                        ],
-                    ]);
-                }
             }
+        }
 
-            $this->persistInformacoesSaldo($lancamentoUuid, $data);
-            $this->persistRota($lancamentoUuid, $data);
-            $this->persistPessoaTable('lancamento.lancamento_detalhado_consignatario_expedidor', $lancamentoUuid, $data->remetente);
-            $this->persistPessoaTable('lancamento.lancamento_detalhado_consignatario_recebedor', $lancamentoUuid, $data->tomador);
-            $this->persistProdutos($lancamentoUuid, $data);
-            $this->persistPeriodoViagem($lancamentoUuid, $data);
-            $this->persistPessoaTable('lancamento.lancamento_detalhado_remetente', $lancamentoUuid, $data->remetente);
-            $this->persistPessoaTable('lancamento.lancamento_detalhado_destinatario', $lancamentoUuid, $data->destinatario);
-            $this->persistBeneficiario($lancamentoUuid, $data);
-            $this->persistMotorista($lancamentoUuid, $data);
-            $this->persistProprietario($lancamentoUuid, $data);
-            $this->persistReferenciasDocumentais($lancamentoUuid, $data);
-            $this->persistVeiculos($lancamentoUuid, $data);
-            $this->persistCiot($lancamentoUuid, $data, $context, $integrationResponse);
+        $this->persistInformacoesSaldo($lancamentoUuid, $data);
+        $this->persistRota($lancamentoUuid, $data);
+        $this->persistPessoaTable('lancamento.lancamento_detalhado_consignatario_expedidor', $lancamentoUuid, $data->remetente);
+        $this->persistPessoaTable('lancamento.lancamento_detalhado_consignatario_recebedor', $lancamentoUuid, $data->tomador);
+        $this->persistProdutos($lancamentoUuid, $data);
+        $this->persistPeriodoViagem($lancamentoUuid, $data);
+        $this->persistPessoaTable('lancamento.lancamento_detalhado_remetente', $lancamentoUuid, $data->remetente);
+        $this->persistPessoaTable('lancamento.lancamento_detalhado_destinatario', $lancamentoUuid, $data->destinatario);
+        $this->persistBeneficiario($lancamentoUuid, $data);
+        $this->persistMotorista($lancamentoUuid, $data);
+        $this->persistProprietario($lancamentoUuid, $data);
+        $this->persistContratante($lancamentoUuid, $context);
+        $this->persistReferenciasDocumentais($lancamentoUuid, $data, $integrationResponse['numero']);
+        $this->persistVeiculos($lancamentoUuid, $data);
+        $this->persistCiot($lancamentoUuid, $data, $context, $integrationResponse);
 
-            return [
-                'lancamento_uuid' => $lancamentoUuid,
-                'lancamento_item_uuids' => $itemUuids,
-            ];
-        });
+        return [
+            'lancamento_uuid' => $lancamentoUuid,
+            'lancamento_item_uuids' => $itemUuids,
+        ];
     }
 
     private function persistInformacoesSaldo(string $lancamentoUuid, CiotRequestData $data): void
@@ -257,7 +242,18 @@ class CiotAggregateRepository
         );
     }
 
-    private function persistReferenciasDocumentais(string $lancamentoUuid, CiotRequestData $data): void
+    private function persistContratante(string $lancamentoUuid, CiotAuthContext $context): void
+    {
+        $this->upsertByLancamentoUuid(
+            'lancamento.lancamento_detalhado_contratante',
+            $lancamentoUuid,
+            [
+                'pessoa_uuid_transportadora' => $context->contratanteTransportadoraUuid,
+            ]
+        );
+    }
+
+    private function persistReferenciasDocumentais(string $lancamentoUuid, CiotRequestData $data, string $ciotNumero): void
     {
         DB::table('lancamento.lancamento_detalhado_documentos')
             ->where('lancamento_uuid', $lancamentoUuid)
@@ -275,6 +271,19 @@ class CiotAggregateRepository
                 'updated_at' => now(),
             ],
         ];
+
+        if ($ciotNumero !== '') {
+            $rows[] = [
+                'uuid' => (string) Str::uuid(),
+                'lancamento_uuid' => $lancamentoUuid,
+                'tipo_referencia' => 'CIOT',
+                'tipo' => 'CIOT',
+                'numero' => $ciotNumero,
+                'serie' => null,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ];
+        }
 
         if ($data->cte !== null && filled($data->cte['numero'] ?? null)) {
             $rows[] = [
@@ -348,12 +357,7 @@ class CiotAggregateRepository
             'lancamento.lancamento_integracao',
             $lancamentoUuid,
             [
-                'integracao_acesso_uuid' => $context->integracaoAcessoUuid,
                 'integracao_token_uuid' => $context->integracaoTokenUuid,
-                'contratante_transportadora_uuid' => $context->contratanteTransportadoraUuid,
-                'contratante_rntrc' => $context->contratanteRntrc,
-                'numero_integracao' => $integrationResponse['numero'],
-                'numero_base_integracao' => $integrationResponse['inteiro_base'],
                 'protocolo_integracao' => $integrationResponse['protocolo_antt'],
                 'tipo_operacao_integracao' => $integrationResponse['tipo_operacao'],
                 'payload_entrada_json' => json_encode($data->payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
