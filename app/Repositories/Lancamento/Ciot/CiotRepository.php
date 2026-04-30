@@ -107,6 +107,152 @@ class CiotRepository
             ->first();
     }
 
+    /**
+     * @return array<string, mixed>|null
+     */
+    public function findResumoByCiotNumero(string $ciotNumero, string $contratanteTransportadoraUuid): ?array
+    {
+        $base = DB::table('lancamento.lancamento_detalhado_documentos as ciot')
+            ->join('lancamento.lancamento_detalhado_contratante as contratante', 'contratante.lancamento_uuid', '=', 'ciot.lancamento_uuid')
+            ->join('lancamento.lancamento_integracao as integracao', 'integracao.lancamento_uuid', '=', 'ciot.lancamento_uuid')
+            ->leftJoin('lancamento.lancamento_detalhado_documentos as documento', function ($join): void {
+                $join->on('documento.lancamento_uuid', '=', 'ciot.lancamento_uuid')
+                    ->where('documento.tipo_referencia', '=', 'DOCUMENTO');
+            })
+            ->leftJoin('lancamento.lancamento_detalhado_proprietario as proprietario', 'proprietario.lancamento_uuid', '=', 'ciot.lancamento_uuid')
+            ->leftJoin('lancamento.lancamento_detalhado_motorista as motorista', 'motorista.lancamento_uuid', '=', 'ciot.lancamento_uuid')
+            ->leftJoin('lancamento.lancamento_detalhado_periodo_viagem as periodo', 'periodo.lancamento_uuid', '=', 'ciot.lancamento_uuid')
+            ->leftJoin('lancamento.lancamento_detalhado_beneficiario as beneficiario', 'beneficiario.lancamento_uuid', '=', 'ciot.lancamento_uuid')
+            ->leftJoin('lancamento.lancamento_detalhado_informacoes_saldo as saldo', 'saldo.lancamento_uuid', '=', 'ciot.lancamento_uuid')
+            ->leftJoin('lancamento.lancamento_item as item', 'item.lancamento_uuid', '=', 'ciot.lancamento_uuid')
+            ->where('ciot.tipo_referencia', 'CIOT')
+            ->where('ciot.numero', $ciotNumero)
+            ->where('contratante.pessoa_uuid_transportadora', $contratanteTransportadoraUuid)
+            ->select([
+                'ciot.lancamento_uuid',
+                'ciot.numero as ciot_numero',
+                'integracao.protocolo_integracao as protocolo_antt',
+                'integracao.tipo_operacao_integracao as tipo_operacao',
+                'documento.tipo as documento_tipo',
+                'documento.numero as documento_numero',
+                'documento.serie as documento_serie',
+                'proprietario.cpf_cnpj as contratado_cpf_cnpj',
+                'proprietario.nome as contratado_nome',
+                'motorista.cpf as motorista_cpf',
+                'motorista.nome as motorista_nome',
+                'motorista.celular as motorista_celular',
+                'periodo.inicio as data_inicio',
+                'periodo.fim_previsto as data_fim_previsto',
+                'periodo.fim_efetivo as data_fim_efetivo',
+                'periodo.cancelamento as data_cancelamento',
+                'beneficiario.tipo_beneficiario',
+                'saldo.valor_total_frete',
+                'saldo.valor_total',
+                'saldo.valor_pedagio',
+                'saldo.valor_acrescimo',
+                'saldo.outros',
+                'saldo.ppt_motorista',
+                'saldo.ppt_empresa',
+                DB::raw("MAX(CASE WHEN item.lancamento_status = 'C' THEN 1 ELSE 0 END) as has_cancelado"),
+            ])
+            ->groupBy([
+                'ciot.lancamento_uuid',
+                'ciot.numero',
+                'integracao.protocolo_integracao',
+                'integracao.tipo_operacao_integracao',
+                'documento.tipo',
+                'documento.numero',
+                'documento.serie',
+                'proprietario.cpf_cnpj',
+                'proprietario.nome',
+                'motorista.cpf',
+                'motorista.nome',
+                'motorista.celular',
+                'periodo.inicio',
+                'periodo.fim_previsto',
+                'periodo.fim_efetivo',
+                'periodo.cancelamento',
+                'beneficiario.tipo_beneficiario',
+                'saldo.valor_total_frete',
+                'saldo.valor_total',
+                'saldo.valor_pedagio',
+                'saldo.valor_acrescimo',
+                'saldo.outros',
+                'saldo.ppt_motorista',
+                'saldo.ppt_empresa',
+            ])
+            ->first();
+
+        if ($base === null) {
+            return null;
+        }
+
+        $veiculos = DB::table('lancamento.lancamento_detalhado_veiculo as detalhe')
+            ->join('lancamento.veiculo as veiculo', 'veiculo.uuid', '=', 'detalhe.veiculo_uuid')
+            ->where('detalhe.lancamento_uuid', $base->lancamento_uuid)
+            ->select([
+                'detalhe.veiculo_tipo as tipo',
+                'veiculo.placa',
+                'veiculo.rntrc',
+            ])
+            ->get()
+            ->sortBy(static fn (object $veiculo): array => [
+                match ((string) $veiculo->tipo) {
+                    'CAVALO' => 0,
+                    'CARRETA_1' => 1,
+                    'CARRETA_2' => 2,
+                    'CARRETA_3' => 3,
+                    default => 99,
+                },
+                (string) $veiculo->tipo,
+            ])
+            ->map(fn (object $veiculo): array => [
+                'tipo' => (string) $veiculo->tipo,
+                'placa' => (string) $veiculo->placa,
+                'rntrc' => (string) $veiculo->rntrc,
+            ])
+            ->all();
+
+        return [
+            'lancamento_uuid' => (string) $base->lancamento_uuid,
+            'ciot_numero' => (string) $base->ciot_numero,
+            'status' => ((int) ($base->has_cancelado ?? 0)) === 1 ? 'CANCELADO' : 'EMITIDO',
+            'protocolo_antt' => $base->protocolo_antt,
+            'tipo_operacao' => $base->tipo_operacao,
+            'documento' => [
+                'tipo' => $base->documento_tipo,
+                'numero' => $base->documento_numero,
+                'serie' => $base->documento_serie,
+            ],
+            'contratado' => [
+                'cpf_cnpj' => $base->contratado_cpf_cnpj,
+                'nome' => $base->contratado_nome,
+            ],
+            'motorista' => [
+                'cpf' => $base->motorista_cpf,
+                'nome' => $base->motorista_nome,
+                'celular' => $base->motorista_celular,
+            ],
+            'veiculos' => $veiculos,
+            'datas' => [
+                'inicio' => $base->data_inicio,
+                'fim_previsto' => $base->data_fim_previsto,
+                'fim_efetivo' => $base->data_fim_efetivo,
+                'cancelamento' => $base->data_cancelamento,
+            ],
+            'pagamento' => [
+                'tipo_beneficiario' => $base->tipo_beneficiario,
+                'valor_total_frete' => $base->valor_total_frete,
+                'valor_total' => $base->valor_total,
+                'valor_pedagio' => $base->valor_pedagio,
+                'valor_acrescimo' => $base->valor_acrescimo,
+                'outros' => $base->outros,
+                'ppt_motorista' => $base->ppt_motorista,
+                'ppt_empresa' => $base->ppt_empresa,
+            ],
+        ];
+    }
+
     public function documentoDuplicado(
         string $contratanteTransportadoraUuid,
         string $tipoReferencia,

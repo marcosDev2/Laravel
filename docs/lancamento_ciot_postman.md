@@ -8,6 +8,7 @@ Validar no Postman:
 
 - criacao e gestao de token central
 - emissao externa de CIOT com Bearer token de integracao
+- consulta externa de CIOT com Bearer token de integracao
 
 ## Rotas envolvidas
 
@@ -25,12 +26,23 @@ Rota de emissao:
 
 - `POST /api/lancamento/ciot`
 
+Rota de consulta:
+
+- `GET /api/lancamento/ciot/{ciot_numero}`
+
 Headers da emissao:
 
 ```http
 Authorization: Bearer {{integracao_access_token}}
 Accept: application/json
 Content-Type: application/json
+```
+
+Headers da consulta:
+
+```http
+Authorization: Bearer {{integracao_access_token}}
+Accept: application/json
 ```
 
 ## Regras atuais
@@ -76,6 +88,7 @@ inteiro_base=
 4. Salve `data.uuid` em `integracao_token_uuid`.
 5. Salve `data.access_token` em `integracao_access_token`.
 6. Emita CIOT com `Authorization: Bearer {{integracao_access_token}}`.
+7. Consulte o CIOT emitido em `GET /lancamento/ciot/{ciot_numero}`.
 
 ## Criar token central
 
@@ -275,6 +288,63 @@ Body valido:
   }
 }
 ```
+
+## Consultar CIOT emitido
+
+```http
+GET {{url_api}}/lancamento/ciot/{{ciot_numero}}
+Authorization: Bearer {{integracao_access_token}}
+Accept: application/json
+```
+
+Resposta esperada:
+
+```json
+{
+  "data": {
+    "lancamento_uuid": "uuid-do-lancamento",
+    "ciot_numero": "numero-ciot",
+    "status": "EMITIDO",
+    "protocolo_antt": "PROTOCOLO-123",
+    "tipo_operacao": "PADRAO",
+    "documento": {
+      "tipo": "CTE",
+      "numero": "12345",
+      "serie": "1"
+    },
+    "contratado": {
+      "cpf_cnpj": "33759036000102",
+      "nome": "FROTISTA TESTE"
+    },
+    "motorista": {
+      "cpf": "08232942185",
+      "nome": "VINICIUS WILLIAN RAMIRES",
+      "celular": "67999729033"
+    },
+    "veiculos": [
+      {
+        "tipo": "CAVALO",
+        "placa": "LXJ4J09",
+        "rntrc": "055851544"
+      }
+    ],
+    "datas": {
+      "inicio": "2026-04-05",
+      "fim_previsto": "2026-04-05",
+      "fim_efetivo": null,
+      "cancelamento": null
+    },
+    "pagamento": {
+      "tipo_beneficiario": "M"
+    }
+  }
+}
+```
+
+Regras:
+
+- o token de integracao so consulta CIOT dentro do escopo da transportadora vinculada a ele
+- se o `ciot_numero` nao existir nesse escopo, a API retorna `404`
 
 Observacoes:
 
