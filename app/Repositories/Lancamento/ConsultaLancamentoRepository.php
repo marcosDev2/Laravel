@@ -78,7 +78,8 @@ class ConsultaLancamentoRepository
             ->leftJoin('crm.pessoa as transp', 'transp.uuid', '=', 't.pessoa_uuid')
             ->leftJoin('comercial.produto_servicos as ps', 'ps.uuid', '=', 'l.produto_uuid')
             ->select([
-                'li.uuid as lancamento_uuid',
+                'l.uuid as lancamento_uuid',
+                'li.uuid as lancamento_item_uuid',
                 'li.valor',
                 'li.data as data_lancamento',
                 'li.lancamento_status',

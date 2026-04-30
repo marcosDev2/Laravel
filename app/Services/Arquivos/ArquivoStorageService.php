@@ -7,6 +7,7 @@ use App\Services\Arquivos\Exceptions\StorageWriteException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
@@ -74,16 +75,47 @@ class ArquivoStorageService
 
     public function deleteByPath(string $disk, string $path): void
     {
-        Storage::disk($disk)->delete($path);
+        /** @var \Illuminate\Filesystem\FilesystemAdapter $diskDriver */
+        $diskDriver = Storage::disk($disk);
+
+        $diskDriver->delete($path);
+    }
+
+    public function exists(string $disk, string $path): bool
+    {
+        /** @var \Illuminate\Filesystem\FilesystemAdapter $diskDriver */
+        $diskDriver = Storage::disk($disk);
+
+        return $diskDriver->exists($path);
+    }
+
+    public function download(string $disk, string $path, string $downloadName): StreamedResponse
+    {
+        /** @var \Illuminate\Filesystem\FilesystemAdapter $diskDriver */
+        $diskDriver = Storage::disk($disk);
+
+        if (! $diskDriver->exists($path)) {
+            throw new StorageWriteException('Arquivo não encontrado no disco informado.');
+        }
+
+        return $diskDriver->download($path, $downloadName);
     }
 
     public function streamDownload(string $disk, string $path, string $downloadName): StreamedResponse
     {
-        if (!Storage::disk($disk)->exists($path)) {
+        return $this->download($disk, $path, $downloadName);
+    }
+
+    public function response(string $disk, string $path, ?string $name = null, array $headers = []): StreamedResponse|BinaryFileResponse
+    {
+        /** @var \Illuminate\Filesystem\FilesystemAdapter $diskDriver */
+        $diskDriver = Storage::disk($disk);
+
+        if (! $diskDriver->exists($path)) {
             throw new StorageWriteException('Arquivo não encontrado no disco informado.');
         }
 
-        return Storage::disk($disk)->download($path, $downloadName);
+        return $diskDriver->response($path, $name, $headers);
     }
 
     private function ensureUploadedFileIsValid(UploadedFile $file): void

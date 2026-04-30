@@ -4,11 +4,54 @@ namespace App\Repositories\Lancamento;
 
 use App\Enums\LancamentoStatus;
 use App\Models\Lancamento\Lancamento;
+use App\Models\Lancamento\LancamentoAnexo;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class LancamentoRepository
 {
+    public function findByUuidOrFail(string $uuid, array $with = []): Lancamento
+    {
+        $lancamento = Lancamento::query()
+            ->with($with)
+            ->where('uuid', $uuid)
+            ->first();
+
+        if (! $lancamento) {
+            abort(404, 'Lancamento nao encontrado.');
+        }
+
+        return $lancamento;
+    }
+
+    public function findByUuidOrItemUuidOrFail(string $uuid, array $with = []): Lancamento
+    {
+        $lancamento = Lancamento::query()
+            ->with($with)
+            ->where('uuid', $uuid)
+            ->first();
+
+        if (! $lancamento) {
+            $lancamentoUuid = DB::table('lancamento.lancamento_item')
+                ->where('uuid', $uuid)
+                ->value('lancamento_uuid');
+
+            if (is_string($lancamentoUuid) && $lancamentoUuid !== '') {
+                $lancamento = Lancamento::query()
+                    ->with($with)
+                    ->where('uuid', $lancamentoUuid)
+                    ->first();
+            }
+        }
+
+        if (! $lancamento) {
+            abort(404, 'Lancamento nao encontrado.');
+        }
+
+        return $lancamento;
+    }
+
     public function findNumeroDocByUuid(string $uuid): ?string
     {
         return Lancamento::query()
@@ -32,6 +75,32 @@ class LancamentoRepository
         ]);
 
         return $lancamento->uuid;
+    }
+
+    public function findAnexoForLancamentoOrFail(Lancamento $lancamento, string $anexoUuid): LancamentoAnexo
+    {
+        $anexo = $lancamento->anexos()
+            ->where('uuid', $anexoUuid)
+            ->first();
+
+        if (! $anexo instanceof LancamentoAnexo) {
+            throw new NotFoundHttpException('Anexo nao encontrado.');
+        }
+
+        return $anexo;
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public function findItemUuidsByLancamentoUuid(string $lancamentoUuid): array
+    {
+        return DB::table('lancamento.lancamento_item')
+            ->where('lancamento_uuid', $lancamentoUuid)
+            ->pluck('uuid')
+            ->filter(fn ($uuid) => is_string($uuid) && $uuid !== '')
+            ->values()
+            ->all();
     }
 
     public function findProdutoServicoByUuid(string $uuid): ?object

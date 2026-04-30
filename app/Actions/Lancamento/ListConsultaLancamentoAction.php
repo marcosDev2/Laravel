@@ -46,7 +46,9 @@ class ListConsultaLancamentoAction
 
             $groups[$postoKey]['transportadoras'][$transportadoraKey]['docs'][] = [
                 'codigo' => (int) $row->codigo,
-                'uuid' => $row->lancamento_uuid,
+                'uuid' => $row->lancamento_item_uuid,
+                'lancamento_uuid' => $row->lancamento_uuid,
+                'lancamento_item_uuid' => $row->lancamento_item_uuid,
                 'status' => $row->lancamento_status,
                 'produto' => $row->produto_nome,
                 'produto_codigo' => $row->produto_codigo,
