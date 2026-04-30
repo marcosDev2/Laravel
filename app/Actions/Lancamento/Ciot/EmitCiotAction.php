@@ -6,8 +6,10 @@ use App\DTOs\Lancamento\Ciot\CiotAuthContext;
 use App\DTOs\Lancamento\Ciot\CiotRequestData;
 use App\Repositories\Lancamento\Ciot\CiotAggregateRepository;
 use App\Repositories\Lancamento\Ciot\CiotRepository;
+use App\Repositories\Lancamento\LancamentoRepository;
 use App\Services\Lancamento\Ciot\Contracts\AnttGatewayInterface;
 use App\Services\Lancamento\Ciot\Contracts\CiotGatewayInterface;
+use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class EmitCiotAction
@@ -16,6 +18,7 @@ class EmitCiotAction
         private readonly ResolveCiotAuthContextAction $resolveAuthContextAction,
         private readonly CiotRepository $repository,
         private readonly CiotAggregateRepository $aggregateRepository,
+        private readonly LancamentoRepository $lancamentoRepository,
         private readonly AnttGatewayInterface $anttGateway,
         private readonly CiotGatewayInterface $ciotGateway,
     ) {
@@ -26,26 +29,41 @@ class EmitCiotAction
         $data = CiotRequestData::fromArray($payload);
         $context = $this->resolveAuthContextAction->execute($baseContext, $data);
 
-        $this->validateBusinessRules($data, $context);
+        $produtoUuid = $this->validateBusinessRules($data, $context);
 
-        $integrationResponse = $this->ciotGateway->emitir($data, $context);
-        $persisted = $this->aggregateRepository->persist($data, $context, $integrationResponse);
+        return DB::transaction(function () use ($data, $context, $produtoUuid) {
+            $lancamentoUuid = $this->lancamentoRepository->createLancamento([
+                'numero_doc' => $data->documentoNumero,
+                'produto_uuid' => $produtoUuid,
+            ]);
 
-        return [
-            'data' => [
-                'lancamento_uuid' => $persisted['lancamento_uuid'],
-                'lancamento_item_uuids' => $persisted['lancamento_item_uuids'],
-                'ciot_numero' => $integrationResponse['numero'],
-                'inteiro_base' => $integrationResponse['inteiro_base'],
-                'protocolo_antt' => $integrationResponse['protocolo_antt'],
-                'tipo_operacao' => $integrationResponse['tipo_operacao'],
-            ],
-        ];
+            $numeroUnico = $this->lancamentoRepository->findNumeroUnicoByUuid($lancamentoUuid);
+
+            if ($numeroUnico === null) {
+                throw new HttpException(500, 'Numero unico do lancamento nao foi gerado.');
+            }
+
+            $integrationResponse = $this->ciotGateway->emitir($data, $context, $numeroUnico);
+            $persisted = $this->aggregateRepository->persist($lancamentoUuid, $data, $context, $integrationResponse);
+
+            return [
+                'data' => [
+                    'lancamento_uuid' => $persisted['lancamento_uuid'],
+                    'lancamento_item_uuids' => $persisted['lancamento_item_uuids'],
+                    'ciot_numero' => $integrationResponse['numero'],
+                    'inteiro_base' => $integrationResponse['inteiro_base'],
+                    'protocolo_antt' => $integrationResponse['protocolo_antt'],
+                    'tipo_operacao' => $integrationResponse['tipo_operacao'],
+                ],
+            ];
+        });
     }
 
-    private function validateBusinessRules(CiotRequestData $data, CiotAuthContext $context): void
+    private function validateBusinessRules(CiotRequestData $data, CiotAuthContext $context): string
     {
-        if ($this->repository->findProdutoUuidByCodigo($data->tipoProduto) === null) {
+        $produtoUuid = $this->repository->findProdutoUuidByCodigo($data->tipoProduto);
+
+        if ($produtoUuid === null) {
             throw new HttpException(422, 'Produto de CIOT nao encontrado.');
         }
 
@@ -88,6 +106,8 @@ class EmitCiotAction
                 throw new HttpException(422, 'Existe conflito de veiculos em CIOTs abertos.');
             }
         }
+
+        return $produtoUuid;
     }
 
     private function validateDocumentoDuplicado(CiotRequestData $data, CiotAuthContext $context): void

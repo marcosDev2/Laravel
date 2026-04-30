@@ -114,9 +114,9 @@ class CiotRepository
         ?string $serie = null,
     ): bool {
         return DB::table('lancamento.lancamento_detalhado_documentos as ref')
-            ->join('lancamento.lancamento_integracao as integracao', 'integracao.lancamento_uuid', '=', 'ref.lancamento_uuid')
+            ->join('lancamento.lancamento_detalhado_contratante as contratante', 'contratante.lancamento_uuid', '=', 'ref.lancamento_uuid')
             ->join('lancamento.lancamento_item as li', 'li.lancamento_uuid', '=', 'ref.lancamento_uuid')
-            ->where('integracao.contratante_transportadora_uuid', $contratanteTransportadoraUuid)
+            ->where('contratante.pessoa_uuid_transportadora', $contratanteTransportadoraUuid)
             ->where('ref.tipo_referencia', $tipoReferencia)
             ->where('ref.numero', $numero)
             ->where('ref.serie', $serie)
@@ -137,16 +137,20 @@ class CiotRepository
             return false;
         }
 
-        $rows = DB::table('lancamento.lancamento_integracao as integracao')
-            ->join('lancamento.lancamento_detalhado_proprietario as proprietario', 'proprietario.lancamento_uuid', '=', 'integracao.lancamento_uuid')
-            ->join('lancamento.lancamento_item as li', 'li.lancamento_uuid', '=', 'integracao.lancamento_uuid')
-            ->where('integracao.contratante_transportadora_uuid', $contratanteTransportadoraUuid)
+        $rows = DB::table('lancamento.lancamento_detalhado_contratante as contratante')
+            ->join('lancamento.lancamento_integracao as integracao', 'integracao.lancamento_uuid', '=', 'contratante.lancamento_uuid')
+            ->join('lancamento.lancamento_detalhado_documentos as ciot', function ($join): void {
+                $join->on('ciot.lancamento_uuid', '=', 'contratante.lancamento_uuid')
+                    ->where('ciot.tipo_referencia', '=', 'CIOT');
+            })
+            ->join('lancamento.lancamento_detalhado_proprietario as proprietario', 'proprietario.lancamento_uuid', '=', 'contratante.lancamento_uuid')
+            ->join('lancamento.lancamento_item as li', 'li.lancamento_uuid', '=', 'contratante.lancamento_uuid')
+            ->where('contratante.pessoa_uuid_transportadora', $contratanteTransportadoraUuid)
             ->whereRaw("regexp_replace(coalesce(proprietario.cpf_cnpj, ''), '[^0-9]', '', 'g') = ?", [$contratadoCpfCnpj])
             ->whereRaw("regexp_replace(coalesce(integracao.payload_entrada_json #>> '{contratado,rntrc}', ''), '[^0-9]', '', 'g') = ?", [$contratadoRntrc])
-            ->whereNotNull('integracao.numero_integracao')
             ->where('li.lancamento_status', '!=', 'C')
             ->select([
-                'integracao.lancamento_uuid',
+                'contratante.lancamento_uuid',
                 DB::raw("integracao.payload_entrada_json #>> '{data_fim}' as data_fim"),
             ])
             ->distinct()
@@ -194,14 +198,18 @@ class CiotRepository
             ->join('lancamento.veiculo as v', 'v.uuid', '=', 'ldv.veiculo_uuid')
             ->join('lancamento.lancamento_item as li', 'li.lancamento_uuid', '=', 'ldv.lancamento_uuid')
             ->join('lancamento.lancamento_integracao as integracao', 'integracao.lancamento_uuid', '=', 'ldv.lancamento_uuid')
+            ->join('lancamento.lancamento_detalhado_contratante as contratante', 'contratante.lancamento_uuid', '=', 'ldv.lancamento_uuid')
+            ->join('lancamento.lancamento_detalhado_documentos as ciot', function ($join): void {
+                $join->on('ciot.lancamento_uuid', '=', 'ldv.lancamento_uuid')
+                    ->where('ciot.tipo_referencia', '=', 'CIOT');
+            })
             ->leftJoin('lancamento.lancamento_detalhado_proprietario as proprietario', 'proprietario.lancamento_uuid', '=', 'integracao.lancamento_uuid')
             ->whereIn('v.placa', $placas)
             ->where('li.lancamento_status', '!=', 'C')
-            ->whereNotNull('integracao.numero_integracao')
             ->select([
                 'v.placa',
                 'integracao.lancamento_uuid',
-                'integracao.contratante_transportadora_uuid',
+                'contratante.pessoa_uuid_transportadora as contratante_transportadora_uuid',
                 'proprietario.cpf_cnpj as contratado_cpf_cnpj',
                 DB::raw("integracao.payload_entrada_json #>> '{contratado,rntrc}' as contratado_rntrc"),
             ])

@@ -6,6 +6,7 @@ use App\Models\Logs\SystemLog;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
 use Tests\Feature\Lancamento\Ciot\Concerns\CreatesCiotDomainData;
@@ -73,11 +74,19 @@ class CiotControllerTest extends TestCase
         $lancamentoUuid = $response->json('data.lancamento_uuid');
         $itemUuids = $response->json('data.lancamento_item_uuids');
         $inteiroBase = $response->json('data.inteiro_base');
+        $numeroUnico = DB::table('lancamento.lancamento')
+            ->where('uuid', $lancamentoUuid)
+            ->value('numero_unico');
 
         $this->assertDatabaseHas('lancamento.lancamento', [
             'uuid' => $lancamentoUuid,
             'numero_doc' => '12345',
         ]);
+        $this->assertIsNumeric($numeroUnico);
+        $this->assertSame(
+            str_pad((string) $numeroUnico, 9, '0', STR_PAD_LEFT),
+            substr((string) $inteiroBase, -9)
+        );
 
         $this->assertCount(3, $itemUuids);
         $this->assertDatabaseHas('lancamento.lancamento_item', [
@@ -97,12 +106,12 @@ class CiotControllerTest extends TestCase
         $this->assertDatabaseHas('lancamento.lancamento_integracao', [
             'lancamento_uuid' => $lancamentoUuid,
             'integracao_token_uuid' => $token['uuid'],
-            'contratante_transportadora_uuid' => $contractante['uuid'],
-            'contratante_rntrc' => '12345678',
-            'numero_integracao' => $inteiroBase.'4321',
-            'numero_base_integracao' => $inteiroBase,
             'tipo_operacao_integracao' => 'PADRAO',
             'protocolo_integracao' => 'PROTOCOLO-123',
+        ]);
+        $this->assertDatabaseHas('lancamento.lancamento_detalhado_contratante', [
+            'lancamento_uuid' => $lancamentoUuid,
+            'pessoa_uuid_transportadora' => $contractante['uuid'],
         ]);
 
         $log = $this->latestRequestEntryLog();
@@ -131,6 +140,12 @@ class CiotControllerTest extends TestCase
             'tipo_referencia' => 'DOCUMENTO',
             'numero' => '12345',
             'serie' => '1',
+        ]);
+        $this->assertDatabaseHas('lancamento.lancamento_detalhado_documentos', [
+            'lancamento_uuid' => $lancamentoUuid,
+            'tipo_referencia' => 'CIOT',
+            'tipo' => 'CIOT',
+            'numero' => $inteiroBase.'4321',
         ]);
 
         $this->assertDatabaseHas('lancamento.lancamento_detalhado_veiculo', [
@@ -174,10 +189,17 @@ class CiotControllerTest extends TestCase
             ->assertJsonPath('data.protocolo_antt', 'PROTOCOLO-123')
             ->assertJsonPath('data.tipo_operacao', 'PADRAO');
 
+        $lancamentoUuid = $response->json('data.lancamento_uuid');
+
         $this->assertDatabaseHas('lancamento.lancamento_integracao', [
+            'lancamento_uuid' => $lancamentoUuid,
             'integracao_token_uuid' => $token['uuid'],
-            'contratante_transportadora_uuid' => $contractante['uuid'],
-            'contratante_rntrc' => '12345678',
+            'tipo_operacao_integracao' => 'PADRAO',
+            'protocolo_integracao' => 'PROTOCOLO-123',
+        ]);
+        $this->assertDatabaseHas('lancamento.lancamento_detalhado_contratante', [
+            'lancamento_uuid' => $lancamentoUuid,
+            'pessoa_uuid_transportadora' => $contractante['uuid'],
         ]);
     }
 
@@ -211,10 +233,17 @@ class CiotControllerTest extends TestCase
             ->assertJsonPath('data.protocolo_antt', 'PROTOCOLO-123')
             ->assertJsonPath('data.tipo_operacao', 'PADRAO');
 
+        $lancamentoUuid = $response->json('data.lancamento_uuid');
+
         $this->assertDatabaseHas('lancamento.lancamento_integracao', [
+            'lancamento_uuid' => $lancamentoUuid,
             'integracao_token_uuid' => $token['uuid'],
-            'contratante_transportadora_uuid' => $contractante['uuid'],
-            'contratante_rntrc' => '12345678',
+            'tipo_operacao_integracao' => 'PADRAO',
+            'protocolo_integracao' => 'PROTOCOLO-123',
+        ]);
+        $this->assertDatabaseHas('lancamento.lancamento_detalhado_contratante', [
+            'lancamento_uuid' => $lancamentoUuid,
+            'pessoa_uuid_transportadora' => $contractante['uuid'],
         ]);
     }
 

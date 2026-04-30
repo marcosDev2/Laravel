@@ -19,14 +19,14 @@ class AnttCiotGateway implements CiotGatewayInterface
     ) {
     }
 
-    public function emitir(CiotRequestData $data, CiotAuthContext $context): array
+    public function emitir(CiotRequestData $data, CiotAuthContext $context, int $numeroUnico): array
     {
         if (! filled($context->contratanteCpfCnpj)) {
             throw new HttpException(422, 'Transportadora contratante nao encontrada.');
         }
 
         $dataDeclaracao = Carbon::now('America/Sao_Paulo');
-        $inteiroBase = $this->operationIdGenerator->generate($dataDeclaracao);
+        $inteiroBase = $this->operationIdGenerator->generate($numeroUnico, $dataDeclaracao);
         $response = $this->client->post(
             'DeclaracaoOperacaoTransporte',
             $this->payloadMapper->mapDeclaracaoOperacaoTransporte(
