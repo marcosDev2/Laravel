@@ -20,7 +20,7 @@ class AnttOperationIdGeneratorTest extends TestCase
         $this->assertMatchesRegularExpression('/^\d{12}$/', $numero);
         $this->assertSame('44', substr($numero, 0, 2));
         $this->assertSame('000000123', substr($numero, -9));
-        $this->assertTrue($this->isValidForDeclarationYear($numero, '26'));
+        $this->assertTrue($this->isValidForDeclarationYear($numero, '2026'));
     }
 
     public function test_generate_matches_known_antt_example(): void
@@ -41,7 +41,7 @@ class AnttOperationIdGeneratorTest extends TestCase
             }
         };
 
-        $this->assertSame('992000000126', $generator->generateFromKnownSequence('11', '99', '000000126'));
+        $this->assertSame('998000000126', $generator->generateFromKnownSequence('2011', '99', '000000126'));
     }
 
     public function test_generate_throws_when_codigo_ipef_is_missing(): void

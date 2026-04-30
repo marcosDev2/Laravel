@@ -23,7 +23,7 @@ class AnttOperationIdGenerator
         }
 
         $sequencial = $this->resolveSequencial($numeroUnico, $sequencialDigitos);
-        $anoDeclaracao = (string) ($dataDeclaracao?->setTimezone('America/Sao_Paulo')->format('y') ?? now('America/Sao_Paulo')->format('y'));
+        $anoDeclaracao = (string) ($dataDeclaracao?->setTimezone('America/Sao_Paulo')->format('Y') ?? now('America/Sao_Paulo')->format('Y'));
         $dv = $this->calculateLuhnDigit($anoDeclaracao, $codigoIpef, $sequencial);
 
         return $codigoIpef.$dv.$sequencial;
