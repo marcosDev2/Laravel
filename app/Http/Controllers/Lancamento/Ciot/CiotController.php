@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers\Lancamento\Ciot;
 
+use App\Actions\Lancamento\Ciot\CancelCiotAction;
 use App\Actions\Lancamento\Ciot\EmitCiotAction;
 use App\Actions\Lancamento\Ciot\ShowCiotAction;
 use App\DTOs\Lancamento\Ciot\CiotAuthContext;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\IntegracaoAcessoAuthenticate;
+use App\Http\Requests\Lancamento\Ciot\CancelCiotRequest;
 use App\Http\Requests\Lancamento\Ciot\EmitCiotRequest;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
@@ -15,6 +17,7 @@ class CiotController extends Controller
     public function __construct(
         private readonly EmitCiotAction $action,
         private readonly ShowCiotAction $showAction,
+        private readonly CancelCiotAction $cancelAction,
     ) {
     }
 
@@ -38,5 +41,16 @@ class CiotController extends Controller
         }
 
         return response()->json($this->showAction->execute($ciot_numero, $context));
+    }
+
+    public function cancel(CancelCiotRequest $request, string $ciot_numero)
+    {
+        $context = $request->attributes->get(IntegracaoAcessoAuthenticate::REQUEST_ATTRIBUTE);
+
+        if (! $context instanceof CiotAuthContext) {
+            throw new HttpException(401, 'Token invalido.');
+        }
+
+        return response()->json($this->cancelAction->execute($ciot_numero, $request->validated(), $context));
     }
 }

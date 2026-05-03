@@ -35,4 +35,16 @@ class SimulatedCiotGateway implements CiotGatewayInterface
             ],
         ];
     }
+
+    public function cancelar(string $ciotNumero, string $motivo): array
+    {
+        return [
+            'protocolo_antt' => null,
+            'payload_resposta' => [
+                'numero' => $ciotNumero,
+                'motivo' => $motivo,
+                'status' => 'CANCELADO',
+            ],
+        ];
+    }
 }

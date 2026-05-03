@@ -76,6 +76,17 @@ class AnttPayloadMapper
     }
 
     /**
+     * @return array<string, mixed>
+     */
+    public function mapCancelamentoOperacaoTransporte(string $ciotNumero, string $motivo): array
+    {
+        return [
+            'CodigoIdentificacaoOperacao' => trim($ciotNumero),
+            'MotivoCancelamento' => trim($motivo),
+        ];
+    }
+
+    /**
      * @return array<int, array{Placa:string,RNTRC:?string}>
      */
     private function mapVeiculos(CiotRequestData $data): array

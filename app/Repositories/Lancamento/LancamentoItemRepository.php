@@ -36,6 +36,18 @@ class LancamentoItemRepository
             ->update($data);
     }
 
+    public function cancelByLancamentoUuidAndStatus(string $lancamentoUuid, array $allowedStatus): int
+    {
+        return LancamentoItem::query()
+            ->where('lancamento_uuid', $lancamentoUuid)
+            ->whereIn('lancamento_status', $allowedStatus)
+            ->update([
+                'lancamento_status' => 'C',
+                'data_aprovacao' => null,
+                'updated_at' => now(),
+            ]);
+    }
+
     public function findForPostoEdicaoByUuid(string $uuid, string $postoPessoaUuid): ?object
     {
         return DB::table('lancamento.lancamento_item as li')

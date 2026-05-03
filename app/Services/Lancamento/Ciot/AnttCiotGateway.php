@@ -82,4 +82,40 @@ class AnttCiotGateway implements CiotGatewayInterface
             'payload_resposta' => $response->payload,
         ];
     }
+
+    public function cancelar(string $ciotNumero, string $motivo): array
+    {
+        $payload = $this->payloadMapper->mapCancelamentoOperacaoTransporte($ciotNumero, $motivo);
+        $response = $this->client->post(
+            'CancelamentoOperacaoTransporte',
+            $payload
+        );
+
+        if ($response->isContingency()) {
+            throw new ExternalIntegrationException(
+                422,
+                'ANTT em contingencia para cancelamento de CIOT.',
+                'CancelamentoOperacaoTransporte',
+                $payload,
+                $response->payload,
+                $response->httpStatus,
+            );
+        }
+
+        if (! $response->isCancelamentoSuccess()) {
+            throw new ExternalIntegrationException(
+                422,
+                $response->messageOr('Falha ao cancelar CIOT na ANTT.'),
+                'CancelamentoOperacaoTransporte',
+                $payload,
+                $response->payload,
+                $response->httpStatus,
+            );
+        }
+
+        return [
+            'protocolo_antt' => $response->protocolo(),
+            'payload_resposta' => $response->payload,
+        ];
+    }
 }

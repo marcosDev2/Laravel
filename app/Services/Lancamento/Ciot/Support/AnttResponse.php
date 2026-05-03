@@ -61,6 +61,11 @@ final class AnttResponse
         return $this->codigo() === '110';
     }
 
+    public function isCancelamentoSuccess(): bool
+    {
+        return $this->codigo() === '110';
+    }
+
     public function isQuerySuccess(): bool
     {
         return in_array($this->codigo(), ['110', '111', '207'], true);

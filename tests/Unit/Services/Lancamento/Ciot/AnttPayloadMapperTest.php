@@ -148,6 +148,18 @@ class AnttPayloadMapperTest extends TestCase
         $this->assertNull($payload['PesoCarga']);
     }
 
+    public function test_map_cancelamento_operacao_transporte_normalizes_payload(): void
+    {
+        $mapper = new AnttPayloadMapper();
+
+        $payload = $mapper->mapCancelamentoOperacaoTransporte(' 123456789012 ', '  Erro operacional  ');
+
+        $this->assertSame([
+            'CodigoIdentificacaoOperacao' => '123456789012',
+            'MotivoCancelamento' => 'Erro operacional',
+        ], $payload);
+    }
+
     private function makeContext(): CiotAuthContext
     {
         return new CiotAuthContext(

@@ -4,10 +4,11 @@ Este documento descreve apenas as rotas ativas do backend para a integracao de C
 
 ## Escopo atual
 
-O fluxo ativo possui dois grupos de rotas:
+O fluxo ativo possui tres grupos de rotas:
 
 - gestao de credenciais em `integracao-tokens`
 - emissao externa de CIOT em `POST /api/lancamento/ciot`
+- consulta e cancelamento externo de CIOT em `GET /api/lancamento/ciot/{ciot_numero}` e `POST /api/lancamento/ciot/{ciot_numero}/cancelar`
 
 O fluxo legado baseado em `integracao-acessos` foi removido do runtime e nao faz mais parte do contrato publico.
 
@@ -35,6 +36,15 @@ A rota abaixo usa o middleware `integracao.access:CIOT,lancamento.ciot.store`:
 
 - `POST /api/lancamento/ciot`
 
+### Consulta e cancelamento externo de CIOT
+
+As rotas abaixo usam `integracao.access` com abilities separadas:
+
+- `GET /api/lancamento/ciot/{ciot_numero}`
+  - middleware `integracao.access:CIOT,lancamento.ciot.read`
+- `POST /api/lancamento/ciot/{ciot_numero}/cancelar`
+  - middleware `integracao.access:CIOT,lancamento.ciot.cancel`
+
 Headers:
 
 ```http
@@ -54,6 +64,7 @@ Regras do token:
 Observacao:
 
 - emissao interna via usuario Sanctum esta fora de escopo nesta fase e retorna `403`
+- cancelamento interno via usuario Sanctum tambem nao faz parte deste fluxo
 
 ## Integracao Tokens
 
@@ -253,6 +264,41 @@ Exemplo de body para `tipo_viagem = 1`:
   }
 }
 ```
+
+## Cancelamento de CIOT
+
+### Endpoint
+
+`POST /api/lancamento/ciot/{ciot_numero}/cancelar`
+
+Body:
+
+```json
+{
+  "motivo": "Erro operacional"
+}
+```
+
+Resposta `200`:
+
+```json
+{
+  "data": {
+    "ciot_numero": "1234567890124321",
+    "status": "CANCELADO",
+    "protocolo_antt": "PROTOCOLO-CANCEL-123",
+    "cancelado_em": "2026-04-05T02:00:00-04:00"
+  }
+}
+```
+
+Regras atuais:
+
+- o CIOT precisa existir dentro do escopo da transportadora vinculada ao token
+- o motivo e obrigatorio e passa por normalizacao com `trim`
+- o backend rejeita motivos genericos como `-`, `.`, `n/a`, `na` e `null`
+- o cancelamento so persiste localmente apos aceite da ANTT
+- o `GET /api/lancamento/ciot/{ciot_numero}` passa a refletir `status = CANCELADO` e o bloco `cancelamento`
 
 ### Regras de autorizacao
 
