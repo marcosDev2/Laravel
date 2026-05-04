@@ -5,13 +5,23 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration {
+    private function auditConnection(): string
+    {
+        return (string) config('database.audit_connection', 'pgsql_audit');
+    }
+
     /**
      * Run the migrations.
      */
     public function up(): void
     {
-        Schema::connection('pgsql_audit')->dropIfExists('system_logs');
-        Schema::connection('pgsql_audit')->create('system_logs', function (Blueprint $table) {
+        $schema = Schema::connection($this->auditConnection());
+
+        if ($schema->hasTable('system_logs')) {
+            return;
+        }
+
+        $schema->create('system_logs', function (Blueprint $table) {
             $table->id();
 
             $table->string('model')->index();
@@ -20,7 +30,7 @@ return new class extends Migration {
 
             $table->string('operation', 20);
 
-            $table->unsignedBigInteger('user_id')->nullable()->index();
+            $table->uuid('user_id')->nullable()->index();
             $table->string('user_name')->nullable();
 
             $table->string('route')->nullable();
@@ -29,7 +39,7 @@ return new class extends Migration {
             $table->text('user_agent')->nullable();
 
             $table->jsonb('old_values')->nullable();
-            $table->json('new_values')->nullable();
+            $table->jsonb('new_values')->nullable();
 
             $table->timestamps();
         });
@@ -40,6 +50,6 @@ return new class extends Migration {
      */
     public function down(): void
     {
-        Schema::connection('pgsql_audit')->dropIfExists('system_logs');
+        Schema::connection($this->auditConnection())->dropIfExists('system_logs');
     }
 };

@@ -47,6 +47,11 @@ Criar, atualizar e manter documentação técnica do backend, garantindo que con
 - Evitar duplicar informação em múltiplos arquivos sem necessidade.
 - Sempre incluir contexto mínimo para uso prático.
 - Usar linguagem técnica clara, sem ambiguidades.
+- Ao gerar PRD ou handoff, assumir como escopo padrão apenas a última task implementada no turno.
+- Não expandir automaticamente para o módulo inteiro, fluxo completo ou backlog relacionado.
+- Só documentar escopo maior quando o usuário pedir explicitamente um PRD amplo, consolidado ou de módulo.
+- Quando houver várias mudanças no repositório, usar como base principal os arquivos tocados na task mais recente e os endpoints diretamente impactados por ela.
+- Se a última task for pontual, o documento também deve ser pontual. Exemplo: se a alteração foi "visualizar documento", o PRD deve tratar apenas dessa funcionalidade.
 
 ## Saída Esperada
 

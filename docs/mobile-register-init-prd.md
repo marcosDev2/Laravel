@@ -432,8 +432,9 @@ Regras de negocio:
   - aprova usuario
   - atualiza `tb_usuario.status_usuario = 'A'`
   - registra submissao com status `A`
+  - so pode aprovar se o status atual for `P`, `R` ou `I`
 - `R`:
-  - so pode reprovar se o status atual for `P`
+  - so pode reprovar se o status atual for `P` ou `A`
   - atualiza status para `R`
   - registra submissao com status `R`
   - motivo de reprovacao obrigatorio
@@ -548,8 +549,8 @@ O historico de analise usa os mesmos codigos:
 Leitura atualizada para o app:
 
 - `cadastro PF/PJ` cria usuario em `P`
-- `analise` com `A` permite `P -> A`
-- `analise` com `R` permite `P -> R`
+- `analise` com `A` permite `P -> A`, `R -> A` e `I -> A`
+- `analise` com `R` permite `P -> R` e `A -> R`
 - `analise` com `I` permite `A -> I`
 - `reenvio de documentos` permite `R -> P`
 

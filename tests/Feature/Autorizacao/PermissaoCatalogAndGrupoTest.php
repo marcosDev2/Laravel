@@ -44,6 +44,25 @@ class PermissaoCatalogAndGrupoTest extends TestCase
             ]);
     }
 
+    public function test_permissions_tree_hides_mobile_self_service_permissions_from_catalog(): void
+    {
+        $hiddenUuid = $this->createPermissao('MOBILE-REGISTER-INIT/DOCUMENTOS-REQUERIDOS', 'GET');
+        $visibleUuid = $this->createPermissao('MOBILE-REGISTER-INIT/USUARIOS', 'GET');
+
+        $response = $this->getJson('/api/autorizacao/permissoes?view=tree');
+
+        $response->assertStatus(200)
+            ->assertJsonMissing([
+                'uuid' => $hiddenUuid,
+            ])
+            ->assertJsonFragment([
+                'uuid' => $visibleUuid,
+            ])
+            ->assertJsonFragment([
+                'resource' => 'mobile-register-init/usuarios',
+            ]);
+    }
+
     public function test_store_group_requires_permission_ids(): void
     {
         $admin = $this->createSuperAdmin();

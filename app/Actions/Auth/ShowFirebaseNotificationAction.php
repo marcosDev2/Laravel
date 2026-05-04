@@ -4,6 +4,7 @@ namespace App\Actions\Auth;
 
 use App\Models\User;
 use App\Repositories\Auth\FirebaseNotificationRepository;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class ShowFirebaseNotificationAction
 {
@@ -14,7 +15,12 @@ class ShowFirebaseNotificationAction
 
     public function execute(User $user, string $uuid): array
     {
-        $notification = $this->repository->findForUserOrFail($user, $uuid);
+        $notification = $this->repository->findForUser($user, $uuid);
+
+        if ($notification === null) {
+            throw new NotFoundHttpException('Notificação não encontrada.');
+        }
+
         $notification = $this->repository->markAsRead($notification);
 
         return [

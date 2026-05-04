@@ -17,6 +17,7 @@ class AuthTokenService
         User $user,
         ?array $contexto = null,
         array $extraJson = [],
+        string $clientType = PersonalAccessToken::CLIENT_TYPE_WEB,
     ): array
     {
         $accessTtl = (int) config('auth.token.access_ttl', 15);
@@ -27,14 +28,14 @@ class AuthTokenService
             ['access'],
             now()->addMinutes($accessTtl)
         );
-        $this->persistContexto($accessToken, $contexto);
+        $this->persistTokenMetadata($accessToken, $contexto, $clientType);
 
         $refreshToken = $user->createToken(
             'refresh_token',
             ['refresh'],
             now()->addMinutes($refreshTtl)
         );
-        $this->persistContexto($refreshToken, $contexto);
+        $this->persistTokenMetadata($refreshToken, $contexto, $clientType);
 
         return [
             'json' => array_merge([
@@ -86,7 +87,7 @@ class AuthTokenService
         );
     }
 
-    private function persistContexto(NewAccessToken $newAccessToken, ?array $contexto): void
+    private function persistTokenMetadata(NewAccessToken $newAccessToken, ?array $contexto, string $clientType): void
     {
         /** @var PersonalAccessToken $token */
         $token = $newAccessToken->accessToken;
@@ -94,6 +95,7 @@ class AuthTokenService
         $token->forceFill([
             'contexto_tipo_pessoa' => $contexto['contexto_tipo_pessoa'] ?? null,
             'contexto_pessoa_uuid' => $contexto['contexto_pessoa_uuid'] ?? null,
+            'client_type' => $clientType,
         ])->save();
     }
 }

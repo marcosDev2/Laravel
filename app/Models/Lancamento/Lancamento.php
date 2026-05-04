@@ -18,8 +18,13 @@ class Lancamento extends BaseModel
 
     protected $fillable = [
         'uuid',
+        'numero_unico',
         'numero_doc',
         'produto_uuid',
+    ];
+
+    protected $casts = [
+        'numero_unico' => 'integer',
     ];
 
     protected static function booted(): void

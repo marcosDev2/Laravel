@@ -80,6 +80,15 @@ class LancamentoRepository
             ->value('numero_doc');
     }
 
+    public function findNumeroUnicoByUuid(string $uuid): ?int
+    {
+        $numeroUnico = Lancamento::query()
+            ->where('uuid', $uuid)
+            ->value('numero_unico');
+
+        return is_numeric($numeroUnico) ? (int) $numeroUnico : null;
+    }
+
     public function updateByUuid(string $uuid, array $data): int
     {
         return Lancamento::query()
@@ -89,11 +98,17 @@ class LancamentoRepository
 
     public function createLancamento(array $data): string
     {
-        $lancamento = Lancamento::create([
+        $payload = [
             'uuid' => $data['uuid'] ?? Str::uuid()->toString(),
             'numero_doc' => $data['numero_doc'],
             'produto_uuid' => $data['produto_uuid'],
-        ]);
+        ];
+
+        if (array_key_exists('numero_unico', $data) && $data['numero_unico'] !== null) {
+            $payload['numero_unico'] = $data['numero_unico'];
+        }
+
+        $lancamento = Lancamento::create($payload);
 
         return $lancamento->uuid;
     }

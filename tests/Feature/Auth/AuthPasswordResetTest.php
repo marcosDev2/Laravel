@@ -2,10 +2,14 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Models\Crm\Pessoa;
+use App\Models\Crm\Telefone;
 use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
@@ -38,10 +42,75 @@ class AuthPasswordResetTest extends TestCase
 
         $response->assertStatus(200)
             ->assertJson([
-                'message' => 'Se o CPF existir e estiver ativo, enviaremos as instruções de redefinição.',
+                'message' => 'Se o CPF/CNPJ existir e estiver ativo, enviaremos as instruções de redefinição.',
             ]);
 
         Notification::assertSentTo($user, ResetPassword::class);
+    }
+
+    public function test_esqueci_senha_via_app_sends_email_and_whatsapp_with_same_reset_token(): void
+    {
+        config()->set('services.meta_webhook.base_url', 'https://whats.example.com/base');
+        config()->set('services.meta_webhook.jwt_key', 'segredo-meta');
+        config()->set('auth.password_reset.frontend_url', 'https://app.example.com/reset-password');
+
+        $pessoa = Pessoa::query()->create([
+            'uuid' => (string) fake()->uuid(),
+            'nome' => 'Usuario App',
+            'pf_pj' => 'PF',
+            'cpf_cnpj' => '61366374134',
+            'ativo' => true,
+        ]);
+
+        Telefone::query()->create([
+            'uuid' => (string) fake()->uuid(),
+            'pessoa_uuid' => $pessoa->uuid,
+            'tipo' => 'Celular',
+            'telefone' => '(65) 99999-1234',
+            'principal' => true,
+            'ativo' => true,
+        ]);
+
+        $user = User::create([
+            'pessoa_uuid' => $pessoa->uuid,
+            'cpf' => '61366374134',
+            'senha' => Hash::make('Senha@123'),
+            'email' => 'teste.app@example.com',
+            'nome' => 'Usuário App',
+            'ativo' => true,
+        ]);
+
+        Notification::fake();
+        Http::fake([
+            '*' => Http::response(['ok' => true], 200),
+        ]);
+
+        $response = $this->postJson('/api/auth/esqueci-senha', [
+            'cpf' => '613.663.741-34',
+            'via_app' => true,
+        ]);
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'message' => 'Se o CPF/CNPJ existir e estiver ativo, enviaremos as instruções de redefinição.',
+            ]);
+
+        $token = null;
+
+        Notification::assertSentTo($user, ResetPassword::class, function (ResetPassword $notification) use (&$token): bool {
+            $token = $notification->token;
+
+            return true;
+        });
+
+        $this->assertIsString($token);
+
+        Http::assertSent(function (Request $request) use ($token): bool {
+            return $request->url() === 'https://whats.example.com/base/sendMessageRecoverPassword'
+                && $request->method() === 'POST'
+                && $request['to'] === '5565999991234'
+                && $request['link'] === 'https://app.example.com/reset-password?token='.$token;
+        });
     }
 
     public function test_password_reset_notification_uses_token_only_in_url_and_custom_portuguese_template(): void
@@ -101,20 +170,47 @@ class AuthPasswordResetTest extends TestCase
         $this->assertStringContainsString('src="data:image/', $renderedHtml);
     }
 
-    public function test_esqueci_senha_with_nonexistent_cpf_returns_generic_message_without_notification(): void
+    public function test_esqueci_senha_with_active_user_cnpj_returns_generic_message_and_sends_notification(): void
     {
+        $user = User::create([
+            'cpf' => '04369329000185',
+            'senha' => Hash::make('Senha@123'),
+            'email' => 'pj-reset@example.com',
+            'nome' => 'Usuário PJ',
+            'ativo' => true,
+        ]);
+
         Notification::fake();
 
         $response = $this->postJson('/api/auth/esqueci-senha', [
-            'cpf' => '123.456.789-09',
+            'cpf' => '04.369.329/0001-85',
         ]);
 
         $response->assertStatus(200)
             ->assertJson([
-                'message' => 'Se o CPF existir e estiver ativo, enviaremos as instruções de redefinição.',
+                'message' => 'Se o CPF/CNPJ existir e estiver ativo, enviaremos as instruções de redefinição.',
+            ]);
+
+        Notification::assertSentTo($user, ResetPassword::class);
+    }
+
+    public function test_esqueci_senha_with_nonexistent_cpf_returns_generic_message_without_notification(): void
+    {
+        Notification::fake();
+        Http::fake();
+
+        $response = $this->postJson('/api/auth/esqueci-senha', [
+            'cpf' => '123.456.789-09',
+            'via_app' => true,
+        ]);
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'message' => 'Se o CPF/CNPJ existir e estiver ativo, enviaremos as instruções de redefinição.',
             ]);
 
         Notification::assertNothingSent();
+        Http::assertNothingSent();
     }
 
     public function test_esqueci_senha_with_inactive_user_cpf_returns_generic_message_without_notification(): void
@@ -135,7 +231,7 @@ class AuthPasswordResetTest extends TestCase
 
         $response->assertStatus(200)
             ->assertJson([
-                'message' => 'Se o CPF existir e estiver ativo, enviaremos as instruções de redefinição.',
+                'message' => 'Se o CPF/CNPJ existir e estiver ativo, enviaremos as instruções de redefinição.',
             ]);
 
         Notification::assertNothingSent();

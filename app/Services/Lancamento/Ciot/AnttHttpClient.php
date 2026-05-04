@@ -2,6 +2,8 @@
 
 namespace App\Services\Lancamento\Ciot;
 
+use App\Exceptions\ExternalIntegrationException;
+use App\Services\Lancamento\IntegrationAuditContext;
 use App\Services\Lancamento\Ciot\Support\AnttResponse;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Factory as HttpFactory;
@@ -12,6 +14,7 @@ class AnttHttpClient
 {
     public function __construct(
         private readonly HttpFactory $http,
+        private readonly IntegrationAuditContext $integrationAuditContext,
     ) {
     }
 
@@ -23,18 +26,43 @@ class AnttHttpClient
             throw new HttpException(500, 'Configuracao da ANTT incompleta.');
         }
 
+        $url = $baseUrl.'/'.$operation;
+        $this->integrationAuditContext->addIntegrationRequest($operation, $url, $payload);
+
         try {
             $response = $this->request()
-                ->post($baseUrl.'/'.$operation, $payload);
-        } catch (ConnectionException) {
-            throw new HttpException(422, 'Falha na comunicacao com a ANTT.');
+                ->post($url, $payload);
+        } catch (ConnectionException $exception) {
+            $this->integrationAuditContext->addIntegrationResponse($operation, $url, null, [
+                'message' => 'Falha na comunicacao com a ANTT.',
+            ]);
+
+            throw new ExternalIntegrationException(
+                422,
+                'Falha na comunicacao com a ANTT.',
+                $operation,
+                $payload,
+                null,
+                null,
+                $url,
+                $exception,
+            );
         }
 
         $parsed = $this->parseBody((string) $response->body());
         $anttResponse = new AnttResponse($parsed, $response->status());
+        $this->integrationAuditContext->addIntegrationResponse($operation, $url, $response->status(), $parsed);
 
         if ($response->serverError()) {
-            throw new HttpException(422, $anttResponse->messageOr('Falha na comunicacao com a ANTT.'));
+            throw new ExternalIntegrationException(
+                422,
+                $anttResponse->messageOr('Falha na comunicacao com a ANTT.'),
+                $operation,
+                $payload,
+                $parsed,
+                $response->status(),
+                $url,
+            );
         }
 
         return $anttResponse;

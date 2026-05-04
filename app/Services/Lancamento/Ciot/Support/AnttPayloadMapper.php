@@ -4,6 +4,7 @@ namespace App\Services\Lancamento\Ciot\Support;
 
 use App\DTOs\Lancamento\Ciot\CiotAuthContext;
 use App\DTOs\Lancamento\Ciot\CiotRequestData;
+use Illuminate\Support\Carbon;
 
 class AnttPayloadMapper
 {
@@ -66,12 +67,52 @@ class AnttPayloadMapper
             'FlagCliente' => 'false',
             'DataInicioViagem' => $data->dataInicio,
             'DataFimViagem' => $data->dataFim,
-            'DataDeclaracaoTransporte' => $dataDeclaracao ?? now()->format('Y-m-d H:i:s'),
+            'DataDeclaracaoTransporte' => $dataDeclaracao ?? Carbon::now('America/Sao_Paulo')->format('Y-m-d H:i:s'),
             'TipoViagem' => $data->tipoViagem,
             'RNTRCContratante' => $data->tipoViagem === 3 ? $this->normalizeRntrc($context->contratanteRntrc) : null,
             'QuantidadeTarifas' => 0,
             'ValorTarifas' => 0,
         ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function mapCancelamentoOperacaoTransporte(string $ciotNumero, string $motivo): array
+    {
+        return [
+            'CodigoIdentificacaoOperacao' => trim($ciotNumero),
+            'MotivoCancelamento' => trim($motivo),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>
+     */
+    public function mapEncerramentoOperacaoTransporte(string $ciotNumero, int $tipoViagem, array $payload): array
+    {
+        $base = [
+            'CodigoIdentificacaoOperacao' => trim($ciotNumero),
+        ];
+
+        if ($tipoViagem === 3) {
+            $base['Rotas'] = array_values(array_map(function (array $rota): array {
+                return [
+                    'CodigoMunicipioOrigem' => $this->normalizeMunicipioCodigo($rota['codigo_municipio_origem'] ?? null),
+                    'CodigoMunicipioDestino' => $this->normalizeMunicipioCodigo($rota['codigo_municipio_destino'] ?? null),
+                    'CodigoNaturezaCarga' => $this->normalizeNaturezaCarga($rota['codigo_natureza_carga'] ?? null),
+                    'PesoCarga' => $this->normalizeWeight($rota['peso_carga'] ?? null),
+                    'QuantidadeViagens' => $this->normalizeInteger($rota['quantidade_viagens'] ?? null),
+                ];
+            }, $payload['rotas'] ?? []));
+
+            return $base;
+        }
+
+        $base['PesoCargaTotal'] = $this->normalizeWeight($payload['peso_carga_total'] ?? null);
+
+        return $base;
     }
 
     /**
@@ -121,5 +162,24 @@ class AnttPayloadMapper
     private function normalizeMoney(mixed $value): ?float
     {
         return is_numeric($value) ? round((float) $value, 2) : null;
+    }
+
+    private function normalizeMunicipioCodigo(mixed $value): ?string
+    {
+        $digits = preg_replace('/\D/', '', (string) $value);
+
+        return $digits !== '' ? $digits : null;
+    }
+
+    private function normalizeNaturezaCarga(mixed $value): ?string
+    {
+        $normalized = strtoupper(trim((string) $value));
+
+        return $normalized !== '' ? substr($normalized, 0, 8) : null;
+    }
+
+    private function normalizeInteger(mixed $value): ?int
+    {
+        return is_numeric($value) ? (int) $value : null;
     }
 }

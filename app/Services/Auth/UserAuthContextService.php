@@ -10,6 +10,28 @@ use App\Models\User;
 
 class UserAuthContextService
 {
+    public function buildContextPayloadForClient(
+        User $user,
+        ?string $clientType = null,
+        ?string $contextoTipoPessoa = null,
+        ?string $contextoPessoaUuid = null,
+    ): array {
+        if ($clientType === PersonalAccessToken::CLIENT_TYPE_MOBILE) {
+            return [
+                'contexto_pendente' => false,
+                'contexto_tipo_pessoa' => null,
+                'contexto_pessoa_uuid' => null,
+                'contexto_pessoa' => null,
+                'opcoes_disponiveis' => [
+                    'grupos' => [],
+                    'total_opcoes' => 0,
+                ],
+            ];
+        }
+
+        return $this->buildContextPayload($user, $contextoTipoPessoa, $contextoPessoaUuid);
+    }
+
     public function availableContextsPayload(User $user): array
     {
         $state = $this->availableContextState($user);

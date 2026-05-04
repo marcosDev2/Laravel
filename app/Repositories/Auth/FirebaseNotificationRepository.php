@@ -38,6 +38,14 @@ class FirebaseNotificationRepository
             ->firstOrFail();
     }
 
+    public function findForUser(User $user, string $uuid): ?FirebaseNotification
+    {
+        return FirebaseNotification::query()
+            ->where('user_uuid', $user->uuid)
+            ->where('uuid', $uuid)
+            ->first();
+    }
+
     public function markAsRead(FirebaseNotification $notification): FirebaseNotification
     {
         $notification->fill([

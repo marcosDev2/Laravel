@@ -234,7 +234,7 @@ Campo `json`:
 
 ```json
 {
-  "cpf": "52998224725",
+  "cpf": "04369329000185",
   "nome_completo": "Empresa App",
   "email": "empresa@app.com",
   "celular": "65999994444",
@@ -243,6 +243,11 @@ Campo `json`:
   "fcm_token": "device-token-pj"
 }
 ```
+
+Observacoes:
+
+- no cadastro PJ, o mesmo campo `cpf` recebe o CNPJ
+- se a empresa ja existir no CRM, o backend reaproveita essa `pessoa` em vez de criar duplicata
 
 Arquivos:
 

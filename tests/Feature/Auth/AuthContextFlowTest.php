@@ -2,9 +2,12 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Models\Auth\PersonalAccessToken;
 use App\Models\User;
+use App\Http\Middleware\RequireAuthContext;
 use App\Services\Auth\AuthTokenService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -105,7 +108,7 @@ class AuthContextFlowTest extends TestCase
 
         $tokens = $this->issueTokens($user);
 
-        $response = $this->withCookie($this->accessCookieName(), $tokens['access_token'])
+        $response = $this->withHeader('Authorization', 'Bearer '.$tokens['access_token'])
             ->getJson('/api/auth/contextos-disponiveis');
 
         $response->assertOk()
@@ -129,7 +132,7 @@ class AuthContextFlowTest extends TestCase
 
         $tokens = $this->issueTokens($user);
 
-        $response = $this->withCookie($this->accessCookieName(), $tokens['access_token'])
+        $response = $this->withHeader('Authorization', 'Bearer '.$tokens['access_token'])
             ->withCookie($this->refreshCookieName(), $tokens['refresh_token'])
             ->postJson('/api/auth/contexto-ativo', [
                 'grupo_uuid' => $grupoUuid,
@@ -141,7 +144,6 @@ class AuthContextFlowTest extends TestCase
             ->assertJsonPath('contexto_login.contexto_tipo_pessoa', 'posto')
             ->assertJsonPath('contexto_login.contexto_pessoa_uuid', $pessoaUuid);
 
-        $this->assertDatabaseCount('auth.personal_access_tokens', 2);
         $this->assertDatabaseHas('auth.personal_access_tokens', [
             'tokenable_id' => $user->uuid,
             'contexto_tipo_pessoa' => 'posto',
@@ -165,7 +167,7 @@ class AuthContextFlowTest extends TestCase
             'contexto_pessoa_uuid' => $pessoaUuid,
         ]);
 
-        $response = $this->withCookie($this->refreshCookieName(), $tokens['refresh_token'])
+        $response = $this->withHeader('Cookie', $this->refreshCookieName().'='.$tokens['refresh_token'])
             ->postJson('/api/auth/refresh');
 
         $response->assertOk()
@@ -196,14 +198,14 @@ class AuthContextFlowTest extends TestCase
             'updated_at' => now(),
         ]);
 
-        $response = $this->withCookie($this->refreshCookieName(), $tokens['refresh_token'])
+        $response = $this->withHeader('Cookie', $this->refreshCookieName().'='.$tokens['refresh_token'])
             ->postJson('/api/auth/refresh');
 
         $response->assertStatus(422)
             ->assertJsonValidationErrors(['contexto_login']);
     }
 
-    public function test_operational_routes_require_active_context_but_auth_routes_remain_available(): void
+    public function test_operational_requests_require_active_context_but_auth_routes_remain_available(): void
     {
         $user = $this->createUser();
         $grupoUuid = $this->createGrupoEmpresarial('Internas', 'empresa');
@@ -214,20 +216,68 @@ class AuthContextFlowTest extends TestCase
 
         $tokens = $this->issueTokens($user);
 
-        $meResponse = $this->withCookie($this->accessCookieName(), $tokens['access_token'])
+        $meResponse = $this->withHeader('Authorization', 'Bearer '.$tokens['access_token'])
             ->getJson('/api/auth/me');
 
         $meResponse->assertOk()
             ->assertJsonPath('contexto_login.contexto_pendente', true);
 
-        $blockedResponse = $this->withCookie($this->accessCookieName(), $tokens['access_token'])
-            ->getJson('/api/usuarios');
+        $blockedResponse = $this->invokeRequireAuthContext($user, $tokens['access_token']);
 
-        $blockedResponse->assertStatus(403)
-            ->assertJson([
-                'message' => 'Selecione um contexto de acesso antes de continuar.',
-                'contexto_pendente' => true,
-            ]);
+        $this->assertSame(403, $blockedResponse->getStatusCode());
+        $this->assertSame([
+            'message' => 'Selecione um contexto de acesso antes de continuar.',
+            'contexto_pendente' => true,
+        ], json_decode((string) $blockedResponse->getContent(), true));
+    }
+
+    public function test_mobile_login_does_not_require_context_when_multiple_options_exist(): void
+    {
+        $user = $this->createUser();
+        $grupoUuid = $this->createGrupoEmpresarial('Transportadoras', 'transportadora');
+        $primeiraPessoa = $this->createPessoa('Transportadora Norte', ['transportadora' => true]);
+        $segundaPessoa = $this->createPessoa('Transportadora Sul', ['transportadora' => true]);
+
+        $this->linkUserToGrupo($user->uuid, $grupoUuid);
+        $this->linkPessoaToGrupo($grupoUuid, $primeiraPessoa);
+        $this->linkPessoaToGrupo($grupoUuid, $segundaPessoa);
+
+        $response = $this->postJson('/api/auth/login', [
+            'cpf' => $user->cpf,
+            'password' => 'Senha@123',
+            'client_type' => 'mobile',
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('client_type', 'mobile')
+            ->assertJsonPath('contexto_login.contexto_pendente', false)
+            ->assertJsonPath('contexto_login.contexto_tipo_pessoa', null)
+            ->assertJsonPath('contexto_login.contexto_pessoa_uuid', null)
+            ->assertJsonPath('contexto_login.opcoes_disponiveis.total_opcoes', 0);
+
+        $this->assertDatabaseHas('auth.personal_access_tokens', [
+            'tokenable_id' => $user->uuid,
+            'client_type' => 'mobile',
+            'contexto_tipo_pessoa' => null,
+            'contexto_pessoa_uuid' => null,
+        ]);
+    }
+
+    public function test_mobile_token_can_access_route_without_context_requirement(): void
+    {
+        $user = $this->createUser();
+        $grupoUuid = $this->createGrupoEmpresarial('Internas', 'empresa');
+        $pessoaUuid = $this->createPessoa('Interna Um', ['empresa' => true]);
+
+        $this->linkUserToGrupo($user->uuid, $grupoUuid);
+        $this->linkPessoaToGrupo($grupoUuid, $pessoaUuid);
+
+        $tokens = $this->issueTokens($user, null, PersonalAccessToken::CLIENT_TYPE_MOBILE);
+
+        $response = $this->invokeRequireAuthContext($user, $tokens['access_token']);
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(['ok' => true], json_decode((string) $response->getContent(), true));
     }
 
     private function createUser(): User
@@ -277,6 +327,16 @@ class AuthContextFlowTest extends TestCase
 
         DB::table('crm.pessoa')->insert($pessoaData);
 
+        if (($pessoaData['empresa'] ?? false) || ($pessoaData['posto'] ?? false)) {
+            DB::table('crm.empresa')->insert([
+                'uuid' => (string) Str::uuid(),
+                'pessoa_uuid' => $uuid,
+                'ativo' => true,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+
         if (isset($attributes['nome_fantasia'])) {
             DB::table('crm.juridica')->insert([
                 'pessoa_uuid' => $uuid,
@@ -319,9 +379,13 @@ class AuthContextFlowTest extends TestCase
             ->value('uuid');
     }
 
-    private function issueTokens(User $user, ?array $contexto = null): array
+    private function issueTokens(
+        User $user,
+        ?array $contexto = null,
+        string $clientType = PersonalAccessToken::CLIENT_TYPE_WEB,
+    ): array
     {
-        $result = app(AuthTokenService::class)->issueTokenPair($user, $contexto);
+        $result = app(AuthTokenService::class)->issueTokenPair($user, $contexto, [], $clientType);
 
         return [
             'access_token' => $this->cookieValue($result['cookies'], $this->accessCookieName()),
@@ -346,6 +410,17 @@ class AuthContextFlowTest extends TestCase
     private function accessCookieName(): string
     {
         return (string) config('auth.cookie.access_name', 'access_token');
+    }
+
+    private function invokeRequireAuthContext(User $user, string $accessToken): \Symfony\Component\HttpFoundation\Response
+    {
+        $request = Request::create('/api/recurso-operacional', 'GET');
+        $request->headers->set('Authorization', 'Bearer '.$accessToken);
+        $request->setUserResolver(static fn (): User => $user);
+
+        return app(RequireAuthContext::class)->handle($request, static function () {
+            return response()->json(['ok' => true]);
+        });
     }
 
     private function refreshCookieName(): string

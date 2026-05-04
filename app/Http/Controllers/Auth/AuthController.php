@@ -98,8 +98,10 @@ class AuthController extends Controller
                 $this->repository->getUserData($user),
                 [
                     'termos_uso' => $this->termsOfUseService->summaryForUser($user),
-                    'contexto_login' => $this->contextService->buildContextPayload(
+                    'client_type' => $this->currentClientType(),
+                    'contexto_login' => $this->contextService->buildContextPayloadForClient(
                         $user,
+                        $this->currentClientType(),
                         $this->currentToken()?->contexto_tipo_pessoa,
                         $this->currentToken()?->contexto_pessoa_uuid,
                     ),
@@ -113,13 +115,15 @@ class AuthController extends Controller
     {
         $user = $this->currentUser($request);
         $data = $request->validated();
-        $contextoLogin = $this->contextService->buildContextPayload(
+        $clientType = $this->currentClientType();
+        $contextoLogin = $this->contextService->buildContextPayloadForClient(
             $user,
+            $clientType,
             $this->currentToken()?->contexto_tipo_pessoa,
             $this->currentToken()?->contexto_pessoa_uuid,
         );
 
-        if ($contextoLogin['contexto_pendente']) {
+        if ($clientType !== PersonalAccessToken::CLIENT_TYPE_MOBILE && $contextoLogin['contexto_pendente']) {
             return response()->json([
                 'message' => 'Selecione um contexto de acesso antes de continuar.',
                 'contexto_pendente' => true,
@@ -137,6 +141,7 @@ class AuthController extends Controller
                 $this->repository->getUserData($user),
                 [
                     'termos_uso' => $this->termsOfUseService->summaryForUser($user),
+                    'client_type' => $clientType,
                     'contexto_login' => $contextoLogin,
                 ],
             ),
@@ -168,11 +173,20 @@ class AuthController extends Controller
 
         $refreshToken = $this->cookieValue($request, config('auth.cookie.refresh_name', 'refresh_token'));
 
-        $result = $this->setActiveContextAction->execute(
-            $user,
-            $request->validated(),
-            $refreshToken,
-        );
+        if ($this->currentToken() instanceof PersonalAccessToken) {
+            $result = $this->setActiveContextAction->executeWithTokens(
+                $user,
+                $request->validated(),
+                $this->currentToken(),
+                $refreshToken,
+            );
+        } else {
+            $result = $this->setActiveContextAction->execute(
+                $user,
+                $request->validated(),
+                $refreshToken,
+            );
+        }
 
         return $this->respondWithCookies($result);
     }
@@ -231,10 +245,10 @@ class AuthController extends Controller
 
     public function esqueciSenha(EsqueciSenhaRequest $request): JsonResponse
     {
-        $this->sendPasswordResetLinkAction->execute($request->validated('cpf'));
+        $this->sendPasswordResetLinkAction->execute($request->validated());
 
         return response()->json([
-            'message' => 'Se o CPF existir e estiver ativo, enviaremos as instruções de redefinição.',
+            'message' => 'Se o CPF/CNPJ existir e estiver ativo, enviaremos as instruções de redefinição.',
         ], Response::HTTP_OK);
     }
 
@@ -283,6 +297,11 @@ class AuthController extends Controller
         $token = $this->currentToken();
 
         return $token?->tokenable instanceof \App\Models\User ? $token->tokenable : null;
+    }
+
+    private function currentClientType(): string
+    {
+        return $this->currentToken()?->clientType() ?? PersonalAccessToken::CLIENT_TYPE_WEB;
     }
 
     private function cookieValue(Request $request, string $cookieName): ?string

@@ -9,27 +9,24 @@ O fluxo atual expõe a rota:
 
 - `POST /api/lancamento/ciot`
 
-Essa rota pode ser consumida de duas formas:
-
-- por usuario interno autenticado com Sanctum
-- por integracao externa usando token central de integracao criado em `POST /api/lancamento/integracao-tokens`
+Essa rota e consumida, no estado atual, por integracao externa usando token central criado em `POST /api/lancamento/integracao-tokens`.
 
 O produto `CIOT` deve existir em `comercial.produto_servicos` com codigo `CIOT`.
 
 ### Estado atual confirmado no sistema
 
 - A emissao de CIOT ja existe em `POST /api/lancamento/ciot`.
-- A rota atual de emissao usa o middleware `integracao.access:CIOT,lancamento.ciot.store`, que aceita usuario Sanctum ou token central de integracao.
-- A gestao de acessos de integracao ainda existe para resolver o fluxo interno via Sanctum.
+- A rota atual de emissao usa o middleware `integracao.access:CIOT,lancamento.ciot.store` e aceita apenas `integracao_tokens` no fluxo externo.
+- O fluxo legado baseado em `integracao-acessos` foi removido.
 - A gestao nova de tokens centrais possui listagem, detalhe, criacao e invalidacao em `lancamento.integracao_tokens`.
 - O token central e armazenado por hash, pode ser vinculado a um ou mais produtos e e retornado em texto plano apenas na criacao.
-- Consulta, cancelamento e encerramento de CIOT ainda sao escopo alvo, nao rotas implementadas.
+- Consulta, cancelamento e encerramento de CIOT ja possuem rota externa implementada no fluxo incremental atual.
 - A persistencia atual do retorno CIOT fica em `lancamento.lancamento_integracao`.
 - O estado operacional canonico (`PENDENTE`, `EMITIDO`, `CANCELADO`, `ENCERRADO`), idempotencia formal e reconciliacao ainda precisam ser implementados para o ciclo completo.
 
 ## Objetivo
 
-Permitir que parceiros/sistemas externos e usuarios internos emitam, consultem, cancelem e encerrem CIOT pela API, validando dados operacionais, consultando regras da ANTT, persistindo o lancamento e mantendo o estado operacional correto.
+Permitir que parceiros e sistemas externos emitam, consultem, cancelem e encerrem CIOT pela API, validando dados operacionais, consultando regras da ANTT, persistindo o lancamento e mantendo o estado operacional correto.
 
 ### Objetivos mensuraveis
 
@@ -53,24 +50,12 @@ Permitir que parceiros/sistemas externos e usuarios internos emitam, consultem, 
 ## Usuarios e atores
 
 - Sistema integrador externo: envia dados da viagem, contratado, motorista, veiculos e pagamento.
-- Usuario interno: pode emitir CIOT autenticado via Sanctum.
-- Transportadora contratante: pessoa vinculada ao acesso de integracao.
-- Empresa emitente: empresa autorizada no acesso de integracao.
+- Transportadora contratante: pessoa vinculada ao token central de integracao.
+- Empresa emitente: empresa informada no payload da emissao.
 - ANTT: sistema externo usado para validacao e declaracao do CIOT.
 - Operacao/backoffice: acompanha lancamentos, erros e rastreabilidade.
 
 ## Escopo alvo
-
-### Rotas de apoio para integracao existentes
-
-- `GET /api/lancamento/integracao-acessos`
-- `POST /api/lancamento/integracao-acessos`
-- `GET /api/lancamento/integracao-acessos/{uuid}`
-- `PATCH /api/lancamento/integracao-acessos/{uuid}`
-- `POST /api/lancamento/integracao-acessos/{uuid}/gerar-token`
-- `DELETE /api/lancamento/integracao-acessos/{uuid}`
-
-Essas rotas controlam quais transportadoras, emitentes e produtos podem usar o fluxo interno autenticado via Sanctum. O endpoint de geracao de token desse bloco e legado para o fluxo atual de CIOT.
 
 ### Rotas de token central de integracao
 
@@ -86,11 +71,11 @@ Essas rotas controlam o token externo recomendado para integradores. O token e c
 - `POST /api/lancamento/ciot`
   - emite CIOT; rota existente
 - `GET /api/lancamento/ciot/{ciot_numero}`
-  - consulta CIOT localmente e, opcionalmente, sincroniza com a ANTT; rota alvo
+  - consulta CIOT localmente; rota implementada
 - `POST /api/lancamento/ciot/{ciot_numero}/cancelar`
-  - cancela CIOT; rota alvo
+  - cancela CIOT; rota implementada
 - `POST /api/lancamento/ciot/{ciot_numero}/encerrar`
-  - encerra CIOT; rota alvo
+  - encerra CIOT; rota implementada
 
 Headers:
 
@@ -99,12 +84,9 @@ Authorization: Bearer {token}
 Content-Type: application/json
 ```
 
-O token pode ser:
+O token deve ser um token central de integracao vinculado ao produto `CIOT`.
 
-- Sanctum interno
-- token central de integracao vinculado ao produto `CIOT`
-
-Na implementacao atual, a rota de emissao nao esta dentro do grupo `auth:sanctum` direto; ela usa `integracao.access` para unificar autenticacao interna e token central de integracao.
+Na implementacao atual, a rota de emissao nao esta dentro do grupo `auth:sanctum` direto; ela usa `integracao.access` para autenticar o token central de integracao.
 
 ## Arquitetura de integracao ANTT
 
@@ -137,7 +119,7 @@ Observacao: se o ciclo completo exigir normalizacao mais complexa de consulta, c
 ### Decisoes arquiteturais recomendadas
 
 - Manter `CiotController` fino, com metodos `store`, `show`, `cancel` e `close` delegando para actions dedicadas.
-- Reutilizar `integracao.access` nas novas rotas para preservar a autenticacao unificada de usuario interno e token de integracao.
+- Reutilizar `integracao.access` nas novas rotas para preservar a autenticacao do token central de integracao fora do controller.
 - Tratar `CiotAuthContext` como fonte de verdade para escopo autorizado da operacao.
 - Manter validacao de contrato no `FormRequest` e validacao de regra de negocio nas actions.
 - Concentrar consulta/persistencia de CIOT em repository especializado, evitando queries duplicadas entre actions.
@@ -280,8 +262,9 @@ PENDENTE -> EMITIDO -> ENCERRADO
 - Nao pode encerrar CIOT `CANCELADO`.
 - Nao pode cancelar CIOT `CANCELADO`.
 - Nao pode encerrar CIOT `ENCERRADO`.
-- Nao pode emitir novo CIOT com conflito de veiculo/contrato se houver CIOT `PENDENTE`.
-- Conflitos de veiculo em CIOT aberto devem considerar ao menos `PENDENTE` e `EMITIDO`.
+- Em `TAC-AGREGADO`, nao pode vincular veiculo a outro contratante enquanto houver CIOT aberto.
+- Em `TAC-AGREGADO`, a mesma relacao `contratante + contratado + veiculo` admite no maximo 2 CIOTs abertos simultaneos.
+- `VIAGEM PADRAO` nao deve bloquear nova emissao apenas por reaproveitamento de placa.
 - `CANCELADO` e `ENCERRADO` nao devem bloquear nova emissao, salvo regra especifica da ANTT ou duplicidade documental.
 
 ### Tabela de transicao
@@ -344,7 +327,6 @@ Regras:
 ## Pre-requisitos
 
 - Produto `CIOT` cadastrado e ativo em `comercial.produto_servicos`.
-- Para emissao interna via Sanctum, acesso de integracao ativo para `produto_codigo = CIOT`, vinculado a transportadora contratante e emitente autorizado.
 - Para emissao por integracao externa, token central ativo em `lancamento.integracao_tokens`, vinculado a transportadora, TMS e produto `CIOT`.
 - Configuracao ANTT valida no ambiente quando a emissao for real.
 - Tipos de documento usados em `pagamento.valores.*.tipo` precisam existir em `faturamento.tipo_documento`.
@@ -663,7 +645,7 @@ Para `tipo_viagem = 1`, estes campos sao obrigatorios:
 - `codigo_municipio_origem`
 - `codigo_municipio_destino`
 
-Tambem ha validacao de conflito de placas em CIOTs abertos.
+Nao ha bloqueio de conflito de placas apenas por existir outro CIOT aberto com o mesmo veiculo.
 
 ### Tipo de viagem `3`
 
@@ -678,7 +660,9 @@ Para `tipo_viagem = 3`, estes campos sao proibidos:
 
 O contratado precisa ser `TAC` ou `ETC` equiparada a TAC.
 
-Nao pode haver CIOT pendente anterior para a mesma combinacao:
+Existe bloqueio de conflito de placas em CIOTs abertos quando a nova emissao violar a exclusividade do `TAC-AGREGADO`.
+
+Tambem nao pode haver CIOT pendente anterior para a mesma combinacao:
 
 - contratante
 - contratado
@@ -763,7 +747,7 @@ Permitir que o frontend/integrador consulte o estado atual e os dados principais
 | Parametro | Tipo | Padrao | Regra |
 | --- | --- | --- | --- |
 | `sync_antt` | boolean | `false` | quando `true`, tenta sincronizar com ANTT se feature flag permitir |
-| `include_payloads` | boolean | `false` | permitido apenas para usuario interno autorizado; nunca para token externo por padrao |
+| `include_payloads` | boolean | `false` | permitido apenas para uso administrativo interno explicitamente controlado; nunca para token externo por padrao |
 | `include_events` | boolean | `false` | retorna historico resumido de eventos |
 
 Regras:
@@ -870,7 +854,8 @@ Campos obrigatorios:
   "data": {
     "ciot_numero": "123456",
     "status": "CANCELADO",
-    "protocolo_antt": "123456789"
+    "protocolo_antt": "123456789",
+    "cancelado_em": "2026-04-05T02:00:00-04:00"
   }
 }
 ```
@@ -1429,7 +1414,7 @@ A primeira versao persiste os dados de integracao em `lancamento.lancamento_inte
 Campos atuais principais:
 
 - `lancamento_uuid`
-- `integracao_acesso_uuid`
+- `integracao_token_uuid`
 - `contratante_transportadora_uuid`
 - `contratante_rntrc`
 - `numero_integracao`
@@ -1487,7 +1472,7 @@ O backfill deve ser explicito e auditavel.
 Campos derivaveis de `lancamento.lancamento_integracao`:
 
 - `lancamento_uuid`
-- `integracao_acesso_uuid`
+- `integracao_token_uuid`
 - `contratante_transportadora_uuid`
 - `contratante_rntrc`
 - `ciot_numero` a partir de `numero_integracao`
@@ -1543,7 +1528,7 @@ Campos sugeridos:
 | `payload_hash` | string | Sim | Hash canonico do payload recebido |
 | `correlation_id` | string | Sim | Rastreamento ponta a ponta |
 | `contratante_pessoa_uuid` | uuid | Sim | Pessoa contratante no dominio interno |
-| `emitente_pessoa_uuid` | uuid | Sim | Empresa emitente/autorizada |
+| `emitente_transportadora_uuid` | uuid | Sim | Transportadora emitente/autorizada |
 | `contratado_documento` | string | Sim | CPF/CNPJ do contratado |
 | `motorista_documento` | string | Nao | CPF do motorista quando existir |
 | `documento_tipo` | string | Sim | Ex.: `CTE`, `MDFE`, `OUTRO` |
@@ -1579,7 +1564,7 @@ Indices e constraints obrigatorios:
 - indice em `status`
 - indice em `status_integracao`
 - indice em `contratante_pessoa_uuid`
-- indice em `emitente_pessoa_uuid`
+- indice em `emitente_transportadora_uuid`
 - indice em `contratado_documento`
 - indice GIN ou normalizado para consulta por placa, se PostgreSQL/jsonb for usado
 - indice em `documento_tipo + documento_numero + documento_serie + contratante_pessoa_uuid`
@@ -1754,9 +1739,8 @@ Regras:
 
 A emissao atual de CIOT usa o middleware `integracao.access:CIOT,lancamento.ciot.store`.
 
-Esse middleware aceita:
+Esse middleware aceita, no fluxo atual:
 
-- usuario interno autenticado via Sanctum
 - token central de integracao vinculado a `lancamento.integracao_tokens`
 
 Para as rotas futuras de consulta, cancelamento e encerramento, o mesmo padrao deve ser reutilizado com autorizacoes especificas por operacao, mantendo o controller livre de regra de autenticacao.
@@ -1776,7 +1760,7 @@ O token de integracao tambem precisa estar vinculado a:
 - produto `CIOT`
 - status ativo
 
-Observacao: o middleware ainda recebe o argumento `lancamento.ciot.store`, mas a regra nova de token central valida o produto vinculado ao token, nao uma ability Sanctum do token legado.
+Observacao: o middleware ainda recebe o argumento `lancamento.ciot.store`, mas a regra atual valida o produto vinculado ao token central.
 
 ### Headers suportados
 
@@ -2199,7 +2183,7 @@ Filtros recomendados:
 - `status`
 - `status_integracao`
 - `contratante_pessoa_uuid`
-- `emitente_pessoa_uuid`
+- `emitente_transportadora_uuid`
 - `contratado_documento`
 - `placa`
 - `documento_numero`
@@ -2446,7 +2430,6 @@ Executar apenas com confirmacao operacional e secrets configurados:
 ### Contratos e regressao
 
 - rota atual `POST /api/lancamento/ciot` continua retornando `201`
-- emissao via Sanctum continua aceita
 - emissao via token central ativo e vinculado ao produto `CIOT` continua aceita
 - token central sem vinculo com o produto `CIOT` continua retornando `403`
 - token invalido continua retornando `401`
@@ -2469,7 +2452,7 @@ Executar apenas com confirmacao operacional e secrets configurados:
 ### Dados de teste recomendados
 
 - transportadora contratante ativa com RNTRC valido no ambiente
-- emitente autorizado no acesso de integracao
+- emitente informado no payload da emissao
 - contratado TAC
 - contratado ETC equiparado a TAC, quando tipo `3` for testado
 - motorista com CPF valido
@@ -2626,9 +2609,7 @@ Essas recomendacoes podem ser adotadas como defaults de implementacao enquanto n
 
 ## Criterios de aceite
 
-- Criar acesso de integracao para produto `CIOT`.
 - Criar token central de integracao para transportadora, TMS e produto `CIOT`.
-- Emitir CIOT tipo `1` via Sanctum.
 - Emitir CIOT tipo `1` via token central de integracao.
 - Usar gateway/adapter ANTT isolado do controller/action.
 - Configurar client HTTP ANTT com mTLS e certificado ICP-Brasil.

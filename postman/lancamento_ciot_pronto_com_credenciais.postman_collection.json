@@ -102,17 +102,12 @@
       "type": "secret"
     },
     {
-      "key": "integracao_acesso_uuid",
-      "value": "803e206c-1aee-4b32-8fcc-5404a1d9da8e",
-      "type": "default"
-    },
-    {
       "key": "transportadora_uuid",
       "value": "93416eb5-a325-4abe-8de8-15e37e3f5b15",
       "type": "default"
     },
     {
-      "key": "emitente_uuid",
+      "key": "emitente_pessoa_uuid",
       "value": "b5e7b7c4-9a4a-4a7f-8c3a-1b7b3b7a2b9f",
       "type": "default"
     },

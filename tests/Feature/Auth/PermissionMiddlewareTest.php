@@ -112,6 +112,60 @@ class PermissionMiddlewareTest extends TestCase
         $response->assertStatus(200);
     }
 
+    public function test_skips_permission_check_for_mobile_self_service_route_even_when_permission_exists(): void
+    {
+        $user = $this->createUser();
+        $this->createRoutePermission('MOBILE-REGISTER-INIT/DOCUMENTOS-REQUERIDOS', 'GET');
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->getJson('/api/mobile-register-init/documentos-requeridos');
+
+        $response->assertOk();
+    }
+
+    public function test_skips_permission_check_for_mobile_bank_list_route_even_when_permission_exists(): void
+    {
+        $user = $this->createUser();
+        $this->createRoutePermission('MOBILE-REGISTER-INIT/BANCOS', 'GET');
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->getJson('/api/mobile-register-init/bancos?per_page=30');
+
+        $response->assertOk()
+            ->assertJsonStructure(['data', 'meta', 'links']);
+    }
+
+    public function test_skips_permission_check_for_firebase_notification_self_service_route_even_when_permission_exists(): void
+    {
+        $user = $this->createUser();
+        $this->createRoutePermission('NOTIFICACAOFIREBASE/ONCHANGE', 'PATCH');
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->patchJson('/api/notificacaoFirebase/onChange', [
+                'fcm_token' => 'token-sem-permissao-explicita',
+            ]);
+
+        $response->assertOk()
+            ->assertJsonPath('data.success', true)
+            ->assertJsonPath('data.fcm_token', 'token-sem-permissao-explicita');
+    }
+
+    public function test_mobile_admin_route_still_requires_permission(): void
+    {
+        $user = $this->createUser();
+        $this->createRoutePermission('MOBILE-REGISTER-INIT/USUARIOS', 'GET');
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->getJson('/api/mobile-register-init/usuarios');
+
+        $response->assertStatus(403)
+            ->assertJson([
+                'message' => 'Você não tem permissão para acessar este recurso.',
+                'base' => 'MOBILE-REGISTER-INIT/USUARIOS',
+                'metodo' => 'GET',
+            ]);
+    }
+
     public function test_denies_when_group_type_does_not_match_current_context(): void
     {
         [$user, $accessToken] = $this->createUserWithContext('posto');

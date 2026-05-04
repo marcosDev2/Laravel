@@ -35,9 +35,14 @@ class RequireAuthContext
             return $next($request);
         }
 
-        $token = PersonalAccessToken::fromAccessToken($user->currentAccessToken());
+        $token = PersonalAccessToken::fromAccessToken($user->currentAccessToken())
+            ?: $this->currentToken($request);
 
         if ($token === null) {
+            return $next($request);
+        }
+
+        if ($token->isMobileClient()) {
             return $next($request);
         }
 
@@ -72,5 +77,18 @@ class RequireAuthContext
         }
 
         return false;
+    }
+
+    private function currentToken(Request $request): ?PersonalAccessToken
+    {
+        $bearerToken = $request->bearerToken();
+
+        if (! $bearerToken) {
+            return null;
+        }
+
+        $token = PersonalAccessToken::findToken($bearerToken);
+
+        return $token instanceof PersonalAccessToken ? $token : null;
     }
 }

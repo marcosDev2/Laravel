@@ -8,6 +8,7 @@ use Illuminate\Validation\ValidationException;
 
 class ShowRejectedMobileRegisterMeAction
 {
+
     public function __construct(
         private readonly MobileRegisterRepository $repository,
     ) {

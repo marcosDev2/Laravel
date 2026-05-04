@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Lancamento\Ciot\Concerns;
 
-use App\Models\Lancamento\IntegracaoAcesso;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -66,12 +65,13 @@ trait CreatesCiotDomainData
     }
 
     /**
-     * @return array{uuid:string,cpf_cnpj:string,nome:string,rntrc:string}
+     * @return array{uuid:string,empresa_uuid:string,cpf_cnpj:string,nome:string,rntrc:string}
      */
-    protected function createTransportadora(string $nome, string $cpfCnpj, string $rntrc): array
+    protected function createTransportadora(string $nome, string $cpfCnpj, string $rntrc, bool $ativoPessoa = true): array
     {
         $pessoaUuid = (string) Str::uuid();
         $transportadoraUuid = (string) Str::uuid();
+        $empresaUuid = (string) Str::uuid();
         $now = now();
 
         DB::table('crm.pessoa')->insert([
@@ -87,7 +87,7 @@ trait CreatesCiotDomainData
             'posto' => false,
             'prospect' => false,
             'socio' => false,
-            'ativo' => true,
+            'ativo' => $ativoPessoa,
             'created_at' => $now,
             'updated_at' => $now,
         ]);
@@ -102,8 +102,17 @@ trait CreatesCiotDomainData
             'updated_at' => $now,
         ]);
 
+        DB::table('crm.empresa')->insert([
+            'uuid' => $empresaUuid,
+            'pessoa_uuid' => $pessoaUuid,
+            'ativo' => true,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
         return [
             'uuid' => $pessoaUuid,
+            'empresa_uuid' => $empresaUuid,
             'cpf_cnpj' => preg_replace('/\D/', '', $cpfCnpj),
             'nome' => $nome,
             'rntrc' => preg_replace('/\D/', '', $rntrc),
@@ -256,48 +265,6 @@ trait CreatesCiotDomainData
         return $rows;
     }
 
-    protected function createIntegracaoAcesso(
-        string $transportadoraUuid,
-        string $produtoUuid,
-        array $emitenteEmpresaUuids,
-        array $parametros = ['contratante_rntrc' => '12345678'],
-        bool $ativo = true,
-    ): array {
-        $acessoUuid = (string) Str::uuid();
-
-        DB::table('lancamento.integracao_acesso')->insert([
-            'uuid' => $acessoUuid,
-            'transportadora_uuid' => $transportadoraUuid,
-            'produto_uuid' => $produtoUuid,
-            'ativo' => $ativo,
-            'parametros' => json_encode($parametros, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        foreach ($emitenteEmpresaUuids as $empresaUuid) {
-            DB::table('lancamento.integracao_acesso_emitente')->insert([
-                'uuid' => (string) Str::uuid(),
-                'integracao_acesso_uuid' => $acessoUuid,
-                'empresa_uuid' => $empresaUuid,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-        }
-
-        return [
-            'uuid' => $acessoUuid,
-        ];
-    }
-
-    protected function issueIntegracaoToken(string $integracaoAcessoUuid, array $abilities = ['lancamento.ciot.store']): string
-    {
-        /** @var IntegracaoAcesso $acesso */
-        $acesso = IntegracaoAcesso::query()->where('uuid', $integracaoAcessoUuid)->firstOrFail();
-
-        return $acesso->createToken('teste-integracao', $abilities)->plainTextToken;
-    }
-
     /**
      * @param  array<int, string>  $produtoUuids
      * @return array{uuid:string,plain_text_token:string}
@@ -342,6 +309,26 @@ trait CreatesCiotDomainData
             'uuid' => $tokenUuid,
             'plain_text_token' => $plainTextToken,
         ];
+    }
+
+    /**
+     * @return array{uuid:string,plain_text_token:string}
+     */
+    protected function issueCiotIntegrationToken(
+        string $transportadoraPessoaUuid,
+        string $produtoUuid,
+        bool $ativo = true,
+        bool $invalidated = false,
+    ): array {
+        $tms = $this->createTms();
+
+        return $this->issueCentralIntegracaoToken(
+            $transportadoraPessoaUuid,
+            $tms['uuid'],
+            [$produtoUuid],
+            $ativo,
+            invalidated: $invalidated,
+        );
     }
 
     protected function basePayload(array $overrides = []): array

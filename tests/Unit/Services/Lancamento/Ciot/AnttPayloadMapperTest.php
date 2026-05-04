@@ -84,7 +84,7 @@ class AnttPayloadMapperTest extends TestCase
         ]));
         $context = $this->makeContext();
 
-        $payload = $mapper->mapDeclaracaoOperacaoTransporte($data, $context, '1234567890', '2026-04-22 12:00:00');
+        $payload = $mapper->mapDeclaracaoOperacaoTransporte($data, $context, '123456789123456789', '2026-04-22 12:00:00');
 
         $this->assertSame([
             'CpfCnpjContratado' => '33759036000102',
@@ -94,7 +94,7 @@ class AnttPayloadMapperTest extends TestCase
                 ['Placa' => 'LXJ4J09', 'RNTRC' => '055851544'],
                 ['Placa' => 'AWJ9E50', 'RNTRC' => '055851544'],
             ],
-            'CodigoIdentificacaoOperacao' => '1234567890',
+            'CodigoIdentificacaoOperacao' => '123456789123456789',
             'CpfCnpjContratante' => '10280806000199',
             'CpfCnpjDestinatario' => '29316596000468',
             'CodigoMunicipioOrigem' => '5000609',
@@ -139,7 +139,7 @@ class AnttPayloadMapperTest extends TestCase
         ]));
         $context = $this->makeContext();
 
-        $payload = $mapper->mapDeclaracaoOperacaoTransporte($data, $context, '1234567890', '2026-04-22 12:00:00');
+        $payload = $mapper->mapDeclaracaoOperacaoTransporte($data, $context, '123456789123456789', '2026-04-22 12:00:00');
 
         $this->assertSame('12345678', $payload['RNTRCContratante']);
         $this->assertNull($payload['DataInicioViagem']);
@@ -148,15 +148,69 @@ class AnttPayloadMapperTest extends TestCase
         $this->assertNull($payload['PesoCarga']);
     }
 
+    public function test_map_cancelamento_operacao_transporte_normalizes_payload(): void
+    {
+        $mapper = new AnttPayloadMapper();
+
+        $payload = $mapper->mapCancelamentoOperacaoTransporte(' 123456789012 ', '  Erro operacional  ');
+
+        $this->assertSame([
+            'CodigoIdentificacaoOperacao' => '123456789012',
+            'MotivoCancelamento' => 'Erro operacional',
+        ], $payload);
+    }
+
+    public function test_map_encerramento_operacao_transporte_for_tipo_um_normalizes_payload(): void
+    {
+        $mapper = new AnttPayloadMapper();
+
+        $payload = $mapper->mapEncerramentoOperacaoTransporte(' 123456789012 ', 1, [
+            'peso_carga_total' => ' 87500.556 ',
+        ]);
+
+        $this->assertSame([
+            'CodigoIdentificacaoOperacao' => '123456789012',
+            'PesoCargaTotal' => 87500.56,
+        ], $payload);
+    }
+
+    public function test_map_encerramento_operacao_transporte_for_tipo_tres_normalizes_rotas(): void
+    {
+        $mapper = new AnttPayloadMapper();
+
+        $payload = $mapper->mapEncerramentoOperacaoTransporte('123456789012', 3, [
+            'rotas' => [
+                [
+                    'codigo_municipio_origem' => '5000609',
+                    'codigo_municipio_destino' => '5008305',
+                    'codigo_natureza_carga' => ' ab12 ',
+                    'peso_carga' => '500.349',
+                    'quantidade_viagens' => '2',
+                ],
+            ],
+        ]);
+
+        $this->assertSame([
+            'CodigoIdentificacaoOperacao' => '123456789012',
+            'Rotas' => [
+                [
+                    'CodigoMunicipioOrigem' => '5000609',
+                    'CodigoMunicipioDestino' => '5008305',
+                    'CodigoNaturezaCarga' => 'AB12',
+                    'PesoCarga' => 500.35,
+                    'QuantidadeViagens' => 2,
+                ],
+            ],
+        ], $payload);
+    }
+
     private function makeContext(): CiotAuthContext
     {
         return new CiotAuthContext(
-            mode: 'integration',
-            integracaoAcessoUuid: 'acesso-1',
+            integracaoTokenUuid: 'token-1',
             contratanteTransportadoraUuid: 'transportadora-1',
             contratanteCpfCnpj: '10.280.806/0001-99',
             contratanteRntrc: '12345678',
-            emitenteUuids: ['emitente-1'],
         );
     }
 }
