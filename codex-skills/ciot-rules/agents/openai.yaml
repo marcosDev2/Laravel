@@ -1,4 +1,0 @@
-interface:
-  display_name: "CIOT Rules"
-  short_description: "Regras do fluxo CIOT Laravel"
-  default_prompt: "Use $ciot-rules ao alterar emissao, consulta, cancelamento, encerramento ou integracao ANTT de CIOT."
