@@ -67,6 +67,7 @@ class ConsultaLancamentoRequest extends FormRequest
             'transportadora_uuid' => ['sometimes', 'uuid', Rule::exists('transportadora', 'pessoa_uuid')],
             'tipo_documento_uuid' => ['sometimes', 'uuid', Rule::exists('tipo_documento', 'uuid')],
             'numero_doc' => ['sometimes', 'string', 'max:120'],
+            'search' => ['sometimes', 'string', 'max:120'],
             'produto' => ['sometimes', 'array', 'min:1'],
             'produto.*' => ['string', 'max:80'],
             'data_inicial' => ['sometimes', 'date'],
