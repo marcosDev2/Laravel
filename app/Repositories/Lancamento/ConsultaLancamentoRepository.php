@@ -129,6 +129,18 @@ class ConsultaLancamentoRepository
             $query->where('l.numero_doc', 'ilike', '%'.$filters['numero_doc'].'%');
         }
 
+        if (! empty($filters['search'])) {
+            $search = trim((string) $filters['search']);
+
+            if ($search !== '') {
+                $query->where(function ($inner) use ($search): void {
+                    $inner->where('l.numero_doc', 'ilike', '%'.$search.'%')
+                        ->orWhere('ps.nome', 'ilike', '%'.$search.'%')
+                        ->orWhere('td.nome', 'ilike', '%'.$search.'%');
+                });
+            }
+        }
+
         if (! empty($filters['status'])) {
             if (is_array($filters['status'])) {
                 $query->whereIn('li.lancamento_status', $filters['status']);
@@ -252,6 +264,18 @@ class ConsultaLancamentoRepository
 
         if (! empty($filters['numero_doc'])) {
             $query->where('l.numero_doc', 'ilike', '%'.$filters['numero_doc'].'%');
+        }
+
+        if (! empty($filters['search'])) {
+            $search = trim((string) $filters['search']);
+
+            if ($search !== '') {
+                $query->where(function ($inner) use ($search): void {
+                    $inner->where('l.numero_doc', 'ilike', '%'.$search.'%')
+                        ->orWhere('ps.nome', 'ilike', '%'.$search.'%')
+                        ->orWhere('td.nome', 'ilike', '%'.$search.'%');
+                });
+            }
         }
 
         if (! empty($filters['status'])) {
