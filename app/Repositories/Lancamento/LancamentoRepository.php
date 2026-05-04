@@ -5,6 +5,7 @@ namespace App\Repositories\Lancamento;
 use App\Enums\LancamentoStatus;
 use App\Models\Lancamento\Lancamento;
 use App\Models\Lancamento\LancamentoAnexo;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -52,6 +53,26 @@ class LancamentoRepository
         return $lancamento;
     }
 
+    public function findItemForAnexosOrFail(string $lancamentoItemUuid): object
+    {
+        $item = DB::table('lancamento.lancamento_item as li')
+            ->join('lancamento.lancamento as l', 'l.uuid', '=', 'li.lancamento_uuid')
+            ->select([
+                'li.uuid as lancamento_item_uuid',
+                'li.lancamento_uuid',
+                'l.uuid as lancamento_uuid',
+                'l.numero_doc',
+            ])
+            ->where('li.uuid', $lancamentoItemUuid)
+            ->first();
+
+        if (! $item) {
+            abort(404, 'Lancamento item nao encontrado.');
+        }
+
+        return $item;
+    }
+
     public function findNumeroDocByUuid(string $uuid): ?string
     {
         return Lancamento::query()
@@ -80,6 +101,31 @@ class LancamentoRepository
     public function findAnexoForLancamentoOrFail(Lancamento $lancamento, string $anexoUuid): LancamentoAnexo
     {
         $anexo = $lancamento->anexos()
+            ->where('uuid', $anexoUuid)
+            ->first();
+
+        if (! $anexo instanceof LancamentoAnexo) {
+            throw new NotFoundHttpException('Anexo nao encontrado.');
+        }
+
+        return $anexo;
+    }
+
+    /**
+     * @return Collection<int, LancamentoAnexo>
+     */
+    public function findAnexosByNumeroDoc(string $numeroDoc): Collection
+    {
+        return LancamentoAnexo::query()
+            ->where('parcelamento_serial', $numeroDoc)
+            ->orderBy('created_at')
+            ->get();
+    }
+
+    public function findAnexoForItemDocumentOrFail(object $item, string $anexoUuid): LancamentoAnexo
+    {
+        $anexo = LancamentoAnexo::query()
+            ->where('parcelamento_serial', $item->numero_doc)
             ->where('uuid', $anexoUuid)
             ->first();
 

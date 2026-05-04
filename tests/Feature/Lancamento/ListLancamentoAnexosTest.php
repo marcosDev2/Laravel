@@ -9,20 +9,28 @@ use Tests\TestCase;
 
 class ListLancamentoAnexosTest extends TestCase
 {
-    public function test_lista_anexos_de_lancamento_existente(): void
+    public function test_lista_anexos_do_item_de_lancamento_existente(): void
     {
-        $lancamentoUuid = $this->createLancamento('DOC-ANEXOS-'.Str::upper(Str::random(8)));
+        Storage::fake(config('filesystems.default'));
+
+        $numeroDoc = 'DOC-ANEXOS-'.Str::upper(Str::random(8));
+        $lancamentoUuid = $this->createLancamento($numeroDoc);
+        $itemUuid = $this->createLancamentoItem($lancamentoUuid);
         $anexoUuid = (string) Str::uuid();
+        $path = "doc-frete/lancamento-item/{$itemUuid}/stored-banner.png";
+
+        Storage::disk(config('filesystems.default'))->put($path, 'fake-image-content');
 
         DB::table('lancamento.lancamento_anexos')->insert([
             'uuid' => $anexoUuid,
-            'parcelamento_serial' => DB::table('lancamento.lancamento')->where('uuid', $lancamentoUuid)->value('numero_doc'),
+            'parcelamento_serial' => $numeroDoc,
             'data_anexo' => now()->toDateString(),
             'usuario_anexo' => (string) Str::uuid(),
             'anexo' => json_encode([
                 'original_name' => 'banner ly.png',
                 'stored_name' => 'stored-banner.png',
-                'path' => 'lancamento/anexo-consumo/interno/stored-banner.png',
+                'path' => $path,
+                'disk' => (string) config('filesystems.default'),
                 'mime' => 'image/png',
                 'size' => 245760,
             ], JSON_THROW_ON_ERROR),
@@ -30,7 +38,7 @@ class ListLancamentoAnexosTest extends TestCase
             'updated_at' => now(),
         ]);
 
-        $response = $this->getJson("/api/lancamento/{$lancamentoUuid}/anexos");
+        $response = $this->getJson("/api/lancamento/{$itemUuid}/anexos");
 
         $response->assertOk()
             ->assertJsonCount(1, 'data')
@@ -50,14 +58,14 @@ class ListLancamentoAnexosTest extends TestCase
             'download_url',
         ], array_keys($payload));
         $this->assertSame(
-            "/api/lancamento/{$lancamentoUuid}/anexos/{$anexoUuid}/preview",
+            "/api/lancamento/{$itemUuid}/anexos/{$anexoUuid}/preview",
             $payload['preview_url']
         );
         $this->assertSame(
-            "/api/lancamento/{$lancamentoUuid}/anexos/{$anexoUuid}/download",
+            "/api/lancamento/{$itemUuid}/anexos/{$anexoUuid}/download",
             $payload['download_url']
         );
-        $this->assertStringNotContainsString('lancamento/anexo-consumo/interno', json_encode($payload, JSON_THROW_ON_ERROR));
+        $this->assertStringNotContainsString($path, json_encode($payload, JSON_THROW_ON_ERROR));
         $this->assertArrayNotHasKey('anexo', $payload);
         $this->assertArrayNotHasKey('path', $payload);
         $this->assertArrayNotHasKey('stored_name', $payload);
@@ -66,12 +74,18 @@ class ListLancamentoAnexosTest extends TestCase
         $this->assertArrayNotHasKey('updated_at', $payload);
     }
 
-    public function test_lista_anexos_usando_uuid_do_item_do_lancamento(): void
+    public function test_nao_lista_anexo_de_outro_item_do_mesmo_documento(): void
     {
-        $numeroDoc = 'DOC-ITEM-ANEXOS-'.Str::upper(Str::random(8));
+        Storage::fake(config('filesystems.default'));
+
+        $numeroDoc = 'DOC-OUTRO-ITEM-'.Str::upper(Str::random(8));
         $lancamentoUuid = $this->createLancamento($numeroDoc);
-        $itemUuid = $this->createLancamentoItem($lancamentoUuid);
+        $itemSemAnexoUuid = $this->createLancamentoItem($lancamentoUuid);
+        $itemComAnexoUuid = $this->createLancamentoItem($lancamentoUuid);
         $anexoUuid = (string) Str::uuid();
+        $path = "lancamento/anexo-consumo/{$itemComAnexoUuid}/comprovante.pdf";
+
+        Storage::disk(config('filesystems.default'))->put($path, 'fake-pdf-content');
 
         DB::table('lancamento.lancamento_anexos')->insert([
             'uuid' => $anexoUuid,
@@ -83,27 +97,7 @@ class ListLancamentoAnexosTest extends TestCase
             'updated_at' => now(),
         ]);
 
-        $response = $this->getJson("/api/lancamento/{$itemUuid}/anexos");
-
-        $response->assertOk()
-            ->assertJsonPath('data.0.uuid', $anexoUuid)
-            ->assertJsonPath('data.0.nome_original', 'comprovante.pdf');
-
-        $this->assertSame(
-            "/api/lancamento/{$lancamentoUuid}/anexos/{$anexoUuid}/preview",
-            $response->json('data.0.preview_url')
-        );
-        $this->assertSame(
-            "/api/lancamento/{$lancamentoUuid}/anexos/{$anexoUuid}/download",
-            $response->json('data.0.download_url')
-        );
-    }
-
-    public function test_retorna_data_vazio_quando_lancamento_nao_tem_anexos(): void
-    {
-        $lancamentoUuid = $this->createLancamento('DOC-SEM-ANEXOS-'.Str::upper(Str::random(8)));
-
-        $response = $this->getJson("/api/lancamento/{$lancamentoUuid}/anexos");
+        $response = $this->getJson("/api/lancamento/{$itemSemAnexoUuid}/anexos");
 
         $response->assertOk()
             ->assertExactJson([
@@ -111,7 +105,22 @@ class ListLancamentoAnexosTest extends TestCase
             ]);
     }
 
-    public function test_retorna_404_quando_lancamento_nao_existe(): void
+    public function test_retorna_data_vazio_quando_item_nao_tem_anexos(): void
+    {
+        Storage::fake(config('filesystems.default'));
+
+        $lancamentoUuid = $this->createLancamento('DOC-SEM-ANEXOS-'.Str::upper(Str::random(8)));
+        $itemUuid = $this->createLancamentoItem($lancamentoUuid);
+
+        $response = $this->getJson("/api/lancamento/{$itemUuid}/anexos");
+
+        $response->assertOk()
+            ->assertExactJson([
+                'data' => [],
+            ]);
+    }
+
+    public function test_retorna_404_quando_item_nao_existe(): void
     {
         $response = $this->getJson('/api/lancamento/'.Str::uuid().'/anexos');
 
@@ -122,15 +131,17 @@ class ListLancamentoAnexosTest extends TestCase
     {
         Storage::fake(config('filesystems.default'));
 
-        $lancamentoUuid = $this->createLancamento('DOC-PREVIEW-'.Str::upper(Str::random(8)));
+        $numeroDoc = 'DOC-PREVIEW-'.Str::upper(Str::random(8));
+        $lancamentoUuid = $this->createLancamento($numeroDoc);
+        $itemUuid = $this->createLancamentoItem($lancamentoUuid);
         $anexoUuid = (string) Str::uuid();
-        $path = 'lancamento/anexo-consumo/interno/stored-banner.png';
+        $path = "lancamento/anexo-edicao/{$itemUuid}/stored-banner.png";
 
         Storage::disk(config('filesystems.default'))->put($path, 'fake-image-content');
 
         DB::table('lancamento.lancamento_anexos')->insert([
             'uuid' => $anexoUuid,
-            'parcelamento_serial' => DB::table('lancamento.lancamento')->where('uuid', $lancamentoUuid)->value('numero_doc'),
+            'parcelamento_serial' => $numeroDoc,
             'data_anexo' => now()->toDateString(),
             'usuario_anexo' => (string) Str::uuid(),
             'anexo' => json_encode([
@@ -145,7 +156,7 @@ class ListLancamentoAnexosTest extends TestCase
             'updated_at' => now(),
         ]);
 
-        $response = $this->get("/api/lancamento/{$lancamentoUuid}/anexos/{$anexoUuid}/preview");
+        $response = $this->get("/api/lancamento/{$itemUuid}/anexos/{$anexoUuid}/preview");
 
         $response->assertOk();
         $this->assertStringContainsString('inline; filename="banner.png"', (string) $response->headers->get('content-disposition'));

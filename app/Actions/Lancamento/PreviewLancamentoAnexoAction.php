@@ -14,9 +14,9 @@ class PreviewLancamentoAnexoAction
     ) {
     }
 
-    public function execute(string $uuid, string $anexoUuid): StreamedResponse|BinaryFileResponse
+    public function execute(string $lancamentoItemUuid, string $anexoUuid): StreamedResponse|BinaryFileResponse
     {
-        $file = $this->resolveAction->execute($uuid, $anexoUuid);
+        $file = $this->resolveAction->execute($lancamentoItemUuid, $anexoUuid);
         $headers = [];
 
         if (is_string($file['mime_type']) && $file['mime_type'] !== '') {

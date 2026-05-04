@@ -5,77 +5,51 @@ namespace App\Actions\Lancamento;
 use App\Models\Lancamento\LancamentoAnexo;
 use App\Repositories\Lancamento\LancamentoRepository;
 use Illuminate\Support\Collection;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class ListLancamentoAnexosAction
 {
-    public function __construct(private readonly LancamentoRepository $repository)
-    {
+    public function __construct(
+        private readonly LancamentoRepository $repository,
+        private readonly ResolveLancamentoAnexoFileAction $resolveFileAction,
+    ) {
     }
 
-    public function execute(string $uuid): array
+    public function execute(string $lancamentoItemUuid): array
     {
-        $lancamento = $this->repository->findByUuidOrItemUuidOrFail($uuid, ['anexos']);
+        $item = $this->repository->findItemForAnexosOrFail($lancamentoItemUuid);
+        $anexos = $this->repository->findAnexosByNumeroDoc((string) $item->numero_doc);
 
-        return $this->formatAnexos((string) $lancamento->uuid, $lancamento->anexos);
+        return $this->formatAnexos($item, $anexos);
     }
 
     /**
      * @param  Collection<int, LancamentoAnexo>  $anexos
      */
-    private function formatAnexos(string $lancamentoUuid, Collection $anexos): array
+    private function formatAnexos(object $item, Collection $anexos): array
     {
         return $anexos
-            ->map(fn (LancamentoAnexo $anexo): array => $this->formatAnexo($lancamentoUuid, $anexo))
+            ->map(fn (LancamentoAnexo $anexo): ?array => $this->formatAnexo($item, $anexo))
+            ->filter()
             ->values()
             ->all();
     }
 
-    private function formatAnexo(string $lancamentoUuid, LancamentoAnexo $anexo): array
+    private function formatAnexo(object $item, LancamentoAnexo $anexo): ?array
     {
-        $metadata = $this->decodeMetadata($anexo->anexo);
-        $anexoUuid = (string) $anexo->uuid;
+        try {
+            $file = $this->resolveFileAction->resolveForItem($item, $anexo);
+        } catch (NotFoundHttpException) {
+            return null;
+        }
 
         return [
-            'uuid' => $anexoUuid,
-            'nome_original' => $this->resolveNomeOriginal($anexo, $metadata),
-            'mime_type' => $metadata['mime'] ?? $metadata['mime_type'] ?? null,
-            'tamanho' => $metadata['size'] ?? $metadata['tamanho'] ?? null,
-            'preview_url' => route('lancamento.anexos.preview', ['uuid' => $lancamentoUuid, 'anexoUuid' => $anexoUuid], false),
-            'download_url' => route('lancamento.anexos.download', ['uuid' => $lancamentoUuid, 'anexoUuid' => $anexoUuid], false),
+            'uuid' => $file['anexo_uuid'],
+            'nome_original' => $file['download_name'],
+            'mime_type' => $file['mime_type'],
+            'tamanho' => $file['size'],
+            'preview_url' => route('lancamento.anexos.preview', ['uuid' => $file['lancamento_item_uuid'], 'anexoUuid' => $file['anexo_uuid']], false),
+            'download_url' => route('lancamento.anexos.download', ['uuid' => $file['lancamento_item_uuid'], 'anexoUuid' => $file['anexo_uuid']], false),
         ];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function decodeMetadata(?string $payload): array
-    {
-        if ($payload === null || trim($payload) === '') {
-            return [];
-        }
-
-        $decoded = json_decode($payload, true);
-
-        return json_last_error() === JSON_ERROR_NONE && is_array($decoded)
-            ? $decoded
-            : [];
-    }
-
-    /**
-     * @param  array<string, mixed>  $metadata
-     */
-    private function resolveNomeOriginal(LancamentoAnexo $anexo, array $metadata): ?string
-    {
-        foreach (['nome_original', 'original_name', 'nome'] as $key) {
-            if (isset($metadata[$key]) && is_string($metadata[$key]) && $metadata[$key] !== '') {
-                return $metadata[$key];
-            }
-        }
-
-        if (is_string($anexo->anexo) && $anexo->anexo !== '') {
-            return basename($anexo->anexo);
-        }
-
-        return null;
     }
 }

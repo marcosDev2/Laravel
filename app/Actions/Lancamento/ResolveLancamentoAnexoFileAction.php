@@ -2,7 +2,6 @@
 
 namespace App\Actions\Lancamento;
 
-use App\Models\Lancamento\Lancamento;
 use App\Models\Lancamento\LancamentoAnexo;
 use App\Repositories\Lancamento\LancamentoRepository;
 use App\Services\Arquivos\ArquivoStorageService;
@@ -17,22 +16,42 @@ class ResolveLancamentoAnexoFileAction
     }
 
     /**
-     * @return array{lancamento_uuid:string,anexo_uuid:string,disk:string,path:string,download_name:string,mime_type:?string}
+     * @return array{lancamento_item_uuid:string,lancamento_uuid:string,anexo_uuid:string,disk:string,path:string,download_name:string,mime_type:?string,size:?int}
      */
-    public function execute(string $uuid, string $anexoUuid): array
+    public function execute(string $lancamentoItemUuid, string $anexoUuid): array
     {
-        $lancamento = $this->repository->findByUuidOrItemUuidOrFail($uuid);
-        $anexo = $this->repository->findAnexoForLancamentoOrFail($lancamento, $anexoUuid);
+        $item = $this->repository->findItemForAnexosOrFail($lancamentoItemUuid);
+        $anexo = $this->repository->findAnexoForItemDocumentOrFail($item, $anexoUuid);
+
+        return $this->resolveForItem($item, $anexo);
+    }
+
+    /**
+     * @return array{lancamento_item_uuid:string,lancamento_uuid:string,anexo_uuid:string,disk:string,path:string,download_name:string,mime_type:?string,size:?int}
+     */
+    public function resolveForItem(object $item, LancamentoAnexo $anexo): array
+    {
         $metadata = $this->decodeMetadata($anexo->anexo);
+        $itemUuid = (string) $item->lancamento_item_uuid;
 
         if (isset($metadata['disk'], $metadata['path']) && is_string($metadata['disk']) && is_string($metadata['path'])) {
+            if (! $this->pathBelongsToItem($metadata['path'], $itemUuid)) {
+                throw new NotFoundHttpException('Anexo nao encontrado para este item.');
+            }
+
+            if (! $this->arquivoStorageService->exists($metadata['disk'], $metadata['path'])) {
+                throw new NotFoundHttpException('Arquivo do anexo nao encontrado.');
+            }
+
             return [
-                'lancamento_uuid' => (string) $lancamento->uuid,
+                'lancamento_item_uuid' => $itemUuid,
+                'lancamento_uuid' => (string) $item->lancamento_uuid,
                 'anexo_uuid' => (string) $anexo->uuid,
                 'disk' => $metadata['disk'],
                 'path' => $metadata['path'],
                 'download_name' => $this->resolveDownloadName($anexo, $metadata['path'], $metadata),
                 'mime_type' => $this->resolveMimeType($metadata),
+                'size' => $this->resolveSize($metadata),
             ];
         }
 
@@ -41,15 +60,17 @@ class ResolveLancamentoAnexoFileAction
         }
 
         $disk = (string) config('filesystems.default');
-        $path = $this->resolveLegacyPath((string) $lancamento->uuid, $anexo->anexo, $disk);
+        $path = $this->resolveLegacyPath($itemUuid, $anexo->anexo, $disk);
 
         return [
-            'lancamento_uuid' => (string) $lancamento->uuid,
+            'lancamento_item_uuid' => $itemUuid,
+            'lancamento_uuid' => (string) $item->lancamento_uuid,
             'anexo_uuid' => (string) $anexo->uuid,
             'disk' => $disk,
             'path' => $path,
             'download_name' => basename($anexo->anexo),
             'mime_type' => null,
+            'size' => null,
         ];
     }
 
@@ -97,17 +118,27 @@ class ResolveLancamentoAnexoFileAction
         return null;
     }
 
-    private function resolveLegacyPath(string $lancamentoUuid, string $storedName, string $disk): string
+    /**
+     * @param  array<string, mixed>  $metadata
+     */
+    private function resolveSize(array $metadata): ?int
     {
-        $itemUuids = $this->repository->findItemUuidsByLancamentoUuid($lancamentoUuid);
+        foreach (['size', 'tamanho'] as $key) {
+            if (isset($metadata[$key]) && is_numeric($metadata[$key])) {
+                return (int) $metadata[$key];
+            }
+        }
 
-        foreach ($itemUuids as $itemUuid) {
-            foreach ($this->candidateDirectories($itemUuid) as $directory) {
-                $path = "{$directory}/{$storedName}";
+        return null;
+    }
 
-                if ($this->arquivoStorageService->exists($disk, $path)) {
-                    return $path;
-                }
+    private function resolveLegacyPath(string $itemUuid, string $storedName, string $disk): string
+    {
+        foreach ($this->candidateDirectories($itemUuid) as $directory) {
+            $path = "{$directory}/{$storedName}";
+
+            if ($this->arquivoStorageService->exists($disk, $path)) {
+                return $path;
             }
         }
 
@@ -124,6 +155,17 @@ class ResolveLancamentoAnexoFileAction
             "lancamento/anexo-consumo/{$itemUuid}",
             "lancamento/anexo-edicao/{$itemUuid}",
         ];
+    }
+
+    private function pathBelongsToItem(string $path, string $itemUuid): bool
+    {
+        foreach ($this->candidateDirectories($itemUuid) as $directory) {
+            if (str_starts_with($path, "{$directory}/")) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function sanitizeDownloadName(string $name): string

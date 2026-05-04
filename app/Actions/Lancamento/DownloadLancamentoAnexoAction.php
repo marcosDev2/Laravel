@@ -13,9 +13,9 @@ class DownloadLancamentoAnexoAction
     ) {
     }
 
-    public function execute(string $uuid, string $anexoUuid): StreamedResponse
+    public function execute(string $lancamentoItemUuid, string $anexoUuid): StreamedResponse
     {
-        $file = $this->resolveAction->execute($uuid, $anexoUuid);
+        $file = $this->resolveAction->execute($lancamentoItemUuid, $anexoUuid);
 
         return $this->arquivoStorageService->streamDownload(
             $file['disk'],
