@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Actions\Lancamento\Ciot;
+namespace App\Actions\Lancamento\Produtos\Ciot;
 
 use App\DTOs\Lancamento\Ciot\CiotAuthContext;
 use App\DTOs\Lancamento\Ciot\CiotRequestData;

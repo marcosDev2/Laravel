@@ -310,7 +310,7 @@ class CiotControllerTest extends TestCase
     {
         $this->fakeAnttSuccessFlow();
         $contractante = $this->createTransportadora('TRANSPORTADORA TOKEN', '10280806000199', '12345678');
-        $outraTransportadora = $this->createTransportadora('TRANSPORTADORA OUTRA', '55555555000155', '87654321');
+        $outraTransportadora = $this->createTransportadora('TRANSPORTADORA OUTRA', '19131243000197', '87654321');
         $contratado = $this->createTransportadora('FROTISTA TESTE', '33759036000102', '055851544');
 
         $this->createEstadoEIdentificadoresMunicipio();
@@ -421,7 +421,7 @@ class CiotControllerTest extends TestCase
         $this->fakeAnttSuccessFlow();
 
         $primeiraTransportadora = $this->createTransportadora('TRANSPORTADORA 1', '10280806000199', '12345678');
-        $segundaTransportadora = $this->createTransportadora('TRANSPORTADORA 2', '55555555000155', '87654321');
+        $segundaTransportadora = $this->createTransportadora('TRANSPORTADORA 2', '19131243000197', '87654321');
 
         $this->createEstadoEIdentificadoresMunicipio();
         $produtoUuid = $this->createProdutoCiot();
@@ -543,7 +543,7 @@ class CiotControllerTest extends TestCase
         $this->fakeAnttSuccessFlowWithCancel();
 
         $primeiraTransportadora = $this->createTransportadora('TRANSPORTADORA 1', '10280806000199', '12345678');
-        $segundaTransportadora = $this->createTransportadora('TRANSPORTADORA 2', '55555555000155', '87654321');
+        $segundaTransportadora = $this->createTransportadora('TRANSPORTADORA 2', '19131243000197', '87654321');
 
         $this->createEstadoEIdentificadoresMunicipio();
         $produtoUuid = $this->createProdutoCiot();
@@ -968,7 +968,7 @@ class CiotControllerTest extends TestCase
         $this->fakeAnttSuccessFlowWithClose();
 
         $primeiraTransportadora = $this->createTransportadora('TRANSPORTADORA 1', '10280806000199', '12345678');
-        $segundaTransportadora = $this->createTransportadora('TRANSPORTADORA 2', '55555555000155', '87654321');
+        $segundaTransportadora = $this->createTransportadora('TRANSPORTADORA 2', '19131243000197', '87654321');
         $this->createEstadoEIdentificadoresMunicipio();
         $produtoUuid = $this->createProdutoCiot();
         $this->createTiposDocumento();
@@ -2027,7 +2027,7 @@ class CiotControllerTest extends TestCase
         $this->fakeAnttSuccessFlow();
 
         $primeiroContratante = $this->createTransportadora('TRANSPORTADORA A', '10280806000199', '12345678');
-        $segundoContratante = $this->createTransportadora('TRANSPORTADORA B', '55555555000155', '87654321');
+        $segundoContratante = $this->createTransportadora('TRANSPORTADORA B', '19131243000197', '87654321');
 
         $this->createEstadoEIdentificadoresMunicipio();
         $produtoUuid = $this->createProdutoCiot();
