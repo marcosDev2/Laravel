@@ -21,6 +21,8 @@ class ConsultaLancamentoTest extends TestCase
 
     private const PRODUTO_FRETE_UUID_ALTERNATIVO = '7d6df1c0-8d4e-4ef5-83b9-3d6b1e0f5c11';
 
+    private const PRODUTO_CIOT_UUID = '88fbf1dd-0507-4780-8432-f6259d37f4c4';
+
     protected function tearDown(): void
     {
         Carbon::setTestNow();
@@ -240,6 +242,49 @@ class ConsultaLancamentoTest extends TestCase
             ->assertJsonPath('situacoes.lancado.total_valor', '456.78')
             ->assertJsonPath('situacoes.cancelado.total_documentos', 1)
             ->assertJsonPath('situacoes.cancelado.total_valor', '111.11');
+    }
+
+    public function test_index_lists_ciot_as_grouped_product_document(): void
+    {
+        Carbon::setTestNow('2026-04-08 10:30:40');
+
+        $user = $this->createUser();
+        $posto = $this->createPosto('POSTO Lyzi');
+        $transportadora = $this->createTransportadora('TRANSPORTADORA CIOT');
+        $tipoSaldoUuid = $this->createTipoDocumento('SALDO', 'SD');
+        $tipoAdiantamentoUuid = $this->createTipoDocumento('ADIANTAMENTO', 'AD');
+
+        $this->createProduto(self::PRODUTO_CIOT_UUID, 'CIOT', 'CIOT', $posto['pessoa_uuid']);
+        $this->createCiotLancamentoConsulta(
+            empresaUuid: $posto['empresa_uuid'],
+            transportadoraUuid: $transportadora['pessoa_uuid'],
+            tipoSaldoUuid: $tipoSaldoUuid,
+            tipoAdiantamentoUuid: $tipoAdiantamentoUuid,
+        );
+
+        $this->createAuthContextForPosto($user->uuid, $posto['pessoa_uuid']);
+
+        $response = $this->actingAs($this->userWithContext($user, [
+            'contexto_tipo_pessoa' => 'posto',
+            'contexto_pessoa_uuid' => $posto['pessoa_uuid'],
+        ]), 'sanctum')->getJson('/api/posto/consulta-lancamento?produto=CIOT');
+
+        $response->assertOk()
+            ->assertJsonCount(1, 'data.0.transportadoras.0.docs')
+            ->assertJsonPath('data.0.transportadoras.0.docs.0.uuid', '98765000-0000-4000-8000-000000000001')
+            ->assertJsonPath('data.0.transportadoras.0.docs.0.codigo', 'COD-1002')
+            ->assertJsonPath('data.0.transportadoras.0.docs.0.numero_documento', 'DOC-98765')
+            ->assertJsonPath('data.0.transportadoras.0.docs.0.cpf_cnpj_motorista', '07446758120')
+            ->assertJsonPath('data.0.transportadoras.0.docs.0.razao_social', 'Lyzi LTDA')
+            ->assertJsonPath('data.0.transportadoras.0.docs.0.telefone_beneficiado', '67999999999')
+            ->assertJsonPath('data.0.transportadoras.0.docs.0.produto', 'CIOT')
+            ->assertJsonPath('data.0.transportadoras.0.docs.0.placa', 'BRA2E19')
+            ->assertJsonPath('data.0.transportadoras.0.docs.0.observacoes', 'Documento com parcelas disponíveis')
+            ->assertJsonPath('data.0.transportadoras.0.docs.0.rede', 'POSTO LYZI')
+            ->assertJsonPath('data.0.transportadoras.0.docs.0.permite_pre_lancamento', true)
+            ->assertJsonPath('data.0.transportadoras.0.docs.0.valor_total', 2000)
+            ->assertJsonPath('data.0.transportadoras.0.docs.0.parcelas_count', 2)
+            ->assertJsonPath('data.0.transportadoras.0.docs.0.tem_saldo', true);
     }
 
     public function test_index_rejects_invalid_filters(): void
@@ -697,6 +742,116 @@ class ConsultaLancamentoTest extends TestCase
         ]);
 
         return $itemUuid;
+    }
+
+    private function createCiotLancamentoConsulta(
+        string $empresaUuid,
+        string $transportadoraUuid,
+        string $tipoSaldoUuid,
+        string $tipoAdiantamentoUuid,
+    ): void {
+        $now = now();
+        $lancamentoUuid = '98765000-0000-4000-8000-000000000001';
+
+        DB::table('lancamento.lancamento')->insert([
+            'uuid' => $lancamentoUuid,
+            'numero_unico' => 1002,
+            'numero_doc' => 'DOC-98765',
+            'produto_uuid' => self::PRODUTO_CIOT_UUID,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        foreach ([
+            ['uuid' => (string) Str::uuid(), 'tipo_documento_uuid' => $tipoSaldoUuid, 'valor' => '1500.00'],
+            ['uuid' => (string) Str::uuid(), 'tipo_documento_uuid' => $tipoAdiantamentoUuid, 'valor' => '500.00'],
+        ] as $item) {
+            DB::table('lancamento.lancamento_item')->insert([
+                'uuid' => $item['uuid'],
+                'valor' => $item['valor'],
+                'data' => $now,
+                'lancamento_beneficiario_status' => 'L',
+                'lancamento_status' => 'L',
+                'saldo_residual' => '0',
+                'conferido' => false,
+                'valor_taxa_posto_transp' => '0',
+                'valor_taxa_transportadora' => '0',
+                'cnpj_cpf_beneficiario' => '07446758120',
+                'token' => (string) Str::uuid(),
+                'motivo_reprovacao_uuid' => null,
+                'tipo_documento_uuid' => $item['tipo_documento_uuid'],
+                'complemento_uuid' => null,
+                'empresa_uuid' => $empresaUuid,
+                'transportadora_uuid' => $transportadoraUuid,
+                'faturado_transportadora' => false,
+                'fatura_transportadora_uuid' => null,
+                'lancamento_uuid' => $lancamentoUuid,
+                'data_aprovacao' => null,
+                'peso_chegada' => null,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+        }
+
+        DB::table('lancamento.lancamento_integracao')->insert([
+            'lancamento_uuid' => $lancamentoUuid,
+            'tipo_operacao_integracao' => 'PADRAO',
+            'status_operacional' => 'EMITIDO',
+            'payload_entrada_json' => json_encode([
+                'obs' => 'Documento com parcelas disponíveis',
+                'contratado' => [
+                    'celular' => '67988888888',
+                ],
+            ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        DB::table('lancamento.lancamento_detalhado_motorista')->insert([
+            'lancamento_uuid' => $lancamentoUuid,
+            'motorista_pessoa_uuid' => null,
+            'cpf' => '07446758120',
+            'nome' => 'Motorista Lyzi',
+            'celular' => '67999999999',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        DB::table('lancamento.lancamento_detalhado_proprietario')->insert([
+            'lancamento_uuid' => $lancamentoUuid,
+            'proprietario_pessoa_uuid' => null,
+            'cpf_cnpj' => '11222333000181',
+            'nome' => 'Lyzi LTDA',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        DB::table('lancamento.lancamento_detalhado_beneficiario')->insert([
+            'lancamento_uuid' => $lancamentoUuid,
+            'tipo_beneficiario' => 'M',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        $veiculoUuid = (string) Str::uuid();
+
+        DB::table('lancamento.veiculo')->insert([
+            'uuid' => $veiculoUuid,
+            'rntrc' => '12345678',
+            'placa' => 'BRA2E19',
+            'tipo' => 'CAVALO',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        DB::table('lancamento.lancamento_detalhado_veiculo')->insert([
+            'uuid' => (string) Str::uuid(),
+            'lancamento_uuid' => $lancamentoUuid,
+            'veiculo_uuid' => $veiculoUuid,
+            'veiculo_tipo' => 'CAVALO',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
     }
 
     private function userWithContext(User $user, array $contexto): User
