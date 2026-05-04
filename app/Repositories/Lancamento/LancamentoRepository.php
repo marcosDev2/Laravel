@@ -136,6 +136,13 @@ class LancamentoRepository
         return $anexo;
     }
 
+    public function deleteAnexoByUuid(string $anexoUuid): void
+    {
+        DB::table('lancamento.lancamento_anexos')
+            ->where('uuid', $anexoUuid)
+            ->delete();
+    }
+
     /**
      * @return array<int, string>
      */

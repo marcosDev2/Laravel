@@ -14,6 +14,7 @@ Route::prefix('lancamento')->group(function () {
         Route::get('health', [LancamentoModuleController::class, 'health']);
         Route::post('/', [LancamentoController::class, 'store']);
         Route::get('{uuid}/anexos', [LancamentoAnexoController::class, 'index'])->name('lancamento.anexos.index');
+        Route::delete('{uuid}/anexos', [LancamentoAnexoController::class, 'destroy'])->name('lancamento.anexos.destroy');
         Route::get('{uuid}/anexos/{anexoUuid}/preview', [LancamentoAnexoController::class, 'preview'])->name('lancamento.anexos.preview');
         Route::get('{uuid}/anexos/{anexoUuid}/download', [LancamentoAnexoController::class, 'download'])->name('lancamento.anexos.download');
         Route::patch('{lancamento_item_uuid}/editar', [LancamentoController::class, 'editar']);

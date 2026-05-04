@@ -74,6 +74,28 @@ class ResolveLancamentoAnexoFileAction
         ];
     }
 
+    public function belongsToItem(object $item, LancamentoAnexo $anexo): bool
+    {
+        $metadata = $this->decodeMetadata($anexo->anexo);
+        $itemUuid = (string) $item->lancamento_item_uuid;
+
+        if (isset($metadata['path']) && is_string($metadata['path'])) {
+            return $this->pathBelongsToItem($metadata['path'], $itemUuid);
+        }
+
+        if (! is_string($anexo->anexo) || trim($anexo->anexo) === '') {
+            return false;
+        }
+
+        foreach ($this->candidateDirectories($itemUuid) as $directory) {
+            if ($this->arquivoStorageService->exists((string) config('filesystems.default'), "{$directory}/{$anexo->anexo}")) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /**
      * @return array<string, mixed>
      */
