@@ -71,7 +71,7 @@ class ProtocoloCrudTest extends TestCase
 
         $store = $this->actingAs($user, 'sanctum')->postJson('/api/protocolo/protocolos', [
             'lote_uuid' => $loteUuid,
-            'codigo' => 'PROTO-001',
+            'codigo' => '000001',
             'barcode' => '7891234567890',
             'status' => 'RECEPCIONADO',
             'observacoes' => 'Registro inicial',
@@ -79,7 +79,7 @@ class ProtocoloCrudTest extends TestCase
 
         $store->assertCreated()
             ->assertJsonPath('data.lote_uuid', $loteUuid)
-            ->assertJsonPath('data.codigo', 'PROTO-001');
+            ->assertJsonPath('data.codigo', '000001');
 
         $uuid = $store->json('data.uuid');
 
@@ -102,7 +102,7 @@ class ProtocoloCrudTest extends TestCase
         ]);
 
         $update->assertOk()
-            ->assertJsonPath('data.codigo', 'PROTO-001')
+            ->assertJsonPath('data.codigo', '000001')
             ->assertJsonPath('data.barcode', '7890000000000')
             ->assertJsonPath('data.status', 'FINALIZADO')
             ->assertJsonPath('data.observacoes', 'REGISTRO INICIAL');

@@ -34,14 +34,14 @@ class ProtocoloFluxoSeeder extends Seeder
                 'uuid' => ConferenciaSeedHelper::uuid('protocolo.demo.recepcao'),
                 'lote_uuid' => $loteUuid,
                 'numero_sequencial' => 100001,
-                'codigo' => 'PROTO-100001',
+                'codigo' => '100001',
                 'barcode' => $this->barcodeForSequence(100001),
                 'status' => 'RECEPCIONADO',
                 'identificado' => false,
                 'dados_envio' => $this->jsonPayload([
                     'recepcao' => [
                         'item_uuid' => ConferenciaSeedHelper::uuid('protocolo.demo.recepcao'),
-                        'lote_codigo' => 'LOTE-PROTO-TESTE-01',
+                        'lote_codigo' => 'LOTE-TESTE-01',
                         'nome_entregador' => 'ENTREGADOR SEED',
                         'documento_entregador' => '12345678901',
                         'quantidade_total' => 3,
@@ -78,14 +78,14 @@ class ProtocoloFluxoSeeder extends Seeder
                 'uuid' => ConferenciaSeedHelper::uuid('protocolo.demo.pre_triagem'),
                 'lote_uuid' => $loteUuid,
                 'numero_sequencial' => 100002,
-                'codigo' => 'PROTO-100002',
+                'codigo' => '100002',
                 'barcode' => $this->barcodeForSequence(100002),
                 'status' => 'PRE_TRIAGEM',
                 'identificado' => true,
                 'dados_envio' => $this->jsonPayload([
                     'pre_triagem' => [
                         'item_uuid' => ConferenciaSeedHelper::uuid('protocolo.demo.pre_triagem'),
-                        'lote_codigo' => 'LOTE-PROTO-TESTE-01',
+                        'lote_codigo' => 'LOTE-TESTE-01',
                         'origem' => 'SEED',
                         'entregador' => 'ENTREGADOR SEED',
                         'data_recebimento' => $now->copy()->subMinutes(25)->toDateTimeString(),
@@ -124,13 +124,13 @@ class ProtocoloFluxoSeeder extends Seeder
                 'uuid' => ConferenciaSeedHelper::uuid('protocolo.demo.triagem'),
                 'lote_uuid' => $loteUuid,
                 'numero_sequencial' => 100003,
-                'codigo' => 'PROTO-100003',
+                'codigo' => '100003',
                 'barcode' => $this->barcodeForSequence(100003),
                 'status' => 'TRIAGEM',
                 'identificado' => true,
                 'dados_envio' => $this->jsonPayload([
                     'triagem' => [
-                        'codigo' => 'PROTO-100003',
+                        'codigo' => '100003',
                         'barcode' => $this->barcodeForSequence(100003),
                         'documents' => [
                             ['numero' => 'DOC-001'],
@@ -167,7 +167,7 @@ class ProtocoloFluxoSeeder extends Seeder
                 'uuid' => ConferenciaSeedHelper::uuid('protocolo.demo.pre_expedicao'),
                 'lote_uuid' => $loteUuid,
                 'numero_sequencial' => 100004,
-                'codigo' => 'PROTO-100004',
+                'codigo' => '100004',
                 'barcode' => $this->barcodeForSequence(100004),
                 'status' => 'PRE_EXPEDICAO',
                 'identificado' => true,
@@ -208,13 +208,13 @@ class ProtocoloFluxoSeeder extends Seeder
                 'uuid' => ConferenciaSeedHelper::uuid('protocolo.demo.expedicao'),
                 'lote_uuid' => $loteUuid,
                 'numero_sequencial' => 100005,
-                'codigo' => 'PROTO-100005',
+                'codigo' => '100005',
                 'barcode' => $this->barcodeForSequence(100005),
                 'status' => 'EXPEDICAO',
                 'identificado' => true,
                 'dados_envio' => $this->jsonPayload([
                     'expedicao' => [
-                        'codigo' => 'PROTO-100005',
+                        'codigo' => '100005',
                         'barcode' => $this->barcodeForSequence(100005),
                         'documents' => [
                             ['numero' => 'DOC-002'],
@@ -250,13 +250,13 @@ class ProtocoloFluxoSeeder extends Seeder
                 'uuid' => ConferenciaSeedHelper::uuid('protocolo.demo.chegada'),
                 'lote_uuid' => $loteUuid,
                 'numero_sequencial' => 100006,
-                'codigo' => 'PROTO-100006',
+                'codigo' => '100006',
                 'barcode' => $this->barcodeForSequence(100006),
                 'status' => 'CHEGOU',
                 'identificado' => true,
                 'dados_envio' => $this->jsonPayload([
                     'chegada' => [
-                        'codigo' => 'PROTO-100006',
+                        'codigo' => '100006',
                         'chegada_em' => $now->copy()->subMinutes(3)->toDateTimeString(),
                     ],
                 ]),
@@ -289,7 +289,7 @@ class ProtocoloFluxoSeeder extends Seeder
                 'uuid' => ConferenciaSeedHelper::uuid('protocolo.demo.finalizado'),
                 'lote_uuid' => $loteUuid,
                 'numero_sequencial' => 100007,
-                'codigo' => 'PROTO-100007',
+                'codigo' => '100007',
                 'barcode' => $this->barcodeForSequence(100007),
                 'status' => 'FINALIZADO',
                 'identificado' => true,
@@ -329,7 +329,7 @@ class ProtocoloFluxoSeeder extends Seeder
         DB::table('protocolo.lote')->upsert(
             [[
                 'uuid' => $loteUuid,
-                'codigo' => 'LOTE-PROTO-TESTE-01',
+                'codigo' => 'LOTE-TESTE-01',
                 'created_at' => $now,
                 'updated_at' => $now,
             ]],

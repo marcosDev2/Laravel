@@ -276,7 +276,7 @@ class ProtocoloService
 
         if ($protocol->codigo === null || $protocol->barcode === null) {
             $protocol = $this->protocoloRepository->updateProtocolo($protocol, [
-                'codigo' => sprintf('PROTO-%06d', $protocol->numero_sequencial),
+                'codigo' => sprintf('%06d', $protocol->numero_sequencial),
                 'barcode' => $this->barcodeService->generate($protocol->numero_sequencial),
             ]);
         }

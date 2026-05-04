@@ -24,25 +24,25 @@ class PostoProtocoloSeederTest extends TestCase
         $this->assertSame(4, DB::table('protocolo.protocolo_lancamento')->count());
 
         $this->assertDatabaseHas('protocolo.protocolo', [
-            'codigo' => 'PROTO-200001',
+            'codigo' => '200001',
             'status' => 'ABERTO',
             'quantidade_documentos' => 1,
         ]);
 
         $this->assertDatabaseHas('protocolo.protocolo', [
-            'codigo' => 'PROTO-200002',
+            'codigo' => '200002',
             'status' => 'PRE_TRIAGEM',
             'quantidade_documentos' => 1,
         ]);
 
         $this->assertDatabaseHas('protocolo.protocolo', [
-            'codigo' => 'PROTO-200003',
+            'codigo' => '200003',
             'status' => 'CHEGOU',
             'quantidade_documentos' => 1,
         ]);
 
         $this->assertDatabaseHas('protocolo.protocolo', [
-            'codigo' => 'PROTO-200004',
+            'codigo' => '200004',
             'status' => 'FINALIZADO',
             'quantidade_documentos' => 1,
         ]);

@@ -583,8 +583,8 @@ class ProtocoloControllerTest extends TestCase
             'contexto_pessoa_uuid' => $posto['pessoa_uuid'],
         ]);
 
-        $this->createPostoProtocolRecord($posto['pessoa_uuid'], 'PROTO-RECEP', Protocolo::STATUS_RECEPCIONADO);
-        $this->createPostoProtocolRecord($posto['pessoa_uuid'], 'PROTO-PREEXP', Protocolo::STATUS_PRE_EXPEDICAO);
+        $this->createPostoProtocolRecord($posto['pessoa_uuid'], '300001', Protocolo::STATUS_RECEPCIONADO);
+        $this->createPostoProtocolRecord($posto['pessoa_uuid'], '300002', Protocolo::STATUS_PRE_EXPEDICAO);
 
         $list = $this->actingAs($user, 'sanctum')->getJson('/api/posto/protocolos');
 

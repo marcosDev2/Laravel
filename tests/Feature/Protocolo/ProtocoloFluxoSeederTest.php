@@ -20,14 +20,14 @@ class ProtocoloFluxoSeederTest extends TestCase
         $this->assertSame(2, DB::table('protocolo.protocolo_lancamento')->count());
         $this->assertSame(1, DB::table('protocolo.despacho_protocolo')->count());
 
-        $expedicao = DB::table('protocolo.protocolo')->where('codigo', 'PROTO-100005')->first();
+        $expedicao = DB::table('protocolo.protocolo')->where('codigo', '100005')->first();
 
         $this->assertNotNull($expedicao);
         $this->assertSame('EXPEDICAO', $expedicao->status);
         $this->assertSame(13, strlen((string) $expedicao->barcode));
 
         $this->assertDatabaseHas('protocolo.recepcao_protocolo', [
-            'protocolo_uuid' => DB::table('protocolo.protocolo')->where('codigo', 'PROTO-100001')->value('uuid'),
+            'protocolo_uuid' => DB::table('protocolo.protocolo')->where('codigo', '100001')->value('uuid'),
         ]);
 
         $this->assertDatabaseHas('protocolo.despacho_protocolo', [

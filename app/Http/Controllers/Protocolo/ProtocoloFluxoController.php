@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Protocolo;
 use App\Http\Controllers\Controller;
 use App\Http\Responses\PaginatedResponse;
 use App\Services\Protocolo\ProtocoloFlowService;
-use DomainException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -21,6 +20,15 @@ class ProtocoloFluxoController extends Controller
         return PaginatedResponse::make($this->service->listByStatus(['RECEPCIONADO'], $request->all()));
     }
 
+    public function codigoBarrasExiste(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'codigo' => ['required', 'string', 'regex:/^\d{13}$/'],
+        ]);
+
+        return response()->json($this->service->codigoBarrasExiste($data['codigo']));
+    }
+
     public function recepcaoStore(Request $request): JsonResponse
     {
         $data = $request->validate([
@@ -30,7 +38,8 @@ class ProtocoloFluxoController extends Controller
             'documento_entregador' => ['sometimes', 'nullable', 'string', 'max:20'],
             'funcionario_responsavel_uuid' => ['sometimes', 'nullable', 'uuid', 'exists:' . config('database.default') . '.auth.usuario,uuid'],
             'observacoes' => ['sometimes', 'nullable', 'string'],
-            'envelopes_identificados' => ['sometimes', 'boolean'],
+            'envelopes_identificados' => ['required', 'array', 'min:1'],
+            'envelopes_identificados.*' => ['string', 'regex:/^\d{13}$/'],
         ]);
 
         return response()->json($this->service->createRecepcao($data), Response::HTTP_CREATED);
@@ -50,11 +59,26 @@ class ProtocoloFluxoController extends Controller
             'documento_entregador' => ['sometimes', 'nullable', 'string', 'max:20'],
             'funcionario_responsavel_uuid' => ['sometimes', 'nullable', 'uuid', 'exists:' . config('database.default') . '.auth.usuario,uuid'],
             'observacoes' => ['sometimes', 'nullable', 'string'],
-            'envelopes_identificados' => ['sometimes', 'boolean'],
+            'envelopes_identificados' => ['sometimes', 'array', 'min:1'],
+            'envelopes_identificados.*' => ['string', 'regex:/^\d{13}$/'],
             'identificado' => ['sometimes', 'boolean'],
         ]);
 
         return response()->json($this->service->updateRecepcao($uuid, $data));
+    }
+
+    public function usuariosInternos(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'search' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'per_page' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:100'],
+        ]);
+
+        $this->resolveContextoEmpresaUuid($request);
+
+        return PaginatedResponse::make(
+            $this->service->listUsuariosInternos($data)
+        );
     }
 
     public function preTriagemIndex(Request $request): JsonResponse
@@ -239,6 +263,21 @@ class ProtocoloFluxoController extends Controller
         ]);
 
         return response()->json($this->service->buscarPorCodigo($data['codigo']) ?? ['data' => null]);
+    }
+
+    private function resolveContextoEmpresaUuid(Request $request): string
+    {
+        $token = $request->user()?->currentAccessToken();
+
+        abort_if(
+            $token === null
+                || $token->contexto_tipo_pessoa !== 'empresa'
+                || blank($token->contexto_pessoa_uuid),
+            Response::HTTP_FORBIDDEN,
+            'Selecione um contexto de empresa antes de continuar.'
+        );
+
+        return (string) $token->contexto_pessoa_uuid;
     }
 
     public function finalizar(Request $request): JsonResponse

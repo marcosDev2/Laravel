@@ -20,7 +20,7 @@ class ProtocoloRepositoryTest extends TestCase
 
         $protocolo = $repository->createProtocolo([
             'lote_uuid' => $lote->uuid,
-            'codigo' => 'PROTO-0001',
+            'codigo' => '000001',
             'barcode' => '7891234567890',
             'status' => 'RECEPCIONADO',
             'observacoes' => 'registro inicial',

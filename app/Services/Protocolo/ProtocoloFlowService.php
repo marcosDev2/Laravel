@@ -3,13 +3,20 @@
 namespace App\Services\Protocolo;
 
 use App\Models\Protocolo\Protocolo;
+use App\Models\User;
 use App\Repositories\Protocolo\ProtocoloRepository;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class ProtocoloFlowService
 {
+    private const APROMS_CNPJS = [
+        '04369329000185',
+        '37168145000106',
+    ];
+
     public function __construct(
         private readonly ProtocoloRepository $repository,
         private readonly BarcodeService $barcodeService,
@@ -54,23 +61,62 @@ class ProtocoloFlowService
         return $this->repository->paginate($params, (int) ($params['per_page'] ?? 15));
     }
 
+    public function codigoBarrasExiste(string $codigo): array
+    {
+        $codigo = trim($codigo);
+
+        return [
+            'data' => [
+                'codigo' => $codigo,
+                'exists' => Protocolo::query()->where('barcode', $codigo)->exists(),
+            ],
+        ];
+    }
+
+    public function listUsuariosInternos(array $params = []): LengthAwarePaginator
+    {
+        $perPage = (int) ($params['per_page'] ?? 15);
+        $perPage = $perPage > 0 ? min($perPage, 100) : 15;
+
+        $query = User::query()
+            ->whereIn('pessoa_uuid', function ($subQuery): void {
+                $subQuery->select('uuid')
+                    ->from('crm.pessoa')
+                    ->whereRaw("regexp_replace(cpf_cnpj, '\\D', '', 'g') in (?, ?)", self::APROMS_CNPJS);
+            })
+            ->where('ativo', true);
+
+        if (! empty($params['search'])) {
+            $search = trim((string) $params['search']);
+
+            if ($search !== '') {
+                $query->where(function ($inner) use ($search): void {
+                    $inner->where('nome', 'ilike', '%' . $search . '%')
+                        ->orWhere('email', 'ilike', '%' . $search . '%')
+                        ->orWhere('cpf', 'ilike', '%' . $search . '%');
+                });
+            }
+        }
+
+        $paginator = $query->orderBy('nome')->paginate($perPage);
+
+        $paginator->setCollection(
+            $paginator->getCollection()->map(fn (User $user) => [
+                'uuid' => $user->uuid,
+                'pessoa_uuid' => $user->pessoa_uuid,
+                'nome' => $user->nome,
+                'email' => $user->email,
+                'cpf' => $user->cpf,
+                'ativo' => (bool) $user->ativo,
+            ])
+        );
+
+        return $paginator;
+    }
+
     public function createRecepcao(array $data): array
     {
-        return $this->createFlowProtocol('RECEPCIONADO', $data, function (Protocolo $protocolo) use ($data): void {
-            $this->repository->createRecepcaoProtocolo([
-                'protocolo_uuid' => $protocolo->uuid,
-                'nome_entregador' => $data['nome_entregador'] ?? null,
-                'documento_entregador' => $data['documento_entregador'] ?? null,
-                'quantidade_total' => $data['quantidade_total'] ?? null,
-                'avariado' => (bool) ($data['avariado'] ?? false),
-                'obs_avaria' => $data['obs_avaria'] ?? null,
-                'via_recebimento' => $data['via_recebimento'] ?? null,
-                'numero_registro' => $data['numero_registro'] ?? null,
-                'funcionario_responsavel_uuid' => $data['funcionario_responsavel_uuid'] ?? null,
-                'observacoes' => $data['observacoes'] ?? null,
-                'envelopes_identificados' => (bool) ($data['envelopes_identificados'] ?? false),
-            ]);
-        });
+        return $this->recepcionarProtocolosIdentificados($data);
     }
 
     public function updateRecepcao(string $uuid, array $data): array
@@ -88,7 +134,7 @@ class ProtocoloFlowService
             'numero_registro' => $data['numero_registro'] ?? $recepcao->numero_registro,
             'funcionario_responsavel_uuid' => $data['funcionario_responsavel_uuid'] ?? $recepcao->funcionario_responsavel_uuid,
             'observacoes' => $data['observacoes'] ?? $recepcao->observacoes,
-            'envelopes_identificados' => array_key_exists('envelopes_identificados', $data) ? (bool) $data['envelopes_identificados'] : $recepcao->envelopes_identificados,
+            'envelopes_identificados' => array_key_exists('envelopes_identificados', $data) ? true : $recepcao->envelopes_identificados,
         ], static fn ($value) => $value !== null));
 
         $protocolo = $this->repository->updateProtocolo($protocolo, [
@@ -99,6 +145,99 @@ class ProtocoloFlowService
         ]);
 
         return ['data' => $this->formatProtocolDetail($protocolo->fresh(['lote', 'remetente', 'transportadora', 'recepcaoProtocolo', 'lancamentos']))];
+    }
+
+    private function recepcionarProtocolosIdentificados(array $data): array
+    {
+        $identifiers = $this->normalizeProtocolIdentifiers($data['envelopes_identificados']);
+        $codes = array_values(array_filter(array_column($identifiers, 'codigo')));
+        $barcodes = array_values(array_filter(array_column($identifiers, 'barcode')));
+
+        $protocols = DB::transaction(function () use ($data, $identifiers, $codes, $barcodes) {
+            $protocols = Protocolo::query()
+                ->with(['lote', 'remetente', 'transportadora', 'recepcaoProtocolo', 'lancamentos'])
+                ->where(function ($query) use ($codes, $barcodes): void {
+                    if ($codes !== []) {
+                        $query->whereIn('codigo', $codes);
+                    }
+
+                    if ($barcodes !== []) {
+                        $method = $codes === [] ? 'whereIn' : 'orWhereIn';
+                        $query->{$method}('barcode', $barcodes);
+                    }
+                })
+                ->lockForUpdate()
+                ->get();
+
+            $protocolsByCode = $protocols->keyBy('codigo');
+            $protocolsByBarcode = $protocols->keyBy('barcode');
+
+            $missingIdentifiers = collect($identifiers)
+                ->filter(fn (array $identifier): bool => $this->protocolForIdentifier($identifier, $protocolsByCode, $protocolsByBarcode) === null)
+                ->pluck('value')
+                ->values()
+                ->all();
+
+            if ($missingIdentifiers !== []) {
+                throw ValidationException::withMessages([
+                    'envelopes_identificados' => ['Protocolos não encontrados: ' . implode(', ', $missingIdentifiers) . '.'],
+                ]);
+            }
+
+            $invalidStatus = $protocols
+                ->filter(fn (Protocolo $protocol): bool => $protocol->status !== Protocolo::STATUS_PRE_TRIAGEM)
+                ->map(fn (Protocolo $protocol): string => $protocol->codigo . ' (' . $protocol->status . ')')
+                ->values()
+                ->all();
+
+            if ($invalidStatus !== []) {
+                throw ValidationException::withMessages([
+                    'envelopes_identificados' => ['Somente protocolos enviados podem ser recepcionados: ' . implode(', ', $invalidStatus) . '.'],
+                ]);
+            }
+
+            $updated = [];
+
+            $rawIdentifiers = array_column($identifiers, 'value');
+
+            foreach ($identifiers as $identifier) {
+                /** @var Protocolo $protocol */
+                $protocol = $this->protocolForIdentifier($identifier, $protocolsByCode, $protocolsByBarcode);
+                $recepcaoData = $this->recepcaoPayloadForProtocol($data, $rawIdentifiers, $identifier['value'], $protocol->codigo);
+
+                $this->repository->updateOrCreateRecepcaoProtocolo($protocol->uuid, [
+                    'nome_entregador' => $data['nome_entregador'] ?? null,
+                    'documento_entregador' => $data['documento_entregador'] ?? null,
+                    'quantidade_total' => $data['quantidade_total'] ?? null,
+                    'avariado' => (bool) ($data['avariado'] ?? false),
+                    'obs_avaria' => $data['obs_avaria'] ?? null,
+                    'via_recebimento' => $data['via_recebimento'] ?? null,
+                    'numero_registro' => $data['numero_registro'] ?? null,
+                    'funcionario_responsavel_uuid' => $data['funcionario_responsavel_uuid'] ?? null,
+                    'observacoes' => $data['observacoes'] ?? null,
+                    'envelopes_identificados' => true,
+                ]);
+
+                $protocol = $this->repository->updateProtocolo($protocol, [
+                    ...$this->statusTransition->attributesForStatus(Protocolo::STATUS_RECEPCIONADO, $protocol, $data),
+                    'identificado' => true,
+                    'funcionario_responsavel_uuid' => $data['funcionario_responsavel_uuid'] ?? $protocol->funcionario_responsavel_uuid,
+                    'observacoes' => $data['observacoes'] ?? $protocol->observacoes,
+                    'dados_envio' => $this->mergeDadosEnvio($protocol->dados_envio, $recepcaoData, 'recepcao'),
+                ]);
+
+                $updated[] = $protocol->fresh(['lote', 'remetente', 'transportadora', 'recepcaoProtocolo', 'lancamentos']);
+            }
+
+            return $updated;
+        });
+
+        return [
+            'data' => collect($protocols)
+                ->map(fn (Protocolo $protocol): array => $this->formatProtocolDetail($protocol))
+                ->values()
+                ->all(),
+        ];
     }
 
     public function createPreTriagem(array $data): array
@@ -288,7 +427,7 @@ class ProtocoloFlowService
             $protocol = $protocol->fresh();
 
             $barcode = $this->barcodeService->generate($protocol->numero_sequencial);
-            $codigo = sprintf('PROTO-%06d', $protocol->numero_sequencial);
+            $codigo = sprintf('%06d', $protocol->numero_sequencial);
 
             $protocol = $this->repository->updateProtocolo($protocol, [
                 'codigo' => $codigo,
@@ -357,6 +496,58 @@ class ProtocoloFlowService
         $merged[$section] = array_replace_recursive($merged[$section] ?? [], $data);
 
         return $merged;
+    }
+
+    /**
+     * @param  array<int, mixed>  $identifiers
+     * @return array<int, array{value:string,codigo:?string,barcode:?string}>
+     */
+    private function normalizeProtocolIdentifiers(array $identifiers): array
+    {
+        $normalized = [];
+
+        foreach ($identifiers as $identifier) {
+            $value = trim((string) $identifier);
+
+            if ($value === '' || preg_match('/^\d{13}$/', $value) !== 1 || (int) $value < 1) {
+                throw ValidationException::withMessages([
+                    'envelopes_identificados' => ['Informe apenas códigos de barras de 13 dígitos de protocolos identificados.'],
+                ]);
+            }
+
+            $normalized[$value] = [
+                'value' => $value,
+                'codigo' => null,
+                'barcode' => $value,
+            ];
+        }
+
+        return array_values($normalized);
+    }
+
+    private function protocolForIdentifier(array $identifier, mixed $protocolsByCode, mixed $protocolsByBarcode): ?Protocolo
+    {
+        if ($identifier['codigo'] !== null && $protocolsByCode->has($identifier['codigo'])) {
+            return $protocolsByCode->get($identifier['codigo']);
+        }
+
+        if ($identifier['barcode'] !== null && $protocolsByBarcode->has($identifier['barcode'])) {
+            return $protocolsByBarcode->get($identifier['barcode']);
+        }
+
+        return null;
+    }
+
+    /**
+     * @param  array<int, string>  $identifiers
+     */
+    private function recepcaoPayloadForProtocol(array $data, array $identifiers, string $identifier, string $code): array
+    {
+        return array_merge($data, [
+            'envelopes_identificados' => $identifiers,
+            'envelope_identificado' => $identifier,
+            'codigo_identificado' => $code,
+        ]);
     }
 
     private function stageKey(string $status): string

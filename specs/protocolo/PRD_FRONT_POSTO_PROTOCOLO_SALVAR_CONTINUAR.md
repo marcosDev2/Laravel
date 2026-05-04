@@ -51,7 +51,7 @@ Resposta paginada:
   "data": [
     {
       "uuid": "protocolo-uuid",
-      "codigo": "PROTO-000001",
+      "codigo": "000001",
       "data_emissao": "2026-04-23 12:00:00",
       "quantidade_documentos": 2,
       "status": "Em aberto",

@@ -194,7 +194,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"lote_uuid\": \"{{lote_uuid}}\",\n  \"codigo\": \"PROTO-001\",\n  \"barcode\": \"7890000000000\",\n  \"recepcao\": true,\n  \"pre_triagem\": false,\n  \"triagem\": false,\n  \"expedicao\": false,\n  \"cancelado\": false,\n  \"despacho\": false,\n  \"finalizado\": false,\n  \"observacao\": \"Cadastro inicial\"\n}",
+                  "raw": "{\n  \"lote_uuid\": \"{{lote_uuid}}\",\n  \"codigo\": \"000001\",\n  \"barcode\": \"7890000000000\",\n  \"recepcao\": true,\n  \"pre_triagem\": false,\n  \"triagem\": false,\n  \"expedicao\": false,\n  \"cancelado\": false,\n  \"despacho\": false,\n  \"finalizado\": false,\n  \"observacao\": \"Cadastro inicial\"\n}",
                   "options": { "raw": { "language": "json" } }
                 },
                 "url": {
@@ -290,7 +290,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"quantidade_total\": 3,\n  \"via_recebimento\": \"BALCAO\",\n  \"nome_entregador\": \"ENTREGADOR TESTE\",\n  \"documento_entregador\": \"12345678901\",\n  \"funcionario_responsavel_uuid\": \"{{usuario_uuid}}\",\n  \"observacoes\": \"Recepcao inicial\",\n  \"envelopes_identificados\": true\n}",
+                  "raw": "{\n  \"quantidade_total\": 3,\n  \"via_recebimento\": \"BALCAO\",\n  \"nome_entregador\": \"ENTREGADOR TESTE\",\n  \"documento_entregador\": \"12345678901\",\n  \"funcionario_responsavel_uuid\": \"{{usuario_uuid}}\",\n  \"observacoes\": \"Recepcao inicial\",\n  \"envelopes_identificados\": [\"7890000000000\"]\n}",
                   "options": { "raw": { "language": "json" } }
                 },
                 "url": {
@@ -507,7 +507,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"codigo\": \"PROTO-TRIAGEM\",\n  \"barcode\": \"7891234567890\",\n  \"remetente\": \"REMENTENTE TESTE\",\n  \"documents\": [{ \"numero\": \"DOC-1\" }]\n}",
+                  "raw": "{\n  \"codigo\": \"TRIAGEM\",\n  \"barcode\": \"7891234567890\",\n  \"remetente\": \"REMENTENTE TESTE\",\n  \"documents\": [{ \"numero\": \"DOC-1\" }]\n}",
                   "options": { "raw": { "language": "json" } }
                 },
                 "url": {
@@ -543,7 +543,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"codigo\": \"PROTO-TRIAGEM\",\n  \"barcode\": \"7891234567890\",\n  \"remetente\": \"REMENTENTE TESTE\",\n  \"documents\": [{ \"numero\": \"DOC-2\" }]\n}",
+                  "raw": "{\n  \"codigo\": \"TRIAGEM\",\n  \"barcode\": \"7891234567890\",\n  \"remetente\": \"REMENTENTE TESTE\",\n  \"documents\": [{ \"numero\": \"DOC-2\" }]\n}",
                   "options": { "raw": { "language": "json" } }
                 },
                 "url": {
@@ -682,7 +682,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"codigo\": \"PROTO-EXP\",\n  \"barcode\": \"7891234567891\",\n  \"documents\": [{ \"numero\": \"DOC-2\" }],\n  \"quantidade_documentos\": 1\n}",
+                  "raw": "{\n  \"codigo\": \"EXP\",\n  \"barcode\": \"7891234567891\",\n  \"documents\": [{ \"numero\": \"DOC-2\" }],\n  \"quantidade_documentos\": 1\n}",
                   "options": { "raw": { "language": "json" } }
                 },
                 "url": {
@@ -739,7 +739,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"codigo\": \"PROTO-EXP\",\n  \"barcode\": \"7891234567891\",\n  \"quantidade_documentos\": 2\n}",
+                  "raw": "{\n  \"codigo\": \"EXP\",\n  \"barcode\": \"7891234567891\",\n  \"quantidade_documentos\": 2\n}",
                   "options": { "raw": { "language": "json" } }
                 },
                 "url": {

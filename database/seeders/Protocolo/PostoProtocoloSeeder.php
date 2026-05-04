@@ -273,7 +273,7 @@ class PostoProtocoloSeeder extends Seeder
             'uuid' => $uuid,
             'lote_uuid' => $loteUuid,
             'numero_sequencial' => $sequence,
-            'codigo' => sprintf('PROTO-%06d', $sequence),
+            'codigo' => sprintf('%06d', $sequence),
             'barcode' => $this->barcodeForSequence($sequence),
             'status' => $status,
             'identificado' => true,

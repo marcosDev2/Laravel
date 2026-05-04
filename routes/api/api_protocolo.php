@@ -8,12 +8,15 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware('auth:sanctum')->prefix('protocolo')->group(function () {
     Route::get('health', [ProtocoloModuleController::class, 'health']);
+    Route::get('codigos-barras/existe', [ProtocoloFluxoController::class, 'codigoBarrasExiste']);
 
     Route::apiResource('lotes', LoteController::class)
         ->parameters(['lotes' => 'uuid']);
 
     Route::apiResource('protocolos', ProtocoloController::class)
         ->parameters(['protocolos' => 'uuid']);
+
+    Route::get('usuarios-internos', [ProtocoloFluxoController::class, 'usuariosInternos']);
 
     Route::get('recepcao', [ProtocoloFluxoController::class, 'recepcaoIndex']);
     Route::post('recepcao', [ProtocoloFluxoController::class, 'recepcaoStore']);

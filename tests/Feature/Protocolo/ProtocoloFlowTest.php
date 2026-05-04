@@ -4,6 +4,7 @@ namespace Tests\Feature\Protocolo;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -14,9 +15,24 @@ class ProtocoloFlowTest extends TestCase
 
     private static int $sequence = 0;
 
-    public function test_recepcao_pretriagem_and_update_flow_work(): void
+    public function test_recepcao_and_update_flow_work(): void
     {
         $user = $this->createAuthenticatedUser();
+
+        $sent = $this->actingAs($user, 'sanctum')->postJson('/api/protocolo/pre-triagem', [
+            'lote_codigo' => 'LOTE-TESTE',
+            'origem' => 'PORTAL',
+            'entregador' => 'ENTREGADOR TESTE',
+            'data_recebimento' => now()->toDateTimeString(),
+            'envelopes_registrados' => 2,
+            'anexos' => [['nome' => 'arquivo-a.pdf']],
+        ]);
+
+        $sent->assertCreated()
+            ->assertJsonPath('data.status', 'PRE_TRIAGEM');
+
+        $protocoloUuid = $sent->json('data.uuid');
+        $barcode = (string) $sent->json('data.barcode');
 
         $recepcao = $this->actingAs($user, 'sanctum')->postJson('/api/protocolo/recepcao', [
             'quantidade_total' => 3,
@@ -24,16 +40,15 @@ class ProtocoloFlowTest extends TestCase
             'nome_entregador' => 'ENTREGADOR TESTE',
             'documento_entregador' => '12345678901',
             'observacoes' => 'Recepcao inicial',
-            'envelopes_identificados' => true,
+            'envelopes_identificados' => [$barcode],
         ]);
 
         $recepcao->assertCreated()
-            ->assertJsonPath('data.status', 'RECEPCIONADO')
-            ->assertJsonPath('data.identificado', false);
+            ->assertJsonPath('data.0.uuid', $protocoloUuid)
+            ->assertJsonPath('data.0.status', 'RECEPCIONADO')
+            ->assertJsonPath('data.0.identificado', true);
 
-        $protocoloUuid = $recepcao->json('data.uuid');
-        $barcode = $recepcao->json('data.barcode');
-
+        $barcode = $recepcao->json('data.0.barcode');
         $this->assertSame(13, strlen((string) $barcode));
 
         $update = $this->actingAs($user, 'sanctum')->putJson("/api/protocolo/recepcao/{$protocoloUuid}", [
@@ -46,26 +61,10 @@ class ProtocoloFlowTest extends TestCase
             ->assertJsonPath('data.recepcao_protocolo.nome_entregador', 'ENTREGADOR TESTE')
             ->assertJsonPath('data.identificado', true);
 
-        $preTriagem = $this->actingAs($user, 'sanctum')->postJson('/api/protocolo/pre-triagem', [
-            'item_uuid' => $protocoloUuid,
-            'lote_codigo' => 'LOTE-TESTE',
-            'origem' => 'PORTAL',
-            'entregador' => 'ENTREGADOR TESTE',
-            'data_recebimento' => now()->toDateTimeString(),
-            'envelopes_registrados' => 2,
-            'anexos' => [['nome' => 'arquivo-a.pdf']],
-        ]);
-
-        $preTriagem->assertCreated()
-            ->assertJsonPath('data.status', 'PRE_TRIAGEM')
-            ->assertJsonPath('data.dados_envio.pre_triagem.item_uuid', $protocoloUuid);
-
-        $preTriagemUuid = $preTriagem->json('data.uuid');
-
-        $show = $this->actingAs($user, 'sanctum')->getJson("/api/protocolo/pre-triagem/{$preTriagemUuid}");
+        $show = $this->actingAs($user, 'sanctum')->getJson("/api/protocolo/recepcao/{$protocoloUuid}");
 
         $show->assertOk()
-            ->assertJsonPath('data.uuid', $preTriagemUuid);
+            ->assertJsonPath('data.uuid', $protocoloUuid);
 
         $index = $this->actingAs($user, 'sanctum')->getJson('/api/protocolo/recepcao');
 
@@ -89,7 +88,7 @@ class ProtocoloFlowTest extends TestCase
         $user = $this->createAuthenticatedUser();
 
         $triagem = $this->actingAs($user, 'sanctum')->postJson('/api/protocolo/triagem', [
-            'codigo' => 'PROTO-TRIAGEM',
+            'codigo' => 'TRIAGEM',
             'barcode' => '7891234567890',
             'remetente' => 'REMENTENTE TESTE',
             'documents' => [['numero' => 'DOC-1']],
@@ -113,7 +112,7 @@ class ProtocoloFlowTest extends TestCase
             ->assertJsonPath('data.0.numero', 'DOC-1');
 
         $expedicao = $this->actingAs($user, 'sanctum')->postJson('/api/protocolo/expedicao', [
-            'codigo' => 'PROTO-EXP',
+            'codigo' => 'EXP',
             'barcode' => '7891234567891',
             'documents' => [['numero' => 'DOC-2']],
             'quantidade_documentos' => 1,
@@ -154,6 +153,157 @@ class ProtocoloFlowTest extends TestCase
             ->assertJsonPath('data.codigo', $expedicaoCodigo);
     }
 
+    public function test_codigo_barras_existe_returns_boolean_for_select(): void
+    {
+        $user = $this->createAuthenticatedUser();
+
+        $created = $this->actingAs($user, 'sanctum')->postJson('/api/protocolo/pre-triagem', [
+            'origem' => 'POSTO',
+            'entregador' => 'ENTREGADOR TESTE',
+            'envelopes_registrados' => 1,
+        ]);
+
+        $created->assertCreated();
+
+        $barcode = (string) $created->json('data.barcode');
+
+        $exists = $this->actingAs($user, 'sanctum')
+            ->getJson('/api/protocolo/codigos-barras/existe?codigo=' . $barcode);
+
+        $exists->assertOk()
+            ->assertJsonPath('data.codigo', $barcode)
+            ->assertJsonPath('data.exists', true);
+
+        $missing = $this->actingAs($user, 'sanctum')
+            ->getJson('/api/protocolo/codigos-barras/existe?codigo=0000000000000');
+
+        $missing->assertOk()
+            ->assertJsonPath('data.codigo', '0000000000000')
+            ->assertJsonPath('data.exists', false);
+
+        $invalid = $this->actingAs($user, 'sanctum')
+            ->getJson('/api/protocolo/codigos-barras/existe?codigo=000001');
+
+        $invalid->assertUnprocessable()
+            ->assertJsonValidationErrors(['codigo']);
+    }
+
+    public function test_recepcao_with_identified_protocol_sequence_is_rejected(): void
+    {
+        $user = $this->createAuthenticatedUser();
+
+        $sent = $this->actingAs($user, 'sanctum')->postJson('/api/protocolo/pre-triagem', [
+            'origem' => 'POSTO',
+            'entregador' => 'ENTREGADOR TESTE',
+            'envelopes_registrados' => 1,
+        ]);
+
+        $sent->assertCreated()
+            ->assertJsonPath('data.status', 'PRE_TRIAGEM');
+
+        $protocoloUuid = $sent->json('data.uuid');
+        $sequence = (string) $sent->json('data.codigo');
+
+        $recepcao = $this->actingAs($user, 'sanctum')->postJson('/api/protocolo/recepcao', [
+            'quantidade_total' => 3,
+            'via_recebimento' => 'coleta',
+            'nome_entregador' => 'Felipe Valota',
+            'documento_entregador' => '',
+            'funcionario_responsavel_uuid' => $user->uuid,
+            'observacoes' => '',
+            'envelopes_identificados' => [$sequence],
+        ]);
+
+        $recepcao->assertUnprocessable()
+            ->assertJsonValidationErrors(['envelopes_identificados.0']);
+
+        $this->assertDatabaseHas('protocolo.protocolo', [
+            'uuid' => $protocoloUuid,
+            'status' => 'PRE_TRIAGEM',
+        ]);
+
+        $this->assertSame(0, DB::table('protocolo.recepcao_protocolo')->count());
+    }
+
+    public function test_recepcao_with_identified_protocol_barcode_updates_sent_protocols(): void
+    {
+        $user = $this->createAuthenticatedUser();
+
+        $sent = $this->actingAs($user, 'sanctum')->postJson('/api/protocolo/pre-triagem', [
+            'origem' => 'POSTO',
+            'entregador' => 'ENTREGADOR TESTE',
+            'envelopes_registrados' => 1,
+        ]);
+
+        $sent->assertCreated()
+            ->assertJsonPath('data.status', 'PRE_TRIAGEM');
+
+        $protocoloUuid = $sent->json('data.uuid');
+        $sequence = (string) $sent->json('data.codigo');
+        $barcode = (string) $sent->json('data.barcode');
+
+        $recepcao = $this->actingAs($user, 'sanctum')->postJson('/api/protocolo/recepcao', [
+            'quantidade_total' => 3,
+            'via_recebimento' => 'coleta',
+            'nome_entregador' => 'Felipe Valota',
+            'documento_entregador' => '',
+            'funcionario_responsavel_uuid' => $user->uuid,
+            'observacoes' => '',
+            'envelopes_identificados' => [$barcode],
+        ]);
+
+        $recepcao->assertCreated()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.uuid', $protocoloUuid)
+            ->assertJsonPath('data.0.status', 'RECEPCIONADO')
+            ->assertJsonPath('data.0.identificado', true)
+            ->assertJsonPath('data.0.recepcao_protocolo.nome_entregador', 'FELIPE VALOTA')
+            ->assertJsonPath('data.0.recepcao_protocolo.envelopes_identificados', true)
+            ->assertJsonPath('data.0.dados_envio.recepcao.envelopes_identificados.0', $barcode)
+            ->assertJsonPath('data.0.dados_envio.recepcao.envelope_identificado', $barcode)
+            ->assertJsonPath('data.0.dados_envio.recepcao.codigo_identificado', $sequence);
+
+        $this->assertDatabaseHas('protocolo.protocolo', [
+            'uuid' => $protocoloUuid,
+            'status' => 'RECEPCIONADO',
+            'identificado' => true,
+        ]);
+    }
+
+    public function test_recepcao_with_identified_protocol_barcodes_fails_all_when_any_protocol_is_missing(): void
+    {
+        $user = $this->createAuthenticatedUser();
+
+        $sent = $this->actingAs($user, 'sanctum')->postJson('/api/protocolo/pre-triagem', [
+            'origem' => 'POSTO',
+            'entregador' => 'ENTREGADOR TESTE',
+            'envelopes_registrados' => 1,
+        ]);
+
+        $sent->assertCreated();
+
+        $protocoloUuid = $sent->json('data.uuid');
+        $barcode = (string) $sent->json('data.barcode');
+
+        $recepcao = $this->actingAs($user, 'sanctum')->postJson('/api/protocolo/recepcao', [
+            'quantidade_total' => 3,
+            'via_recebimento' => 'coleta',
+            'nome_entregador' => 'Felipe Valota',
+            'funcionario_responsavel_uuid' => $user->uuid,
+            'envelopes_identificados' => [$barcode, '9999999999999'],
+        ]);
+
+        $recepcao->assertUnprocessable()
+            ->assertJsonValidationErrors(['envelopes_identificados']);
+
+        $this->assertDatabaseHas('protocolo.protocolo', [
+            'uuid' => $protocoloUuid,
+            'status' => 'PRE_TRIAGEM',
+        ]);
+
+        $this->assertSame(0, DB::table('protocolo.recepcao_protocolo')->count());
+    }
+
     public function test_flow_requests_reject_unknown_foreign_keys(): void
     {
         $user = $this->createAuthenticatedUser();
@@ -167,7 +317,7 @@ class ProtocoloFlowTest extends TestCase
             ->assertJsonValidationErrors(['funcionario_responsavel_uuid']);
 
         $expedicao = $this->actingAs($user, 'sanctum')->postJson('/api/protocolo/expedicao', [
-            'codigo' => 'PROTO-INVALIDO',
+            'codigo' => 'INVALIDO',
             'barcode' => '7891234567890',
             'transportadora_uuid' => (string) Str::uuid(),
             'quantidade_documentos' => 1,

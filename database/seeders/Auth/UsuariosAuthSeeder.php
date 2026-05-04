@@ -7,6 +7,7 @@ use App\Models\Autorizacao\GrupoEmpresarialGrupo;
 use App\Models\Autorizacao\GrupoEmpresarialTipoPessoaPermitido;
 use App\Models\Autorizacao\Permissao;
 use App\Models\Autorizacao\PermissaoGrupo;
+use App\Models\Crm\Empresa;
 use App\Models\Crm\Pessoa;
 use App\Models\User;
 use Illuminate\Database\Seeder;
@@ -27,6 +28,34 @@ class UsuariosAuthSeeder extends Seeder
     private const POSTO_OPERADOR_CPF = '44455566677';
     private const POSTO_OPERADOR_NOME = 'Posto Operador';
     private const POSTO_OPERADOR_SENHA = 'Operador@123';
+
+    private const APROMS_INTERNAL_USERS = [
+        [
+            'email' => 'leleco@aproms.com.br',
+            'cpf' => '90123456789',
+            'nome' => 'Leleco',
+            'senha' => 'Leleco@123',
+            'aproms_cnpj' => '04369329000185',
+        ],
+        [
+            'email' => 'felipe.repita@aproms.com.br',
+            'cpf' => '91234567890',
+            'nome' => 'Felipe Repita',
+            'senha' => 'Felipe@123',
+            'aproms_cnpj' => '37168145000106',
+        ],
+    ];
+
+    private const APROMS_PESSOAS = [
+        '04369329000185' => [
+            'uuid' => '093cbadf-2b28-44ea-a202-44b97e8ba4bb',
+            'nome' => 'ASSOCIACAO DOS POSTOS DE COMBUSTIVEIS RODOVIARIOS DE MATO GROSSO DO SUL',
+        ],
+        '37168145000106' => [
+            'uuid' => 'a50cabf7-ecd6-4afd-81bd-c232026195f7',
+            'nome' => 'APROMS NET INSTITUICAO DE PAGAMENTO LTDA.',
+        ],
+    ];
 
     private const PERMISSION_BASES = [
         'CONFIGURACAO/USUARIOS',
@@ -79,6 +108,7 @@ class UsuariosAuthSeeder extends Seeder
 
             $this->ensureEmpresarialScope($postoAdmin, $postosGrupoEmpresarialUuid);
             $this->ensureEmpresarialScope($postoOperador, $postosGrupoEmpresarialUuid);
+            $this->ensureApromsInternalUsers();
 
             $this->command?->info('Usuarios operacionais de auth semeados com sucesso.');
         });
@@ -262,6 +292,115 @@ class UsuariosAuthSeeder extends Seeder
         return User::query()->create(array_merge($userAttributes, [
             'uuid' => (string) Str::uuid(),
         ]));
+    }
+
+    private function ensureApromsInternalUsers(): void
+    {
+        foreach (self::APROMS_INTERNAL_USERS as $internalUser) {
+            $apromsPessoa = $this->ensureApromsPessoa($internalUser['aproms_cnpj']);
+
+            $user = User::query()->withTrashed()->where('email', $internalUser['email'])->first();
+
+            $userAttributes = [
+                'cpf' => $internalUser['cpf'],
+                'email' => $internalUser['email'],
+                'nome' => $internalUser['nome'],
+                'senha' => $internalUser['senha'],
+                'ativo' => true,
+                'pessoa_uuid' => $apromsPessoa->uuid,
+            ];
+
+            if ($user) {
+                $user->fill($userAttributes)->save();
+
+                if (method_exists($user, 'restore')) {
+                    $user->restore();
+                }
+
+                continue;
+            }
+
+            User::query()->create(array_merge($userAttributes, [
+                'uuid' => (string) Str::uuid(),
+            ]));
+        }
+    }
+
+    private function ensureApromsPessoa(string $cnpj): Pessoa
+    {
+        $apromsPessoa = self::APROMS_PESSOAS[$cnpj] ?? null;
+
+        if (! is_array($apromsPessoa)) {
+            throw new RuntimeException("Pessoa APROMS {$cnpj} não configurada para semear usuário interno.");
+        }
+
+        $pessoa = Pessoa::query()
+            ->withTrashed()
+            ->whereRaw("regexp_replace(cpf_cnpj, '\\D', '', 'g') = ?", [$cnpj])
+            ->first();
+
+        if ($pessoa && $pessoa->uuid !== $apromsPessoa['uuid']) {
+            $pessoa->forceFill([
+                'cpf_cnpj' => $this->legacyCpfCnpj($cnpj, $pessoa->uuid),
+                'updated_at' => now(),
+            ])->save();
+
+            $pessoa = Pessoa::query()->withTrashed()->where('uuid', $apromsPessoa['uuid'])->first();
+        }
+
+        $pessoa ??= Pessoa::query()->withTrashed()->where('uuid', $apromsPessoa['uuid'])->first();
+
+        $attributes = [
+            'uuid' => $apromsPessoa['uuid'],
+            'internacional' => false,
+            'ruc' => null,
+            'cpf_cnpj' => $cnpj,
+            'pf_pj' => 'PJ',
+            'nome' => $apromsPessoa['nome'],
+            'cliente' => true,
+            'fornecedor' => true,
+            'frota' => false,
+            'motorista' => false,
+            'transportadora' => false,
+            'posto' => false,
+            'prospect' => false,
+            'socio' => false,
+            'empresa' => true,
+            'ativo' => true,
+        ];
+
+        if ($pessoa) {
+            $pessoa->fill($attributes)->save();
+
+            if (method_exists($pessoa, 'restore')) {
+                $pessoa->restore();
+            }
+        } else {
+            $pessoa = Pessoa::query()->create($attributes);
+        }
+
+        $empresa = Empresa::query()->withTrashed()->where('pessoa_uuid', $pessoa->uuid)->first();
+
+        if ($empresa) {
+            $empresa->fill(['ativo' => true])->save();
+
+            if (method_exists($empresa, 'restore')) {
+                $empresa->restore();
+            }
+        } else {
+            Empresa::query()->create([
+                'uuid' => (string) Str::uuid(),
+                'pessoa_uuid' => $pessoa->uuid,
+                'ativo' => true,
+            ]);
+        }
+
+        return $pessoa;
+    }
+
+    private function legacyCpfCnpj(string $cpfCnpj, string $uuid): string
+    {
+        return substr($cpfCnpj . '-' . str_replace('-', '', $uuid), 0, 20);
     }
 
     private function postoTipoPessoaPermitidoUuid(): string

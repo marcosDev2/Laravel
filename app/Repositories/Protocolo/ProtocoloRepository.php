@@ -165,6 +165,14 @@ class ProtocoloRepository
         return RecepcaoProtocolo::query()->create($data);
     }
 
+    public function updateOrCreateRecepcaoProtocolo(string $protocoloUuid, array $data): RecepcaoProtocolo
+    {
+        return RecepcaoProtocolo::query()->updateOrCreate(
+            ['protocolo_uuid' => $protocoloUuid],
+            $data,
+        );
+    }
+
     public function updateRecepcaoProtocolo(RecepcaoProtocolo $recepcao, array $data): RecepcaoProtocolo
     {
         $recepcao->fill($data);

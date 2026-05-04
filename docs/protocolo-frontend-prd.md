@@ -23,6 +23,7 @@ O backend passou a expor rotas autenticadas em `/api/protocolo/*` para:
 - gerenciar protocolos base
 - executar as etapas do fluxo
 - consultar contexto e detalhes do protocolo
+- validar existencia de codigo de barras para selects
 - finalizar protocolos e registrar chegada por codigo
 
 ## Regras gerais para o frontend
@@ -49,7 +50,28 @@ Uso:
 - validacao rapida do modulo em ambiente de teste
 - nao precisa de tela propria, pode alimentar um check tecnico
 
-### 2. Lotes
+### 2. Consulta de Codigo de Barras
+
+Rota:
+
+- `GET /api/protocolo/codigos-barras/existe?codigo=7891234567890`
+
+Resposta:
+
+```json
+{
+  "data": {
+    "codigo": "7891234567890",
+    "exists": true
+  }
+}
+```
+
+Uso:
+
+- validar no frontend se um codigo de barras informado ja existe em protocolo
+
+### 3. Lotes
 
 Rotas:
 
@@ -76,7 +98,7 @@ Tela sugerida:
 - formulario de criacao/edicao
 - detalhe simples do lote com quantidade de protocolos vinculados
 
-### 3. Protocolos base
+### 4. Protocolos base
 
 Rotas:
 
@@ -144,7 +166,7 @@ Tela sugerida:
 
 ## Fluxo por etapa
 
-### 4. Recepcao
+### 5. Recepcao
 
 Rotas:
 
@@ -168,12 +190,18 @@ Payload de criacao/edicao:
 - `envelopes_identificados`
 - `identificado` apenas na edicao
 
+`envelopes_identificados` deve ser `string[]` somente com barcodes de 13 digitos de protocolos enviados, como `["0000001000016"]`, para recepcionar protocolos existentes.
+
+Todos os protocolos precisam existir e estar enviados (`PRE_TRIAGEM`). A resposta de criacao retorna `data` como lista dos protocolos atualizados.
+
 Comportamento da tela:
 
-- criar recepcao e, depois do sucesso, abrir o detalhe do protocolo
+- criar recepcao e, depois do sucesso, abrir o detalhe dos protocolos retornados
 - exibir bloco de dados da recepcao no detalhe
 
-### 5. Pre-triagem
+Para selects de responsavel interno da APROMS, usar `GET /api/protocolo/usuarios-internos`.
+
+### 6. Pre-triagem
 
 Rotas:
 
@@ -202,7 +230,7 @@ Comportamento da tela:
 - usar `contexto` para buscar um protocolo por `codigo`, `item_uuid` ou selecao
 - permitir visualizacao dos anexos extras quando existirem em `dados_envio`
 
-### 6. Triagem
+### 7. Triagem
 
 Rotas:
 
@@ -229,7 +257,7 @@ Comportamento da tela:
 - permitir leitura por barcode ou codigo
 - exibir os documentos extras a partir do retorno do backend
 
-### 7. Pre-expedicao
+### 8. Pre-expedicao
 
 Rotas:
 
@@ -249,7 +277,7 @@ Comportamento da tela:
 - selecionar varios protocolos para compor a pre-expedicao
 - mostrar resumo antes de enviar para a expedicao
 
-### 8. Expedicao
+### 9. Expedicao
 
 Rotas:
 
@@ -285,7 +313,7 @@ Comportamento da tela:
 - usar o contexto para preencher os dados do protocolo antes de expedir
 - exibir a transportadora vinculada quando houver
 
-### 9. Finalizacao
+### 10. Finalizacao
 
 Rotas:
 
@@ -353,7 +381,7 @@ O backend responde no formato:
 {
   "data": {
     "uuid": "...",
-    "codigo": "PROTO-000001",
+    "codigo": "000001",
     "barcode": "0000000000012",
     "status": "RECEPCIONADO"
   }

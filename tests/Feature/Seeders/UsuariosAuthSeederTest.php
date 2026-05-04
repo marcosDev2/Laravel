@@ -30,6 +30,8 @@ class UsuariosAuthSeederTest extends TestCase
         $admin = User::query()->where('email', 'admin@example.com')->firstOrFail();
         $postoAdmin = User::query()->where('email', 'posto.admin@example.com')->firstOrFail();
         $postoOperador = User::query()->where('email', 'posto.operador@example.com')->firstOrFail();
+        $leleco = User::query()->where('email', 'leleco@aproms.com.br')->firstOrFail();
+        $felipeRepita = User::query()->where('email', 'felipe.repita@aproms.com.br')->firstOrFail();
 
         $adminGroup = PermissaoGrupo::query()
             ->whereRaw('upper(grupo_nome) = ?', ['ADMIN'])
@@ -157,6 +159,28 @@ class UsuariosAuthSeederTest extends TestCase
 
         $this->assertDatabaseHas('autorizacao.usuario_empresarial_grupo', [
             'usuario_uuid' => $postoOperador->uuid,
+        ]);
+
+        $this->assertDatabaseHas('crm.pessoa', [
+            'cpf_cnpj' => '04369329000185',
+            'empresa' => true,
+            'ativo' => true,
+        ]);
+
+        $this->assertDatabaseHas('crm.pessoa', [
+            'cpf_cnpj' => '37168145000106',
+            'empresa' => true,
+            'ativo' => true,
+        ]);
+
+        $this->assertDatabaseHas('crm.empresa', [
+            'pessoa_uuid' => $leleco->pessoa_uuid,
+            'ativo' => true,
+        ]);
+
+        $this->assertDatabaseHas('crm.empresa', [
+            'pessoa_uuid' => $felipeRepita->pessoa_uuid,
+            'ativo' => true,
         ]);
     }
 
