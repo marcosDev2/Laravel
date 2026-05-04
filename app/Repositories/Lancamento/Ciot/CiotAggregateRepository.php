@@ -360,6 +360,7 @@ class CiotAggregateRepository
                 'integracao_token_uuid' => $context->integracaoTokenUuid,
                 'protocolo_integracao' => $integrationResponse['protocolo_antt'],
                 'tipo_operacao_integracao' => $integrationResponse['tipo_operacao'],
+                'status_operacional' => 'EMITIDO',
                 'payload_entrada_json' => json_encode($data->payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
                 'payload_resposta_json' => json_encode($integrationResponse['payload_resposta'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
             ]

@@ -82,4 +82,76 @@ class AnttCiotGateway implements CiotGatewayInterface
             'payload_resposta' => $response->payload,
         ];
     }
+
+    public function cancelar(string $ciotNumero, string $motivo): array
+    {
+        $payload = $this->payloadMapper->mapCancelamentoOperacaoTransporte($ciotNumero, $motivo);
+        $response = $this->client->post(
+            'CancelamentoOperacaoTransporte',
+            $payload
+        );
+
+        if ($response->isContingency()) {
+            throw new ExternalIntegrationException(
+                422,
+                'ANTT em contingencia para cancelamento de CIOT.',
+                'CancelamentoOperacaoTransporte',
+                $payload,
+                $response->payload,
+                $response->httpStatus,
+            );
+        }
+
+        if (! $response->isCancelamentoSuccess()) {
+            throw new ExternalIntegrationException(
+                422,
+                $response->messageOr('Falha ao cancelar CIOT na ANTT.'),
+                'CancelamentoOperacaoTransporte',
+                $payload,
+                $response->payload,
+                $response->httpStatus,
+            );
+        }
+
+        return [
+            'protocolo_antt' => $response->protocolo(),
+            'payload_resposta' => $response->payload,
+        ];
+    }
+
+    public function encerrar(string $ciotNumero, int $tipoViagem, array $payload): array
+    {
+        $payload = $this->payloadMapper->mapEncerramentoOperacaoTransporte($ciotNumero, $tipoViagem, $payload);
+        $response = $this->client->post(
+            'EncerramentoOperacaoTransporte',
+            $payload
+        );
+
+        if ($response->isContingency()) {
+            throw new ExternalIntegrationException(
+                422,
+                'ANTT em contingencia para encerramento de CIOT.',
+                'EncerramentoOperacaoTransporte',
+                $payload,
+                $response->payload,
+                $response->httpStatus,
+            );
+        }
+
+        if (! $response->isEncerramentoSuccess()) {
+            throw new ExternalIntegrationException(
+                422,
+                $response->messageOr('Falha ao encerrar CIOT na ANTT.'),
+                'EncerramentoOperacaoTransporte',
+                $payload,
+                $response->payload,
+                $response->httpStatus,
+            );
+        }
+
+        return [
+            'protocolo_antt' => $response->protocolo(),
+            'payload_resposta' => $response->payload,
+        ];
+    }
 }

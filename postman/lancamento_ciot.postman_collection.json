@@ -2,10 +2,121 @@
   "info": {
     "_postman_id": "6c8b39d7-9152-4f64-87d0-5b2d7b2a7c41",
     "name": "Lancamento CIOT",
-    "description": "Colecao do fluxo atual de emissao e consulta externa de CIOT com token central de integracao.",
+    "description": "Collection do fluxo atual de integracao CIOT: helpers autenticados com Sanctum, gestao de token central, emissao, consulta, cancelamento e encerramento externo.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
+    {
+      "name": "Setup (Sanctum)",
+      "item": [
+        {
+          "name": "Buscar Produto CIOT",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{sanctum_token}}"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{url_api}}/shared/produto-servicos?codigo=CIOT&ativo=true",
+              "host": [
+                "{{url_api}}"
+              ],
+              "path": [
+                "shared",
+                "produto-servicos"
+              ],
+              "query": [
+                {
+                  "key": "codigo",
+                  "value": "CIOT"
+                },
+                {
+                  "key": "ativo",
+                  "value": "true"
+                }
+              ]
+            },
+            "description": "Use a resposta para preencher produto_ciot_uuid."
+          }
+        },
+        {
+          "name": "Listar TMS Ativos",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{sanctum_token}}"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{url_api}}/crm/tms/ativos",
+              "host": [
+                "{{url_api}}"
+              ],
+              "path": [
+                "crm",
+                "tms",
+                "ativos"
+              ]
+            },
+            "description": "Use a resposta para preencher tms_uuid."
+          }
+        },
+        {
+          "name": "Buscar Transportadora",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{sanctum_token}}"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{url_api}}/shared/pessoas?tipo=transportadora&ativo=true&cpf_cnpj={{cpf_cnpj_transportadora}}",
+              "host": [
+                "{{url_api}}"
+              ],
+              "path": [
+                "shared",
+                "pessoas"
+              ],
+              "query": [
+                {
+                  "key": "tipo",
+                  "value": "transportadora"
+                },
+                {
+                  "key": "ativo",
+                  "value": "true"
+                },
+                {
+                  "key": "cpf_cnpj",
+                  "value": "{{cpf_cnpj_transportadora}}"
+                }
+              ]
+            },
+            "description": "Use a resposta para preencher pessoa_uuid_transportadora."
+          }
+        }
+      ]
+    },
     {
       "name": "Integracao Tokens (Sanctum)",
       "item": [
@@ -24,7 +135,7 @@
               }
             ],
             "url": {
-              "raw": "{{url_api}}/lancamento/integracao-tokens?per_page=20&ativo=true",
+              "raw": "{{url_api}}/lancamento/integracao-tokens?per_page=20&ativo=true&produto_uuid={{produto_ciot_uuid}}",
               "host": [
                 "{{url_api}}"
               ],
@@ -40,6 +151,11 @@
                 {
                   "key": "ativo",
                   "value": "true"
+                },
+                {
+                  "key": "produto_uuid",
+                  "value": "{{produto_ciot_uuid}}",
+                  "disabled": true
                 }
               ]
             }
@@ -51,13 +167,13 @@
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
                   "const json = pm.response.json();",
                   "const data = json.data || {};",
                   "if (data.uuid) pm.collectionVariables.set('integracao_token_uuid', data.uuid);",
                   "if (data.access_token) pm.collectionVariables.set('integracao_access_token', data.access_token);"
-                ],
-                "type": "text/javascript"
+                ]
               }
             }
           ],
@@ -79,7 +195,12 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"pessoa_uuid_transportadora\": \"{{pessoa_uuid_transportadora}}\",\n  \"tms_uuid\": \"{{tms_uuid}}\",\n  \"produto_uuids\": [\n    \"{{produto_ciot_uuid}}\"\n  ],\n  \"ativo\": true\n}"
+              "raw": "{\n  \"pessoa_uuid_transportadora\": \"{{pessoa_uuid_transportadora}}\",\n  \"tms_uuid\": \"{{tms_uuid}}\",\n  \"produto_uuids\": [\n    \"{{produto_ciot_uuid}}\"\n  ],\n  \"ativo\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": {
               "raw": "{{url_api}}/lancamento/integracao-tokens",
@@ -153,28 +274,28 @@
       "name": "CIOT",
       "item": [
         {
-          "name": "Emitir Tipo 1 (Token de Integracao)",
+          "name": "Emitir Tipo 1",
           "event": [
             {
               "listen": "prerequest",
               "script": {
+                "type": "text/javascript",
                 "exec": [
-                  "pm.collectionVariables.set('ciot_documento_numero', String(Date.now()).slice(-8));"
-                ],
-                "type": "text/javascript"
+                  "pm.collectionVariables.set('ciot_documento_numero', String(Date.now()).slice(-10));"
+                ]
               }
             },
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
                   "const json = pm.response.json();",
                   "const data = json.data || {};",
                   "if (data.lancamento_uuid) pm.collectionVariables.set('lancamento_uuid', data.lancamento_uuid);",
                   "if (data.ciot_numero) pm.collectionVariables.set('ciot_numero', data.ciot_numero);",
                   "if (data.inteiro_base) pm.collectionVariables.set('inteiro_base', data.inteiro_base);"
-                ],
-                "type": "text/javascript"
+                ]
               }
             }
           ],
@@ -196,7 +317,12 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"tipo_produto\": \"ciot\",\n  \"tipo_viagem\": 1,\n  \"data_inicio\": \"2026-04-05\",\n  \"data_fim\": \"2026-04-05\",\n  \"cpf_cnpj_emitente\": \"{{ciot_emitente_cpf_cnpj}}\",\n  \"documento\": {\n    \"tipo\": \"CTE\",\n    \"numero\": \"{{ciot_documento_numero}}\",\n    \"serie\": \"1\"\n  },\n  \"cte\": {\n    \"numero\": \"{{ciot_documento_numero}}\",\n    \"serie\": \"1\"\n  },\n  \"nfe\": {\n    \"numero\": \"{{ciot_documento_numero}}\",\n    \"serie\": \"1\"\n  },\n  \"veiculo\": {\n    \"placa\": \"LXJ4J09\",\n    \"rntrc\": \"055851544\",\n    \"carretas\": [\n      {\n        \"placa\": \"AWJ9E50\",\n        \"rntrc\": \"055851544\"\n      }\n    ]\n  },\n  \"contratado\": {\n    \"cpf_cnpj\": \"{{ciot_contratado_cpf_cnpj}}\",\n    \"nome\": \"{{ciot_contratado_nome}}\",\n    \"rntrc\": \"{{ciot_contratado_rntrc}}\",\n    \"categoria\": \"ETC\",\n    \"celular\": \"6798400153\"\n  },\n  \"motorista\": {\n    \"cpf\": \"{{ciot_motorista_cpf}}\",\n    \"nome\": \"{{ciot_motorista_nome}}\",\n    \"celular\": \"{{ciot_motorista_celular}}\"\n  },\n  \"remetente\": {\n    \"cpf_cnpj\": \"72156267000183\",\n    \"nome\": \"REMETENTE TESTE\"\n  },\n  \"destinatario\": {\n    \"cpf_cnpj\": \"29316596000468\",\n    \"nome\": \"DESTINATARIO TESTE\"\n  },\n  \"tomador\": {\n    \"cpf_cnpj\": \"59542101000137\",\n    \"nome\": \"TOMADOR TESTE\",\n    \"endereco\": \"Rua Teste\",\n    \"cep\": \"79813030\",\n    \"codigo_municipio\": \"5000609\"\n  },\n  \"codigo_municipio_origem\": \"5000609\",\n  \"codigo_municipio_destino\": \"5008305\",\n  \"mercadoria\": {\n    \"ncm\": \"1201\",\n    \"peso_carga\": 90000,\n    \"valor\": 1000\n  },\n  \"obs\": \"COMPROVANTES: TICKET BALANCA;\",\n  \"pagamento\": {\n    \"aplicar_quebra\": true,\n    \"recalcular_frete\": true,\n    \"tolerancia\": 0.22,\n    \"tipo_quebra\": \"T\",\n    \"ppt_motorista\": 100,\n    \"frete_empresa\": null,\n    \"valor_frete\": 8100,\n    \"valor_acrescimo\": 0,\n    \"gris\": 0,\n    \"irrf\": 0,\n    \"inss\": 0,\n    \"sest\": 0,\n    \"taxa\": 0,\n    \"outros\": 0,\n    \"icms\": 0,\n    \"valor_pedagio\": 63.7,\n    \"valor_estadia\": 0,\n    \"beneficiado\": \"M\",\n    \"valores\": [\n      {\n        \"tipo\": \"SD\",\n        \"valor\": 1000,\n        \"data_liberacao\": \"2026-04-05\"\n      },\n      {\n        \"tipo\": \"AD\",\n        \"valor\": 7000,\n        \"data_liberacao\": \"2026-04-05\"\n      },\n      {\n        \"tipo\": \"AD1\",\n        \"valor\": 100,\n        \"data_liberacao\": \"2026-04-05\"\n      }\n    ]\n  }\n}"
+              "raw": "{\n  \"tipo_produto\": \"CIOT\",\n  \"tipo_viagem\": 1,\n  \"data_inicio\": \"2026-04-05\",\n  \"data_fim\": \"2026-04-05\",\n  \"cpf_cnpj_emitente\": \"{{ciot_emitente_cpf_cnpj}}\",\n  \"documento\": {\n    \"tipo\": \"CTE\",\n    \"numero\": \"{{ciot_documento_numero}}\",\n    \"serie\": \"1\"\n  },\n  \"cte\": {\n    \"numero\": \"{{ciot_documento_numero}}\",\n    \"serie\": \"1\"\n  },\n  \"nfe\": {\n    \"numero\": \"{{ciot_documento_numero}}\",\n    \"serie\": \"1\"\n  },\n  \"veiculo\": {\n    \"placa\": \"LXJ4J09\",\n    \"rntrc\": \"055851544\",\n    \"carretas\": [\n      {\n        \"placa\": \"AWJ9E50\",\n        \"rntrc\": \"055851544\"\n      }\n    ]\n  },\n  \"contratado\": {\n    \"cpf_cnpj\": \"{{ciot_contratado_cpf_cnpj}}\",\n    \"nome\": \"{{ciot_contratado_nome}}\",\n    \"rntrc\": \"{{ciot_contratado_rntrc}}\",\n    \"categoria\": \"ETC\",\n    \"celular\": \"6798400153\"\n  },\n  \"motorista\": {\n    \"cpf\": \"{{ciot_motorista_cpf}}\",\n    \"nome\": \"{{ciot_motorista_nome}}\",\n    \"celular\": \"{{ciot_motorista_celular}}\"\n  },\n  \"remetente\": {\n    \"cpf_cnpj\": \"72156267000183\",\n    \"nome\": \"REMETENTE TESTE\"\n  },\n  \"destinatario\": {\n    \"cpf_cnpj\": \"29316596000468\",\n    \"nome\": \"DESTINATARIO TESTE\"\n  },\n  \"tomador\": {\n    \"cpf_cnpj\": \"59542101000137\",\n    \"nome\": \"TOMADOR TESTE\",\n    \"endereco\": \"Rua Teste\",\n    \"cep\": \"79813030\",\n    \"codigo_municipio\": \"5000609\"\n  },\n  \"codigo_municipio_origem\": \"5000609\",\n  \"codigo_municipio_destino\": \"5008305\",\n  \"mercadoria\": {\n    \"ncm\": \"1201\",\n    \"peso_carga\": 90000,\n    \"valor\": 1000\n  },\n  \"obs\": \"COMPROVANTES: TICKET BALANCA;\",\n  \"pagamento\": {\n    \"aplicar_quebra\": true,\n    \"recalcular_frete\": true,\n    \"tolerancia\": 0.22,\n    \"tipo_quebra\": \"T\",\n    \"ppt_motorista\": 100,\n    \"frete_empresa\": null,\n    \"valor_frete\": 8100,\n    \"valor_acrescimo\": 0,\n    \"gris\": 0,\n    \"irrf\": 0,\n    \"inss\": 0,\n    \"sest\": 0,\n    \"taxa\": 0,\n    \"outros\": 0,\n    \"icms\": 0,\n    \"valor_pedagio\": 63.7,\n    \"valor_estadia\": 0,\n    \"beneficiado\": \"M\",\n    \"valores\": [\n      {\n        \"tipo\": \"SD\",\n        \"valor\": 1000,\n        \"data_liberacao\": \"2026-04-05\"\n      },\n      {\n        \"tipo\": \"AD\",\n        \"valor\": 6500,\n        \"data_liberacao\": \"2026-04-05\"\n      },\n      {\n        \"tipo\": \"AD1\",\n        \"valor\": 600,\n        \"data_liberacao\": \"2026-04-05\"\n      }\n    ]\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": {
               "raw": "{{url_api}}/lancamento/ciot",
@@ -211,15 +337,28 @@
           }
         },
         {
-          "name": "Emitir Tipo 3 (Token de Integracao)",
+          "name": "Emitir Tipo 3",
           "event": [
             {
               "listen": "prerequest",
               "script": {
+                "type": "text/javascript",
                 "exec": [
-                  "pm.collectionVariables.set('ciot_documento_numero', String(Date.now()).slice(-8));"
-                ],
-                "type": "text/javascript"
+                  "pm.collectionVariables.set('ciot_documento_numero', String(Date.now()).slice(-10));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "const data = json.data || {};",
+                  "if (data.lancamento_uuid) pm.collectionVariables.set('lancamento_uuid', data.lancamento_uuid);",
+                  "if (data.ciot_numero) pm.collectionVariables.set('ciot_numero', data.ciot_numero);",
+                  "if (data.inteiro_base) pm.collectionVariables.set('inteiro_base', data.inteiro_base);"
+                ]
               }
             }
           ],
@@ -241,7 +380,12 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"tipo_produto\": \"ciot\",\n  \"tipo_viagem\": 3,\n  \"data_fim\": \"2026-04-05\",\n  \"cpf_cnpj_emitente\": \"{{ciot_emitente_cpf_cnpj}}\",\n  \"documento\": {\n    \"tipo\": \"CTE\",\n    \"numero\": \"{{ciot_documento_numero}}\",\n    \"serie\": \"1\"\n  },\n  \"cte\": {\n    \"numero\": \"{{ciot_documento_numero}}\",\n    \"serie\": \"1\"\n  },\n  \"veiculo\": {\n    \"placa\": \"LXJ4J09\",\n    \"rntrc\": \"055851544\",\n    \"carretas\": []\n  },\n  \"contratado\": {\n    \"cpf_cnpj\": \"{{ciot_contratado_cpf_cnpj}}\",\n    \"nome\": \"{{ciot_contratado_nome}}\",\n    \"rntrc\": \"{{ciot_contratado_rntrc}}\",\n    \"categoria\": \"TAC\",\n    \"celular\": \"6798400153\"\n  },\n  \"motorista\": {\n    \"cpf\": \"{{ciot_motorista_cpf}}\",\n    \"nome\": \"{{ciot_motorista_nome}}\",\n    \"celular\": \"{{ciot_motorista_celular}}\"\n  },\n  \"remetente\": {\n    \"cpf_cnpj\": \"72156267000183\",\n    \"nome\": \"REMETENTE TESTE\"\n  },\n  \"tomador\": {\n    \"cpf_cnpj\": \"59542101000137\",\n    \"nome\": \"TOMADOR TESTE\",\n    \"endereco\": \"Rua Teste\",\n    \"cep\": \"79813030\"\n  },\n  \"mercadoria\": {\n    \"valor\": 1000\n  },\n  \"obs\": \"Teste CIOT tipo 3 via Postman\",\n  \"pagamento\": {\n    \"aplicar_quebra\": false,\n    \"recalcular_frete\": false,\n    \"tolerancia\": 0,\n    \"tipo_quebra\": \"P\",\n    \"ppt_motorista\": 0,\n    \"frete_empresa\": 0,\n    \"valor_frete\": 1000,\n    \"valor_acrescimo\": 0,\n    \"gris\": 0,\n    \"irrf\": 0,\n    \"inss\": 0,\n    \"sest\": 0,\n    \"taxa\": 0,\n    \"outros\": 0,\n    \"icms\": 0,\n    \"valor_pedagio\": 0,\n    \"valor_estadia\": 0,\n    \"beneficiado\": \"M\",\n    \"valores\": [\n      {\n        \"tipo\": \"SD\",\n        \"valor\": 1000,\n        \"data_liberacao\": \"2026-04-05\"\n      }\n    ]\n  }\n}"
+              "raw": "{\n  \"tipo_produto\": \"CIOT\",\n  \"tipo_viagem\": 3,\n  \"data_fim\": \"2026-04-05\",\n  \"cpf_cnpj_emitente\": \"{{ciot_emitente_cpf_cnpj}}\",\n  \"documento\": {\n    \"tipo\": \"CTE\",\n    \"numero\": \"{{ciot_documento_numero}}\",\n    \"serie\": \"1\"\n  },\n  \"cte\": {\n    \"numero\": \"{{ciot_documento_numero}}\",\n    \"serie\": \"1\"\n  },\n  \"veiculo\": {\n    \"placa\": \"LXJ4J09\",\n    \"rntrc\": \"055851544\",\n    \"carretas\": []\n  },\n  \"contratado\": {\n    \"cpf_cnpj\": \"{{ciot_contratado_cpf_cnpj}}\",\n    \"nome\": \"{{ciot_contratado_nome}}\",\n    \"rntrc\": \"{{ciot_contratado_rntrc}}\",\n    \"categoria\": \"TAC\",\n    \"celular\": \"6798400153\"\n  },\n  \"motorista\": {\n    \"cpf\": \"{{ciot_motorista_cpf}}\",\n    \"nome\": \"{{ciot_motorista_nome}}\",\n    \"celular\": \"{{ciot_motorista_celular}}\"\n  },\n  \"remetente\": {\n    \"cpf_cnpj\": \"72156267000183\",\n    \"nome\": \"REMETENTE TESTE\"\n  },\n  \"tomador\": {\n    \"cpf_cnpj\": \"59542101000137\",\n    \"nome\": \"TOMADOR TESTE\",\n    \"endereco\": \"Rua Teste\",\n    \"cep\": \"79813030\"\n  },\n  \"mercadoria\": {\n    \"valor\": 1000\n  },\n  \"obs\": \"Teste CIOT tipo 3 via Postman\",\n  \"pagamento\": {\n    \"aplicar_quebra\": false,\n    \"recalcular_frete\": false,\n    \"tolerancia\": 0,\n    \"tipo_quebra\": \"P\",\n    \"ppt_motorista\": 0,\n    \"frete_empresa\": 0,\n    \"valor_frete\": 1000,\n    \"valor_acrescimo\": 0,\n    \"gris\": 0,\n    \"irrf\": 0,\n    \"inss\": 0,\n    \"sest\": 0,\n    \"taxa\": 0,\n    \"outros\": 0,\n    \"icms\": 0,\n    \"valor_pedagio\": 0,\n    \"valor_estadia\": 0,\n    \"beneficiado\": \"M\",\n    \"valores\": [\n      {\n        \"tipo\": \"SD\",\n        \"valor\": 1000,\n        \"data_liberacao\": \"2026-04-05\"\n      }\n    ]\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": {
               "raw": "{{url_api}}/lancamento/ciot",
@@ -256,18 +400,18 @@
           }
         },
         {
-          "name": "Consultar CIOT (Token de Integracao)",
+          "name": "Consultar CIOT",
           "event": [
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
                   "const json = pm.response.json();",
                   "const data = json.data || {};",
                   "if (data.lancamento_uuid) pm.collectionVariables.set('lancamento_uuid', data.lancamento_uuid);",
                   "if (data.ciot_numero) pm.collectionVariables.set('ciot_numero', data.ciot_numero);"
-                ],
-                "type": "text/javascript"
+                ]
               }
             }
           ],
@@ -295,6 +439,171 @@
               ]
             }
           }
+        },
+        {
+          "name": "Cancelar CIOT",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "const data = json.data || {};",
+                  "if (data.ciot_numero) pm.collectionVariables.set('ciot_numero', data.ciot_numero);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{integracao_access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"motivo\": \"{{ciot_cancel_motivo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url_api}}/lancamento/ciot/{{ciot_numero}}/cancelar",
+              "host": [
+                "{{url_api}}"
+              ],
+              "path": [
+                "lancamento",
+                "ciot",
+                "{{ciot_numero}}",
+                "cancelar"
+              ]
+            },
+            "description": "Use depois de emitir e consultar um CIOT. O motivo e obrigatorio."
+          }
+        },
+        {
+          "name": "Encerrar CIOT Tipo 1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "const data = json.data || {};",
+                  "if (data.ciot_numero) pm.collectionVariables.set('ciot_numero', data.ciot_numero);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{integracao_access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"peso_carga_total\": {{ciot_close_peso_carga_total}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url_api}}/lancamento/ciot/{{ciot_numero}}/encerrar",
+              "host": [
+                "{{url_api}}"
+              ],
+              "path": [
+                "lancamento",
+                "ciot",
+                "{{ciot_numero}}",
+                "encerrar"
+              ]
+            },
+            "description": "Use para encerrar CIOT tipo 1 com peso final total."
+          }
+        },
+        {
+          "name": "Encerrar CIOT Tipo 3",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "const data = json.data || {};",
+                  "if (data.ciot_numero) pm.collectionVariables.set('ciot_numero', data.ciot_numero);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{integracao_access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rotas\": [\n    {\n      \"codigo_municipio_origem\": \"{{ciot_close_rota_origem}}\",\n      \"codigo_municipio_destino\": \"{{ciot_close_rota_destino}}\",\n      \"codigo_natureza_carga\": \"{{ciot_close_codigo_natureza}}\",\n      \"peso_carga\": {{ciot_close_rota_peso}},\n      \"quantidade_viagens\": {{ciot_close_quantidade_viagens}}\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url_api}}/lancamento/ciot/{{ciot_numero}}/encerrar",
+              "host": [
+                "{{url_api}}"
+              ],
+              "path": [
+                "lancamento",
+                "ciot",
+                "{{ciot_numero}}",
+                "encerrar"
+              ]
+            },
+            "description": "Use para encerrar CIOT tipo 3 com rotas finais."
+          }
         }
       ]
     }
@@ -302,14 +611,10 @@
   "variable": [
     {
       "key": "url_api",
-      "value": "http://localhost/api"
+      "value": "http://localhost:8080/api"
     },
     {
       "key": "sanctum_token",
-      "value": ""
-    },
-    {
-      "key": "pessoa_uuid_transportadora",
       "value": ""
     },
     {
@@ -318,6 +623,14 @@
     },
     {
       "key": "tms_uuid",
+      "value": ""
+    },
+    {
+      "key": "pessoa_uuid_transportadora",
+      "value": ""
+    },
+    {
+      "key": "cpf_cnpj_transportadora",
       "value": ""
     },
     {
@@ -358,7 +671,35 @@
     },
     {
       "key": "ciot_documento_numero",
-      "value": "12345"
+      "value": ""
+    },
+    {
+      "key": "ciot_cancel_motivo",
+      "value": "Erro operacional"
+    },
+    {
+      "key": "ciot_close_peso_carga_total",
+      "value": "87500.55"
+    },
+    {
+      "key": "ciot_close_rota_origem",
+      "value": "5000609"
+    },
+    {
+      "key": "ciot_close_rota_destino",
+      "value": "5008305"
+    },
+    {
+      "key": "ciot_close_codigo_natureza",
+      "value": "0001"
+    },
+    {
+      "key": "ciot_close_rota_peso",
+      "value": "500"
+    },
+    {
+      "key": "ciot_close_quantidade_viagens",
+      "value": "1"
     },
     {
       "key": "lancamento_uuid",

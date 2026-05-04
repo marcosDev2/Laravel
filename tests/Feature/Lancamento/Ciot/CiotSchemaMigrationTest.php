@@ -22,6 +22,10 @@ class CiotSchemaMigrationTest extends TestCase
         $this->assertFalse(Schema::hasColumn('lancamento.lancamento_integracao', 'numero_integracao'));
         $this->assertFalse(Schema::hasColumn('lancamento.lancamento_integracao', 'numero_base_integracao'));
         $this->assertTrue(Schema::hasColumn('lancamento.lancamento_integracao', 'integracao_token_uuid'));
+        $this->assertTrue(Schema::hasColumn('lancamento.lancamento_integracao', 'protocolo_antt_encerramento'));
+        $this->assertTrue(Schema::hasColumn('lancamento.lancamento_integracao', 'dados_encerramento'));
+        $this->assertTrue(Schema::hasColumn('lancamento.lancamento_integracao', 'resposta_antt_encerramento'));
+        $this->assertTrue(Schema::hasColumn('lancamento.lancamento_integracao', 'encerrado_em'));
     }
 
     public function test_integration_token_tables_exist(): void
