@@ -12,6 +12,7 @@ Este arquivo centraliza os agentes do projeto e quando cada um deve ser usado.
 - Antes de editar comportamento de domínio, revisar `agent-docs/architecture.md`.
 - Antes de definir comportamento de agente/IA, revisar `agent-docs/ai-agent-governance.md`, principalmente em tarefas com autenticacao, permissao, segredos, seeds, migrations, escritas, exclusoes ou integracoes externas.
 - Antes de alterar o fluxo de lancamento, revisar `agent-docs/lancamento-flow.md`.
+- Antes de alterar emissao, consulta, cancelamento, encerramento, integracao ANTT ou regras de CIOT, usar a skill `ciot-rules` em `codex-skills/ciot-rules/SKILL.md`.
 - Antes de alterar upload, download, remocao ou armazenamento de arquivos, revisar `agent-docs/arquivos-storage-service.md`.
 - Antes de alterar o modulo geral de e-mail, revisar `agent-docs/email-module.md`.
 - Antes de alterar o envio de e-mail de faturas, revisar `agent-docs/faturamento-email-flow.md`.
@@ -36,16 +37,18 @@ Este arquivo centraliza os agentes do projeto e quando cada um deve ser usado.
 | `comercial-business-rules` | Mudanças no módulo Comercial que exigem contexto de regra de negócio, funis, tabelas de apoio e integração com Faturamento | `agent-docs/comercial-business-rules.md` |
 | `faturamento-email-flow` | Mudanças no envio de e-mail de faturas, incluindo payload, destinatários, assunto, fila e conteúdo enviado | `agent-docs/faturamento-email-flow.md` |
 | `ai-agent-governance` | Definir limites, risco, policies, evals e comportamento seguro de agentes de IA | `agent-docs/ai-agent-governance.md` |
+| `ciot-rules` | Mudancas no fluxo CIOT: emissao, consulta, cancelamento, encerramento, ANTT, token central, estados, idempotencia e testes | `codex-skills/ciot-rules/SKILL.md` |
 
 ## Ordem Recomendada de Uso
 
 1. `architecture` (entender contexto e restrições)
-2. `email-module` (alinhar fila, payload, anexos, idempotencia e rastreabilidade quando houver envio de e-mail)
-3. `comercial-business-rules` (mapear regras de negócio do Comercial quando o escopo envolver esse domínio)
-4. `laravel-crud-module-generator` (gerar base)
-5. `test-suite-generator` (garantir cobertura mínima e regressão)
-6. `documentation-writer` (registrar contrato e decisões)
-7. `arquivos-storage-service` (padronizar uso de storage, anexos e download de arquivos)
+2. `ciot-rules` (preservar regras de CIOT quando o escopo envolver esse produto)
+3. `email-module` (alinhar fila, payload, anexos, idempotencia e rastreabilidade quando houver envio de e-mail)
+4. `comercial-business-rules` (mapear regras de negócio do Comercial quando o escopo envolver esse domínio)
+5. `laravel-crud-module-generator` (gerar base)
+6. `test-suite-generator` (garantir cobertura mínima e regressão)
+7. `documentation-writer` (registrar contrato e decisões)
+8. `arquivos-storage-service` (padronizar uso de storage, anexos e download de arquivos)
 
 ## Regras da Feature MobileRegisterInit
 

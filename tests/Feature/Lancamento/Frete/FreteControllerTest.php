@@ -61,6 +61,7 @@ class FreteControllerTest extends TestCase
             'valor' => '1234.56',
             'lancamento_status' => 'L',
             'lancamento_beneficiario_status' => 'D',
+            'liberado' => false,
             'cnpj_cpf_beneficiario' => $empresa['cpf_cnpj'],
             'empresa_uuid' => $empresa['empresa_uuid'],
             'transportadora_uuid' => $transportadora['pessoa_uuid'],
@@ -121,6 +122,7 @@ class FreteControllerTest extends TestCase
             'lancamento_status' => 'D',
             'lancamento_beneficiario_status' => 'D',
             'conferido' => false,
+            'liberado' => false,
         ]);
 
         $this->assertDatabaseMissing('lancamento.lancamento_anexos', [
@@ -130,6 +132,32 @@ class FreteControllerTest extends TestCase
         $this->assertDatabaseHas('conferencia_log', [
             'lancamento_item_uuid' => $itemUuid,
             'acao' => 'CADASTRAR',
+        ]);
+    }
+
+    public function test_store_creates_lancamento_with_liberado_true_when_tipo_documento_is_linked(): void
+    {
+        $user = $this->createUser('docfrete10@example.com', '12345678910', 'Usuario Doc Frete 10');
+        $empresa = $this->createEmpresa('EMPRESA LIBERADA');
+        $transportadora = $this->createTransportadora();
+        $this->createProduto($empresa['pessoa_uuid']);
+        $tipoDocumentoUuid = $this->createTipoDocumento('ADIANTAMENTO', 'AD');
+        $this->markTipoDocumentoAsLiberado($tipoDocumentoUuid);
+
+        $response = $this->postFrete($user, [
+            'numero_doc' => '00022334',
+            'empresa_uuid' => $empresa['empresa_uuid'],
+            'transportadora_uuid' => $transportadora['pessoa_uuid'],
+            'tipo_documento_uuid' => $tipoDocumentoUuid,
+            'valor' => '250.00',
+        ]);
+
+        $response->assertCreated();
+
+        $this->assertDatabaseHas('lancamento.lancamento_item', [
+            'uuid' => $response->json('lancamento_uuid'),
+            'tipo_documento_uuid' => $tipoDocumentoUuid,
+            'liberado' => true,
         ]);
     }
 
@@ -601,6 +629,16 @@ class FreteControllerTest extends TestCase
         ]);
 
         return $uuid;
+    }
+
+    private function markTipoDocumentoAsLiberado(string $tipoDocumentoUuid): void
+    {
+        DB::table('faturamento.tipo_documento_liberado')->insert([
+            'uuid' => (string) Str::uuid(),
+            'tipo_documento_uuid' => $tipoDocumentoUuid,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
     }
 
     private function postFrete(?User $user, array $payload)

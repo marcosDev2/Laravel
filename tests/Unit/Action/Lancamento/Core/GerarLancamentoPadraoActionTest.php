@@ -11,6 +11,7 @@ use App\Repositories\Faturamento\ConferenciaLogRepository;
 use App\Repositories\Lancamento\LancamentoItemRepository;
 use App\Repositories\Lancamento\LancamentoRepository;
 use App\Services\Arquivos\ArquivoStorageService;
+use App\Services\Lancamento\LancamentoItemLiberadoService;
 use Illuminate\Support\Facades\DB;
 use Mockery;
 use Tests\TestCase;
@@ -23,6 +24,12 @@ class GerarLancamentoPadraoActionTest extends TestCase
         $itemRepository = $this->createMock(LancamentoItemRepository::class);
         $logRepository = $this->createMock(ConferenciaLogRepository::class);
         $storageService = $this->createMock(ArquivoStorageService::class);
+        $liberadoService = $this->createMock(LancamentoItemLiberadoService::class);
+
+        $liberadoService->expects($this->once())
+            ->method('isLiberado')
+            ->with('tipo-documento-uuid')
+            ->willReturn(false);
 
         $lancamentoRepository->expects($this->once())
             ->method('createLancamento')
@@ -40,10 +47,11 @@ class GerarLancamentoPadraoActionTest extends TestCase
                 $this->assertSame(0, $data['valor']);
                 $this->assertSame(LancamentoStatus::DIGITALIZACAO->value, $data['lancamento_status']);
                 $this->assertSame(LancamentoBeneficiarioStatus::DISPONIVEL->value, $data['lancamento_beneficiario_status']);
+                $this->assertFalse($data['liberado']);
 
                 return true;
             }))
-            ->willReturn($this->createLancamentoItemStub('item-uuid'));
+            ->willReturn($this->createLancamentoItemStub('item-uuid', false));
 
         $logRepository->expects($this->once())
             ->method('create')
@@ -68,6 +76,7 @@ class GerarLancamentoPadraoActionTest extends TestCase
             $itemRepository,
             $logRepository,
             $storageService,
+            $liberadoService,
         );
 
         $response = $action->execute(new LancamentoData(
@@ -93,6 +102,12 @@ class GerarLancamentoPadraoActionTest extends TestCase
         $itemRepository = $this->createMock(LancamentoItemRepository::class);
         $logRepository = $this->createMock(ConferenciaLogRepository::class);
         $storageService = $this->createMock(ArquivoStorageService::class);
+        $liberadoService = $this->createMock(LancamentoItemLiberadoService::class);
+
+        $liberadoService->expects($this->once())
+            ->method('isLiberado')
+            ->with('tipo-documento-uuid')
+            ->willReturn(true);
 
         $lancamentoRepository->expects($this->once())
             ->method('createLancamento')
@@ -100,7 +115,7 @@ class GerarLancamentoPadraoActionTest extends TestCase
 
         $itemRepository->expects($this->once())
             ->method('createItem')
-            ->willReturn($this->createLancamentoItemStub('item-uuid'));
+            ->willReturn($this->createLancamentoItemStub('item-uuid', true));
 
         $storageService->expects($this->once())
             ->method('storeMany')
@@ -130,6 +145,7 @@ class GerarLancamentoPadraoActionTest extends TestCase
             $itemRepository,
             $logRepository,
             $storageService,
+            $liberadoService,
         );
 
         $response = $action->execute(new LancamentoData(
@@ -148,10 +164,13 @@ class GerarLancamentoPadraoActionTest extends TestCase
         $this->assertSame('Documento lancado com sucesso!', $response['sucesso']);
     }
 
-    private function createLancamentoItemStub(string $uuid): LancamentoItem
+    private function createLancamentoItemStub(string $uuid, bool $liberado): LancamentoItem
     {
         $item = new LancamentoItem;
-        $item->forceFill(['uuid' => $uuid]);
+        $item->forceFill([
+            'uuid' => $uuid,
+            'liberado' => $liberado,
+        ]);
 
         return $item;
     }

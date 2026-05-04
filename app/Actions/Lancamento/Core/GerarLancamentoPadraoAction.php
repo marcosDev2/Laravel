@@ -9,6 +9,7 @@ use App\Repositories\Faturamento\ConferenciaLogRepository;
 use App\Repositories\Lancamento\LancamentoItemRepository;
 use App\Repositories\Lancamento\LancamentoRepository;
 use App\Services\Arquivos\ArquivoStorageService;
+use App\Services\Lancamento\LancamentoItemLiberadoService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -19,6 +20,7 @@ class GerarLancamentoPadraoAction
         private readonly LancamentoItemRepository $lancamentoItemRepository,
         private readonly ConferenciaLogRepository $logRepository,
         private readonly ArquivoStorageService $arquivoStorageService,
+        private readonly LancamentoItemLiberadoService $lancamentoItemLiberadoService,
     ) {}
 
     public function execute(LancamentoData $data): array
@@ -44,6 +46,7 @@ class GerarLancamentoPadraoAction
                 'cnpj_cpf_beneficiario' => $data->empresaCpfCnpj,
                 'token' => $token,
                 'tipo_documento_uuid' => $data->tipoDocumentoUuid,
+                'liberado' => $this->lancamentoItemLiberadoService->isLiberado($data->tipoDocumentoUuid),
                 'empresa_uuid' => $data->empresaUuid,
                 'transportadora_uuid' => $data->transportadoraUuid,
                 'lancamento_uuid' => $lancamentoUuid,
@@ -92,6 +95,7 @@ class GerarLancamentoPadraoAction
                     'empresa_uuid' => $data->empresaUuid,
                     'transportadora_uuid' => $data->transportadoraUuid,
                     'tipo_documento_uuid' => $data->tipoDocumentoUuid,
+                    'liberado' => $item->liberado,
                     'valor' => $data->valor ?? 0,
                     'peso_chegada' => $data->pesoChegada,
                     'lancamento_status' => $status,
