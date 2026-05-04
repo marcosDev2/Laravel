@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers\Lancamento\Ciot;
 
-use App\Actions\Lancamento\Ciot\CancelCiotAction;
-use App\Actions\Lancamento\Ciot\CloseCiotAction;
-use App\Actions\Lancamento\Ciot\EmitCiotAction;
-use App\Actions\Lancamento\Ciot\ShowCiotAction;
+use App\Actions\Lancamento\Produtos\Ciot\CancelCiotAction;
+use App\Actions\Lancamento\Produtos\Ciot\CloseCiotAction;
+use App\Actions\Lancamento\Produtos\Ciot\GerarLancamentoCiotAction;
+use App\Actions\Lancamento\Produtos\Ciot\ShowCiotAction;
 use App\DTOs\Lancamento\Ciot\CiotAuthContext;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\IntegracaoAcessoAuthenticate;
@@ -17,7 +17,7 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 class CiotController extends Controller
 {
     public function __construct(
-        private readonly EmitCiotAction $action,
+        private readonly GerarLancamentoCiotAction $action,
         private readonly ShowCiotAction $showAction,
         private readonly CancelCiotAction $cancelAction,
         private readonly CloseCiotAction $closeAction,

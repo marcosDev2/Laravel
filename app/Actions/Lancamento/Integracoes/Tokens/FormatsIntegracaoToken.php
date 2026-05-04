@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Actions\Lancamento\IntegracaoToken;
+namespace App\Actions\Lancamento\Integracoes\Tokens;
 
 use App\Models\Lancamento\IntegracaoToken;
 

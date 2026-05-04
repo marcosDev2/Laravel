@@ -1,24 +1,23 @@
 <?php
 
-namespace App\Actions\Lancamento\Ciot;
+namespace App\Actions\Lancamento\Produtos\Ciot;
 
 use App\DTOs\Lancamento\Ciot\CiotAuthContext;
 use App\DTOs\Lancamento\Ciot\CiotRequestData;
 use App\Repositories\Lancamento\Ciot\CiotAggregateRepository;
 use App\Repositories\Lancamento\Ciot\CiotRepository;
-use App\Repositories\Lancamento\LancamentoRepository;
 use App\Services\Lancamento\Ciot\Contracts\AnttGatewayInterface;
 use App\Services\Lancamento\Ciot\Contracts\CiotGatewayInterface;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
-class EmitCiotAction
+class GerarLancamentoCiotAction
 {
     public function __construct(
         private readonly ResolveCiotAuthContextAction $resolveAuthContextAction,
         private readonly CiotRepository $repository,
         private readonly CiotAggregateRepository $aggregateRepository,
-        private readonly LancamentoRepository $lancamentoRepository,
+        private readonly CriarLancamentoCiotAction $criarLancamentoCiotAction,
         private readonly AnttGatewayInterface $anttGateway,
         private readonly CiotGatewayInterface $ciotGateway,
     ) {
@@ -32,19 +31,10 @@ class EmitCiotAction
         $produtoUuid = $this->validateBusinessRules($data, $context);
 
         return DB::transaction(function () use ($data, $context, $produtoUuid) {
-            $lancamentoUuid = $this->lancamentoRepository->createLancamento([
-                'numero_doc' => $data->documentoNumero,
-                'produto_uuid' => $produtoUuid,
-            ]);
+            $lancamento = $this->criarLancamentoCiotAction->execute($data->documentoNumero, $produtoUuid);
 
-            $numeroUnico = $this->lancamentoRepository->findNumeroUnicoByUuid($lancamentoUuid);
-
-            if ($numeroUnico === null) {
-                throw new HttpException(500, 'Numero unico do lancamento nao foi gerado.');
-            }
-
-            $integrationResponse = $this->ciotGateway->emitir($data, $context, $numeroUnico);
-            $persisted = $this->aggregateRepository->persist($lancamentoUuid, $data, $context, $integrationResponse);
+            $integrationResponse = $this->ciotGateway->emitir($data, $context, $lancamento['numero_unico']);
+            $persisted = $this->aggregateRepository->persist($lancamento['lancamento_uuid'], $data, $context, $integrationResponse);
 
             return [
                 'data' => [
