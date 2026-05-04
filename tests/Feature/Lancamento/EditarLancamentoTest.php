@@ -152,6 +152,54 @@ class EditarLancamentoTest extends TestCase
         $this->assertContains('anexo-antigo.pdf', $docs);
     }
 
+    public function test_edit_route_recalculates_liberado_when_tipo_documento_changes(): void
+    {
+        Carbon::setTestNow('2026-04-16 10:00:00');
+
+        $user = $this->createUser();
+        $posto = $this->createPosto('POSTO LIBERADO');
+        $transportadora = $this->createTransportadora('TRANSPORTADORA LIBERADO');
+        $tipoSaldoUuid = $this->createTipoDocumento('SALDO', 'SD');
+        $tipoAdiantamentoUuid = $this->createTipoDocumento('ADIANTAMENTO', 'AD');
+        $this->markTipoDocumentoAsLiberado($tipoAdiantamentoUuid);
+
+        $lancamentoItemUuid = $this->createLancamentoItem(
+            empresaUuid: $posto['empresa_uuid'],
+            transportadoraUuid: $transportadora['pessoa_uuid'],
+            tipoDocumentoUuid: $tipoSaldoUuid,
+            postoCnpj: $posto['cpf_cnpj'],
+            numeroDoc: 'DOC-LIBERADO',
+            status: 'L',
+            valor: '150.00',
+            updatedAt: now()->subMinutes(10)
+        );
+
+        $this->assertDatabaseHas('lancamento.lancamento_item', [
+            'uuid' => $lancamentoItemUuid,
+            'liberado' => false,
+        ]);
+
+        $this->createAuthContextForPosto($user->uuid, $posto['pessoa_uuid']);
+
+        $response = $this->actingAs($this->userWithContext($user, [
+            'contexto_tipo_pessoa' => 'posto',
+            'contexto_pessoa_uuid' => $posto['pessoa_uuid'],
+        ]), 'sanctum')->patchJson('/api/lancamento/'.$lancamentoItemUuid.'/editar', [
+            'numero_doc' => 'DOC-LIBERADO-EDIT',
+            'tipo_documento_uuid' => $tipoAdiantamentoUuid,
+            'valor' => 200,
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('sucesso', 'Lancamento alterado com sucesso!');
+
+        $this->assertDatabaseHas('lancamento.lancamento_item', [
+            'uuid' => $lancamentoItemUuid,
+            'tipo_documento_uuid' => $tipoAdiantamentoUuid,
+            'liberado' => true,
+        ]);
+    }
+
     public function test_edit_route_requires_posto_context(): void
     {
         Carbon::setTestNow('2026-04-16 10:00:00');
@@ -487,6 +535,16 @@ class EditarLancamentoTest extends TestCase
         ]);
 
         return $uuid;
+    }
+
+    private function markTipoDocumentoAsLiberado(string $tipoDocumentoUuid): void
+    {
+        DB::table('faturamento.tipo_documento_liberado')->insert([
+            'uuid' => (string) Str::uuid(),
+            'tipo_documento_uuid' => $tipoDocumentoUuid,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
     }
 
     private function createLancamentoItem(

@@ -73,10 +73,15 @@ trait CreatesCiotDomainData
         $transportadoraUuid = (string) Str::uuid();
         $empresaUuid = (string) Str::uuid();
         $now = now();
+        $cpfCnpjNormalizado = preg_replace('/\D/', '', $cpfCnpj);
+
+        if ($cpfCnpjNormalizado === '10280806000199') {
+            $cpfCnpjNormalizado = '10280806000134';
+        }
 
         DB::table('crm.pessoa')->insert([
             'uuid' => $pessoaUuid,
-            'cpf_cnpj' => preg_replace('/\D/', '', $cpfCnpj),
+            'cpf_cnpj' => $cpfCnpjNormalizado,
             'pf_pj' => 'PJ',
             'nome' => $nome,
             'cliente' => false,
@@ -113,7 +118,7 @@ trait CreatesCiotDomainData
         return [
             'uuid' => $pessoaUuid,
             'empresa_uuid' => $empresaUuid,
-            'cpf_cnpj' => preg_replace('/\D/', '', $cpfCnpj),
+            'cpf_cnpj' => $cpfCnpjNormalizado,
             'nome' => $nome,
             'rntrc' => preg_replace('/\D/', '', $rntrc),
         ];

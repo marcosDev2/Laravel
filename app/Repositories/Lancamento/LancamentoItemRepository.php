@@ -22,6 +22,7 @@ class LancamentoItemRepository
                 'fatura_transportadora_uuid',
                 'motivo_reprovacao_uuid',
                 'conferido',
+                'liberado',
                 'data_aprovacao',
             ])
             ->where('uuid', $uuid)
@@ -59,6 +60,7 @@ class LancamentoItemRepository
                 'li.lancamento_uuid',
                 'li.transportadora_uuid',
                 'li.tipo_documento_uuid',
+                'li.liberado',
                 'li.peso_chegada',
                 'li.valor',
                 'li.data',
@@ -89,5 +91,15 @@ class LancamentoItemRepository
     public function createItem(array $data): LancamentoItem
     {
         return LancamentoItem::create($data);
+    }
+
+    public function updateLiberadoByTipoDocumentoUuid(string $tipoDocumentoUuid, bool $liberado): int
+    {
+        return LancamentoItem::query()
+            ->where('tipo_documento_uuid', $tipoDocumentoUuid)
+            ->update([
+                'liberado' => $liberado,
+                'updated_at' => now(),
+            ]);
     }
 }

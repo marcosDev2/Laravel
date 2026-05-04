@@ -8,6 +8,7 @@ use App\Enums\LancamentoBeneficiarioStatus;
 use App\Enums\LancamentoStatus;
 use App\Repositories\Faturamento\ConferenciaLogRepository;
 use App\Repositories\Lancamento\LancamentoItemRepository;
+use App\Services\Lancamento\LancamentoItemLiberadoService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -17,6 +18,7 @@ class CiotAggregateRepository
         private readonly LancamentoItemRepository $lancamentoItemRepository,
         private readonly ConferenciaLogRepository $conferenciaLogRepository,
         private readonly CiotRepository $ciotRepository,
+        private readonly LancamentoItemLiberadoService $lancamentoItemLiberadoService,
     ) {
     }
 
@@ -45,6 +47,7 @@ class CiotAggregateRepository
                 'cnpj_cpf_beneficiario' => $data->cpfCnpjEmitente,
                 'token' => (string) Str::uuid(),
                 'tipo_documento_uuid' => $resolvedParcela['tipo_documento_uuid'],
+                'liberado' => $this->lancamentoItemLiberadoService->isLiberado($resolvedParcela['tipo_documento_uuid']),
                 'empresa_uuid' => $context->emitenteEmpresaUuid,
                 'transportadora_uuid' => $context->contratanteTransportadoraUuid,
                 'faturado_transportadora' => false,
@@ -62,6 +65,7 @@ class CiotAggregateRepository
                     'mudancas' => [
                         'origem' => 'CIOT',
                         'tipo_documento' => $parcela->tipo,
+                        'liberado' => $item->liberado,
                         'valor' => $parcela->valor,
                         'lancamento_uuid' => $lancamentoUuid,
                     ],

@@ -31,6 +31,7 @@ class LancamentoItem extends BaseModel
         'token',
         'motivo_reprovacao_uuid',
         'tipo_documento_uuid',
+        'liberado',
         'complemento_uuid',
         'empresa_uuid',
         'transportadora_uuid',
@@ -44,6 +45,7 @@ class LancamentoItem extends BaseModel
         'data' => 'datetime',
         'peso_chegada' => 'decimal:3',
         'conferido' => 'boolean',
+        'liberado' => 'boolean',
         'faturado_transportadora' => 'boolean',
         'data_aprovacao' => 'datetime',
     ];
