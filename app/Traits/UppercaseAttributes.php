@@ -4,7 +4,7 @@ namespace App\Traits;
 
 trait UppercaseAttributes
 {
-    protected array $uppercaseIgnore = ['email', 'password', 'anexo'];
+    protected array $uppercaseIgnore = ['email', 'password', 'anexo', 'dados_envio'];
 
     public static function bootUppercaseAttributes()
     {

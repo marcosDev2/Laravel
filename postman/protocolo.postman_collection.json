@@ -1,0 +1,840 @@
+{
+  "info": {
+    "name": "Protocolo",
+    "_postman_id": "d7e4a0ed-8d2b-4f2a-8d7d-6d1a7f6df8cb",
+    "description": "Collection do modulo Protocolo com login, CRUD base e fluxos de recepcao, pre-triagem, triagem, expedicao e finalizacao.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cpf\": \"11144477735\",\n  \"password\": \"Senha@123\"\n}",
+              "options": {
+                "raw": { "language": "json" }
+              }
+            },
+            "url": {
+              "raw": "{{url_api}}/auth/login",
+              "host": ["{{url_api}}"],
+              "path": ["auth", "login"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const accessToken = pm.response.cookies.get('access_token');",
+                  "if (accessToken) { pm.environment.set('token', accessToken); }",
+                  "const refreshToken = pm.response.cookies.get('refresh_token');",
+                  "if (refreshToken) { pm.environment.set('refresh_token', refreshToken); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Protocolo",
+      "item": [
+        {
+          "name": "Health",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{url_api}}/protocolo/health",
+              "host": ["{{url_api}}"],
+              "path": ["protocolo", "health"]
+            }
+          }
+        },
+        {
+          "name": "Lotes",
+          "item": [
+            {
+              "name": "Listar",
+              "request": {
+                "method": "GET",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "url": {
+                  "raw": "{{url_api}}/protocolo/lotes?per_page=15&search=",
+                  "host": ["{{url_api}}"],
+                  "path": ["protocolo", "lotes"],
+                  "query": [
+                    { "key": "per_page", "value": "15" },
+                    { "key": "search", "value": "" }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Criar",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"codigo\": \"LOTE-001\"\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{url_api}}/protocolo/lotes",
+                  "host": ["{{url_api}}"],
+                  "path": ["protocolo", "lotes"]
+                }
+              }
+            },
+            {
+              "name": "Detalhar",
+              "request": {
+                "method": "GET",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "url": {
+                  "raw": "{{url_api}}/protocolo/lotes/{{lote_uuid}}",
+                  "host": ["{{url_api}}"],
+                  "path": ["protocolo", "lotes", "{{lote_uuid}}"]
+                }
+              }
+            },
+            {
+              "name": "Atualizar",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"codigo\": \"LOTE-002\"\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{url_api}}/protocolo/lotes/{{lote_uuid}}",
+                  "host": ["{{url_api}}"],
+                  "path": ["protocolo", "lotes", "{{lote_uuid}}"]
+                }
+              }
+            },
+            {
+              "name": "Excluir",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "url": {
+                  "raw": "{{url_api}}/protocolo/lotes/{{lote_uuid}}",
+                  "host": ["{{url_api}}"],
+                  "path": ["protocolo", "lotes", "{{lote_uuid}}"]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Protocolos",
+          "item": [
+            {
+              "name": "Listar",
+              "request": {
+                "method": "GET",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "url": {
+                  "raw": "{{url_api}}/protocolo/protocolos?per_page=15&search=",
+                  "host": ["{{url_api}}"],
+                  "path": ["protocolo", "protocolos"],
+                  "query": [
+                    { "key": "per_page", "value": "15" },
+                    { "key": "search", "value": "" }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Criar",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"lote_uuid\": \"{{lote_uuid}}\",\n  \"codigo\": \"000001\",\n  \"barcode\": \"7890000000000\",\n  \"recepcao\": true,\n  \"pre_triagem\": false,\n  \"triagem\": false,\n  \"expedicao\": false,\n  \"cancelado\": false,\n  \"despacho\": false,\n  \"finalizado\": false,\n  \"observacao\": \"Cadastro inicial\"\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{url_api}}/protocolo/protocolos",
+                  "host": ["{{url_api}}"],
+                  "path": ["protocolo", "protocolos"]
+                }
+              }
+            },
+            {
+              "name": "Detalhar",
+              "request": {
+                "method": "GET",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "url": {
+                  "raw": "{{url_api}}/protocolo/protocolos/{{protocolo_uuid}}",
+                  "host": ["{{url_api}}"],
+                  "path": ["protocolo", "protocolos", "{{protocolo_uuid}}"]
+                }
+              }
+            },
+            {
+              "name": "Atualizar",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"barcode\": \"7890000000001\",\n  \"finalizado\": true\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{url_api}}/protocolo/protocolos/{{protocolo_uuid}}",
+                  "host": ["{{url_api}}"],
+                  "path": ["protocolo", "protocolos", "{{protocolo_uuid}}"]
+                }
+              }
+            },
+            {
+              "name": "Excluir",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "url": {
+                  "raw": "{{url_api}}/protocolo/protocolos/{{protocolo_uuid}}",
+                  "host": ["{{url_api}}"],
+                  "path": ["protocolo", "protocolos", "{{protocolo_uuid}}"]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Recepcao",
+          "item": [
+            {
+              "name": "Listar",
+              "request": {
+                "method": "GET",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "url": {
+                  "raw": "{{url_api}}/protocolo/recepcao?per_page=15&search=",
+                  "host": ["{{url_api}}"],
+                  "path": ["protocolo", "recepcao"],
+                  "query": [
+                    { "key": "per_page", "value": "15" },
+                    { "key": "search", "value": "" }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Criar",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"quantidade_total\": 3,\n  \"via_recebimento\": \"BALCAO\",\n  \"nome_entregador\": \"ENTREGADOR TESTE\",\n  \"documento_entregador\": \"12345678901\",\n  \"funcionario_responsavel_uuid\": \"{{usuario_uuid}}\",\n  \"observacoes\": \"Recepcao inicial\",\n  \"envelopes_identificados\": [\"7890000000000\"]\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{url_api}}/protocolo/recepcao",
+                  "host": ["{{url_api}}"],
+                  "path": ["protocolo", "recepcao"]
+                }
+              }
+            },
+            {
+              "name": "Detalhar",
+              "request": {
+                "method": "GET",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "url": {
+                  "raw": "{{url_api}}/protocolo/recepcao/{{protocolo_uuid}}",
+                  "host": ["{{url_api}}"],
+                  "path": ["protocolo", "recepcao", "{{protocolo_uuid}}"]
+                }
+              }
+            },
+            {
+              "name": "Atualizar",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"observacoes\": \"Recepcao atualizada\",\n  \"identificado\": true\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{url_api}}/protocolo/recepcao/{{protocolo_uuid}}",
+                  "host": ["{{url_api}}"],
+                  "path": ["protocolo", "recepcao", "{{protocolo_uuid}}"]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Pre Triagem",
+          "item": [
+            {
+              "name": "Listar",
+              "request": {
+                "method": "GET",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "url": {
+                  "raw": "{{url_api}}/protocolo/pre-triagem?per_page=15&search=",
+                  "host": ["{{url_api}}"],
+                  "path": ["protocolo", "pre-triagem"],
+                  "query": [
+                    { "key": "per_page", "value": "15" },
+                    { "key": "search", "value": "" }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Contexto",
+              "request": {
+                "method": "GET",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "url": {
+                  "raw": "{{url_api}}/protocolo/pre-triagem/contexto?item_uuid={{protocolo_uuid}}",
+                  "host": ["{{url_api}}"],
+                  "path": ["protocolo", "pre-triagem", "contexto"],
+                  "query": [
+                    { "key": "item_uuid", "value": "{{protocolo_uuid}}" }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Criar",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"item_uuid\": \"{{protocolo_uuid}}\",\n  \"lote_codigo\": \"LOTE-TESTE\",\n  \"origem\": \"PORTAL\",\n  \"entregador\": \"ENTREGADOR TESTE\",\n  \"data_recebimento\": \"2026-04-23T00:00:00Z\",\n  \"envelopes_registrados\": 2,\n  \"anexos\": [{ \"nome\": \"arquivo-a.pdf\" }]\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{url_api}}/protocolo/pre-triagem",
+                  "host": ["{{url_api}}"],
+                  "path": ["protocolo", "pre-triagem"]
+                }
+              }
+            },
+            {
+              "name": "Detalhar",
+              "request": {
+                "method": "GET",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "url": {
+                  "raw": "{{url_api}}/protocolo/pre-triagem/{{protocolo_uuid}}",
+                  "host": ["{{url_api}}"],
+                  "path": ["protocolo", "pre-triagem", "{{protocolo_uuid}}"]
+                }
+              }
+            },
+            {
+              "name": "Atualizar",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"lote_codigo\": \"LOTE-TESTE\",\n  \"observacoes\": \"Pre triagem atualizada\"\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{url_api}}/protocolo/pre-triagem/{{protocolo_uuid}}",
+                  "host": ["{{url_api}}"],
+                  "path": ["protocolo", "pre-triagem", "{{protocolo_uuid}}"]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Triagem",
+          "item": [
+            {
+              "name": "Listar",
+              "request": {
+                "method": "GET",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "url": {
+                  "raw": "{{url_api}}/protocolo/triagem?per_page=15&search=",
+                  "host": ["{{url_api}}"],
+                  "path": ["protocolo", "triagem"],
+                  "query": [
+                    { "key": "per_page", "value": "15" },
+                    { "key": "search", "value": "" }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Contexto",
+              "request": {
+                "method": "GET",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "url": {
+                  "raw": "{{url_api}}/protocolo/triagem/contexto?codigo={{protocolo_codigo}}",
+                  "host": ["{{url_api}}"],
+                  "path": ["protocolo", "triagem", "contexto"],
+                  "query": [
+                    { "key": "codigo", "value": "{{protocolo_codigo}}" }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Documentos Extras",
+              "request": {
+                "method": "GET",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "url": {
+                  "raw": "{{url_api}}/protocolo/triagem/documentos-extras?type=PDF&number=123",
+                  "host": ["{{url_api}}"],
+                  "path": ["protocolo", "triagem", "documentos-extras"],
+                  "query": [
+                    { "key": "type", "value": "PDF" },
+                    { "key": "number", "value": "123" }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Criar",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"codigo\": \"TRIAGEM\",\n  \"barcode\": \"7891234567890\",\n  \"remetente\": \"REMENTENTE TESTE\",\n  \"documents\": [{ \"numero\": \"DOC-1\" }]\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{url_api}}/protocolo/triagem",
+                  "host": ["{{url_api}}"],
+                  "path": ["protocolo", "triagem"]
+                }
+              }
+            },
+            {
+              "name": "Detalhar",
+              "request": {
+                "method": "GET",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "url": {
+                  "raw": "{{url_api}}/protocolo/triagem/{{protocolo_uuid}}",
+                  "host": ["{{url_api}}"],
+                  "path": ["protocolo", "triagem", "{{protocolo_uuid}}"]
+                }
+              }
+            },
+            {
+              "name": "Atualizar",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"codigo\": \"TRIAGEM\",\n  \"barcode\": \"7891234567890\",\n  \"remetente\": \"REMENTENTE TESTE\",\n  \"documents\": [{ \"numero\": \"DOC-2\" }]\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{url_api}}/protocolo/triagem/{{protocolo_uuid}}",
+                  "host": ["{{url_api}}"],
+                  "path": ["protocolo", "triagem", "{{protocolo_uuid}}"]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Pre Expedicao",
+          "item": [
+            {
+              "name": "Listar",
+              "request": {
+                "method": "GET",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "url": {
+                  "raw": "{{url_api}}/protocolo/pre-expedicao?per_page=15",
+                  "host": ["{{url_api}}"],
+                  "path": ["protocolo", "pre-expedicao"],
+                  "query": [
+                    { "key": "per_page", "value": "15" }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Selecionar Por IDs",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"ids\": [\"{{protocolo_uuid}}\"]\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{url_api}}/protocolo/pre-expedicao/por-ids",
+                  "host": ["{{url_api}}"],
+                  "path": ["protocolo", "pre-expedicao", "por-ids"]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Expedicao",
+          "item": [
+            {
+              "name": "Listar",
+              "request": {
+                "method": "GET",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "url": {
+                  "raw": "{{url_api}}/protocolo/expedicao?per_page=15",
+                  "host": ["{{url_api}}"],
+                  "path": ["protocolo", "expedicao"],
+                  "query": [
+                    { "key": "per_page", "value": "15" }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Contexto",
+              "request": {
+                "method": "GET",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "url": {
+                  "raw": "{{url_api}}/protocolo/expedicao/contexto?selected_ids[]={{protocolo_uuid}}",
+                  "host": ["{{url_api}}"],
+                  "path": ["protocolo", "expedicao", "contexto"],
+                  "query": [
+                    { "key": "selected_ids[]", "value": "{{protocolo_uuid}}" }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Contexto Por Codigo",
+              "request": {
+                "method": "GET",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "url": {
+                  "raw": "{{url_api}}/protocolo/expedicao/contexto/por-codigo?codigo={{protocolo_codigo}}",
+                  "host": ["{{url_api}}"],
+                  "path": ["protocolo", "expedicao", "contexto", "por-codigo"],
+                  "query": [
+                    { "key": "codigo", "value": "{{protocolo_codigo}}" }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Documentos Extras",
+              "request": {
+                "method": "GET",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "url": {
+                  "raw": "{{url_api}}/protocolo/expedicao/documentos-extras",
+                  "host": ["{{url_api}}"],
+                  "path": ["protocolo", "expedicao", "documentos-extras"]
+                }
+              }
+            },
+            {
+              "name": "Criar",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"codigo\": \"EXP\",\n  \"barcode\": \"7891234567891\",\n  \"documents\": [{ \"numero\": \"DOC-2\" }],\n  \"quantidade_documentos\": 1\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{url_api}}/protocolo/expedicao",
+                  "host": ["{{url_api}}"],
+                  "path": ["protocolo", "expedicao"]
+                }
+              }
+            },
+            {
+              "name": "Sem Identificacao",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"remetente\": \"REMETENTE TESTE\",\n  \"observacoes\": \"Expedicao sem identificacao\"\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{url_api}}/protocolo/expedicao/sem-identificacao",
+                  "host": ["{{url_api}}"],
+                  "path": ["protocolo", "expedicao", "sem-identificacao"]
+                }
+              }
+            },
+            {
+              "name": "Detalhar",
+              "request": {
+                "method": "GET",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "url": {
+                  "raw": "{{url_api}}/protocolo/expedicao/{{protocolo_uuid}}",
+                  "host": ["{{url_api}}"],
+                  "path": ["protocolo", "expedicao", "{{protocolo_uuid}}"]
+                }
+              }
+            },
+            {
+              "name": "Atualizar",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"codigo\": \"EXP\",\n  \"barcode\": \"7891234567891\",\n  \"quantidade_documentos\": 2\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{url_api}}/protocolo/expedicao/{{protocolo_uuid}}",
+                  "host": ["{{url_api}}"],
+                  "path": ["protocolo", "expedicao", "{{protocolo_uuid}}"]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Finalizacao",
+          "item": [
+            {
+              "name": "Listar",
+              "request": {
+                "method": "GET",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "url": {
+                  "raw": "{{url_api}}/protocolo/finalizacao?per_page=15",
+                  "host": ["{{url_api}}"],
+                  "path": ["protocolo", "finalizacao"],
+                  "query": [
+                    { "key": "per_page", "value": "15" }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Buscar Por Codigo",
+              "request": {
+                "method": "GET",
+                "header": [
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "url": {
+                  "raw": "{{url_api}}/protocolo/finalizacao/por-codigo?codigo={{protocolo_codigo}}",
+                  "host": ["{{url_api}}"],
+                  "path": ["protocolo", "finalizacao", "por-codigo"],
+                  "query": [
+                    { "key": "codigo", "value": "{{protocolo_codigo}}" }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Finalizar",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"uuids\": [\"{{protocolo_uuid}}\"]\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{url_api}}/protocolo/finalizacao/finalizar",
+                  "host": ["{{url_api}}"],
+                  "path": ["protocolo", "finalizacao", "finalizar"]
+                }
+              }
+            },
+            {
+              "name": "Registrar Chegada",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "Content-Type", "value": "application/json" },
+                  { "key": "Accept", "value": "application/json" },
+                  { "key": "Authorization", "value": "Bearer {{token}}" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"codes\": [\"{{protocolo_codigo}}\"]\n}",
+                  "options": { "raw": { "language": "json" } }
+                },
+                "url": {
+                  "raw": "{{url_api}}/protocolo/finalizacao/registrar-chegada",
+                  "host": ["{{url_api}}"],
+                  "path": ["protocolo", "finalizacao", "registrar-chegada"]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

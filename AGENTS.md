@@ -31,6 +31,7 @@ Este arquivo centraliza os agentes do projeto e quando cada um deve ser usado.
 | `laravel-crud-module-generator` | Criar novo CRUD padrão ou acelerar bootstrap de módulo com estrutura Laravel | `agent-docs/laravel-crud-module-generator.md` |
 | `test-suite-generator` | Criar ou expandir testes Feature/Unit com cobertura mínima de fluxos e regras de negócio | `agent-docs/test-suite-generator.md` |
 | `documentation-writer` | Criar e manter documentação técnica de módulos, endpoints, fluxos e mudanças relevantes | `agent-docs/documentation-writer.md` |
+| `legacy-to-current-adaptation` | Traduzir tabelas, campos e contratos do legado para a nomenclatura e padrao atuais | `agent-docs/legacy-to-current-adaptation.md` |
 | `architecture` | Decisões de modelagem, organização de camadas, impacto entre domínios e integração entre módulos | `agent-docs/architecture.md` |
 | `arquivos-storage-service` | Uso correto do modulo de upload/download/remoção de arquivos e contratos de storage | `agent-docs/arquivos-storage-service.md` |
 | `email-module` | Reutilizar o modulo interno de e-mail, escolher filas, destinatários, idempotência, unsubscribe e anexos | `agent-docs/email-module.md` |
