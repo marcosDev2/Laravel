@@ -22,7 +22,7 @@ final class CiotSeedHelper
 
     public const CONTRATANTE_PESSOA_UUID = 'e239f90d-8cec-4ad1-97e6-c02df0de3275';
     public const CONTRATANTE_EMPRESA_UUID = '3adb9a9b-84a6-4973-9ad0-41b7426356ee';
-    public const CONTRATANTE_CPF_CNPJ = '33333333000173';
+    public const CONTRATANTE_CPF_CNPJ = '05519351112';
     public const CONTRATANTE_RNTRC = '999000111';
 
     public const CIOT_NUMERO = '441000000123';

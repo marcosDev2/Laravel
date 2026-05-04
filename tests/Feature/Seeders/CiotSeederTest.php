@@ -106,4 +106,50 @@ class CiotSeederTest extends TestCase
         $this->assertSame(CiotSeedHelper::LANCAMENTO_NUMERO_UNICO + 1, (int) $sequence->last_value);
         $this->assertFalse((bool) $sequence->is_called);
     }
+
+    public function test_ciot_seeder_reuses_existing_person_with_same_cpf(): void
+    {
+        $existingPessoaUuid = 'c11f6133-fb0d-413b-aad7-5c1b9fbaa94b';
+
+        DB::table('crm.pessoa')->insert([
+            'uuid' => $existingPessoaUuid,
+            'internacional' => false,
+            'ruc' => null,
+            'cpf_cnpj' => CiotSeedHelper::CONTRATANTE_CPF_CNPJ,
+            'pf_pj' => 'PF',
+            'nome' => 'LEONARDO DE SOUZA',
+            'cliente' => false,
+            'fornecedor' => false,
+            'frota' => false,
+            'motorista' => false,
+            'transportadora' => false,
+            'posto' => false,
+            'prospect' => false,
+            'socio' => false,
+            'grupo_empresarial_uuid' => null,
+            'classificacao_uuid' => null,
+            'regiao_uuid' => null,
+            'ativo' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+            'deleted_at' => null,
+        ]);
+
+        $this->seed(CiotSeeder::class);
+
+        $this->assertDatabaseHas('lancamento.lancamento_detalhado_contratante', [
+            'lancamento_uuid' => CiotSeedHelper::LANCAMENTO_UUID,
+            'pessoa_uuid_transportadora' => $existingPessoaUuid,
+        ]);
+
+        $this->assertDatabaseHas('crm.transportadora', [
+            'pessoa_uuid' => $existingPessoaUuid,
+            'rntrc' => CiotSeedHelper::CONTRATANTE_RNTRC,
+        ]);
+
+        $this->assertDatabaseHas('crm.empresa', [
+            'pessoa_uuid' => $existingPessoaUuid,
+            'ativo' => true,
+        ]);
+    }
 }

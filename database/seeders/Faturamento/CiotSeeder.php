@@ -4,11 +4,8 @@ namespace Database\Seeders\Faturamento;
 
 use Database\Seeders\Comercial\ProdutoServicosSeeder as ComercialProdutoServicosSeeder;
 use Database\Seeders\Crm\CidadeSeeder;
-use Database\Seeders\Crm\EmpresaConferenciaSeeder;
 use Database\Seeders\Crm\EstadoSeeder;
 use Database\Seeders\Crm\PessoaConferenciaSeeder;
-use Database\Seeders\Crm\PessoaTransportadoraConferenciaSeeder;
-use Database\Seeders\Crm\TransportadoraConferenciaSeeder;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -21,15 +18,13 @@ class CiotSeeder extends Seeder
     {
         $this->call([
             PessoaConferenciaSeeder::class,
-            PessoaTransportadoraConferenciaSeeder::class,
-            TransportadoraConferenciaSeeder::class,
-            EmpresaConferenciaSeeder::class,
             TipoDocumentoSeeder::class,
             ComercialProdutoServicosSeeder::class,
             EstadoSeeder::class,
         ]);
 
         $this->ensureCitiesAreSeeded();
+        $contratante = $this->ensureContratanteContext();
 
         $origemUuid = $this->cidadeUuidByIbge(CiotSeedHelper::ORIGEM_IBGE);
         $destinoUuid = $this->cidadeUuidByIbge(CiotSeedHelper::DESTINO_IBGE);
@@ -69,8 +64,8 @@ class CiotSeeder extends Seeder
                     'motivo_reprovacao_uuid' => null,
                     'tipo_documento_uuid' => ConferenciaSeedHelper::TIPO_SD,
                     'complemento_uuid' => null,
-                    'empresa_uuid' => CiotSeedHelper::CONTRATANTE_EMPRESA_UUID,
-                    'transportadora_uuid' => CiotSeedHelper::CONTRATANTE_PESSOA_UUID,
+                    'empresa_uuid' => $contratante['empresa_uuid'],
+                    'transportadora_uuid' => $contratante['pessoa_uuid'],
                     'faturado_transportadora' => false,
                     'fatura_transportadora_uuid' => null,
                     'lancamento_uuid' => CiotSeedHelper::LANCAMENTO_UUID,
@@ -94,8 +89,8 @@ class CiotSeeder extends Seeder
                     'motivo_reprovacao_uuid' => null,
                     'tipo_documento_uuid' => ConferenciaSeedHelper::TIPO_AD,
                     'complemento_uuid' => null,
-                    'empresa_uuid' => CiotSeedHelper::CONTRATANTE_EMPRESA_UUID,
-                    'transportadora_uuid' => CiotSeedHelper::CONTRATANTE_PESSOA_UUID,
+                    'empresa_uuid' => $contratante['empresa_uuid'],
+                    'transportadora_uuid' => $contratante['pessoa_uuid'],
                     'faturado_transportadora' => false,
                     'fatura_transportadora_uuid' => null,
                     'lancamento_uuid' => CiotSeedHelper::LANCAMENTO_UUID,
@@ -119,8 +114,8 @@ class CiotSeeder extends Seeder
                     'motivo_reprovacao_uuid' => null,
                     'tipo_documento_uuid' => ConferenciaSeedHelper::TIPO_AD1,
                     'complemento_uuid' => null,
-                    'empresa_uuid' => CiotSeedHelper::CONTRATANTE_EMPRESA_UUID,
-                    'transportadora_uuid' => CiotSeedHelper::CONTRATANTE_PESSOA_UUID,
+                    'empresa_uuid' => $contratante['empresa_uuid'],
+                    'transportadora_uuid' => $contratante['pessoa_uuid'],
                     'faturado_transportadora' => false,
                     'fatura_transportadora_uuid' => null,
                     'lancamento_uuid' => CiotSeedHelper::LANCAMENTO_UUID,
@@ -242,7 +237,7 @@ class CiotSeeder extends Seeder
         ]);
 
         $this->upsertByLancamentoUuid('lancamento.lancamento_detalhado_contratante', [
-            'pessoa_uuid_transportadora' => CiotSeedHelper::CONTRATANTE_PESSOA_UUID,
+            'pessoa_uuid_transportadora' => $contratante['pessoa_uuid'],
         ]);
 
         DB::table('lancamento.lancamento_detalhado_documentos')->upsert(
@@ -411,6 +406,163 @@ class CiotSeeder extends Seeder
         }
 
         $this->call(CidadeSeeder::class);
+    }
+
+    /**
+     * @return array{pessoa_uuid: string, empresa_uuid: string}
+     */
+    private function ensureContratanteContext(): array
+    {
+        $cpfCnpj = CiotSeedHelper::CONTRATANTE_CPF_CNPJ;
+        $existingPessoa = DB::table('crm.pessoa')
+            ->where('cpf_cnpj', $cpfCnpj)
+            ->first(['uuid', 'nome', 'pf_pj']);
+
+        $pessoaUuid = is_string($existingPessoa?->uuid ?? null) && $existingPessoa->uuid !== ''
+            ? $existingPessoa->uuid
+            : CiotSeedHelper::CONTRATANTE_PESSOA_UUID;
+
+        if ($existingPessoa) {
+            DB::table('crm.pessoa')
+                ->where('uuid', $pessoaUuid)
+                ->update([
+                    'fornecedor' => true,
+                    'transportadora' => true,
+                    'empresa' => true,
+                    'ativo' => true,
+                    'deleted_at' => null,
+                    'updated_at' => CiotSeedHelper::UPDATED_AT,
+                ]);
+        } else {
+            DB::table('crm.pessoa')->upsert(
+                [[
+                    'uuid' => $pessoaUuid,
+                    'internacional' => false,
+                    'ruc' => null,
+                    'cpf_cnpj' => $cpfCnpj,
+                    'pf_pj' => 'PF',
+                    'nome' => 'TRANSPORTADOR CIOT TESTE',
+                    'cliente' => false,
+                    'fornecedor' => true,
+                    'frota' => false,
+                    'motorista' => false,
+                    'transportadora' => true,
+                    'posto' => false,
+                    'prospect' => false,
+                    'socio' => false,
+                    'empresa' => true,
+                    'grupo_empresarial_uuid' => null,
+                    'classificacao_uuid' => null,
+                    'regiao_uuid' => null,
+                    'ativo' => true,
+                    'created_at' => CiotSeedHelper::CREATED_AT,
+                    'updated_at' => CiotSeedHelper::UPDATED_AT,
+                    'deleted_at' => null,
+                ]],
+                ['uuid'],
+                [
+                    'internacional',
+                    'ruc',
+                    'cpf_cnpj',
+                    'pf_pj',
+                    'nome',
+                    'cliente',
+                    'fornecedor',
+                    'frota',
+                    'motorista',
+                    'transportadora',
+                    'posto',
+                    'prospect',
+                    'socio',
+                    'empresa',
+                    'grupo_empresarial_uuid',
+                    'classificacao_uuid',
+                    'regiao_uuid',
+                    'ativo',
+                    'updated_at',
+                    'deleted_at',
+                ]
+            );
+        }
+
+        $empresaUuid = $this->ensureEmpresaForPessoa($pessoaUuid);
+        $this->ensureTransportadoraForPessoa($pessoaUuid);
+
+        return [
+            'pessoa_uuid' => $pessoaUuid,
+            'empresa_uuid' => $empresaUuid,
+        ];
+    }
+
+    private function ensureTransportadoraForPessoa(string $pessoaUuid): void
+    {
+        $transportadoraUuid = DB::table('crm.transportadora')
+            ->where('pessoa_uuid', $pessoaUuid)
+            ->value('uuid');
+
+        if (! is_string($transportadoraUuid) || $transportadoraUuid === '') {
+            $transportadoraUuid = CiotSeedHelper::uuid('faturamento.ciot.transportadora.'.$pessoaUuid);
+        }
+
+        DB::table('crm.transportadora')->upsert(
+            [[
+                'pessoa_uuid' => $pessoaUuid,
+                'uuid' => $transportadoraUuid,
+                'tms_uuid' => null,
+                'rntrc' => CiotSeedHelper::CONTRATANTE_RNTRC,
+                'separar_fatura' => false,
+                'enviar_protocolo' => false,
+                'created_at' => CiotSeedHelper::CREATED_AT,
+                'updated_at' => CiotSeedHelper::UPDATED_AT,
+                'tipo_validacao_link' => false,
+                'tipo_validacao_telefone' => false,
+                'tipo_validacao_email' => false,
+                'validacao_link' => null,
+                'validacao_telefone' => null,
+                'validacao_email' => null,
+            ]],
+            ['pessoa_uuid'],
+            [
+                'uuid',
+                'tms_uuid',
+                'rntrc',
+                'separar_fatura',
+                'enviar_protocolo',
+                'updated_at',
+                'tipo_validacao_link',
+                'tipo_validacao_telefone',
+                'tipo_validacao_email',
+                'validacao_link',
+                'validacao_telefone',
+                'validacao_email',
+            ]
+        );
+    }
+
+    private function ensureEmpresaForPessoa(string $pessoaUuid): string
+    {
+        $empresaUuid = DB::table('crm.empresa')
+            ->where('pessoa_uuid', $pessoaUuid)
+            ->value('uuid');
+
+        if (! is_string($empresaUuid) || $empresaUuid === '') {
+            $empresaUuid = CiotSeedHelper::uuid('faturamento.ciot.empresa.'.$pessoaUuid);
+        }
+
+        DB::table('crm.empresa')->upsert(
+            [[
+                'pessoa_uuid' => $pessoaUuid,
+                'uuid' => $empresaUuid,
+                'ativo' => true,
+                'created_at' => CiotSeedHelper::CREATED_AT,
+                'updated_at' => CiotSeedHelper::UPDATED_AT,
+                'deleted_at' => null,
+            ]],
+            ['pessoa_uuid'],
+            ['uuid', 'ativo', 'updated_at', 'deleted_at']
+        );
+
+        return $empresaUuid;
     }
 
     private function upsertByLancamentoUuid(string $table, array $values): void
