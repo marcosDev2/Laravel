@@ -18,6 +18,14 @@ class IntegrationAuditContext
      */
     private array $integrationResponses = [];
 
+    public function reset(): void
+    {
+        $this->integracaoTokenUuid = null;
+        $this->lancamentoUuid = null;
+        $this->integrationRequests = [];
+        $this->integrationResponses = [];
+    }
+
     public function setIntegracaoTokenUuid(?string $integracaoTokenUuid): void
     {
         $this->integracaoTokenUuid = $integracaoTokenUuid;

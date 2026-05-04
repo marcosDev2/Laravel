@@ -8,7 +8,7 @@ O fluxo ativo possui tres grupos de rotas:
 
 - gestao de credenciais em `integracao-tokens`
 - emissao externa de CIOT em `POST /api/lancamento/ciot`
-- consulta e cancelamento externo de CIOT em `GET /api/lancamento/ciot/{ciot_numero}` e `POST /api/lancamento/ciot/{ciot_numero}/cancelar`
+- consulta, cancelamento e encerramento externo de CIOT em `GET /api/lancamento/ciot/{ciot_numero}`, `POST /api/lancamento/ciot/{ciot_numero}/cancelar` e `POST /api/lancamento/ciot/{ciot_numero}/encerrar`
 
 O fluxo legado baseado em `integracao-acessos` foi removido do runtime e nao faz mais parte do contrato publico.
 
@@ -44,6 +44,8 @@ As rotas abaixo usam `integracao.access` com abilities separadas:
   - middleware `integracao.access:CIOT,lancamento.ciot.read`
 - `POST /api/lancamento/ciot/{ciot_numero}/cancelar`
   - middleware `integracao.access:CIOT,lancamento.ciot.cancel`
+- `POST /api/lancamento/ciot/{ciot_numero}/encerrar`
+  - middleware `integracao.access:CIOT,lancamento.ciot.close`
 
 Headers:
 
@@ -65,6 +67,7 @@ Observacao:
 
 - emissao interna via usuario Sanctum esta fora de escopo nesta fase e retorna `403`
 - cancelamento interno via usuario Sanctum tambem nao faz parte deste fluxo
+- encerramento interno via usuario Sanctum tambem nao faz parte deste fluxo
 
 ## Integracao Tokens
 
@@ -299,6 +302,60 @@ Regras atuais:
 - o backend rejeita motivos genericos como `-`, `.`, `n/a`, `na` e `null`
 - o cancelamento so persiste localmente apos aceite da ANTT
 - o `GET /api/lancamento/ciot/{ciot_numero}` passa a refletir `status = CANCELADO` e o bloco `cancelamento`
+
+## Encerramento de CIOT
+
+### Endpoint
+
+`POST /api/lancamento/ciot/{ciot_numero}/encerrar`
+
+Body tipo `1`:
+
+```json
+{
+  "peso_carga_total": 87500.55
+}
+```
+
+Body tipo `3`:
+
+```json
+{
+  "rotas": [
+    {
+      "codigo_municipio_origem": "5000609",
+      "codigo_municipio_destino": "5008305",
+      "codigo_natureza_carga": "0001",
+      "peso_carga": 500,
+      "quantidade_viagens": 1
+    }
+  ]
+}
+```
+
+Resposta `200`:
+
+```json
+{
+  "data": {
+    "ciot_numero": "1234567890124321",
+    "status": "ENCERRADO",
+    "protocolo_antt": "PROTOCOLO-CLOSE-123",
+    "encerrado_em": "2026-04-05T03:00:00-04:00"
+  }
+}
+```
+
+Regras atuais:
+
+- o CIOT precisa existir dentro do escopo da transportadora vinculada ao token
+- o CIOT deve estar `EMITIDO`
+- nao e permitido encerrar CIOT `CANCELADO` nem `ENCERRADO`
+- tipo `1` exige `peso_carga_total` e rejeita `rotas`
+- tipo `3` exige `rotas` e rejeita `peso_carga_total`
+- `rotas.*.codigo_municipio_origem` e `rotas.*.codigo_municipio_destino` sao validados localmente contra `public.cidades`
+- o encerramento so persiste localmente apos aceite da ANTT
+- o `GET /api/lancamento/ciot/{ciot_numero}` passa a refletir `status = ENCERRADO`, `datas.encerramento` e o bloco `encerramento`
 
 ### Regras de autorizacao
 

@@ -20,7 +20,7 @@ O produto `CIOT` deve existir em `comercial.produto_servicos` com codigo `CIOT`.
 - O fluxo legado baseado em `integracao-acessos` foi removido.
 - A gestao nova de tokens centrais possui listagem, detalhe, criacao e invalidacao em `lancamento.integracao_tokens`.
 - O token central e armazenado por hash, pode ser vinculado a um ou mais produtos e e retornado em texto plano apenas na criacao.
-- Consulta e cancelamento de CIOT ja possuem rota externa implementada; encerramento segue como escopo alvo.
+- Consulta, cancelamento e encerramento de CIOT ja possuem rota externa implementada no fluxo incremental atual.
 - A persistencia atual do retorno CIOT fica em `lancamento.lancamento_integracao`.
 - O estado operacional canonico (`PENDENTE`, `EMITIDO`, `CANCELADO`, `ENCERRADO`), idempotencia formal e reconciliacao ainda precisam ser implementados para o ciclo completo.
 
@@ -75,7 +75,7 @@ Essas rotas controlam o token externo recomendado para integradores. O token e c
 - `POST /api/lancamento/ciot/{ciot_numero}/cancelar`
   - cancela CIOT; rota implementada
 - `POST /api/lancamento/ciot/{ciot_numero}/encerrar`
-  - encerra CIOT; rota alvo
+  - encerra CIOT; rota implementada
 
 Headers:
 

@@ -160,6 +160,50 @@ class AnttPayloadMapperTest extends TestCase
         ], $payload);
     }
 
+    public function test_map_encerramento_operacao_transporte_for_tipo_um_normalizes_payload(): void
+    {
+        $mapper = new AnttPayloadMapper();
+
+        $payload = $mapper->mapEncerramentoOperacaoTransporte(' 123456789012 ', 1, [
+            'peso_carga_total' => ' 87500.556 ',
+        ]);
+
+        $this->assertSame([
+            'CodigoIdentificacaoOperacao' => '123456789012',
+            'PesoCargaTotal' => 87500.56,
+        ], $payload);
+    }
+
+    public function test_map_encerramento_operacao_transporte_for_tipo_tres_normalizes_rotas(): void
+    {
+        $mapper = new AnttPayloadMapper();
+
+        $payload = $mapper->mapEncerramentoOperacaoTransporte('123456789012', 3, [
+            'rotas' => [
+                [
+                    'codigo_municipio_origem' => '5000609',
+                    'codigo_municipio_destino' => '5008305',
+                    'codigo_natureza_carga' => ' ab12 ',
+                    'peso_carga' => '500.349',
+                    'quantidade_viagens' => '2',
+                ],
+            ],
+        ]);
+
+        $this->assertSame([
+            'CodigoIdentificacaoOperacao' => '123456789012',
+            'Rotas' => [
+                [
+                    'CodigoMunicipioOrigem' => '5000609',
+                    'CodigoMunicipioDestino' => '5008305',
+                    'CodigoNaturezaCarga' => 'AB12',
+                    'PesoCarga' => 500.35,
+                    'QuantidadeViagens' => 2,
+                ],
+            ],
+        ], $payload);
+    }
+
     private function makeContext(): CiotAuthContext
     {
         return new CiotAuthContext(

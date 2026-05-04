@@ -16,4 +16,10 @@ interface CiotGatewayInterface
      * @return array{protocolo_antt:?string,payload_resposta:array<string,mixed>}
      */
     public function cancelar(string $ciotNumero, string $motivo): array;
+
+    /**
+     * @param  array<string, mixed>  $payload
+     * @return array{protocolo_antt:?string,payload_resposta:array<string,mixed>}
+     */
+    public function encerrar(string $ciotNumero, int $tipoViagem, array $payload): array;
 }

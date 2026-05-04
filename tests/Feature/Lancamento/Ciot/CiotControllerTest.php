@@ -760,6 +760,544 @@ class CiotControllerTest extends TestCase
         );
     }
 
+    public function test_close_closes_tipo_um_ciot_and_show_returns_encerramento_metadata(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-04-05 03:00:00', 'America/Cuiaba'));
+        $this->fakeAnttSuccessFlowWithClose();
+
+        $contractante = $this->createTransportadora('TRANSPORTADORA TOKEN', '10280806000199', '12345678');
+        $this->createEstadoEIdentificadoresMunicipio();
+        $produtoUuid = $this->createProdutoCiot();
+        $this->createTiposDocumento();
+        $token = $this->issueCiotIntegrationToken($contractante['uuid'], $produtoUuid);
+
+        $storeResponse = $this->withHeader('Authorization', 'Bearer '.$token['plain_text_token'])
+            ->postJson('/api/lancamento/ciot', $this->basePayload([
+                'cpf_cnpj_emitente' => $contractante['cpf_cnpj'],
+            ]));
+
+        $storeResponse->assertCreated();
+        $ciotNumero = $storeResponse->json('data.ciot_numero');
+        $lancamentoUuid = $storeResponse->json('data.lancamento_uuid');
+
+        $closeResponse = $this->withHeader('Authorization', 'Bearer '.$token['plain_text_token'])
+            ->postJson('/api/lancamento/ciot/'.$ciotNumero.'/encerrar', [
+                'peso_carga_total' => 87500.55,
+            ]);
+
+        $closeResponse->assertOk()
+            ->assertJsonPath('data.ciot_numero', $ciotNumero)
+            ->assertJsonPath('data.status', 'ENCERRADO')
+            ->assertJsonPath('data.protocolo_antt', 'PROTOCOLO-CLOSE-123')
+            ->assertJsonPath('data.encerrado_em', fn ($value) => is_string($value) && $value !== '');
+
+        $this->assertDatabaseHas('lancamento.lancamento_integracao', [
+            'lancamento_uuid' => $lancamentoUuid,
+            'status_operacional' => 'ENCERRADO',
+            'protocolo_antt_encerramento' => 'PROTOCOLO-CLOSE-123',
+        ]);
+
+        $dadosEncerramento = json_decode((string) DB::table('lancamento.lancamento_integracao')
+            ->where('lancamento_uuid', $lancamentoUuid)
+            ->value('dados_encerramento'), true);
+
+        $this->assertSame([
+            'peso_carga_total' => 87500.55,
+        ], $dadosEncerramento);
+
+        $audit = $this->latestIntegrationAudit();
+        $this->assertSame('POST', $audit->http_method);
+        $this->assertSame('api/lancamento/ciot/'.$ciotNumero.'/encerrar', $audit->route);
+        $this->assertSame($token['uuid'], $audit->integracao_token_uuid);
+        $this->assertSame($lancamentoUuid, $audit->lancamento_uuid);
+        $this->assertSame('success', $audit->final_status);
+        $this->assertSame(200, $audit->http_status);
+        $this->assertCount(1, $audit->integration_request_json ?? []);
+        $this->assertCount(1, $audit->integration_response_json ?? []);
+        $this->assertSame(
+            'EncerramentoOperacaoTransporte',
+            $audit->integration_request_json[0]['operation'] ?? null
+        );
+        $this->assertSame(
+            'EncerramentoOperacaoTransporte',
+            $audit->integration_response_json[0]['operation'] ?? null
+        );
+
+        $showResponse = $this->withHeader('Authorization', 'Bearer '.$token['plain_text_token'])
+            ->getJson('/api/lancamento/ciot/'.$ciotNumero);
+
+        $showResponse->assertOk()
+            ->assertJsonPath('data.status', 'ENCERRADO')
+            ->assertJsonPath('data.encerramento.protocolo_antt', 'PROTOCOLO-CLOSE-123')
+            ->assertJsonPath('data.encerramento.data', fn ($value) => is_string($value) && $value !== '')
+            ->assertJsonPath('data.encerramento.dados.peso_carga_total', 87500.55)
+            ->assertJsonPath('data.datas.encerramento', fn ($value) => is_string($value) && $value !== '');
+    }
+
+    public function test_close_closes_tipo_tres_ciot(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-04-05 03:00:00', 'America/Cuiaba'));
+        $this->fakeAnttSuccessFlowWithClose();
+
+        $contractante = $this->createTransportadora('TRANSPORTADORA TOKEN', '10280806000199', '12345678');
+        $this->createEstadoEIdentificadoresMunicipio();
+        $produtoUuid = $this->createProdutoCiot();
+        $this->createTiposDocumento();
+        $token = $this->issueCiotIntegrationToken($contractante['uuid'], $produtoUuid);
+
+        $payload = $this->basePayload([
+            'tipo_viagem' => 3,
+            'data_inicio' => null,
+            'data_fim' => '2026-04-05',
+            'cpf_cnpj_emitente' => $contractante['cpf_cnpj'],
+            'destinatario' => [
+                'cpf_cnpj' => null,
+                'nome' => null,
+            ],
+            'codigo_municipio_origem' => null,
+            'codigo_municipio_destino' => null,
+            'mercadoria' => [
+                'ncm' => null,
+                'peso_carga' => null,
+                'valor' => 1000,
+            ],
+            'contratado' => [
+                'cpf_cnpj' => '33759036000102',
+                'nome' => 'FROTISTA TESTE',
+                'rntrc' => '055851544',
+                'categoria' => 'TAC',
+                'celular' => '6798400153',
+            ],
+        ]);
+
+        $storeResponse = $this->withHeader('Authorization', 'Bearer '.$token['plain_text_token'])
+            ->postJson('/api/lancamento/ciot', $payload);
+
+        $storeResponse->assertCreated();
+        $ciotNumero = $storeResponse->json('data.ciot_numero');
+
+        $closeResponse = $this->withHeader('Authorization', 'Bearer '.$token['plain_text_token'])
+            ->postJson('/api/lancamento/ciot/'.$ciotNumero.'/encerrar', [
+                'rotas' => [
+                    [
+                        'codigo_municipio_origem' => '5000609',
+                        'codigo_municipio_destino' => '5008305',
+                        'codigo_natureza_carga' => '0001',
+                        'peso_carga' => 500,
+                        'quantidade_viagens' => 1,
+                    ],
+                ],
+            ]);
+
+        $closeResponse->assertOk()
+            ->assertJsonPath('data.status', 'ENCERRADO')
+            ->assertJsonPath('data.protocolo_antt', 'PROTOCOLO-CLOSE-123');
+
+        $showResponse = $this->withHeader('Authorization', 'Bearer '.$token['plain_text_token'])
+            ->getJson('/api/lancamento/ciot/'.$ciotNumero);
+
+        $showResponse->assertOk()
+            ->assertJsonPath('data.status', 'ENCERRADO')
+            ->assertJsonPath('data.encerramento.dados.rotas.0.codigo_municipio_origem', '5000609')
+            ->assertJsonPath('data.encerramento.dados.rotas.0.codigo_municipio_destino', '5008305')
+            ->assertJsonPath('data.encerramento.dados.rotas.0.codigo_natureza_carga', '0001')
+            ->assertJsonPath('data.encerramento.dados.rotas.0.quantidade_viagens', 1);
+    }
+
+    public function test_close_rejects_ciot_from_other_transportadora_scope(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-04-05 03:00:00', 'America/Cuiaba'));
+        $this->fakeAnttSuccessFlowWithClose();
+
+        $primeiraTransportadora = $this->createTransportadora('TRANSPORTADORA 1', '10280806000199', '12345678');
+        $segundaTransportadora = $this->createTransportadora('TRANSPORTADORA 2', '55555555000155', '87654321');
+        $this->createEstadoEIdentificadoresMunicipio();
+        $produtoUuid = $this->createProdutoCiot();
+        $this->createTiposDocumento();
+        $primeiroToken = $this->issueCiotIntegrationToken($primeiraTransportadora['uuid'], $produtoUuid);
+        $segundoToken = $this->issueCiotIntegrationToken($segundaTransportadora['uuid'], $produtoUuid);
+
+        $storeResponse = $this->withHeader('Authorization', 'Bearer '.$primeiroToken['plain_text_token'])
+            ->postJson('/api/lancamento/ciot', $this->basePayload([
+                'cpf_cnpj_emitente' => $primeiraTransportadora['cpf_cnpj'],
+            ]));
+
+        $storeResponse->assertCreated();
+
+        $response = $this->withHeader('Authorization', 'Bearer '.$segundoToken['plain_text_token'])
+            ->postJson('/api/lancamento/ciot/'.$storeResponse->json('data.ciot_numero').'/encerrar', [
+                'peso_carga_total' => 87500.55,
+            ]);
+
+        $response->assertStatus(404)
+            ->assertJsonPath('message', 'CIOT nao encontrado.');
+    }
+
+    public function test_close_rejects_already_closed_ciot(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-04-05 03:00:00', 'America/Cuiaba'));
+        $this->fakeAnttSuccessFlowWithClose();
+
+        $contractante = $this->createTransportadora('TRANSPORTADORA TOKEN', '10280806000199', '12345678');
+        $this->createEstadoEIdentificadoresMunicipio();
+        $produtoUuid = $this->createProdutoCiot();
+        $this->createTiposDocumento();
+        $token = $this->issueCiotIntegrationToken($contractante['uuid'], $produtoUuid);
+
+        $storeResponse = $this->withHeader('Authorization', 'Bearer '.$token['plain_text_token'])
+            ->postJson('/api/lancamento/ciot', $this->basePayload([
+                'cpf_cnpj_emitente' => $contractante['cpf_cnpj'],
+            ]));
+
+        $storeResponse->assertCreated();
+        $ciotNumero = $storeResponse->json('data.ciot_numero');
+
+        $this->withHeader('Authorization', 'Bearer '.$token['plain_text_token'])
+            ->postJson('/api/lancamento/ciot/'.$ciotNumero.'/encerrar', [
+                'peso_carga_total' => 87500.55,
+            ])
+            ->assertOk();
+
+        $response = $this->withHeader('Authorization', 'Bearer '.$token['plain_text_token'])
+            ->postJson('/api/lancamento/ciot/'.$ciotNumero.'/encerrar', [
+                'peso_carga_total' => 87500.55,
+            ]);
+
+        $response->assertStatus(422)
+            ->assertJsonPath('message', 'Nao e possivel encerrar CIOT ja encerrado.');
+    }
+
+    public function test_close_rejects_canceled_ciot(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-04-05 03:00:00', 'America/Cuiaba'));
+        $this->fakeAnttSuccessFlowWithCancel();
+
+        $contractante = $this->createTransportadora('TRANSPORTADORA TOKEN', '10280806000199', '12345678');
+        $this->createEstadoEIdentificadoresMunicipio();
+        $produtoUuid = $this->createProdutoCiot();
+        $this->createTiposDocumento();
+        $token = $this->issueCiotIntegrationToken($contractante['uuid'], $produtoUuid);
+
+        $storeResponse = $this->withHeader('Authorization', 'Bearer '.$token['plain_text_token'])
+            ->postJson('/api/lancamento/ciot', $this->basePayload([
+                'cpf_cnpj_emitente' => $contractante['cpf_cnpj'],
+            ]));
+
+        $storeResponse->assertCreated();
+        $ciotNumero = $storeResponse->json('data.ciot_numero');
+
+        $this->withHeader('Authorization', 'Bearer '.$token['plain_text_token'])
+            ->postJson('/api/lancamento/ciot/'.$ciotNumero.'/cancelar', [
+                'motivo' => 'Erro operacional',
+            ])
+            ->assertOk();
+
+        $response = $this->withHeader('Authorization', 'Bearer '.$token['plain_text_token'])
+            ->postJson('/api/lancamento/ciot/'.$ciotNumero.'/encerrar', [
+                'peso_carga_total' => 87500.55,
+            ]);
+
+        $response->assertStatus(422)
+            ->assertJsonPath('message', 'Nao e possivel encerrar CIOT cancelado.');
+    }
+
+    public function test_close_rejects_status_different_from_emitido(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-04-05 03:00:00', 'America/Cuiaba'));
+        $this->fakeAnttSuccessFlowWithClose();
+
+        $contractante = $this->createTransportadora('TRANSPORTADORA TOKEN', '10280806000199', '12345678');
+        $this->createEstadoEIdentificadoresMunicipio();
+        $produtoUuid = $this->createProdutoCiot();
+        $this->createTiposDocumento();
+        $token = $this->issueCiotIntegrationToken($contractante['uuid'], $produtoUuid);
+
+        $storeResponse = $this->withHeader('Authorization', 'Bearer '.$token['plain_text_token'])
+            ->postJson('/api/lancamento/ciot', $this->basePayload([
+                'cpf_cnpj_emitente' => $contractante['cpf_cnpj'],
+            ]));
+
+        $storeResponse->assertCreated();
+
+        DB::table('lancamento.lancamento_integracao')
+            ->where('lancamento_uuid', $storeResponse->json('data.lancamento_uuid'))
+            ->update([
+                'status_operacional' => 'PENDENTE',
+                'updated_at' => now(),
+            ]);
+
+        $response = $this->withHeader('Authorization', 'Bearer '.$token['plain_text_token'])
+            ->postJson('/api/lancamento/ciot/'.$storeResponse->json('data.ciot_numero').'/encerrar', [
+                'peso_carga_total' => 87500.55,
+            ]);
+
+        $response->assertStatus(422)
+            ->assertJsonPath('message', 'Status atual nao permite encerramento.');
+    }
+
+    public function test_close_rejects_tipo_um_without_peso_carga_total(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-04-05 03:00:00', 'America/Cuiaba'));
+        $this->fakeAnttSuccessFlowWithClose();
+
+        $contractante = $this->createTransportadora('TRANSPORTADORA TOKEN', '10280806000199', '12345678');
+        $this->createEstadoEIdentificadoresMunicipio();
+        $produtoUuid = $this->createProdutoCiot();
+        $this->createTiposDocumento();
+        $token = $this->issueCiotIntegrationToken($contractante['uuid'], $produtoUuid);
+
+        $storeResponse = $this->withHeader('Authorization', 'Bearer '.$token['plain_text_token'])
+            ->postJson('/api/lancamento/ciot', $this->basePayload([
+                'cpf_cnpj_emitente' => $contractante['cpf_cnpj'],
+            ]));
+
+        $storeResponse->assertCreated();
+
+        $response = $this->withHeader('Authorization', 'Bearer '.$token['plain_text_token'])
+            ->postJson('/api/lancamento/ciot/'.$storeResponse->json('data.ciot_numero').'/encerrar', []);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['peso_carga_total']);
+    }
+
+    public function test_close_rejects_tipo_um_with_rotas(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-04-05 03:00:00', 'America/Cuiaba'));
+        $this->fakeAnttSuccessFlowWithClose();
+
+        $contractante = $this->createTransportadora('TRANSPORTADORA TOKEN', '10280806000199', '12345678');
+        $this->createEstadoEIdentificadoresMunicipio();
+        $produtoUuid = $this->createProdutoCiot();
+        $this->createTiposDocumento();
+        $token = $this->issueCiotIntegrationToken($contractante['uuid'], $produtoUuid);
+
+        $storeResponse = $this->withHeader('Authorization', 'Bearer '.$token['plain_text_token'])
+            ->postJson('/api/lancamento/ciot', $this->basePayload([
+                'cpf_cnpj_emitente' => $contractante['cpf_cnpj'],
+            ]));
+
+        $storeResponse->assertCreated();
+
+        $response = $this->withHeader('Authorization', 'Bearer '.$token['plain_text_token'])
+            ->postJson('/api/lancamento/ciot/'.$storeResponse->json('data.ciot_numero').'/encerrar', [
+                'peso_carga_total' => 87500.55,
+                'rotas' => [
+                    [
+                        'codigo_municipio_origem' => '5000609',
+                        'codigo_municipio_destino' => '5008305',
+                        'codigo_natureza_carga' => '0001',
+                        'peso_carga' => 500,
+                        'quantidade_viagens' => 1,
+                    ],
+                ],
+            ]);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['rotas']);
+    }
+
+    public function test_close_rejects_tipo_tres_without_rotas(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-04-05 03:00:00', 'America/Cuiaba'));
+        $this->fakeAnttSuccessFlowWithClose();
+
+        $contractante = $this->createTransportadora('TRANSPORTADORA TOKEN', '10280806000199', '12345678');
+        $this->createEstadoEIdentificadoresMunicipio();
+        $produtoUuid = $this->createProdutoCiot();
+        $this->createTiposDocumento();
+        $token = $this->issueCiotIntegrationToken($contractante['uuid'], $produtoUuid);
+
+        $payload = $this->basePayload([
+            'tipo_viagem' => 3,
+            'data_inicio' => null,
+            'data_fim' => '2026-04-05',
+            'cpf_cnpj_emitente' => $contractante['cpf_cnpj'],
+            'destinatario' => [
+                'cpf_cnpj' => null,
+                'nome' => null,
+            ],
+            'codigo_municipio_origem' => null,
+            'codigo_municipio_destino' => null,
+            'mercadoria' => [
+                'ncm' => null,
+                'peso_carga' => null,
+                'valor' => 1000,
+            ],
+            'contratado' => [
+                'cpf_cnpj' => '33759036000102',
+                'nome' => 'FROTISTA TESTE',
+                'rntrc' => '055851544',
+                'categoria' => 'TAC',
+                'celular' => '6798400153',
+            ],
+        ]);
+
+        $storeResponse = $this->withHeader('Authorization', 'Bearer '.$token['plain_text_token'])
+            ->postJson('/api/lancamento/ciot', $payload);
+
+        $storeResponse->assertCreated();
+
+        $response = $this->withHeader('Authorization', 'Bearer '.$token['plain_text_token'])
+            ->postJson('/api/lancamento/ciot/'.$storeResponse->json('data.ciot_numero').'/encerrar', []);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['rotas']);
+    }
+
+    public function test_close_rejects_tipo_tres_with_peso_carga_total(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-04-05 03:00:00', 'America/Cuiaba'));
+        $this->fakeAnttSuccessFlowWithClose();
+
+        $contractante = $this->createTransportadora('TRANSPORTADORA TOKEN', '10280806000199', '12345678');
+        $this->createEstadoEIdentificadoresMunicipio();
+        $produtoUuid = $this->createProdutoCiot();
+        $this->createTiposDocumento();
+        $token = $this->issueCiotIntegrationToken($contractante['uuid'], $produtoUuid);
+
+        $payload = $this->basePayload([
+            'tipo_viagem' => 3,
+            'data_inicio' => null,
+            'data_fim' => '2026-04-05',
+            'cpf_cnpj_emitente' => $contractante['cpf_cnpj'],
+            'destinatario' => [
+                'cpf_cnpj' => null,
+                'nome' => null,
+            ],
+            'codigo_municipio_origem' => null,
+            'codigo_municipio_destino' => null,
+            'mercadoria' => [
+                'ncm' => null,
+                'peso_carga' => null,
+                'valor' => 1000,
+            ],
+            'contratado' => [
+                'cpf_cnpj' => '33759036000102',
+                'nome' => 'FROTISTA TESTE',
+                'rntrc' => '055851544',
+                'categoria' => 'TAC',
+                'celular' => '6798400153',
+            ],
+        ]);
+
+        $storeResponse = $this->withHeader('Authorization', 'Bearer '.$token['plain_text_token'])
+            ->postJson('/api/lancamento/ciot', $payload);
+
+        $storeResponse->assertCreated();
+
+        $response = $this->withHeader('Authorization', 'Bearer '.$token['plain_text_token'])
+            ->postJson('/api/lancamento/ciot/'.$storeResponse->json('data.ciot_numero').'/encerrar', [
+                'peso_carga_total' => 87500.55,
+                'rotas' => [
+                    [
+                        'codigo_municipio_origem' => '5000609',
+                        'codigo_municipio_destino' => '5008305',
+                        'codigo_natureza_carga' => '0001',
+                        'peso_carga' => 500,
+                        'quantidade_viagens' => 1,
+                    ],
+                ],
+            ]);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['peso_carga_total']);
+    }
+
+    public function test_close_rejects_tipo_tres_with_unknown_city(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-04-05 03:00:00', 'America/Cuiaba'));
+        $this->fakeAnttSuccessFlowWithClose();
+
+        $contractante = $this->createTransportadora('TRANSPORTADORA TOKEN', '10280806000199', '12345678');
+        $this->createEstadoEIdentificadoresMunicipio();
+        $produtoUuid = $this->createProdutoCiot();
+        $this->createTiposDocumento();
+        $token = $this->issueCiotIntegrationToken($contractante['uuid'], $produtoUuid);
+
+        $payload = $this->basePayload([
+            'tipo_viagem' => 3,
+            'data_inicio' => null,
+            'data_fim' => '2026-04-05',
+            'cpf_cnpj_emitente' => $contractante['cpf_cnpj'],
+            'destinatario' => [
+                'cpf_cnpj' => null,
+                'nome' => null,
+            ],
+            'codigo_municipio_origem' => null,
+            'codigo_municipio_destino' => null,
+            'mercadoria' => [
+                'ncm' => null,
+                'peso_carga' => null,
+                'valor' => 1000,
+            ],
+            'contratado' => [
+                'cpf_cnpj' => '33759036000102',
+                'nome' => 'FROTISTA TESTE',
+                'rntrc' => '055851544',
+                'categoria' => 'TAC',
+                'celular' => '6798400153',
+            ],
+        ]);
+
+        $storeResponse = $this->withHeader('Authorization', 'Bearer '.$token['plain_text_token'])
+            ->postJson('/api/lancamento/ciot', $payload);
+
+        $storeResponse->assertCreated();
+
+        $response = $this->withHeader('Authorization', 'Bearer '.$token['plain_text_token'])
+            ->postJson('/api/lancamento/ciot/'.$storeResponse->json('data.ciot_numero').'/encerrar', [
+                'rotas' => [
+                    [
+                        'codigo_municipio_origem' => '5000609',
+                        'codigo_municipio_destino' => '9999999',
+                        'codigo_natureza_carga' => '0001',
+                        'peso_carga' => 500,
+                        'quantidade_viagens' => 1,
+                    ],
+                ],
+            ]);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['rotas.0.codigo_municipio_destino']);
+    }
+
+    public function test_close_does_not_change_local_state_when_antt_returns_business_error(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-04-05 03:00:00', 'America/Cuiaba'));
+        $this->fakeAnttSuccessFlow();
+
+        $contractante = $this->createTransportadora('TRANSPORTADORA TOKEN', '10280806000199', '12345678');
+        $this->createEstadoEIdentificadoresMunicipio();
+        $produtoUuid = $this->createProdutoCiot();
+        $this->createTiposDocumento();
+        $token = $this->issueCiotIntegrationToken($contractante['uuid'], $produtoUuid);
+
+        $storeResponse = $this->withHeader('Authorization', 'Bearer '.$token['plain_text_token'])
+            ->postJson('/api/lancamento/ciot', $this->basePayload([
+                'cpf_cnpj_emitente' => $contractante['cpf_cnpj'],
+            ]));
+
+        $storeResponse->assertCreated();
+        $lancamentoUuid = $storeResponse->json('data.lancamento_uuid');
+
+        $this->fakeAnttCloseError();
+
+        $response = $this->withHeader('Authorization', 'Bearer '.$token['plain_text_token'])
+            ->postJson('/api/lancamento/ciot/'.$storeResponse->json('data.ciot_numero').'/encerrar', [
+                'peso_carga_total' => 87500.55,
+            ]);
+
+        $response->assertStatus(422)
+            ->assertJsonPath('message', 'Erro no encerramento ANTT.');
+
+        $this->assertDatabaseHas('lancamento.lancamento_integracao', [
+            'lancamento_uuid' => $lancamentoUuid,
+            'status_operacional' => 'EMITIDO',
+            'protocolo_antt_encerramento' => null,
+            'encerrado_em' => null,
+        ]);
+    }
+
     public function test_store_rejects_sanctum_user_for_external_only_flow(): void
     {
         $user = $this->createUser('externo-only@example.com');
@@ -1700,6 +2238,41 @@ class CiotControllerTest extends TestCase
             'https://antt.test/CancelamentoOperacaoTransporte' => Http::response([
                 'CodigoResposta' => '301',
                 'Mensagem' => 'Erro no cancelamento ANTT.',
+            ], 200),
+        ]);
+    }
+
+    private function fakeAnttSuccessFlowWithClose(): void
+    {
+        Http::fake([
+            'https://antt.test/ConsultarSituacaoTransportador' => Http::response([
+                'CodigoResposta' => '111',
+                'Mensagem' => 'Transportador validado.',
+            ], 200),
+            'https://antt.test/ConsultarFrotaTransportador' => Http::response([
+                'CodigoResposta' => '111',
+                'Mensagem' => 'Frota validada.',
+            ], 200),
+            'https://antt.test/DeclaracaoOperacaoTransporte' => Http::response([
+                'CodigoResposta' => '110',
+                'CodigoVerificador' => '4321',
+                'Protocolo' => 'PROTOCOLO-123',
+                'Mensagem' => 'Declaracao realizada com sucesso.',
+            ], 200),
+            'https://antt.test/EncerramentoOperacaoTransporte' => Http::response([
+                'CodigoResposta' => '110',
+                'Protocolo' => 'PROTOCOLO-CLOSE-123',
+                'Mensagem' => 'Encerramento realizado com sucesso.',
+            ], 200),
+        ]);
+    }
+
+    private function fakeAnttCloseError(): void
+    {
+        Http::fake([
+            'https://antt.test/EncerramentoOperacaoTransporte' => Http::response([
+                'CodigoResposta' => '301',
+                'Mensagem' => 'Erro no encerramento ANTT.',
             ], 200),
         ]);
     }

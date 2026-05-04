@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "6c8b39d7-9152-4f64-87d0-5b2d7b2a7c41",
     "name": "Lancamento CIOT",
-    "description": "Collection do fluxo atual de integracao CIOT: helpers autenticados com Sanctum, gestao de token central, emissao, consulta e cancelamento externo.",
+    "description": "Collection do fluxo atual de integracao CIOT: helpers autenticados com Sanctum, gestao de token central, emissao, consulta, cancelamento e encerramento externo.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -494,6 +494,116 @@
             },
             "description": "Use depois de emitir e consultar um CIOT. O motivo e obrigatorio."
           }
+        },
+        {
+          "name": "Encerrar CIOT Tipo 1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "const data = json.data || {};",
+                  "if (data.ciot_numero) pm.collectionVariables.set('ciot_numero', data.ciot_numero);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{integracao_access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"peso_carga_total\": {{ciot_close_peso_carga_total}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url_api}}/lancamento/ciot/{{ciot_numero}}/encerrar",
+              "host": [
+                "{{url_api}}"
+              ],
+              "path": [
+                "lancamento",
+                "ciot",
+                "{{ciot_numero}}",
+                "encerrar"
+              ]
+            },
+            "description": "Use para encerrar CIOT tipo 1 com peso final total."
+          }
+        },
+        {
+          "name": "Encerrar CIOT Tipo 3",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "const data = json.data || {};",
+                  "if (data.ciot_numero) pm.collectionVariables.set('ciot_numero', data.ciot_numero);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{integracao_access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rotas\": [\n    {\n      \"codigo_municipio_origem\": \"{{ciot_close_rota_origem}}\",\n      \"codigo_municipio_destino\": \"{{ciot_close_rota_destino}}\",\n      \"codigo_natureza_carga\": \"{{ciot_close_codigo_natureza}}\",\n      \"peso_carga\": {{ciot_close_rota_peso}},\n      \"quantidade_viagens\": {{ciot_close_quantidade_viagens}}\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url_api}}/lancamento/ciot/{{ciot_numero}}/encerrar",
+              "host": [
+                "{{url_api}}"
+              ],
+              "path": [
+                "lancamento",
+                "ciot",
+                "{{ciot_numero}}",
+                "encerrar"
+              ]
+            },
+            "description": "Use para encerrar CIOT tipo 3 com rotas finais."
+          }
         }
       ]
     }
@@ -566,6 +676,30 @@
     {
       "key": "ciot_cancel_motivo",
       "value": "Erro operacional"
+    },
+    {
+      "key": "ciot_close_peso_carga_total",
+      "value": "87500.55"
+    },
+    {
+      "key": "ciot_close_rota_origem",
+      "value": "5000609"
+    },
+    {
+      "key": "ciot_close_rota_destino",
+      "value": "5008305"
+    },
+    {
+      "key": "ciot_close_codigo_natureza",
+      "value": "0001"
+    },
+    {
+      "key": "ciot_close_rota_peso",
+      "value": "500"
+    },
+    {
+      "key": "ciot_close_quantidade_viagens",
+      "value": "1"
     },
     {
       "key": "lancamento_uuid",

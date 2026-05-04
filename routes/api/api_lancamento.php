@@ -14,6 +14,8 @@ Route::prefix('lancamento')->group(function () {
         ->middleware('integracao.access:CIOT,lancamento.ciot.read');
     Route::post('ciot/{ciot_numero}/cancelar', [CiotController::class, 'cancel'])
         ->middleware('integracao.access:CIOT,lancamento.ciot.cancel');
+    Route::post('ciot/{ciot_numero}/encerrar', [CiotController::class, 'close'])
+        ->middleware('integracao.access:CIOT,lancamento.ciot.close');
 
     Route::middleware('auth:sanctum')->group(function () {
         Route::get('health', [LancamentoModuleController::class, 'health']);

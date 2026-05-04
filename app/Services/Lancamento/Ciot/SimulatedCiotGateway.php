@@ -47,4 +47,17 @@ class SimulatedCiotGateway implements CiotGatewayInterface
             ],
         ];
     }
+
+    public function encerrar(string $ciotNumero, int $tipoViagem, array $payload): array
+    {
+        return [
+            'protocolo_antt' => null,
+            'payload_resposta' => [
+                'numero' => $ciotNumero,
+                'tipo_viagem' => $tipoViagem,
+                'dados' => $payload,
+                'status' => 'ENCERRADO',
+            ],
+        ];
+    }
 }

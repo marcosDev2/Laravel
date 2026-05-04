@@ -87,6 +87,35 @@ class AnttPayloadMapper
     }
 
     /**
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>
+     */
+    public function mapEncerramentoOperacaoTransporte(string $ciotNumero, int $tipoViagem, array $payload): array
+    {
+        $base = [
+            'CodigoIdentificacaoOperacao' => trim($ciotNumero),
+        ];
+
+        if ($tipoViagem === 3) {
+            $base['Rotas'] = array_values(array_map(function (array $rota): array {
+                return [
+                    'CodigoMunicipioOrigem' => $this->normalizeMunicipioCodigo($rota['codigo_municipio_origem'] ?? null),
+                    'CodigoMunicipioDestino' => $this->normalizeMunicipioCodigo($rota['codigo_municipio_destino'] ?? null),
+                    'CodigoNaturezaCarga' => $this->normalizeNaturezaCarga($rota['codigo_natureza_carga'] ?? null),
+                    'PesoCarga' => $this->normalizeWeight($rota['peso_carga'] ?? null),
+                    'QuantidadeViagens' => $this->normalizeInteger($rota['quantidade_viagens'] ?? null),
+                ];
+            }, $payload['rotas'] ?? []));
+
+            return $base;
+        }
+
+        $base['PesoCargaTotal'] = $this->normalizeWeight($payload['peso_carga_total'] ?? null);
+
+        return $base;
+    }
+
+    /**
      * @return array<int, array{Placa:string,RNTRC:?string}>
      */
     private function mapVeiculos(CiotRequestData $data): array
@@ -133,5 +162,24 @@ class AnttPayloadMapper
     private function normalizeMoney(mixed $value): ?float
     {
         return is_numeric($value) ? round((float) $value, 2) : null;
+    }
+
+    private function normalizeMunicipioCodigo(mixed $value): ?string
+    {
+        $digits = preg_replace('/\D/', '', (string) $value);
+
+        return $digits !== '' ? $digits : null;
+    }
+
+    private function normalizeNaturezaCarga(mixed $value): ?string
+    {
+        $normalized = strtoupper(trim((string) $value));
+
+        return $normalized !== '' ? substr($normalized, 0, 8) : null;
+    }
+
+    private function normalizeInteger(mixed $value): ?int
+    {
+        return is_numeric($value) ? (int) $value : null;
     }
 }

@@ -28,6 +28,8 @@ class IntegracaoAcessoAuthenticate
 
     public function handle(Request $request, Closure $next, string $produtoCodigo, string $ability): Response
     {
+        $this->integrationAuditContext->reset();
+
         $user = Auth::guard('sanctum')->user() ?? Auth::user();
 
         $this->auditLogger->logRequestEntry(

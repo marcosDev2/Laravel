@@ -149,6 +149,9 @@ class CiotRepository
                 'integracao.motivo_cancelamento',
                 'integracao.protocolo_antt_cancelamento',
                 'integracao.cancelado_em',
+                'integracao.protocolo_antt_encerramento',
+                'integracao.dados_encerramento',
+                'integracao.encerrado_em',
                 'beneficiario.tipo_beneficiario',
                 'saldo.valor_total_frete',
                 'saldo.valor_total',
@@ -169,6 +172,9 @@ class CiotRepository
                 'integracao.motivo_cancelamento',
                 'integracao.protocolo_antt_cancelamento',
                 'integracao.cancelado_em',
+                'integracao.protocolo_antt_encerramento',
+                'integracao.dados_encerramento',
+                'integracao.encerrado_em',
                 'documento.tipo',
                 'documento.numero',
                 'documento.serie',
@@ -224,12 +230,23 @@ class CiotRepository
 
         $cancelamentoData = $base->cancelado_em ?? $base->data_cancelamento;
         $cancelamento = null;
+        $encerramentoData = $base->encerrado_em;
+        $encerramentoDados = $this->decodeJsonColumn($base->dados_encerramento);
+        $encerramento = null;
 
         if ($base->motivo_cancelamento !== null || $base->protocolo_antt_cancelamento !== null || $cancelamentoData !== null) {
             $cancelamento = [
                 'motivo' => $base->motivo_cancelamento,
                 'protocolo_antt' => $base->protocolo_antt_cancelamento,
                 'data' => $cancelamentoData,
+            ];
+        }
+
+        if ($base->protocolo_antt_encerramento !== null || $encerramentoData !== null || $encerramentoDados !== null) {
+            $encerramento = [
+                'protocolo_antt' => $base->protocolo_antt_encerramento,
+                'data' => $encerramentoData,
+                'dados' => $encerramentoDados,
             ];
         }
 
@@ -259,8 +276,10 @@ class CiotRepository
                 'fim_previsto' => $base->data_fim_previsto,
                 'fim_efetivo' => $base->data_fim_efetivo,
                 'cancelamento' => $cancelamentoData,
+                'encerramento' => $encerramentoData,
             ],
             'cancelamento' => $cancelamento,
+            'encerramento' => $encerramento,
             'pagamento' => [
                 'tipo_beneficiario' => $base->tipo_beneficiario,
                 'valor_total_frete' => $base->valor_total_frete,
@@ -323,6 +342,44 @@ class CiotRepository
     }
 
     /**
+     * @return array{lancamento_uuid:string,ciot_numero:string,status:string,tipo_viagem:int}|null
+     */
+    public function findForCloseByCiotNumero(string $ciotNumero, string $contratanteTransportadoraUuid): ?array
+    {
+        $row = DB::table('lancamento.lancamento_detalhado_documentos as ciot')
+            ->join('lancamento.lancamento_detalhado_contratante as contratante', 'contratante.lancamento_uuid', '=', 'ciot.lancamento_uuid')
+            ->join('lancamento.lancamento_integracao as integracao', 'integracao.lancamento_uuid', '=', 'ciot.lancamento_uuid')
+            ->leftJoin('lancamento.lancamento_item as item', 'item.lancamento_uuid', '=', 'ciot.lancamento_uuid')
+            ->where('ciot.tipo_referencia', 'CIOT')
+            ->where('ciot.numero', $ciotNumero)
+            ->where('contratante.pessoa_uuid_transportadora', $contratanteTransportadoraUuid)
+            ->select([
+                'ciot.lancamento_uuid',
+                'ciot.numero as ciot_numero',
+                DB::raw("COALESCE(NULLIF(integracao.payload_entrada_json #>> '{tipo_viagem}', ''), '0') as tipo_viagem"),
+                DB::raw("COALESCE(integracao.status_operacional, CASE WHEN MAX(CASE WHEN item.lancamento_status = 'C' THEN 1 ELSE 0 END) = 1 THEN 'CANCELADO' ELSE 'EMITIDO' END) as status_operacional"),
+            ])
+            ->groupBy([
+                'ciot.lancamento_uuid',
+                'ciot.numero',
+                'integracao.payload_entrada_json',
+                'integracao.status_operacional',
+            ])
+            ->first();
+
+        if ($row === null) {
+            return null;
+        }
+
+        return [
+            'lancamento_uuid' => (string) $row->lancamento_uuid,
+            'ciot_numero' => (string) $row->ciot_numero,
+            'status' => (string) $row->status_operacional,
+            'tipo_viagem' => (int) $row->tipo_viagem,
+        ];
+    }
+
+    /**
      * @param  array<string, mixed>  $respostaAnttCancelamento
      */
     public function markCiotAsCanceled(
@@ -347,6 +404,29 @@ class CiotRepository
             ->where('lancamento_uuid', $lancamentoUuid)
             ->update([
                 'cancelamento' => $canceladoEm,
+                'updated_at' => now(),
+            ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $dadosEncerramento
+     * @param  array<string, mixed>  $respostaAnttEncerramento
+     */
+    public function markCiotAsClosed(
+        string $lancamentoUuid,
+        array $dadosEncerramento,
+        ?string $protocoloAnttEncerramento,
+        array $respostaAnttEncerramento,
+        CarbonInterface $encerradoEm,
+    ): void {
+        DB::table('lancamento.lancamento_integracao')
+            ->where('lancamento_uuid', $lancamentoUuid)
+            ->update([
+                'status_operacional' => 'ENCERRADO',
+                'protocolo_antt_encerramento' => $protocoloAnttEncerramento,
+                'dados_encerramento' => json_encode($dadosEncerramento, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                'resposta_antt_encerramento' => json_encode($respostaAnttEncerramento, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                'encerrado_em' => $encerradoEm,
                 'updated_at' => now(),
             ]);
     }
@@ -544,5 +624,23 @@ class CiotRepository
         }
 
         return $result;
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function decodeJsonColumn(mixed $value): ?array
+    {
+        if (is_array($value)) {
+            return $value;
+        }
+
+        if (! is_string($value) || trim($value) === '') {
+            return null;
+        }
+
+        $decoded = json_decode($value, true);
+
+        return is_array($decoded) ? $decoded : null;
     }
 }
