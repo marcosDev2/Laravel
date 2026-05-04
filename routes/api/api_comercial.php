@@ -50,8 +50,12 @@ Route::middleware('auth:sanctum')->prefix('comercial')->group(function () {
     Route::put('pipelines/{uuid}/socios', [PessoaSocioController::class, 'upsert']);
     Route::get('socios/{socio_uuid}/documentos', [SocioDocumentoController::class, 'index']);
     Route::put('socios/{socio_uuid}/documentos', [SocioDocumentoController::class, 'upsert']);
+    Route::get('socios/{socio_uuid}/documentos/{documento_uuid}/visualizar', [SocioDocumentoController::class, 'visualizar']);
+    Route::get('socios/{socio_uuid}/documentos/{documento_uuid}/download', [SocioDocumentoController::class, 'download']);
 
     Route::get('pipelines/pessoa', [PipelineController::class, 'pessoas']);
+    Route::get('pipelines/cadastradas', [PipelineController::class, 'cadastradas']);
+    Route::post('pipelines/emissao-direta', [PipelineController::class, 'storeEmissaoDireta']);
     Route::get('pipelines/{uuid}/transacoes-funil', [PipelineController::class, 'transacoesFunil']);
     Route::get('pipelines/{uuid}/logs', [PipelineController::class, 'logs']);
     Route::get('pipelines/{uuid}/documentos', [PipelineController::class, 'documentos']);

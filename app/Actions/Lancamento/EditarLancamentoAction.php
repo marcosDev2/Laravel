@@ -8,6 +8,7 @@ use App\Repositories\Faturamento\ConferenciaLogRepository;
 use App\Repositories\Lancamento\LancamentoItemRepository;
 use App\Repositories\Lancamento\LancamentoRepository;
 use App\Services\Arquivos\ArquivoStorageService;
+use App\Services\Lancamento\LancamentoItemLiberadoService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -22,6 +23,7 @@ class EditarLancamentoAction
         private readonly ValidarEdicaoLancamentoPadraoAction $validator,
         private readonly ConferenciaLogRepository $logRepository,
         private readonly ArquivoStorageService $arquivoStorageService,
+        private readonly LancamentoItemLiberadoService $lancamentoItemLiberadoService,
     ) {
     }
 
@@ -42,9 +44,11 @@ class EditarLancamentoAction
 
         $storedFiles = [];
         $pesoChegada = $this->resolvePesoChegada($lancamento, $payload);
+        $liberado = $this->lancamentoItemLiberadoService->isLiberado($payload['tipo_documento_uuid']);
 
         $itemUpdate = [
             'tipo_documento_uuid' => $payload['tipo_documento_uuid'],
+            'liberado' => $liberado,
             'peso_chegada' => $pesoChegada,
             'valor' => $payload['valor'],
             'lancamento_status' => LancamentoStatus::LANCADO->value,
@@ -62,6 +66,7 @@ class EditarLancamentoAction
         $changes = [
             'numero_doc' => ['before' => $lancamento->numero_doc, 'after' => $payload['numero_doc']],
             'tipo_documento_uuid' => ['before' => $lancamento->tipo_documento_uuid, 'after' => $payload['tipo_documento_uuid']],
+            'liberado' => ['before' => (bool) $lancamento->liberado, 'after' => $liberado],
             'peso_chegada' => ['before' => $lancamento->peso_chegada, 'after' => $pesoChegada],
             'valor' => ['before' => $lancamento->valor, 'after' => $payload['valor']],
             'lancamento_status' => ['before' => $lancamento->lancamento_status, 'after' => LancamentoStatus::LANCADO->value],

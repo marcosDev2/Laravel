@@ -22,6 +22,7 @@ class LancamentoItemRepository
                 'fatura_transportadora_uuid',
                 'motivo_reprovacao_uuid',
                 'conferido',
+                'liberado',
                 'data_aprovacao',
             ])
             ->where('uuid', $uuid)
@@ -34,6 +35,18 @@ class LancamentoItemRepository
             ->where('uuid', $uuid)
             ->whereIn('lancamento_status', $allowedStatus)
             ->update($data);
+    }
+
+    public function cancelByLancamentoUuidAndStatus(string $lancamentoUuid, array $allowedStatus): int
+    {
+        return LancamentoItem::query()
+            ->where('lancamento_uuid', $lancamentoUuid)
+            ->whereIn('lancamento_status', $allowedStatus)
+            ->update([
+                'lancamento_status' => 'C',
+                'data_aprovacao' => null,
+                'updated_at' => now(),
+            ]);
     }
 
     public function findForPostoEdicaoByUuid(string $uuid, string $postoPessoaUuid): ?object
@@ -51,6 +64,7 @@ class LancamentoItemRepository
                 'ps.codigo as produto_codigo',
                 'li.transportadora_uuid',
                 'li.tipo_documento_uuid',
+                'li.liberado',
                 'li.peso_chegada',
                 'li.valor',
                 'li.data',
@@ -81,5 +95,15 @@ class LancamentoItemRepository
     public function createItem(array $data): LancamentoItem
     {
         return LancamentoItem::create($data);
+    }
+
+    public function updateLiberadoByTipoDocumentoUuid(string $tipoDocumentoUuid, bool $liberado): int
+    {
+        return LancamentoItem::query()
+            ->where('tipo_documento_uuid', $tipoDocumentoUuid)
+            ->update([
+                'liberado' => $liberado,
+                'updated_at' => now(),
+            ]);
     }
 }

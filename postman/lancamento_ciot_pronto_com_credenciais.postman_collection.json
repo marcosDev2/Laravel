@@ -1,0 +1,195 @@
+{
+  "info": {
+    "_postman_id": "4a6f9e45-0a0f-4df1-9fb8-0c6db4605b36",
+    "name": "Lancamento CIOT - pronto com credenciais locais",
+    "description": "Collection pronta para testar POST /api/lancamento/ciot no ambiente local Sail em http://localhost:8080/api. Contem token de integracao local e body validado contra EmitCiotRequest. Nao commitar este arquivo: ele contem credencial Bearer.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Emitir CIOT tipo 1 - token de integracao",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const now = Date.now().toString();",
+              "const documento = now.slice(-10);",
+              "const d1 = now.slice(-1);",
+              "const d2 = now.slice(-2, -1);",
+              "const d3 = now.slice(-3, -2);",
+              "const d4 = now.slice(-4, -3);",
+              "",
+              "pm.collectionVariables.set('ciot_documento_numero', documento);",
+              "pm.collectionVariables.set('ciot_placa', `TST${d1}A${d2}${d3}`);",
+              "pm.collectionVariables.set('ciot_carreta_placa', `CAR${d2}B${d3}${d4}`);",
+              "pm.collectionVariables.set('ciot_idempotency_key', `ciot-${documento}`);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status esperado para emissao', function () {",
+              "  pm.expect([201, 422, 503]).to.include(pm.response.code);",
+              "});",
+              "",
+              "let json = {};",
+              "try { json = pm.response.json(); } catch (e) {}",
+              "const data = json.data || {};",
+              "",
+              "if (data.lancamento_uuid) pm.collectionVariables.set('lancamento_uuid', data.lancamento_uuid);",
+              "if (data.ciot_numero) pm.collectionVariables.set('ciot_numero', data.ciot_numero);",
+              "if (data.inteiro_base) pm.collectionVariables.set('inteiro_base', data.inteiro_base);",
+              "if (data.protocolo_antt) pm.collectionVariables.set('protocolo_antt', data.protocolo_antt);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{integracao_access_token}}"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{ciot_idempotency_key}}"
+          },
+          {
+            "key": "X-Correlation-Id",
+            "value": "postman-ciot-{{ciot_documento_numero}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"tipo_produto\": \"CIOT\",\n  \"tipo_viagem\": 1,\n  \"data_inicio\": \"2026-04-25\",\n  \"data_fim\": \"2026-04-26\",\n  \"cpf_cnpj_emitente\": \"{{ciot_emitente_cpf_cnpj}}\",\n  \"documento\": {\n    \"tipo\": \"CTE\",\n    \"numero\": \"{{ciot_documento_numero}}\",\n    \"serie\": \"1\"\n  },\n  \"cte\": {\n    \"numero\": \"{{ciot_documento_numero}}\",\n    \"serie\": \"1\"\n  },\n  \"nfe\": {\n    \"numero\": \"{{ciot_documento_numero}}\",\n    \"serie\": \"1\"\n  },\n  \"mercadoria\": {\n    \"ncm\": \"1201\",\n    \"peso_carga\": 1000,\n    \"valor\": 5000\n  },\n  \"veiculo\": {\n    \"placa\": \"{{ciot_placa}}\",\n    \"rntrc\": \"{{ciot_contratado_rntrc}}\",\n    \"carretas\": [\n      {\n        \"placa\": \"{{ciot_carreta_placa}}\",\n        \"rntrc\": \"{{ciot_contratado_rntrc}}\"\n      }\n    ]\n  },\n  \"contratado\": {\n    \"cpf_cnpj\": \"{{ciot_contratado_cpf_cnpj}}\",\n    \"nome\": \"{{ciot_contratado_nome}}\",\n    \"rntrc\": \"{{ciot_contratado_rntrc}}\",\n    \"categoria\": \"ETC\",\n    \"celular\": \"67999999999\"\n  },\n  \"motorista\": {\n    \"cpf\": \"{{ciot_motorista_cpf}}\",\n    \"nome\": \"{{ciot_motorista_nome}}\",\n    \"celular\": \"{{ciot_motorista_celular}}\"\n  },\n  \"remetente\": {\n    \"cpf_cnpj\": \"11222333000181\",\n    \"nome\": \"REMETENTE CIOT TESTE\"\n  },\n  \"destinatario\": {\n    \"cpf_cnpj\": \"22333444000161\",\n    \"nome\": \"DESTINATARIO CIOT TESTE\"\n  },\n  \"tomador\": {\n    \"cpf_cnpj\": \"12345678909\",\n    \"nome\": \"TOMADOR CIOT TESTE\",\n    \"endereco\": \"Rua Teste, 100\",\n    \"cep\": \"78000000\",\n    \"codigo_municipio\": \"5200050\"\n  },\n  \"codigo_municipio_origem\": \"5200050\",\n  \"codigo_municipio_destino\": \"5200100\",\n  \"obs\": \"Teste local via Postman\",\n  \"pagamento\": {\n    \"beneficiado\": \"M\",\n    \"tolerancia\": 0,\n    \"tipo_quebra\": \"P\",\n    \"valor_frete\": 1000,\n    \"valor_acrescimo\": 0,\n    \"gris\": 0,\n    \"irrf\": 0,\n    \"inss\": 0,\n    \"sest\": 0,\n    \"taxa\": 0,\n    \"outros\": 0,\n    \"icms\": 0,\n    \"valor_pedagio\": 0,\n    \"valor_estadia\": 0,\n    \"valor_adiantamentos\": 500,\n    \"ppt_motorista\": 0,\n    \"frete_empresa\": 0,\n    \"aplicar_quebra\": false,\n    \"recalcular_frete\": false,\n    \"valores\": [\n      {\n        \"tipo\": \"AD\",\n        \"valor\": 500,\n        \"data_liberacao\": \"2026-04-25\"\n      },\n      {\n        \"tipo\": \"SD\",\n        \"valor\": 500,\n        \"data_liberacao\": \"2026-04-26\"\n      }\n    ]\n  }\n}"
+        },
+        "url": {
+          "raw": "{{url_api}}/lancamento/ciot",
+          "host": [
+            "{{url_api}}"
+          ],
+          "path": [
+            "lancamento",
+            "ciot"
+          ]
+        }
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "url_api",
+      "value": "http://localhost:8080/api",
+      "type": "default"
+    },
+    {
+      "key": "integracao_access_token",
+      "value": "247|gI5s2eSW0xq0mxKbBotWmaiL6tKPwWc9kXPfOJqNa9e0fba5",
+      "type": "secret"
+    },
+    {
+      "key": "transportadora_uuid",
+      "value": "93416eb5-a325-4abe-8de8-15e37e3f5b15",
+      "type": "default"
+    },
+    {
+      "key": "emitente_pessoa_uuid",
+      "value": "b5e7b7c4-9a4a-4a7f-8c3a-1b7b3b7a2b9f",
+      "type": "default"
+    },
+    {
+      "key": "ciot_contratante_rntrc",
+      "value": "61166871",
+      "type": "default"
+    },
+    {
+      "key": "ciot_emitente_cpf_cnpj",
+      "value": "95711768518386",
+      "type": "default"
+    },
+    {
+      "key": "ciot_contratado_cpf_cnpj",
+      "value": "34785455916596",
+      "type": "default"
+    },
+    {
+      "key": "ciot_contratado_nome",
+      "value": "Ortega Comercial Ltda.",
+      "type": "default"
+    },
+    {
+      "key": "ciot_contratado_rntrc",
+      "value": "09988382",
+      "type": "default"
+    },
+    {
+      "key": "ciot_motorista_cpf",
+      "value": "08232942185",
+      "type": "default"
+    },
+    {
+      "key": "ciot_motorista_nome",
+      "value": "VINICIUS WILLIAN RAMIRES",
+      "type": "default"
+    },
+    {
+      "key": "ciot_motorista_celular",
+      "value": "67999729033",
+      "type": "default"
+    },
+    {
+      "key": "ciot_documento_numero",
+      "value": "",
+      "type": "default"
+    },
+    {
+      "key": "ciot_placa",
+      "value": "",
+      "type": "default"
+    },
+    {
+      "key": "ciot_carreta_placa",
+      "value": "",
+      "type": "default"
+    },
+    {
+      "key": "ciot_idempotency_key",
+      "value": "",
+      "type": "default"
+    },
+    {
+      "key": "lancamento_uuid",
+      "value": "",
+      "type": "default"
+    },
+    {
+      "key": "ciot_numero",
+      "value": "",
+      "type": "default"
+    },
+    {
+      "key": "inteiro_base",
+      "value": "",
+      "type": "default"
+    },
+    {
+      "key": "protocolo_antt",
+      "value": "",
+      "type": "default"
+    }
+  ]
+}

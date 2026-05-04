@@ -2,11 +2,14 @@
 
 namespace App\Actions\Auth\MobileRegisterInit;
 
+use App\Actions\Auth\MobileRegisterInit\Concerns\FormatsMobileRegisterDocument;
 use App\Models\Auth\MobileRegisterProfile;
 use App\Repositories\Auth\MobileRegisterRepository;
 
 class ShowMobileRegisterUserAction
 {
+    use FormatsMobileRegisterDocument;
+
     public function __construct(
         private readonly MobileRegisterRepository $repository,
     ) {
@@ -37,20 +40,7 @@ class ShowMobileRegisterUserAction
             'documentos' => $profile->documents
                 ->sortByDesc('created_at')
                 ->values()
-                ->map(fn ($document) => [
-                    'uuid' => $document->uuid,
-                    'requirement_uuid' => $document->requirement_uuid,
-                    'chave' => $document->chave,
-                    'nome' => $document->nome,
-                    'original_name' => $document->original_name,
-                    'disk' => $document->disk,
-                    'path' => $document->path,
-                    'mime' => $document->mime,
-                    'size' => $document->size,
-                    'uploaded_by_uuid' => $document->uploaded_by_uuid,
-                    'uploaded_by_role' => $document->uploaded_by_role,
-                    'created_at' => $document->created_at?->toISOString(),
-                ])
+                ->map(fn ($document) => $this->formatDocumentForProfile($document, $profile->uuid))
                 ->all(),
             'historico' => $profile->submissions
                 ->sortByDesc('created_at')

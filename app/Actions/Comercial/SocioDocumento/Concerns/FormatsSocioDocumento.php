@@ -23,7 +23,7 @@ trait FormatsSocioDocumento
                     'pf_pj' => $socio->pessoa?->pf_pj,
                 ],
                 'documentos' => collect(SocioDocumentoTipoCatalog::all())
-                    ->map(function (string $nome, string $tipo) use ($documentosPorTipo): array {
+                    ->map(function (string $nome, string $tipo) use ($documentosPorTipo, $socio): array {
                         /** @var SocioDocumento|null $documento */
                         $documento = $documentosPorTipo->get($tipo);
 
@@ -33,6 +33,16 @@ trait FormatsSocioDocumento
                             'arquivo' => $documento ? [
                                 'uuid' => $documento->uuid,
                                 'nome_original' => $documento->nome_original,
+                                'visualizar_url' => url(sprintf(
+                                    '/api/comercial/socios/%s/documentos/%s/visualizar',
+                                    $socio->pessoa_uuid,
+                                    $documento->uuid
+                                )),
+                                'download_url' => url(sprintf(
+                                    '/api/comercial/socios/%s/documentos/%s/download',
+                                    $socio->pessoa_uuid,
+                                    $documento->uuid
+                                )),
                                 'created_at' => $documento->created_at?->toISOString(),
                             ] : null,
                         ];

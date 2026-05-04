@@ -153,6 +153,12 @@ class ListConferenciaAction
                 'total_valor_documentos_reprovados' => $this->formatMoney($totalReprovado),
             ],
             'meta' => $this->meta($paginator),
+            'links' => [
+                'first' => $paginator->url(1),
+                'last' => $paginator->url($paginator->lastPage()),
+                'prev' => $paginator->previousPageUrl(),
+                'next' => $paginator->nextPageUrl(),
+            ],
         ];
     }
 

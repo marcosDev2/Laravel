@@ -95,6 +95,37 @@ class PessoaCrudTest extends TestCase
             ->assertJsonPath('data.0.emails.0.email', 'joao@example.com');
     }
 
+    public function test_shared_index_returns_razao_social_for_pessoa_juridica(): void
+    {
+        $uuid = (string) Str::uuid();
+        $now = now();
+
+        DB::table('crm.pessoa')->insert([
+            'uuid' => $uuid,
+            'cpf_cnpj' => '12345678000199',
+            'pf_pj' => 'PJ',
+            'nome' => 'Empresa ABC Ltda',
+            'fornecedor' => true,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        DB::table('crm.juridica')->insert([
+            'pessoa_uuid' => $uuid,
+            'uuid' => (string) Str::uuid(),
+            'nome_fantasia' => 'ABC Transportes',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        $response = $this->getJson('/api/shared/pessoas');
+
+        $response->assertStatus(200)
+            ->assertJsonPath('data.0.uuid', $uuid)
+            ->assertJsonPath('data.0.razao_social', 'Empresa ABC Ltda')
+            ->assertJsonPath('data.0.nome_fantasia', 'ABC Transportes');
+    }
+
     public function test_list_empresas_returns_expected_structure(): void
     {
         $now = now();
@@ -198,6 +229,37 @@ class PessoaCrudTest extends TestCase
             ->assertJsonPath('data.uuid', $uuid)
             ->assertJsonPath('data.telefones.0.telefone', '65999990000')
             ->assertJsonPath('data.emails.0.email', 'joao@example.com');
+    }
+
+    public function test_crm_show_returns_razao_social_for_pessoa_juridica(): void
+    {
+        $uuid = (string) Str::uuid();
+        $now = now();
+
+        DB::table('crm.pessoa')->insert([
+            'uuid' => $uuid,
+            'cpf_cnpj' => '22345678000199',
+            'pf_pj' => 'PJ',
+            'nome' => 'Transportadora Brasil Ltda',
+            'transportadora' => true,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        DB::table('crm.juridica')->insert([
+            'pessoa_uuid' => $uuid,
+            'uuid' => (string) Str::uuid(),
+            'nome_fantasia' => 'Trans Brasil',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        $response = $this->getJson("/api/crm/pessoas/{$uuid}");
+
+        $response->assertStatus(200)
+            ->assertJsonPath('data.uuid', $uuid)
+            ->assertJsonPath('data.razao_social', 'Transportadora Brasil Ltda')
+            ->assertJsonPath('data.nome_fantasia', 'Trans Brasil');
     }
 
     public function test_store_creates_pessoa_fisica(): void

@@ -15,6 +15,7 @@ class Pessoa extends BaseModel
 
     protected $table = 'crm.pessoa';
     protected $guarded = [];
+    protected $appends = ['razao_social', 'nome_fantasia'];
 
     protected $casts = [
         'internacional' => 'boolean',
@@ -127,6 +128,11 @@ class Pessoa extends BaseModel
         return $this->hasMany(DadoBancario::class, 'pessoa_uuid', 'uuid');
     }
 
+    public function pixKeys(): HasMany
+    {
+        return $this->hasMany(PessoaPix::class, 'pessoa_uuid', 'uuid');
+    }
+
     // Vínculos de sócios (quando é PJ - retorna os sócios desta PJ)
     public function sociosVinculos(): HasMany
     {
@@ -175,5 +181,19 @@ class Pessoa extends BaseModel
         if ($this->representante_legal)
             $tipos[] = 'representante_legal';
         return $tipos;
+    }
+
+    public function getRazaoSocialAttribute(): ?string
+    {
+        return $this->isPessoaJuridica() ? $this->nome : null;
+    }
+
+    public function getNomeFantasiaAttribute(): ?string
+    {
+        if (!$this->isPessoaJuridica()) {
+            return null;
+        }
+
+        return $this->juridica?->nome_fantasia;
     }
 }

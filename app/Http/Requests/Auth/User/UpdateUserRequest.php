@@ -43,7 +43,7 @@ class UpdateUserRequest extends FormRequest
             'cpf' => [
                 'sometimes',
                 'string',
-                'cpf',
+                'cpf_cnpj',
                 Rule::unique(config('database.default') . '.auth.usuario', 'cpf')->ignore($id, 'uuid')->withoutTrashed(),
             ],
             'email' => [
@@ -80,9 +80,8 @@ class UpdateUserRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'cpf.size' => 'O CPF deve ter 11 dígitos.',
-            'cpf.regex' => 'O CPF deve conter apenas números.',
-            'cpf.unique' => 'Já existe um usuário cadastrado com esse CPF.',
+            'cpf.cpf_cnpj' => 'O CPF/CNPJ informado deve ser válido.',
+            'cpf.unique' => 'Já existe um usuário cadastrado com esse CPF/CNPJ.',
             'email.email' => 'O e-mail informado não é válido.',
             'email.unique' => 'Já existe um usuário cadastrado com esse e-mail.',
             'nome.max' => 'O nome deve ter no máximo 255 caracteres.',

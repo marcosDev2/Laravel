@@ -12,13 +12,21 @@ class DadoBancarioRepository
         return DadoBancario::query()
             ->where('pessoa_uuid', $pessoaUuid)
             ->with('banco')
-            ->orderBy('principal', 'desc')
+            ->orderByDesc('created_at')
             ->get();
     }
 
     public function findByUuid(string $uuid): ?DadoBancario
     {
         return DadoBancario::where('uuid', $uuid)->first();
+    }
+
+    public function findByUuidAndPessoaUuid(string $uuid, string $pessoaUuid): ?DadoBancario
+    {
+        return DadoBancario::query()
+            ->where('uuid', $uuid)
+            ->where('pessoa_uuid', $pessoaUuid)
+            ->first();
     }
 
     public function findByUuidOrFail(string $uuid): DadoBancario

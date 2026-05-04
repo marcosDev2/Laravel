@@ -587,6 +587,46 @@ class UserCrudTest extends TestCase
         ]);
     }
 
+    public function test_store_creates_user_with_cnpj_successfully(): void
+    {
+        $admin = User::create([
+            'uuid' => (string) Str::uuid(),
+            'cpf' => '11144477735',
+            'senha' => Hash::make('Admin@123'),
+            'email' => 'admin@example.com',
+            'nome' => 'Admin',
+            'status' => true,
+        ]);
+
+        $adminGroup = PermissaoGrupo::create([
+            'grupo_nome' => 'ADMIN',
+            'nivel_acesso' => 2,
+        ]);
+
+        $admin->gruposPermissao()->sync([$adminGroup->uuid]);
+
+        $payload = [
+            'cpf' => '04.369.329/0001-85',
+            'password' => 'Senha@123',
+            'password_confirmation' => 'Senha@123',
+            'email' => 'usuario-cnpj@example.com',
+            'nome' => 'Usuário CNPJ',
+            'ativo' => true,
+        ];
+
+        $response = $this->actingAs($admin, 'sanctum')
+            ->postJson('/api/usuarios', $payload);
+
+        $response->assertStatus(201)
+            ->assertJsonPath('cpf', '04369329000185');
+
+        $this->assertDatabaseHas('auth.usuario', [
+            'uuid' => $response->json('uuid'),
+            'cpf' => '04369329000185',
+            'email' => 'usuario-cnpj@example.com',
+        ]);
+    }
+
     public function test_store_fails_with_duplicate_cpf(): void
     {
         $admin = User::create([

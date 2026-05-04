@@ -24,6 +24,14 @@ class SocioDocumentoRepository
             ->first();
     }
 
+    public function findActiveBySocioPessoaUuidAndDocumentoUuidOrFail(string $socioPessoaUuid, string $documentoUuid): SocioDocumento
+    {
+        return SocioDocumento::query()
+            ->where('socio_pessoa_uuid', $socioPessoaUuid)
+            ->where('uuid', $documentoUuid)
+            ->firstOrFail();
+    }
+
     public function create(array $data): SocioDocumento
     {
         return SocioDocumento::query()->create($data);

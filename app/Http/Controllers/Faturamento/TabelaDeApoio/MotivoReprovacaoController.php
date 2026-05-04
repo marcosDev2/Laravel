@@ -10,6 +10,7 @@ use App\Actions\Faturamento\TabelaDeApoio\MotivoReprovacao\UpdateMotivoReprovaca
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Faturamento\TabelaDeApoio\MotivoReprovacao\StoreMotivoReprovacaoRequest;
 use App\Http\Requests\Faturamento\TabelaDeApoio\MotivoReprovacao\UpdateMotivoReprovacaoRequest;
+use App\Http\Responses\PaginatedResponse;
 use Illuminate\Http\Request;
 
 class MotivoReprovacaoController extends Controller
@@ -25,7 +26,7 @@ class MotivoReprovacaoController extends Controller
 
     public function index(Request $request)
     {
-        return response()->json($this->listAction->execute($request->all()));
+        return PaginatedResponse::make($this->listAction->execute($request->all()));
     }
 
     public function show(string $uuid)

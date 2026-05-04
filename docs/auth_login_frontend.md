@@ -74,8 +74,8 @@ export const api = axios.create({
 
 Observacoes:
 
-- O backend aceita CPF com ou sem mascara.
-- Se o CPF for invalido no formato, a API responde `422`.
+- O campo `cpf` aceita CPF ou CNPJ, com ou sem mascara.
+- Se o CPF/CNPJ for invalido no formato, a API responde `422`.
 - Se as credenciais estiverem erradas, a API responde `401`.
 
 #### Resposta de sucesso

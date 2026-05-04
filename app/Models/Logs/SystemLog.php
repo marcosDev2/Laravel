@@ -6,8 +6,6 @@ use Illuminate\Database\Eloquent\Model;
 
 class SystemLog extends Model
 {
-    protected $connection = 'pgsql_audit';
-
     protected $table = 'system_logs';
 
     protected $fillable = [
@@ -28,4 +26,9 @@ class SystemLog extends Model
         'old_values' => 'array',
         'new_values' => 'array',
     ];
+
+    public function getConnectionName(): ?string
+    {
+        return (string) config('database.audit_connection', 'pgsql_audit');
+    }
 }

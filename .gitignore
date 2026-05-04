@@ -16,6 +16,8 @@
 /public/build
 /public/hot
 /public/storage
+/storage/app/firebase/*
+!/storage/app/firebase/.gitignore
 /storage/app/secure/*
 !/storage/app/secure/.gitignore
 /storage/*.key
@@ -26,4 +28,7 @@ Homestead.yaml
 Thumbs.db
 oqfazer.md
 json.json
+cert.cer
+certificado.pem
+certkey.key
 .pnpm-store
