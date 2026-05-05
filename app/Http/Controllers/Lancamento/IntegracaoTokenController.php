@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers\Lancamento;
 
-use App\Actions\Lancamento\IntegracaoToken\CreateIntegracaoTokenAction;
-use App\Actions\Lancamento\IntegracaoToken\DeleteIntegracaoTokenAction;
-use App\Actions\Lancamento\IntegracaoToken\ListIntegracaoTokenAction;
-use App\Actions\Lancamento\IntegracaoToken\ShowIntegracaoTokenAction;
+use App\Actions\Lancamento\Integracoes\Tokens\CreateIntegracaoTokenAction;
+use App\Actions\Lancamento\Integracoes\Tokens\DeleteIntegracaoTokenAction;
+use App\Actions\Lancamento\Integracoes\Tokens\ListIntegracaoTokenAction;
+use App\Actions\Lancamento\Integracoes\Tokens\ShowIntegracaoTokenAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Lancamento\IntegracaoToken\StoreIntegracaoTokenRequest;
 use App\Http\Responses\DataResponse;

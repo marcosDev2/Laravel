@@ -180,6 +180,8 @@ class PessoaConferenciaSeeder extends Seeder
             ],
         ];
 
+        $this->releaseCpfCnpjConflicts($rows);
+
         DB::table('crm.pessoa')->upsert(
             $rows,
             ['uuid'],
@@ -207,5 +209,34 @@ class PessoaConferenciaSeeder extends Seeder
                 'deleted_at',
             ]
         );
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $rows
+     */
+    private function releaseCpfCnpjConflicts(array $rows): void
+    {
+        foreach ($rows as $row) {
+            $existing = DB::table('crm.pessoa')
+                ->where('cpf_cnpj', $row['cpf_cnpj'])
+                ->where('uuid', '<>', $row['uuid'])
+                ->first(['uuid']);
+
+            if (! $existing) {
+                continue;
+            }
+
+            DB::table('crm.pessoa')
+                ->where('uuid', $existing->uuid)
+                ->update([
+                    'cpf_cnpj' => $this->legacyCpfCnpj($row['cpf_cnpj'], $existing->uuid),
+                    'updated_at' => now(),
+                ]);
+        }
+    }
+
+    private function legacyCpfCnpj(string $cpfCnpj, string $uuid): string
+    {
+        return substr($cpfCnpj . '-' . str_replace('-', '', $uuid), 0, 20);
     }
 }

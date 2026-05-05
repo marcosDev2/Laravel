@@ -54,7 +54,7 @@ class CiotControllerTest extends TestCase
 
         $this->createEstadoEIdentificadoresMunicipio();
         $produtoUuid = $this->createProdutoCiot();
-        $this->createTiposDocumento();
+        $tiposDocumento = $this->createTiposDocumento();
         $token = $this->issueCiotIntegrationToken($contractante['uuid'], $produtoUuid);
 
         $payload = $this->basePayload([
@@ -105,6 +105,8 @@ class CiotControllerTest extends TestCase
             'lancamento_uuid' => $lancamentoUuid,
             'transportadora_uuid' => $contractante['uuid'],
             'empresa_uuid' => $contractante['empresa_uuid'],
+            'tipo_documento_uuid' => $tiposDocumento['SD'],
+            'liberado' => false,
             'peso_chegada' => null,
         ]);
 
@@ -204,6 +206,62 @@ class CiotControllerTest extends TestCase
         ]);
     }
 
+    public function test_store_uses_generic_liberado_rule_for_ciot_items(): void
+    {
+        $this->fakeAnttSuccessFlow();
+
+        $contractante = $this->createTransportadora('TRANSPORTADORA LIBERADA', '10280806000134', '12345678');
+        $motorista = $this->createMotorista('MOTORISTA LIBERADO', '08232942185');
+
+        $this->createEstadoEIdentificadoresMunicipio();
+        $produtoUuid = $this->createProdutoCiot();
+        $tiposDocumento = $this->createTiposDocumento();
+        DB::table('faturamento.tipo_documento_liberado')->insert([
+            'uuid' => (string) \Illuminate\Support\Str::uuid(),
+            'tipo_documento_uuid' => $tiposDocumento['AD'],
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $token = $this->issueCiotIntegrationToken($contractante['uuid'], $produtoUuid);
+
+        $response = $this->withHeader('Authorization', 'Bearer '.$token['plain_text_token'])
+            ->postJson('/api/lancamento/ciot', $this->basePayload([
+                'cpf_cnpj_emitente' => $contractante['cpf_cnpj'],
+                'contratado' => [
+                    'cpf_cnpj' => '33759036000102',
+                    'nome' => 'FROTISTA TESTE',
+                    'rntrc' => '055851544',
+                    'categoria' => 'ETC',
+                    'celular' => '6798400153',
+                ],
+                'motorista' => [
+                    'cpf' => $motorista['cpf'],
+                    'nome' => $motorista['nome'],
+                    'celular' => '67999729033',
+                ],
+            ]));
+
+        $response->assertCreated();
+
+        $itemUuids = $response->json('data.lancamento_item_uuids');
+
+        $this->assertDatabaseHas('lancamento.lancamento_item', [
+            'uuid' => $itemUuids[0],
+            'tipo_documento_uuid' => $tiposDocumento['SD'],
+            'liberado' => false,
+        ]);
+        $this->assertDatabaseHas('lancamento.lancamento_item', [
+            'uuid' => $itemUuids[1],
+            'tipo_documento_uuid' => $tiposDocumento['AD'],
+            'liberado' => true,
+        ]);
+        $this->assertDatabaseHas('lancamento.lancamento_item', [
+            'uuid' => $itemUuids[2],
+            'tipo_documento_uuid' => $tiposDocumento['AD1'],
+            'liberado' => false,
+        ]);
+    }
+
     public function test_store_emits_ciot_via_simple_integration_token(): void
     {
         $this->fakeAnttSuccessFlow();
@@ -252,7 +310,7 @@ class CiotControllerTest extends TestCase
     {
         $this->fakeAnttSuccessFlow();
         $contractante = $this->createTransportadora('TRANSPORTADORA TOKEN', '10280806000199', '12345678');
-        $outraTransportadora = $this->createTransportadora('TRANSPORTADORA OUTRA', '55555555000155', '87654321');
+        $outraTransportadora = $this->createTransportadora('TRANSPORTADORA OUTRA', '19131243000197', '87654321');
         $contratado = $this->createTransportadora('FROTISTA TESTE', '33759036000102', '055851544');
 
         $this->createEstadoEIdentificadoresMunicipio();
@@ -363,7 +421,7 @@ class CiotControllerTest extends TestCase
         $this->fakeAnttSuccessFlow();
 
         $primeiraTransportadora = $this->createTransportadora('TRANSPORTADORA 1', '10280806000199', '12345678');
-        $segundaTransportadora = $this->createTransportadora('TRANSPORTADORA 2', '55555555000155', '87654321');
+        $segundaTransportadora = $this->createTransportadora('TRANSPORTADORA 2', '19131243000197', '87654321');
 
         $this->createEstadoEIdentificadoresMunicipio();
         $produtoUuid = $this->createProdutoCiot();
@@ -485,7 +543,7 @@ class CiotControllerTest extends TestCase
         $this->fakeAnttSuccessFlowWithCancel();
 
         $primeiraTransportadora = $this->createTransportadora('TRANSPORTADORA 1', '10280806000199', '12345678');
-        $segundaTransportadora = $this->createTransportadora('TRANSPORTADORA 2', '55555555000155', '87654321');
+        $segundaTransportadora = $this->createTransportadora('TRANSPORTADORA 2', '19131243000197', '87654321');
 
         $this->createEstadoEIdentificadoresMunicipio();
         $produtoUuid = $this->createProdutoCiot();
@@ -910,7 +968,7 @@ class CiotControllerTest extends TestCase
         $this->fakeAnttSuccessFlowWithClose();
 
         $primeiraTransportadora = $this->createTransportadora('TRANSPORTADORA 1', '10280806000199', '12345678');
-        $segundaTransportadora = $this->createTransportadora('TRANSPORTADORA 2', '55555555000155', '87654321');
+        $segundaTransportadora = $this->createTransportadora('TRANSPORTADORA 2', '19131243000197', '87654321');
         $this->createEstadoEIdentificadoresMunicipio();
         $produtoUuid = $this->createProdutoCiot();
         $this->createTiposDocumento();
@@ -1969,7 +2027,7 @@ class CiotControllerTest extends TestCase
         $this->fakeAnttSuccessFlow();
 
         $primeiroContratante = $this->createTransportadora('TRANSPORTADORA A', '10280806000199', '12345678');
-        $segundoContratante = $this->createTransportadora('TRANSPORTADORA B', '55555555000155', '87654321');
+        $segundoContratante = $this->createTransportadora('TRANSPORTADORA B', '19131243000197', '87654321');
 
         $this->createEstadoEIdentificadoresMunicipio();
         $produtoUuid = $this->createProdutoCiot();

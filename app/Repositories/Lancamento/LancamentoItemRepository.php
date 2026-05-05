@@ -22,6 +22,7 @@ class LancamentoItemRepository
                 'fatura_transportadora_uuid',
                 'motivo_reprovacao_uuid',
                 'conferido',
+                'liberado',
                 'data_aprovacao',
             ])
             ->where('uuid', $uuid)
@@ -52,13 +53,18 @@ class LancamentoItemRepository
     {
         return DB::table('lancamento.lancamento_item as li')
             ->join('lancamento.lancamento as l', 'l.uuid', '=', 'li.lancamento_uuid')
+            ->leftJoin('comercial.produto_servicos as ps', 'ps.uuid', '=', 'l.produto_uuid')
             ->join('crm.empresa as e', 'e.uuid', '=', 'li.empresa_uuid')
             ->leftJoin('faturamento.tipo_documento as td', 'td.uuid', '=', 'li.tipo_documento_uuid')
             ->select([
                 'li.uuid',
                 'li.lancamento_uuid',
+                'l.produto_uuid',
+                'ps.nome as produto_nome',
+                'ps.codigo as produto_codigo',
                 'li.transportadora_uuid',
                 'li.tipo_documento_uuid',
+                'li.liberado',
                 'li.peso_chegada',
                 'li.valor',
                 'li.data',
@@ -89,5 +95,15 @@ class LancamentoItemRepository
     public function createItem(array $data): LancamentoItem
     {
         return LancamentoItem::create($data);
+    }
+
+    public function updateLiberadoByTipoDocumentoUuid(string $tipoDocumentoUuid, bool $liberado): int
+    {
+        return LancamentoItem::query()
+            ->where('tipo_documento_uuid', $tipoDocumentoUuid)
+            ->update([
+                'liberado' => $liberado,
+                'updated_at' => now(),
+            ]);
     }
 }
