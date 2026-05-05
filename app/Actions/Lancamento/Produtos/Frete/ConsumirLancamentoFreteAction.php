@@ -41,7 +41,11 @@ class ConsumirLancamentoFreteAction implements ConsomeLancamentoProdutoInterface
             throw new RuntimeException('O lancamento informado nao existe.');
         }
 
-        if (in_array((string) $item->lancamento_status, ['A', 'L', 'C'], true)) {
+        $hasOperacao = DB::table('lancamento.operacoes')
+            ->where('lancamento_item_uuid', $data->lancamentoItemUuid)
+            ->exists();
+
+        if (in_array((string) $item->lancamento_status, ['A', 'C'], true) || $hasOperacao) {
             throw new RuntimeException('Esse lancamento ja foi consumido.');
         }
 

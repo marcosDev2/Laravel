@@ -2,6 +2,8 @@
 
 namespace App\Actions\Lancamento\DTOs;
 
+use App\Enums\TipoPagamentoConsumo;
+
 final class ConsumoLancamentoData
 {
     public function __construct(
@@ -9,5 +11,16 @@ final class ConsumoLancamentoData
         public readonly ?float $pesoChegada = null,
         public readonly ?string $usuarioUuid = null,
         public readonly array $arquivos = [],
+        public readonly ?TipoPagamentoConsumo $tipoPagamento = null,
+        public readonly ?string $pixUuid = null,
+        public readonly ?string $pixTipoChave = null,
+        public readonly ?string $pixChave = null,
+        public readonly ?string $dadoBancarioUuid = null,
+        public readonly ?string $bancoUuid = null,
+        public readonly ?string $agencia = null,
+        public readonly ?string $conta = null,
+        public readonly ?string $tipoConta = null,
+        public readonly ?string $favorecidoNome = null,
+        public readonly ?string $favorecidoDocumento = null,
     ) {}
 }

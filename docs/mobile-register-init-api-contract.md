@@ -301,6 +301,69 @@ Regras do baseline:
 - normaliza CPF, CNPJ, e-mail e telefone antes de salvar
 - nao aceita editar ou remover chaves PIX de outra pessoa
 
+### `GET /api/mobile-register-init/tipos-pagamento-consumo`
+
+Consulta publica de apoio para o app descobrir os tipos aceitos no consumo de documentos liberados.
+
+Resposta por item:
+
+- `value`
+- `label`
+
+Exemplo:
+
+```json
+{
+  "data": [
+    {
+      "value": "pix",
+      "label": "PIX"
+    },
+    {
+      "value": "deposito_conta",
+      "label": "Depósito em conta"
+    }
+  ]
+}
+```
+
+### `POST /api/mobile-register-init/me/documentos-liberados/{lancamento_item_uuid}/consumir`
+
+Disponivel para motorista ou frotista autenticado no app.
+
+Body JSON:
+
+```json
+{
+  "tipo_pagamento": "pix",
+  "pix_uuid": "uuid-da-chave-pix-do-parceiro-logado",
+  "peso_chegada": 123.45
+}
+```
+
+Ou, para deposito em conta:
+
+```json
+{
+  "tipo_pagamento": "deposito_conta",
+  "dado_bancario_uuid": "uuid-da-conta-bancaria-do-parceiro-logado"
+}
+```
+
+Regras do baseline:
+
+- `tipo_pagamento` e obrigatorio
+- `pix_uuid` e obrigatorio e deve pertencer a `pessoa` vinculada ao usuario autenticado
+- `dado_bancario_uuid` e obrigatorio quando `tipo_pagamento = deposito_conta` e deve pertencer a `pessoa` vinculada ao usuario autenticado
+- a chave PIX informada precisa estar ativa
+- a conta bancaria informada precisa estar ativa
+- quando `tipo_pagamento = pix`, nao enviar `dado_bancario_uuid`
+- quando `tipo_pagamento = deposito_conta`, nao enviar `pix_uuid`
+- `peso_chegada` continua obrigatorio quando o documento for `SD`
+- para tipos diferentes de `SD`, `peso_chegada` nao deve ser enviado
+- o endpoint nao exige anexo
+- o pagamento escolhido fica registrado em historico proprio vinculado a `operacao`
+
 ### `GET /api/mobile-register-init/cadastro-reprovado/me`
 
 Disponivel apenas para usuario com status `R`.

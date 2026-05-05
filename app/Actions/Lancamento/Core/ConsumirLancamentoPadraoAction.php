@@ -3,6 +3,7 @@
 namespace App\Actions\Lancamento\Core;
 
 use App\Actions\Lancamento\DTOs\ConsumoLancamentoData;
+use App\Repositories\Lancamento\OperacaoPagamentoRepository;
 use App\Services\Arquivos\ArquivoStorageService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -12,6 +13,7 @@ class ConsumirLancamentoPadraoAction
 {
     public function __construct(
         private readonly ArquivoStorageService $arquivoStorageService,
+        private readonly OperacaoPagamentoRepository $operacaoPagamentoRepository,
     ) {}
 
     /**
@@ -32,11 +34,13 @@ class ConsumirLancamentoPadraoAction
                         'updated_at' => now(),
                     ]);
 
-                $storedFiles = $this->arquivoStorageService->storeMany($data->arquivos, [
-                    'context' => 'lancamento',
-                    'ref_type' => 'anexo-consumo',
-                    'ref_id' => $item->uuid,
-                ]);
+                if ($data->arquivos !== []) {
+                    $storedFiles = $this->arquivoStorageService->storeMany($data->arquivos, [
+                        'context' => 'lancamento',
+                        'ref_type' => 'anexo-consumo',
+                        'ref_id' => $item->uuid,
+                    ]);
+                }
 
                 foreach ($storedFiles as $storedFile) {
                     DB::table('lancamento.lancamento_anexos')->insert([
@@ -72,6 +76,12 @@ class ConsumirLancamentoPadraoAction
                         'created_at' => now(),
                     ]
                 );
+
+                $pagamentoPayload = $this->buildPagamentoPayload($data);
+
+                if ($pagamentoPayload !== null) {
+                    $this->operacaoPagamentoRepository->upsertByOperacaoUuid($operacaoUuid, $pagamentoPayload);
+                }
             });
         } catch (Throwable $exception) {
             $this->cleanupStoredFiles($storedFiles);
@@ -96,5 +106,26 @@ class ConsumirLancamentoPadraoAction
                 // ignore cleanup issues
             }
         }
+    }
+
+    private function buildPagamentoPayload(ConsumoLancamentoData $data): ?array
+    {
+        if ($data->tipoPagamento === null) {
+            return null;
+        }
+
+        return [
+            'tipo_pagamento' => $data->tipoPagamento->value,
+            'pessoa_pix_uuid' => $data->pixUuid,
+            'dado_bancario_uuid' => $data->dadoBancarioUuid,
+            'pix_tipo_chave' => $data->pixTipoChave,
+            'pix_chave' => $data->pixChave,
+            'banco_uuid' => $data->bancoUuid,
+            'agencia' => $data->agencia,
+            'conta' => $data->conta,
+            'tipo_conta' => $data->tipoConta,
+            'favorecido_nome' => $data->favorecidoNome,
+            'favorecido_documento' => $data->favorecidoDocumento,
+        ];
     }
 }

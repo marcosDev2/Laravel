@@ -304,6 +304,16 @@ Para esta implementacao:
 - nao orientar o usuario a escolher item principal no cadastro da lista
 - quando houver necessidade de escolher conta ou chave em fluxo posterior, essa escolha deve acontecer naquele fluxo especifico, nao aqui
 
+### RP-04A: Consumo de documento liberado usa chave PIX escolhida no fluxo posterior
+
+Quando o app consumir um documento liberado do parceiro autenticado:
+
+- deve listar as chaves disponiveis com `GET /api/mobile-register-init/me/pix`
+- deve enviar a chave escolhida em `POST /api/mobile-register-init/me/documentos-liberados/{lancamento_item_uuid}/consumir`
+- o payload desse POST e JSON, sem anexo
+- campo obrigatorio: `pix_uuid`
+- campo condicional: `peso_chegada`, apenas para documento `SD`
+
 ### RP-05: O backend aceita sincronizacao parcial
 
 O `PATCH` nao exige envio da colecao inteira.

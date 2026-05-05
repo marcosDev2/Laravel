@@ -3,6 +3,7 @@
 namespace App\Models\Faturamento;
 
 use App\Models\BaseModel;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use App\Models\Crm\Pessoa;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Str;
@@ -55,5 +56,10 @@ class Operacao extends BaseModel
     public function lancamentoItem(): BelongsTo
     {
         return $this->belongsTo(LancamentoItem::class, 'lancamento_item_uuid', 'uuid');
+    }
+
+    public function pagamento(): HasOne
+    {
+        return $this->hasOne(OperacaoPagamento::class, 'operacao_uuid', 'uuid');
     }
 }

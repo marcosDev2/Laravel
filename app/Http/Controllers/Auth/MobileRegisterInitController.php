@@ -6,6 +6,8 @@ use App\Actions\Auth\MobileRegisterInit\ListMobileDocumentRequirementsAction;
 use App\Actions\Auth\MobileRegisterInit\ListMyMobileRegisterBankAccountsAction;
 use App\Actions\Auth\MobileRegisterInit\ListMyMobileRegisterPixKeysAction;
 use App\Actions\Auth\MobileRegisterInit\ListMyMobileRegisterReleasedDocumentsAction;
+use App\Actions\Auth\MobileRegisterInit\ListConsumptionPaymentTypesAction;
+use App\Actions\Auth\MobileRegisterInit\ConsumeMyMobileRegisterReleasedDocumentAction;
 use App\Actions\Auth\MobileRegisterInit\ListMobileRegisterUsersAction;
 use App\Actions\Auth\MobileRegisterInit\CheckMobileRegisterDocumentAction;
 use App\Actions\Auth\MobileRegisterInit\CheckMobileRegisterEmailAction;
@@ -24,9 +26,11 @@ use App\Actions\Auth\MobileRegisterInit\UpdateMobileDocumentRequirementAction;
 use App\Actions\Auth\MobileRegisterInit\UploadAdminMobileRegisterDocumentsAction;
 use App\Actions\Auth\MobileRegisterInit\ValidateMobileRegisterTokenAction;
 use App\Actions\Auth\MobileRegisterInit\VisualizeMobileRegisterDocumentAction;
+use App\Enums\TipoPagamentoConsumo;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\MobileRegisterInit\CheckDocumentRequest;
 use App\Http\Requests\Auth\MobileRegisterInit\CheckEmailRequest;
+use App\Http\Requests\Auth\MobileRegisterInit\ConsumeMyReleasedDocumentRequest;
 use App\Http\Requests\Auth\MobileRegisterInit\ListUsersRequest;
 use App\Http\Requests\Auth\MobileRegisterInit\RegisterPessoaFisicaRequest;
 use App\Http\Requests\Auth\MobileRegisterInit\RegisterPessoaJuridicaRequest;
@@ -65,6 +69,8 @@ class MobileRegisterInitController extends Controller
         private readonly ListMyMobileRegisterPixKeysAction $listMyPixKeysAction,
         private readonly SyncMyMobileRegisterPixKeysAction $syncMyPixKeysAction,
         private readonly ListMyMobileRegisterReleasedDocumentsAction $listMyReleasedDocumentsAction,
+        private readonly ListConsumptionPaymentTypesAction $listConsumptionPaymentTypesAction,
+        private readonly ConsumeMyMobileRegisterReleasedDocumentAction $consumeMyReleasedDocumentAction,
         private readonly ListMobileDocumentRequirementsAction $listRequirementsAction,
         private readonly StoreMobileDocumentRequirementAction $storeRequirementAction,
         private readonly UpdateMobileDocumentRequirementAction $updateRequirementAction,
@@ -183,6 +189,21 @@ class MobileRegisterInitController extends Controller
         return DataResponse::make($this->listMyReleasedDocumentsAction->execute($user));
     }
 
+    public function consumeMyReleasedDocument(ConsumeMyReleasedDocumentRequest $request, string $lancamentoItemUuid)
+    {
+        /** @var \App\Models\User $user */
+        $user = $request->user();
+
+        return DataResponse::make($this->consumeMyReleasedDocumentAction->execute(
+            $user,
+            $lancamentoItemUuid,
+            $request->validated('peso_chegada'),
+            TipoPagamentoConsumo::from((string) $request->validated('tipo_pagamento')),
+            $request->validated('pix_uuid'),
+            $request->validated('dado_bancario_uuid'),
+        ), 201);
+    }
+
     public function syncMyPixKeys(SyncMyPixKeysRequest $request)
     {
         /** @var \App\Models\User $user */
@@ -194,6 +215,11 @@ class MobileRegisterInitController extends Controller
     public function listRequirements(Request $request)
     {
         return DataResponse::make($this->listRequirementsAction->execute($request->query('tipo_pessoa')));
+    }
+
+    public function listConsumptionPaymentTypes()
+    {
+        return DataResponse::make($this->listConsumptionPaymentTypesAction->execute());
     }
 
     public function listRequirementsAdmin(Request $request)

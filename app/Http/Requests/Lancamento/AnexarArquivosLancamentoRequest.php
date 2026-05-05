@@ -66,7 +66,11 @@ class AnexarArquivosLancamentoRequest extends FormRequest
                 $validator->errors()->add('peso_chegada', 'Peso de chegada so e permitido quando o tipo do documento e saldo.');
             }
 
-            if (in_array((string) $item->lancamento_status, ['A', 'L'], true)) {
+            $hasOperacao = DB::table('lancamento.operacoes')
+                ->where('lancamento_item_uuid', $lancamentoItemUuid)
+                ->exists();
+
+            if (in_array((string) $item->lancamento_status, ['A', 'C'], true) || $hasOperacao) {
                 $validator->errors()->add('lancamento_item_uuid', 'Esse lancamento ja foi consumido.');
             }
         });
