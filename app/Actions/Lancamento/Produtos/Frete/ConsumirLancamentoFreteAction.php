@@ -5,6 +5,7 @@ namespace App\Actions\Lancamento\Produtos\Frete;
 use App\Actions\Lancamento\Contratos\ConsomeLancamentoProdutoInterface;
 use App\Actions\Lancamento\Core\ConsumirLancamentoPadraoAction;
 use App\Actions\Lancamento\DTOs\ConsumoLancamentoData;
+use App\Enums\LancamentoStatus;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -41,8 +42,8 @@ class ConsumirLancamentoFreteAction implements ConsomeLancamentoProdutoInterface
             throw new RuntimeException('O lancamento informado nao existe.');
         }
 
-        if (in_array((string) $item->lancamento_status, ['A', 'L', 'C'], true)) {
-            throw new RuntimeException('Esse lancamento ja foi consumido.');
+        if (! LancamentoStatus::canAttachFiles((string) $item->lancamento_status)) {
+            throw new RuntimeException('So e permitido anexar arquivos para lancamentos com status Lancado, Reprovado ou Pendente em anexo.');
         }
 
         $isSaldo = $this->isSaldoDocument((string) $item->tipo_documento_nome, (string) $item->tipo_documento_sigla);

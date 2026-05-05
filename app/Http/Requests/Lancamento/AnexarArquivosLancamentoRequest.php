@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Lancamento;
 
+use App\Enums\LancamentoStatus;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\DB;
 
@@ -66,8 +67,8 @@ class AnexarArquivosLancamentoRequest extends FormRequest
                 $validator->errors()->add('peso_chegada', 'Peso de chegada so e permitido quando o tipo do documento e saldo.');
             }
 
-            if (in_array((string) $item->lancamento_status, ['A', 'L'], true)) {
-                $validator->errors()->add('lancamento_item_uuid', 'Esse lancamento ja foi consumido.');
+            if (! LancamentoStatus::canAttachFiles((string) $item->lancamento_status)) {
+                $validator->errors()->add('lancamento_item_uuid', 'So e permitido anexar arquivos para lancamentos com status Lancado, Reprovado ou Pendente em anexo.');
             }
         });
     }

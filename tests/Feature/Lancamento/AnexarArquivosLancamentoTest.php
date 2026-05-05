@@ -21,7 +21,7 @@ class AnexarArquivosLancamentoTest extends TestCase
         parent::tearDown();
     }
 
-    public function test_anexa_arquivos_consumes_saldo_lancamento_with_weight(): void
+    public function test_anexa_arquivos_para_lancamento_lancado_com_peso_quando_saldo(): void
     {
         Storage::fake(config('filesystems.default'));
         Carbon::setTestNow('2026-04-08 14:15:16');
@@ -37,7 +37,7 @@ class AnexarArquivosLancamentoTest extends TestCase
             tipoDocumentoUuid: $tipoDocumentoUuid,
             postoCnpj: $posto['cpf_cnpj'],
             numeroDoc: 'CTE-0001',
-            status: 'P',
+            status: 'L',
             valor: '1500.00',
             faturadoTransportadora: false,
             createdAt: now(),
@@ -83,6 +83,87 @@ class AnexarArquivosLancamentoTest extends TestCase
         );
     }
 
+    public function test_anexa_arquivos_para_lancamento_reprovado(): void
+    {
+        Storage::fake(config('filesystems.default'));
+
+        $user = $this->createUser('docfrete.reprovado@endpoint.test');
+        $posto = $this->createPosto('POSTO DOC FRETE REPROVADO');
+        $transportadora = $this->createTransportadora('TRANSPORTADORA DOC FRETE REPROVADO');
+        $tipoDocumentoUuid = $this->createTipoDocumento('ADIANTAMENTO', 'AD');
+        $produtoUuid = $this->createFreteProduto($posto['pessoa_uuid']);
+        $itemUuid = $this->createLancamentoItem(
+            empresaUuid: $posto['empresa_uuid'],
+            transportadoraUuid: $transportadora['pessoa_uuid'],
+            tipoDocumentoUuid: $tipoDocumentoUuid,
+            postoCnpj: $posto['cpf_cnpj'],
+            numeroDoc: 'CTE-0001-R',
+            status: 'R',
+            valor: '1500.00',
+            faturadoTransportadora: false,
+            createdAt: now(),
+            produtoUuid: $produtoUuid,
+        );
+
+        $response = $this->withoutMiddleware()
+            ->actingAs($user, 'sanctum')
+            ->withHeader('Accept', 'application/json')
+            ->post("/api/lancamento/{$itemUuid}/anexos", [
+                'arquivos' => [
+                    UploadedFile::fake()->create('comprovante.pdf', 120, 'application/pdf'),
+                ],
+            ]);
+
+        $response->assertCreated()
+            ->assertJsonPath('sucesso', 'Cadastro realizado com sucesso!');
+
+        $this->assertDatabaseHas('lancamento.lancamento_item', [
+            'uuid' => $itemUuid,
+            'lancamento_status' => 'L',
+        ]);
+    }
+
+    public function test_anexa_arquivos_para_lancamento_pendente_em_anexo(): void
+    {
+        Storage::fake(config('filesystems.default'));
+
+        $user = $this->createUser('docfrete.digitalizacao@endpoint.test');
+        $posto = $this->createPosto('POSTO DOC FRETE DIGITAL');
+        $transportadora = $this->createTransportadora('TRANSPORTADORA DOC FRETE DIGITAL');
+        $tipoDocumentoUuid = $this->createTipoDocumento('SALDO', 'SD');
+        $produtoUuid = $this->createFreteProduto($posto['pessoa_uuid']);
+        $itemUuid = $this->createLancamentoItem(
+            empresaUuid: $posto['empresa_uuid'],
+            transportadoraUuid: $transportadora['pessoa_uuid'],
+            tipoDocumentoUuid: $tipoDocumentoUuid,
+            postoCnpj: $posto['cpf_cnpj'],
+            numeroDoc: 'CTE-0001-D',
+            status: 'D',
+            valor: '1500.00',
+            faturadoTransportadora: false,
+            createdAt: now(),
+            produtoUuid: $produtoUuid,
+        );
+
+        $response = $this->withoutMiddleware()
+            ->actingAs($user, 'sanctum')
+            ->withHeader('Accept', 'application/json')
+            ->post("/api/lancamento/{$itemUuid}/anexos", [
+                'peso_chegada' => '123.450',
+                'arquivos' => [
+                    UploadedFile::fake()->create('comprovante.pdf', 120, 'application/pdf'),
+                ],
+            ]);
+
+        $response->assertCreated()
+            ->assertJsonPath('sucesso', 'Cadastro realizado com sucesso!');
+
+        $this->assertDatabaseHas('lancamento.lancamento_item', [
+            'uuid' => $itemUuid,
+            'lancamento_status' => 'L',
+        ]);
+    }
+
     public function test_anexa_arquivos_rejects_weight_for_non_saldo_document(): void
     {
         $user = $this->createUser('docfrete2@endpoint.test');
@@ -117,7 +198,7 @@ class AnexarArquivosLancamentoTest extends TestCase
             ->assertJsonValidationErrors(['peso_chegada']);
     }
 
-    public function test_anexa_arquivos_rejects_cancelled_lancamento(): void
+    public function test_anexa_arquivos_rejects_status_nao_permitido(): void
     {
         $user = $this->createUser('docfrete3@endpoint.test');
         $posto = $this->createPosto('POSTO DOC FRETE 3');
@@ -130,7 +211,7 @@ class AnexarArquivosLancamentoTest extends TestCase
             tipoDocumentoUuid: $tipoDocumentoUuid,
             postoCnpj: $posto['cpf_cnpj'],
             numeroDoc: 'CTE-0003',
-            status: 'C',
+            status: 'P',
             valor: '300.00',
             faturadoTransportadora: false,
             createdAt: now(),
@@ -148,7 +229,7 @@ class AnexarArquivosLancamentoTest extends TestCase
             ]);
 
         $response->assertStatus(422)
-            ->assertJsonPath('message', 'Esse lancamento ja foi consumido.');
+            ->assertJsonPath('message', 'So e permitido anexar arquivos para lancamentos com status Lancado, Reprovado ou Pendente em anexo.');
     }
 
     private function createUser(string $email): User

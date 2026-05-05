@@ -44,11 +44,11 @@ class ListConsultaLancamentoAction
                 ];
             }
 
-            $isCiot = strtoupper((string) $row->produto_codigo) === 'CIOT';
-
-            $doc = [
-                'codigo' => $isCiot ? (string) $row->codigo : (int) $row->codigo,
-                'uuid' => $row->lancamento_uuid,
+            $groups[$postoKey]['transportadoras'][$transportadoraKey]['docs'][] = [
+                'codigo' => (int) $row->codigo,
+                'uuid' => $row->lancamento_item_uuid,
+                'lancamento_uuid' => $row->lancamento_uuid,
+                'lancamento_item_uuid' => $row->lancamento_item_uuid,
                 'status' => $row->lancamento_status,
                 'produto' => $row->produto_nome,
                 'produto_codigo' => $row->produto_codigo,

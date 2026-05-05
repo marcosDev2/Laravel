@@ -115,6 +115,8 @@ class ConsultaLancamentoTest extends TestCase
                                     [
                                         'codigo',
                                         'uuid',
+                                        'lancamento_uuid',
+                                        'lancamento_item_uuid',
                                         'status',
                                         'produto',
                                         'produto_codigo',
@@ -142,6 +144,26 @@ class ConsultaLancamentoTest extends TestCase
             ->assertJsonPath('data.0.transportadoras.0.razao_social_transportadora', 'TRANSPORTADORA TESTE')
             ->assertJsonPath('data.0.transportadoras.0.cpf_cnpj_transportadora', $transportadora['cpf_cnpj'])
             ->assertJsonCount(3, 'data.0.transportadoras.0.docs')
+            ->assertJsonPath(
+                'data.0.transportadoras.0.docs.0.lancamento_uuid',
+                DB::table('lancamento.lancamento as l')
+                    ->where('l.numero_doc', '12399')
+                    ->value('l.uuid')
+            )
+            ->assertJsonPath(
+                'data.0.transportadoras.0.docs.0.uuid',
+                DB::table('lancamento.lancamento_item as li')
+                    ->join('lancamento.lancamento as l', 'l.uuid', '=', 'li.lancamento_uuid')
+                    ->where('l.numero_doc', '12399')
+                    ->value('li.uuid')
+            )
+            ->assertJsonPath(
+                'data.0.transportadoras.0.docs.0.lancamento_item_uuid',
+                DB::table('lancamento.lancamento_item as li')
+                    ->join('lancamento.lancamento as l', 'l.uuid', '=', 'li.lancamento_uuid')
+                    ->where('l.numero_doc', '12399')
+                    ->value('li.uuid')
+            )
             ->assertJsonPath('data.0.transportadoras.0.docs.0.produto_codigo', 'FRETE_DIGITAL')
             ->assertJsonPath('data.0.transportadoras.0.docs.0.numero_doc', '12399')
             ->assertJsonPath('data.0.transportadoras.0.docs.0.data_lancamento', '2026-04-08 10:30:40')

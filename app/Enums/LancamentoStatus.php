@@ -24,4 +24,21 @@ enum LancamentoStatus: string
             self::BLOQUEADO => 'Bloqueado',
         };
     }
+
+    /**
+     * @return array<int, string>
+     */
+    public static function allowedForAttachment(): array
+    {
+        return [
+            self::LANCADO->value,
+            self::REPROVADO->value,
+            self::DIGITALIZACAO->value,
+        ];
+    }
+
+    public static function canAttachFiles(string $status): bool
+    {
+        return in_array($status, self::allowedForAttachment(), true);
+    }
 }
