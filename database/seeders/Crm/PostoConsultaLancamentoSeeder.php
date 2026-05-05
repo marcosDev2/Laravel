@@ -2,9 +2,11 @@
 
 namespace Database\Seeders\Crm;
 
-use App\Models\User;
 use App\Models\Autorizacao\Permissao;
 use App\Models\Autorizacao\PermissaoGrupo;
+use App\Models\User;
+use Database\Seeders\Faturamento\CiotSeeder;
+use Database\Seeders\Faturamento\CiotSeedHelper;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -49,6 +51,12 @@ class PostoConsultaLancamentoSeeder extends Seeder
 
     private const LANCAMENTO_ITEM_UUID_CANCELADO = '6f38cb5e-59d0-4e75-bb2d-bd8d5a9c3333';
 
+    private const CIOT_NUMERO_DOCUMENTO = 'NF-998877';
+
+    private const CIOT_MOTORISTA_CPF = '07446758120';
+
+    private const CIOT_PLACA = 'BRA2E19';
+
     private const GRUPO_PERMISSAO_NOME = 'POSTO SEED';
 
     private const PERMISSOES = [
@@ -72,6 +80,7 @@ class PostoConsultaLancamentoSeeder extends Seeder
             $this->seedPermissionAccess();
             $this->seedReferenceData();
             $this->seedLaunch();
+            $this->seedCiotLaunchForPosto();
         });
     }
 
@@ -274,6 +283,7 @@ class PostoConsultaLancamentoSeeder extends Seeder
         }
 
         return Permissao::create([
+            'uuid' => self::uuid('permissao:'.$base.':'.$metodo),
             'base' => $base,
             'metodo' => $metodo,
             'campo' => null,
@@ -434,6 +444,65 @@ class PostoConsultaLancamentoSeeder extends Seeder
             'peso_chegada',
             'updated_at',
         ]);
+    }
+
+    private function seedCiotLaunchForPosto(): void
+    {
+        $this->call(CiotSeeder::class);
+
+        DB::table('lancamento.lancamento')
+            ->where('uuid', CiotSeedHelper::LANCAMENTO_UUID)
+            ->update([
+                'numero_doc' => self::CIOT_NUMERO_DOCUMENTO,
+                'updated_at' => now(),
+            ]);
+
+        DB::table('lancamento.lancamento_item')
+            ->where('lancamento_uuid', CiotSeedHelper::LANCAMENTO_UUID)
+            ->update([
+                'empresa_uuid' => self::POSTO_EMPRESA_UUID,
+                'transportadora_uuid' => self::TRANSPORTADORA_PESSOA_UUID,
+                'cnpj_cpf_beneficiario' => self::POSTO_CNPJ,
+                'updated_at' => now(),
+            ]);
+
+        DB::table('lancamento.lancamento_detalhado_motorista')
+            ->where('lancamento_uuid', CiotSeedHelper::LANCAMENTO_UUID)
+            ->update([
+                'cpf' => self::CIOT_MOTORISTA_CPF,
+                'updated_at' => now(),
+            ]);
+
+        DB::table('lancamento.veiculo')
+            ->whereIn('uuid', DB::table('lancamento.lancamento_detalhado_veiculo')
+                ->where('lancamento_uuid', CiotSeedHelper::LANCAMENTO_UUID)
+                ->where('veiculo_tipo', 'CAVALO')
+                ->select('veiculo_uuid'))
+            ->update([
+                'placa' => self::CIOT_PLACA,
+                'updated_at' => now(),
+            ]);
+
+        foreach ([
+            CiotSeedHelper::ITEM_SD_UUID => 5600,
+            CiotSeedHelper::ITEM_AD_UUID => 2000,
+            CiotSeedHelper::ITEM_AD1_UUID => 563.7,
+        ] as $itemUuid => $valorUtilizado) {
+            DB::table('lancamento.operacoes')->updateOrInsert(
+                ['lancamento_item_uuid' => $itemUuid],
+                [
+                    'uuid' => CiotSeedHelper::uuid('posto-consumo-'.$itemUuid),
+                    'valor_utilizado' => $valorUtilizado,
+                    'valor_taxa_beneficiario' => 0,
+                    'data_utilizacao' => now()->toDateString(),
+                    'faturado' => false,
+                    'beneficiario_uuid' => self::TRANSPORTADORA_PESSOA_UUID,
+                    'fatura_uuid' => null,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]
+            );
+        }
     }
 
     private function ensureTipoPessoaPosto(): string
