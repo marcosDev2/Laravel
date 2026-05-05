@@ -40,7 +40,7 @@ final class CiotSeedHelper
     public const DATA_INICIO = '2026-04-05';
     public const DATA_FIM = '2026-04-05';
 
-    public const MOTORISTA_CPF = '08232942185';
+    public const MOTORISTA_CPF = '05519351112';
     public const MOTORISTA_NOME = 'VINICIUS WILLIAN RAMIRES';
     public const MOTORISTA_CELULAR = '67999729033';
 

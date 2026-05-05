@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Actions\Auth\MobileRegisterInit\ListMobileDocumentRequirementsAction;
 use App\Actions\Auth\MobileRegisterInit\ListMyMobileRegisterBankAccountsAction;
 use App\Actions\Auth\MobileRegisterInit\ListMyMobileRegisterPixKeysAction;
+use App\Actions\Auth\MobileRegisterInit\ListMyMobileRegisterReleasedDocumentsAction;
 use App\Actions\Auth\MobileRegisterInit\ListMobileRegisterUsersAction;
 use App\Actions\Auth\MobileRegisterInit\CheckMobileRegisterDocumentAction;
 use App\Actions\Auth\MobileRegisterInit\CheckMobileRegisterEmailAction;
@@ -63,6 +64,7 @@ class MobileRegisterInitController extends Controller
         private readonly SyncMyMobileRegisterBankAccountsAction $syncMyBankAccountsAction,
         private readonly ListMyMobileRegisterPixKeysAction $listMyPixKeysAction,
         private readonly SyncMyMobileRegisterPixKeysAction $syncMyPixKeysAction,
+        private readonly ListMyMobileRegisterReleasedDocumentsAction $listMyReleasedDocumentsAction,
         private readonly ListMobileDocumentRequirementsAction $listRequirementsAction,
         private readonly StoreMobileDocumentRequirementAction $storeRequirementAction,
         private readonly UpdateMobileDocumentRequirementAction $updateRequirementAction,
@@ -171,6 +173,14 @@ class MobileRegisterInitController extends Controller
         $user = $request->user();
 
         return DataResponse::make($this->listMyPixKeysAction->execute($user));
+    }
+
+    public function listMyReleasedDocuments(Request $request)
+    {
+        /** @var \App\Models\User $user */
+        $user = $request->user();
+
+        return DataResponse::make($this->listMyReleasedDocumentsAction->execute($user));
     }
 
     public function syncMyPixKeys(SyncMyPixKeysRequest $request)
