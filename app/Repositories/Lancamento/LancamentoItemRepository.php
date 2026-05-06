@@ -53,11 +53,15 @@ class LancamentoItemRepository
     {
         return DB::table('lancamento.lancamento_item as li')
             ->join('lancamento.lancamento as l', 'l.uuid', '=', 'li.lancamento_uuid')
+            ->leftJoin('comercial.produto_servicos as ps', 'ps.uuid', '=', 'l.produto_uuid')
             ->join('crm.empresa as e', 'e.uuid', '=', 'li.empresa_uuid')
             ->leftJoin('faturamento.tipo_documento as td', 'td.uuid', '=', 'li.tipo_documento_uuid')
             ->select([
                 'li.uuid',
                 'li.lancamento_uuid',
+                'l.produto_uuid',
+                'ps.nome as produto_nome',
+                'ps.codigo as produto_codigo',
                 'li.transportadora_uuid',
                 'li.tipo_documento_uuid',
                 'li.liberado',

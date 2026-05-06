@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Posto\ConsultaLancamentoController;
 use App\Http\Controllers\Posto\DocumentoDigitalController;
+use App\Http\Controllers\Posto\ProtocoloController;
 use App\Http\Controllers\Posto\TransportadoraController;
 use Illuminate\Support\Facades\Route;
 
@@ -18,4 +19,14 @@ Route::middleware('auth:sanctum')->prefix('posto')->group(function () {
     Route::get('documentos-digitais/{uuid}', [DocumentoDigitalController::class, 'show']);
     Route::get('transportadoras', [TransportadoraController::class, 'index']);
     Route::get('transportadoras/{cpfCnpj}', [TransportadoraController::class, 'show']);
+
+    Route::get('protocolos', [ProtocoloController::class, 'index']);
+    Route::get('protocolos/resumo', [ProtocoloController::class, 'resumo']);
+    Route::get('protocolos/criar-itens', [ProtocoloController::class, 'criarItens']);
+    Route::post('protocolos', [ProtocoloController::class, 'store']);
+    Route::post('protocolos/finalizar', [ProtocoloController::class, 'finalizar']);
+    Route::post('protocolos/sem-identificacao', [ProtocoloController::class, 'semIdentificacao']);
+    Route::put('protocolos/{uuid}', [ProtocoloController::class, 'update']);
+    Route::patch('protocolos/{uuid}/cancelar', [ProtocoloController::class, 'cancelar']);
+    Route::get('protocolos/{uuid}', [ProtocoloController::class, 'show']);
 });

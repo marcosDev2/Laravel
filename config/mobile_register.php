@@ -8,12 +8,14 @@ return [
         'P' => [
             'auth/me',
             'auth/logout',
+            'shared/mobile-upload-sessions/*',
             'mobile-register-init/*',
             'notificacaoFirebase/*',
         ],
         'R' => [
             'auth/me',
             'auth/logout',
+            'shared/mobile-upload-sessions/*',
             'mobile-register-init/cadastro-reprovado/*',
             'mobile-register-init/documentos-requeridos*',
             'notificacaoFirebase/*',
@@ -21,6 +23,7 @@ return [
         'I' => [
             'auth/me',
             'auth/logout',
+            'shared/mobile-upload-sessions/*',
             'notificacaoFirebase/*',
         ],
     ],

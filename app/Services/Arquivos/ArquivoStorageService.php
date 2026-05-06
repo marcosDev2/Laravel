@@ -7,19 +7,20 @@ use App\Services\Arquivos\Exceptions\StorageWriteException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
 class ArquivoStorageService
 {
     /**
-     * @param  array{context: string, ref_type: string, ref_id: string|int, disk?: string}  $ctx
+     * @param  array{context: string, ref_type: string, ref_id: string|int, disk?: string, allowed_mimes?: array<int, string>, max_size_mb?: int}  $ctx
      * @return array{original_name: string, stored_name: string, path: string, disk: string, mime: string, size: int, private: bool, checksum: ?string}
      */
     public function storeOne(UploadedFile $file, array $ctx, bool $private = true): array
     {
         $this->ensureUploadedFileIsValid($file);
-        $this->validateFile($file);
+        $this->validateFile($file, $ctx);
 
         $disk = (string) ($ctx['disk'] ?? config('filesystems.default'));
         $directory = $this->buildDirectory($ctx);
@@ -45,7 +46,7 @@ class ArquivoStorageService
 
     /**
      * @param  array<int, UploadedFile|null>  $files
-     * @param  array{context: string, ref_type: string, ref_id: string|int, disk?: string}  $ctx
+     * @param  array{context: string, ref_type: string, ref_id: string|int, disk?: string, allowed_mimes?: array<int, string>, max_size_mb?: int}  $ctx
      * @return array<int, array{original_name: string, stored_name: string, path: string, disk: string, mime: string, size: int, private: bool, checksum: ?string}>
      */
     public function storeMany(array $files, array $ctx, bool $private = true): array
@@ -74,16 +75,47 @@ class ArquivoStorageService
 
     public function deleteByPath(string $disk, string $path): void
     {
-        Storage::disk($disk)->delete($path);
+        /** @var \Illuminate\Filesystem\FilesystemAdapter $diskDriver */
+        $diskDriver = Storage::disk($disk);
+
+        $diskDriver->delete($path);
+    }
+
+    public function exists(string $disk, string $path): bool
+    {
+        /** @var \Illuminate\Filesystem\FilesystemAdapter $diskDriver */
+        $diskDriver = Storage::disk($disk);
+
+        return $diskDriver->exists($path);
+    }
+
+    public function download(string $disk, string $path, string $downloadName): StreamedResponse
+    {
+        /** @var \Illuminate\Filesystem\FilesystemAdapter $diskDriver */
+        $diskDriver = Storage::disk($disk);
+
+        if (! $diskDriver->exists($path)) {
+            throw new StorageWriteException('Arquivo não encontrado no disco informado.');
+        }
+
+        return $diskDriver->download($path, $downloadName);
     }
 
     public function streamDownload(string $disk, string $path, string $downloadName): StreamedResponse
     {
-        if (!Storage::disk($disk)->exists($path)) {
+        return $this->download($disk, $path, $downloadName);
+    }
+
+    public function response(string $disk, string $path, ?string $name = null, array $headers = []): StreamedResponse|BinaryFileResponse
+    {
+        /** @var \Illuminate\Filesystem\FilesystemAdapter $diskDriver */
+        $diskDriver = Storage::disk($disk);
+
+        if (! $diskDriver->exists($path)) {
             throw new StorageWriteException('Arquivo não encontrado no disco informado.');
         }
 
-        return Storage::disk($disk)->download($path, $downloadName);
+        return $diskDriver->response($path, $name, $headers);
     }
 
     public function streamInline(string $disk, string $path, string $displayName): StreamedResponse
@@ -102,9 +134,9 @@ class ArquivoStorageService
         }
     }
 
-    private function validateFile(UploadedFile $file): void
+    private function validateFile(UploadedFile $file, array $ctx): void
     {
-        $maxSizeMb = (int) config('arquivos.max_size_mb', 0);
+        $maxSizeMb = (int) ($ctx['max_size_mb'] ?? config('arquivos.max_size_mb', 0));
         if ($maxSizeMb > 0) {
             $maxBytes = $maxSizeMb * 1024 * 1024;
             if (($file->getSize() ?? 0) > $maxBytes) {
@@ -112,7 +144,7 @@ class ArquivoStorageService
             }
         }
 
-        $allowedMimes = config('arquivos.allowed_mimes', []);
+        $allowedMimes = $ctx['allowed_mimes'] ?? config('arquivos.allowed_mimes', []);
         if (!empty($allowedMimes)) {
             $mime = $file->getClientMimeType() ?? $file->getMimeType();
             if (!in_array($mime, $allowedMimes, true)) {

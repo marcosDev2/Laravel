@@ -86,7 +86,8 @@ class ConsultaLancamentoRepository
             })
             ->leftJoin('lancamento.veiculo as veiculo', 'veiculo.uuid', '=', 'detalhe_veiculo.veiculo_uuid')
             ->select([
-                'li.uuid as lancamento_uuid',
+                'l.uuid as lancamento_uuid',
+                'li.uuid as lancamento_item_uuid',
                 'li.valor',
                 'li.data as data_lancamento',
                 'li.lancamento_status',
@@ -106,6 +107,20 @@ class ConsultaLancamentoRepository
             ])
             ->selectRaw('ROW_NUMBER() OVER (ORDER BY li.created_at DESC, li.uuid DESC) as codigo')
             ->where('emp.pessoa_uuid', $postoPessoaUuid);
+
+        if (($filters['disponivel_para_protocolo'] ?? false) === true) {
+            $query->whereNotExists(function ($subquery) use ($filters): void {
+                $subquery->selectRaw('1')
+                    ->from('protocolo.protocolo_lancamento as pl')
+                    ->join('protocolo.protocolo as p', 'p.uuid', '=', 'pl.protocolo_uuid')
+                    ->whereColumn('pl.lancamento_uuid', 'li.lancamento_uuid')
+                    ->where('pl.ativo', true);
+
+                if (! empty($filters['ignorar_protocolo_uuid'])) {
+                    $subquery->where('p.uuid', '<>', $filters['ignorar_protocolo_uuid']);
+                }
+            });
+        }
 
         $produtoCodigos = $this->normalizeProdutoCodigos($filters['produto'] ?? []);
 

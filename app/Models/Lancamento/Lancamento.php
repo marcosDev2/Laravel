@@ -3,6 +3,7 @@
 namespace App\Models\Lancamento;
 
 use App\Models\BaseModel;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
 class Lancamento extends BaseModel
@@ -33,5 +34,11 @@ class Lancamento extends BaseModel
                 $model->uuid = Str::uuid()->toString();
             }
         });
+    }
+
+    public function anexos(): HasMany
+    {
+        return $this->hasMany(LancamentoAnexo::class, 'parcelamento_serial', 'numero_doc')
+            ->orderBy('created_at');
     }
 }

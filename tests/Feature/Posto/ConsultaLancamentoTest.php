@@ -115,6 +115,8 @@ class ConsultaLancamentoTest extends TestCase
                                     [
                                         'codigo',
                                         'uuid',
+                                        'lancamento_uuid',
+                                        'lancamento_item_uuid',
                                         'status',
                                         'produto',
                                         'produto_codigo',

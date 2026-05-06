@@ -1,0 +1,395 @@
+{
+  "info": {
+    "name": "Posto - Protocolo",
+    "_postman_id": "2d8d0a31-8f7c-4c4f-9d2d-2f5e1d6d56a1",
+    "description": "Collection para testar o fluxo do posto com selecao de contexto, consulta de lancamentos e protocolos do posto.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cpf\": \"{{cpf}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url_api}}/auth/login",
+              "host": ["{{url_api}}"],
+              "path": ["auth", "login"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const accessToken = pm.response.cookies.get('access_token');",
+                  "if (accessToken) { pm.environment.set('token', accessToken); }",
+                  "const refreshToken = pm.response.cookies.get('refresh_token');",
+                  "if (refreshToken) { pm.environment.set('refresh_token', refreshToken); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Contextos Disponiveis",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{url_api}}/auth/contextos-disponiveis",
+              "host": ["{{url_api}}"],
+              "path": ["auth", "contextos-disponiveis"]
+            },
+            "description": "Use a resposta para preencher `grupo_uuid` e `pessoa_uuid` com um contexto do tipo `posto`."
+          }
+        },
+        {
+          "name": "Contexto Ativo",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"grupo_uuid\": \"{{grupo_uuid}}\",\n  \"pessoa_uuid\": \"{{pessoa_uuid}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url_api}}/auth/contexto-ativo",
+              "host": ["{{url_api}}"],
+              "path": ["auth", "contexto-ativo"]
+            },
+            "description": "Ativa manualmente o contexto do posto antes de chamar os endpoints de `posto`."
+          }
+        },
+        {
+          "name": "Me",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{url_api}}/auth/me",
+              "host": ["{{url_api}}"],
+              "path": ["auth", "me"]
+            },
+            "description": "Confirma se o token ficou com `contexto_tipo_pessoa = posto`."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Posto - Lancamentos",
+      "item": [
+        {
+          "name": "Listar",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{url_api}}/posto/consulta-lancamento?per_page=15",
+              "host": ["{{url_api}}"],
+              "path": ["posto", "consulta-lancamento"],
+              "query": [
+                { "key": "per_page", "value": "15" }
+              ]
+            },
+            "description": "Lista os lancamentos do contexto atual do posto. Use para localizar o `lancamento_uuid`.",
+            "response": []
+          }
+        },
+        {
+          "name": "Resumo",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{url_api}}/posto/consulta-lancamento/resumo",
+              "host": ["{{url_api}}"],
+              "path": ["posto", "consulta-lancamento", "resumo"]
+            },
+            "description": "Traz os totais resumidos do posto no contexto ativo."
+          }
+        },
+        {
+          "name": "Detalhar",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{url_api}}/posto/consulta-lancamento/{{lancamento_uuid}}",
+              "host": ["{{url_api}}"],
+              "path": ["posto", "consulta-lancamento", "{{lancamento_uuid}}"]
+            },
+            "description": "Detalha um lancamento do contexto do posto."
+          }
+        },
+        {
+          "name": "Logs",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{url_api}}/posto/consulta-lancamento/{{lancamento_uuid}}/logs",
+              "host": ["{{url_api}}"],
+              "path": ["posto", "consulta-lancamento", "{{lancamento_uuid}}", "logs"]
+            },
+            "description": "Lista os logs do lancamento selecionado."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Posto - Protocolo",
+      "item": [
+        {
+          "name": "Listar",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{url_api}}/posto/protocolos?per_page=15&search=",
+              "host": ["{{url_api}}"],
+              "path": ["posto", "protocolos"],
+              "query": [
+                { "key": "per_page", "value": "15" },
+                { "key": "search", "value": "" }
+              ]
+            },
+            "description": "Lista os protocolos do posto no contexto atual."
+          }
+        },
+        {
+          "name": "Resumo",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{url_api}}/posto/protocolos/resumo",
+              "host": ["{{url_api}}"],
+              "path": ["posto", "protocolos", "resumo"]
+            },
+            "description": "Resumo de protocolos e documentos do posto."
+          }
+        },
+        {
+          "name": "Criar Itens",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{url_api}}/posto/protocolos/criar-itens?per_page=15",
+              "host": ["{{url_api}}"],
+              "path": ["posto", "protocolos", "criar-itens"],
+              "query": [
+                { "key": "per_page", "value": "15" }
+              ]
+            },
+            "description": "Lista os lancamentos disponiveis para gerar protocolo. A primeira linha retorna o `lancamento_uuid`.",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "type": "text/javascript",
+                  "exec": [
+                    "try {",
+                    "  const json = pm.response.json();",
+                    "  const first = json && Array.isArray(json.data) ? json.data[0] : null;",
+                    "  if (first && first.uuid) { pm.environment.set('lancamento_uuid', first.uuid); }",
+                    "} catch (error) {}"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "Finalizar",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"uuids\": [\"{{lancamento_uuid}}\"],\n  \"observacoes\": \"Gerado pelo posto\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url_api}}/posto/protocolos/finalizar",
+              "host": ["{{url_api}}"],
+              "path": ["posto", "protocolos", "finalizar"]
+            },
+            "description": "Cria um protocolo identificado a partir dos lancamentos selecionados.",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "type": "text/javascript",
+                  "exec": [
+                    "try {",
+                    "  const json = pm.response.json();",
+                    "  if (json && json.data && json.data.uuid) {",
+                    "    pm.environment.set('protocolo_uuid', json.data.uuid);",
+                    "    if (json.data.codigo) { pm.environment.set('protocolo_codigo', json.data.codigo); }",
+                    "  }",
+                    "} catch (error) {}"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "Sem Identificacao",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"uuids\": [\"{{lancamento_uuid}}\"],\n  \"remetente\": \"REMETENTE TESTE\",\n  \"observacoes\": \"Sem identificacao\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url_api}}/posto/protocolos/sem-identificacao",
+              "host": ["{{url_api}}"],
+              "path": ["posto", "protocolos", "sem-identificacao"]
+            },
+            "description": "Cria um protocolo sem identificacao do remetente.",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "type": "text/javascript",
+                  "exec": [
+                    "try {",
+                    "  const json = pm.response.json();",
+                    "  if (json && json.data && json.data.uuid) {",
+                    "    pm.environment.set('protocolo_uuid', json.data.uuid);",
+                    "    if (json.data.codigo) { pm.environment.set('protocolo_codigo', json.data.codigo); }",
+                    "  }",
+                    "} catch (error) {}"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "Detalhar",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{url_api}}/posto/protocolos/{{protocolo_uuid}}",
+              "host": ["{{url_api}}"],
+              "path": ["posto", "protocolos", "{{protocolo_uuid}}"]
+            },
+            "description": "Detalha o protocolo gerado pelo posto."
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "url_api",
+      "value": "http://localhost/api"
+    },
+    {
+      "key": "cpf",
+      "value": ""
+    },
+    {
+      "key": "password",
+      "value": ""
+    },
+    {
+      "key": "grupo_uuid",
+      "value": ""
+    },
+    {
+      "key": "pessoa_uuid",
+      "value": ""
+    },
+    {
+      "key": "lancamento_uuid",
+      "value": ""
+    },
+    {
+      "key": "protocolo_uuid",
+      "value": ""
+    },
+    {
+      "key": "protocolo_codigo",
+      "value": ""
+    }
+  ]
+}

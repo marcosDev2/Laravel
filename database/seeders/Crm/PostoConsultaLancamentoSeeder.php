@@ -10,6 +10,7 @@ use Database\Seeders\Faturamento\CiotSeedHelper;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class PostoConsultaLancamentoSeeder extends Seeder
 {
@@ -64,6 +65,12 @@ class PostoConsultaLancamentoSeeder extends Seeder
         ['base' => 'POSTO/CONSULTA-LANCAMENTO/RESUMO', 'metodo' => 'GET'],
         ['base' => 'POSTO/CONSULTA-LANCAMENTO/LOGS', 'metodo' => 'GET'],
         ['base' => 'POSTO/TRANSPORTADORAS', 'metodo' => 'GET'],
+        ['base' => 'POSTO/PROTOCOLOS', 'metodo' => 'GET'],
+        ['base' => 'POSTO/PROTOCOLOS/RESUMO', 'metodo' => 'GET'],
+        ['base' => 'POSTO/PROTOCOLOS/CRIAR-ITENS', 'metodo' => 'GET'],
+        ['base' => 'POSTO/PROTOCOLOS/FINALIZAR', 'metodo' => 'POST'],
+        ['base' => 'POSTO/PROTOCOLOS/SEM-IDENTIFICACAO', 'metodo' => 'POST'],
+        ['base' => 'POSTO/PROTOCOLOS/CANCELAR', 'metodo' => 'PATCH'],
         ['base' => 'LANCAMENTO/HEALTH', 'metodo' => 'GET'],
         ['base' => 'LANCAMENTO', 'metodo' => 'POST'],
         ['base' => 'LANCAMENTO/EDITAR', 'metodo' => 'PATCH'],
@@ -283,7 +290,7 @@ class PostoConsultaLancamentoSeeder extends Seeder
         }
 
         return Permissao::create([
-            'uuid' => self::uuid('permissao:'.$base.':'.$metodo),
+            'uuid' => self::uuid('permissao:' . $base . ':' . $metodo),
             'base' => $base,
             'metodo' => $metodo,
             'campo' => null,
