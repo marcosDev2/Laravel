@@ -82,7 +82,7 @@ class ListConsultaLancamentoAction
                     'observacoes' => $row->observacoes,
                     'rede' => $row->rede,
                     'permite_pre_lancamento' => (bool) $row->permite_pre_lancamento,
-                    'valor_total' => (float) $row->valor,
+                    'valor_total' => (float) $row->valor_total_documento,
                     'parcelas_count' => (int) $row->parcelas_count,
                     'tem_saldo' => (bool) $row->tem_saldo,
                 ]);

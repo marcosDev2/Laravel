@@ -85,6 +85,7 @@ class DocumentoDigitalRepository
             })
             ->where('l.uuid', $lancamentoUuid)
             ->where('emp.pessoa_uuid', $postoPessoaUuid)
+            ->whereRaw('COALESCE(li.valor, 0) - COALESCE(op.valor_pago, 0) > 0')
             ->select([
                 'li.uuid as uuid',
                 'li.uuid as lancamento_item_uuid',
@@ -225,6 +226,8 @@ class DocumentoDigitalRepository
                 });
             }
         }
+
+        $query->havingRaw('COALESCE(SUM(li.valor), 0) - COALESCE(SUM(op.valor_pago), 0) > 0');
 
         return $query;
     }

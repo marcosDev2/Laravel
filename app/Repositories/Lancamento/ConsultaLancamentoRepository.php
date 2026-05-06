@@ -179,7 +179,7 @@ class ConsultaLancamentoRepository
     private function baseListQuery(array $filters, string $postoPessoaUuid)
     {
         $isCiot = "upper(coalesce(ps.codigo, '')) = 'CIOT'";
-        $documentoUuid = "CASE WHEN {$isCiot} THEN l.uuid::text ELSE li.uuid::text END";
+        $itemUuid = 'li.uuid::text';
 
         $query = DB::table('lancamento.lancamento_item as li')
             ->join('lancamento.lancamento as l', 'l.uuid', '=', 'li.lancamento_uuid')
@@ -201,13 +201,13 @@ class ConsultaLancamentoRepository
             ->leftJoinSub($this->operacoesSubquery(), 'op', function ($join): void {
                 $join->on('op.lancamento_item_uuid', '=', 'li.uuid');
             })
-            ->selectRaw("{$documentoUuid} as lancamento_uuid")
+            ->selectRaw("{$itemUuid} as lancamento_uuid")
             ->selectRaw('l.uuid::text as documento_lancamento_uuid')
-            ->selectRaw("CASE WHEN {$isCiot} THEN NULL ELSE min(li.uuid::text) END as lancamento_item_uuid")
-            ->selectRaw("CASE WHEN {$isCiot} THEN 'documento' ELSE 'item' END as uuid_tipo")
+            ->selectRaw('li.uuid::text as lancamento_item_uuid')
+            ->selectRaw("'item' as uuid_tipo")
             ->selectRaw("CASE WHEN {$isCiot} AND l.numero_unico IS NOT NULL THEN concat('COD-', l.numero_unico::text) ELSE min(row_id.codigo)::text END as codigo")
-            ->selectRaw("CASE WHEN {$isCiot} THEN COALESCE(SUM(li.valor), 0) ELSE MAX(li.valor) END as valor")
-            ->selectRaw("CASE WHEN {$isCiot} THEN NULL ELSE MAX(li.peso_chegada) END as peso_chegada")
+            ->selectRaw('MAX(li.valor) as valor')
+            ->selectRaw('MAX(li.peso_chegada) as peso_chegada')
             ->selectRaw('MAX(li.data) as data_lancamento')
             ->selectRaw('MAX(li.lancamento_status) as lancamento_status')
             ->selectRaw('BOOL_OR(li.faturado_transportadora) as faturado_transportadora')
@@ -226,8 +226,8 @@ class ConsultaLancamentoRepository
                 'transp.nome as razao_social_transportadora',
                 'transp.cpf_cnpj as cpf_cnpj_transportadora',
             ])
-            ->selectRaw("CASE WHEN {$isCiot} THEN 'CIOT' ELSE MAX(td.nome) END as tipo_documento_nome")
-            ->selectRaw("CASE WHEN {$isCiot} THEN NULL ELSE MAX(td.uuid::text) END as tipo_documento_uuid")
+            ->selectRaw('MAX(td.nome) as tipo_documento_nome')
+            ->selectRaw('MAX(td.uuid::text) as tipo_documento_uuid')
             ->selectRaw("CASE WHEN {$isCiot} THEN motorista.cpf ELSE NULL END as cpf_cnpj_motorista")
             ->selectRaw("CASE WHEN {$isCiot} THEN proprietario.nome ELSE NULL END as razao_social")
             ->selectRaw("CASE WHEN {$isCiot} THEN CASE WHEN beneficiario.tipo_beneficiario = 'M' THEN motorista.celular ELSE integracao.payload_entrada_json #>> '{contratado,celular}' END ELSE NULL END as telefone_beneficiado")
@@ -235,13 +235,14 @@ class ConsultaLancamentoRepository
             ->selectRaw("CASE WHEN {$isCiot} THEN integracao.payload_entrada_json #>> '{obs}' ELSE NULL END as observacoes")
             ->selectRaw("CASE WHEN {$isCiot} THEN posto.nome ELSE NULL END as rede")
             ->selectRaw("CASE WHEN {$isCiot} THEN TRUE ELSE FALSE END as permite_pre_lancamento")
-            ->selectRaw("CASE WHEN {$isCiot} THEN COUNT(li.uuid) ELSE 1 END as parcelas_count")
-            ->selectRaw("CASE WHEN {$isCiot} THEN BOOL_OR(upper(td.sigla) = 'SD') ELSE upper(MAX(td.sigla)) = 'SD' END as tem_saldo")
+            ->selectRaw("CASE WHEN {$isCiot} THEN (select count(*) from lancamento.lancamento_item as li2 where li2.lancamento_uuid = l.uuid) ELSE 1 END as parcelas_count")
+            ->selectRaw("CASE WHEN {$isCiot} THEN exists(select 1 from lancamento.lancamento_item as li3 join faturamento.tipo_documento as td3 on td3.uuid = li3.tipo_documento_uuid where li3.lancamento_uuid = l.uuid and upper(td3.sigla) = 'SD') ELSE upper(MAX(td.sigla)) = 'SD' END as tem_saldo")
+            ->selectRaw("CASE WHEN {$isCiot} THEN (select coalesce(sum(li4.valor), 0) from lancamento.lancamento_item as li4 where li4.lancamento_uuid = l.uuid) ELSE MAX(li.valor) END as valor_total_documento")
             ->joinSub($this->rowNumberSubquery(), 'row_id', function ($join): void {
                 $join->on('row_id.uuid', '=', 'li.uuid');
             })
             ->where('emp.pessoa_uuid', $postoPessoaUuid)
-            ->groupByRaw($documentoUuid)
+            ->groupByRaw($itemUuid)
             ->groupBy([
                 'l.uuid',
                 'l.numero_doc',
@@ -263,7 +264,14 @@ class ConsultaLancamentoRepository
                 'beneficiario.tipo_beneficiario',
                 'integracao.payload_entrada_json',
                 'veiculo.placa',
-            ]);
+            ])
+            ->where(function ($query) use ($isCiot): void {
+                $query->whereRaw("not {$isCiot}")
+                    ->orWhere(function ($digital) use ($isCiot): void {
+                        $digital->whereRaw($isCiot)
+                            ->whereRaw('COALESCE(op.valor_pago, 0) > 0');
+                    });
+            });
 
         return $this->applyFilters($query, $filters);
     }
@@ -336,14 +344,6 @@ class ConsultaLancamentoRepository
             }
         }
 
-        $digitalProdutoCodigos = $this->digitalProdutoCodigos();
-        $placeholders = implode(', ', array_fill(0, count($digitalProdutoCodigos), '?'));
-
-        $query->havingRaw(
-            "upper(coalesce(ps.codigo, '')) not in ({$placeholders}) or COALESCE(SUM(op.valor_pago), 0) > 0",
-            $digitalProdutoCodigos
-        );
-
         return $query;
     }
 
@@ -376,11 +376,4 @@ class ConsultaLancamentoRepository
         )));
     }
 
-    /**
-     * @return array<int, string>
-     */
-    private function digitalProdutoCodigos(): array
-    {
-        return ['CIOT', 'FRETE_DIGITAL'];
-    }
 }

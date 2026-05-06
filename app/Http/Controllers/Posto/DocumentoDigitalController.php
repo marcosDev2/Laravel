@@ -5,8 +5,14 @@ namespace App\Http\Controllers\Posto;
 use App\Actions\Posto\ListDocumentoDigitalParcelasAction;
 use App\Actions\Posto\ListDocumentosDigitaisAction;
 use App\Actions\Posto\ShowDocumentoDigitalAction;
+use App\Actions\Posto\GenerateDocumentoDigitalTokenAction;
+use App\Actions\Posto\ValidateDocumentoDigitalTokenAction;
+use App\Actions\Posto\FinalizeDocumentoDigitalConsumptionAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Posto\DocumentoDigitalRequest;
+use App\Http\Requests\Posto\GenerateDocumentoDigitalTokenRequest;
+use App\Http\Requests\Posto\ValidateDocumentoDigitalTokenRequest;
+use App\Http\Requests\Posto\FinalizeDocumentoDigitalConsumptionRequest;
 use App\Http\Responses\DataResponse;
 use App\Http\Responses\PaginatedResponse;
 use Illuminate\Http\JsonResponse;
@@ -19,6 +25,9 @@ class DocumentoDigitalController extends Controller
         private readonly ListDocumentosDigitaisAction $listAction,
         private readonly ShowDocumentoDigitalAction $showAction,
         private readonly ListDocumentoDigitalParcelasAction $parcelasAction,
+        private readonly GenerateDocumentoDigitalTokenAction $generateTokenAction,
+        private readonly ValidateDocumentoDigitalTokenAction $validateTokenAction,
+        private readonly FinalizeDocumentoDigitalConsumptionAction $finalizeConsumptionAction,
     ) {}
 
     public function index(DocumentoDigitalRequest $request): JsonResponse
@@ -39,6 +48,33 @@ class DocumentoDigitalController extends Controller
     public function parcelas(Request $request, string $uuid): JsonResponse
     {
         return DataResponse::make($this->parcelasAction->execute($uuid, $this->resolvePostoContext($request)));
+    }
+
+    public function gerarToken(GenerateDocumentoDigitalTokenRequest $request, string $uuid): JsonResponse
+    {
+        return response()->json($this->generateTokenAction->execute(
+            $uuid,
+            $this->resolvePostoContext($request),
+            $request->user()?->uuid,
+        ));
+    }
+
+    public function validarToken(ValidateDocumentoDigitalTokenRequest $request): JsonResponse
+    {
+        return response()->json($this->validateTokenAction->execute(
+            $request->validated(),
+            $this->resolvePostoContext($request),
+        ));
+    }
+
+    public function finalizar(FinalizeDocumentoDigitalConsumptionRequest $request): JsonResponse
+    {
+        return response()->json($this->finalizeConsumptionAction->execute(
+            $request->validated(),
+            $this->resolvePostoContext($request),
+            $request->user()?->uuid,
+            $request->file('arquivos', []),
+        ));
     }
 
     private function resolvePostoContext(Request $request): string

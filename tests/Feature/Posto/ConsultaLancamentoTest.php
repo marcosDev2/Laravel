@@ -264,7 +264,7 @@ class ConsultaLancamentoTest extends TestCase
             ->assertJsonPath('situacoes.cancelado.total_valor', '111.11');
     }
 
-    public function test_index_lists_ciot_as_grouped_product_document(): void
+    public function test_index_lists_consumed_ciot_as_itemized_rows(): void
     {
         Carbon::setTestNow('2026-04-08 10:30:40');
 
@@ -298,28 +298,45 @@ class ConsultaLancamentoTest extends TestCase
             'contexto_pessoa_uuid' => $posto['pessoa_uuid'],
         ]), 'sanctum')->getJson('/api/posto/consulta-lancamento?'.$query);
 
+        $saldoItemUuid = (string) DB::table('lancamento.lancamento_item')
+            ->where('lancamento_uuid', '98765000-0000-4000-8000-000000000001')
+            ->where('tipo_documento_uuid', $tipoSaldoUuid)
+            ->value('uuid');
+
+        $adiantamentoItemUuid = (string) DB::table('lancamento.lancamento_item')
+            ->where('lancamento_uuid', '98765000-0000-4000-8000-000000000001')
+            ->where('tipo_documento_uuid', $tipoAdiantamentoUuid)
+            ->value('uuid');
+
         $response->assertOk()
-            ->assertJsonCount(1, 'data.0.transportadoras.0.docs')
-            ->assertJsonPath('data.0.transportadoras.0.docs.0.uuid', '98765000-0000-4000-8000-000000000001')
-            ->assertJsonPath('data.0.transportadoras.0.docs.0.uuid_tipo', 'documento')
-            ->assertJsonPath('data.0.transportadoras.0.docs.0.lancamento_uuid', '98765000-0000-4000-8000-000000000001')
-            ->assertJsonPath('data.0.transportadoras.0.docs.0.lancamento_item_uuid', null)
-            ->assertJsonPath('data.0.transportadoras.0.docs.0.codigo', 'COD-1002')
-            ->assertJsonPath('data.0.transportadoras.0.docs.0.numero_documento', 'DOC-98765')
-            ->assertJsonPath('data.0.transportadoras.0.docs.0.cpf_cnpj_motorista', '07446758120')
-            ->assertJsonPath('data.0.transportadoras.0.docs.0.razao_social', 'Lyzi LTDA')
-            ->assertJsonPath('data.0.transportadoras.0.docs.0.telefone_beneficiado', '67999999999')
-            ->assertJsonPath('data.0.transportadoras.0.docs.0.produto', 'CIOT')
-            ->assertJsonPath('data.0.transportadoras.0.docs.0.placa', 'BRA2E19')
-            ->assertJsonPath('data.0.transportadoras.0.docs.0.observacoes', 'Documento com parcelas disponíveis')
-            ->assertJsonPath('data.0.transportadoras.0.docs.0.rede', 'POSTO LYZI')
-            ->assertJsonPath('data.0.transportadoras.0.docs.0.permite_pre_lancamento', true)
-            ->assertJsonPath('data.0.transportadoras.0.docs.0.valor_total', 2000)
-            ->assertJsonPath('data.0.transportadoras.0.docs.0.parcelas_count', 2)
-            ->assertJsonPath('data.0.transportadoras.0.docs.0.tem_saldo', true);
+            ->assertJsonCount(2, 'data.0.transportadoras.0.docs')
+            ->assertJsonFragment([
+                'uuid' => $saldoItemUuid,
+                'uuid_tipo' => 'item',
+                'lancamento_uuid' => '98765000-0000-4000-8000-000000000001',
+                'lancamento_item_uuid' => $saldoItemUuid,
+                'produto_codigo' => 'CIOT',
+                'tipo_documento' => 'SALDO',
+                'valor_pag' => '1500',
+                'valor_total' => 2000,
+                'parcelas_count' => 2,
+                'tem_saldo' => true,
+            ])
+            ->assertJsonFragment([
+                'uuid' => $adiantamentoItemUuid,
+                'uuid_tipo' => 'item',
+                'lancamento_uuid' => '98765000-0000-4000-8000-000000000001',
+                'lancamento_item_uuid' => $adiantamentoItemUuid,
+                'produto_codigo' => 'CIOT',
+                'tipo_documento' => 'ADIANTAMENTO',
+                'valor_pag' => '500',
+                'valor_total' => 2000,
+                'parcelas_count' => 2,
+                'tem_saldo' => true,
+            ]);
     }
 
-    public function test_resumo_counts_ciot_as_one_document(): void
+    public function test_resumo_counts_consumed_ciot_as_items(): void
     {
         Carbon::setTestNow('2026-04-08 10:30:40');
 
@@ -346,12 +363,12 @@ class ConsultaLancamentoTest extends TestCase
         ]), 'sanctum')->getJson('/api/posto/consulta-lancamento/resumo?produto=CIOT');
 
         $response->assertOk()
-            ->assertJsonPath('total_documentos', 1)
+            ->assertJsonPath('total_documentos', 2)
             ->assertJsonPath('total_valor_lancado', '2000.00')
             ->assertJsonPath('produtos.0.codigo', 'CIOT')
-            ->assertJsonPath('produtos.0.quantidade_documentos', 1)
+            ->assertJsonPath('produtos.0.quantidade_documentos', 2)
             ->assertJsonPath('produtos.0.total_valor', '2000.00')
-            ->assertJsonPath('situacoes.lancado.total_documentos', 1)
+            ->assertJsonPath('situacoes.lancado.total_documentos', 2)
             ->assertJsonPath('situacoes.lancado.total_valor', '2000.00');
     }
 

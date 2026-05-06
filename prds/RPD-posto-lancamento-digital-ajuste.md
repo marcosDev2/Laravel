@@ -29,7 +29,7 @@ Nao foram alteradas regras de:
 
 O que muda e o contrato de leitura e a separacao de responsabilidades das rotas.
 
-Unica diferenca visivel esperada: o resumo da consulta geral passa a contar CIOT como `1 documento`, mesmo quando o CIOT possui varias parcelas. Isso corrige a unidade de contagem para ficar igual a listagem principal.
+Unica diferenca visivel esperada: a `consulta-lancamento` passa a retornar `CIOT` consumido por parcela/item, como acontece com frete, enquanto `/posto/documentos-digitais` continua por documento pendente.
 
 ## Conceitos Canonicos
 
@@ -90,29 +90,30 @@ Regra de retorno:
 - frete manual aparece normalmente na listagem
 - `CIOT` aparece na listagem somente quando ja houver consumo registrado
 - `FRETE_DIGITAL` aparece na listagem somente quando ja houver consumo registrado
-- CIOT aparece uma unica vez como documento/operacao
-- parcelas do CIOT nao sao detalhadas nesta rota
+- `CIOT` consumido entra por `lancamento_item`, uma linha por parcela consumida
+- o payload continua trazendo `lancamento_uuid` para o front saber de qual documento digital o item veio
 
 Regra tecnica de consumo neste corte:
 
 - considera consumido quando existir registro em `lancamento.operacoes` para o item/parcela
 - para `CIOT`, basta haver consumo em pelo menos uma parcela do `lancamento_uuid`
 
-Campos novos/importantes por documento CIOT:
+Campos novos/importantes por parcela consumida de CIOT:
 
 ```json
 {
-  "uuid": "lancamento_uuid",
-  "uuid_tipo": "documento",
+  "uuid": "lancamento_item_uuid",
+  "uuid_tipo": "item",
   "lancamento_uuid": "uuid-do-documento",
-  "lancamento_item_uuid": null,
+  "lancamento_item_uuid": "uuid-do-item",
   "produto_codigo": "CIOT",
   "numero_documento": "DOC-98765",
-  "valor": 2000,
-  "valor_pag": "2000.00",
+  "valor": 500,
+  "valor_pag": "500.00",
   "peso_chegada": null,
-  "tipo_documento": "CIOT",
-  "tipo_documento_uuid": null,
+  "tipo_documento": "ADIANTAMENTO",
+  "tipo_documento_uuid": "tipo-documento-uuid",
+  "valor_total": 2000,
   "parcelas_count": 2,
   "tem_saldo": true
 }
@@ -141,8 +142,8 @@ Uso: cards/totais da tela principal.
 Regra:
 
 - usa a mesma unidade da listagem principal
-- CIOT com varias parcelas conta como `1` documento
-- valor total de CIOT e a soma das parcelas
+- `CIOT` consumido conta por parcela/item consumido
+- valor total continua sendo a soma dos itens retornados no resumo
 
 ### GET `/posto/documentos-digitais`
 
@@ -155,6 +156,11 @@ Objetivo operacional:
 - consultar documentos digitais fora da listagem principal
 - abrir detalhe digital
 - abrir parcelas para consumo
+
+Regra de exibicao:
+
+- retornar apenas documentos com saldo disponivel para consumo
+- se todas as parcelas do documento estiverem totalmente consumidas, o documento nao deve aparecer nessa rota
 
 Observacao:
 
@@ -245,6 +251,11 @@ Parametro da rota:
 
 - usar `lancamento_uuid`
 - nao usar `lancamento_item_uuid` na rota
+
+Regra de exibicao:
+
+- retornar apenas parcelas com `valor_disponivel > 0`
+- parcelas totalmente consumidas nao devem aparecer nessa rota
 
 Resposta:
 
