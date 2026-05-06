@@ -309,6 +309,7 @@ Para esta implementacao:
 Quando o app consumir um documento liberado do parceiro autenticado:
 
 - deve consultar os meios aceitos com `GET /api/mobile-register-init/tipos-pagamento-consumo`
+- deve consultar os parametros efetivos do documento com `GET /api/mobile-register-init/me/documentos-liberados/{lancamento_item_uuid}/parametros-consumo`
 - deve listar as chaves disponiveis com `GET /api/mobile-register-init/me/pix`
 - deve listar as contas disponiveis com `GET /api/mobile-register-init/me/dados-bancarios`
 - deve enviar a chave escolhida em `POST /api/mobile-register-init/me/documentos-liberados/{lancamento_item_uuid}/consumir`
@@ -316,7 +317,15 @@ Quando o app consumir um documento liberado do parceiro autenticado:
 - campo obrigatorio: `tipo_pagamento`
 - quando `tipo_pagamento = pix`, enviar `pix_uuid`
 - quando `tipo_pagamento = deposito_conta`, enviar `dado_bancario_uuid`
+- quando o documento for `AD`, enviar obrigatoriamente `valor_consumo`
+- no `AD`, `valor_consumo` pode ser parcial
 - campo condicional: `peso_chegada`, apenas para documento `SD`
+- se o documento `SD` ja tiver `peso_chegada` informado na liberacao da transportadora, o app pode omitir esse campo no consumo
+- o app deve usar a rota de parametros para exibir:
+  - taxa do usuario
+  - quantidade maxima diaria de solicitacoes
+  - quantidade ja realizada no dia
+  - valor maximo por solicitacao
 
 ### RP-05: O backend aceita sincronizacao parcial
 

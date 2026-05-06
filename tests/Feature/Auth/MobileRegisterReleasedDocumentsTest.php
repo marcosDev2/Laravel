@@ -6,6 +6,7 @@ use App\Models\Auth\MobileRegisterProfile;
 use App\Models\Crm\Fisica;
 use App\Models\Crm\Pessoa;
 use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -14,6 +15,8 @@ use Tests\TestCase;
 
 class MobileRegisterReleasedDocumentsTest extends TestCase
 {
+    use RefreshDatabase;
+
     protected function tearDown(): void
     {
         Carbon::setTestNow();
@@ -213,6 +216,8 @@ class MobileRegisterReleasedDocumentsTest extends TestCase
     ): array {
         $lancamentoUuid = (string) Str::uuid();
         $lancamentoItemUuid = (string) Str::uuid();
+        $empresaUuid = $this->createEmpresaUuid();
+        $transportadoraPessoaUuid = $this->createTransportadoraPessoaUuid();
 
         DB::table('faturamento.tipo_documento')->updateOrInsert(
             ['uuid' => $tipoDocumentoUuid],
@@ -249,8 +254,8 @@ class MobileRegisterReleasedDocumentsTest extends TestCase
             'tipo_documento_uuid' => $tipoDocumentoUuid,
             'liberado' => $liberado,
             'complemento_uuid' => null,
-            'empresa_uuid' => (string) Str::uuid(),
-            'transportadora_uuid' => (string) Str::uuid(),
+            'empresa_uuid' => $empresaUuid,
+            'transportadora_uuid' => $transportadoraPessoaUuid,
             'faturado_transportadora' => false,
             'fatura_transportadora_uuid' => null,
             'lancamento_uuid' => $lancamentoUuid,
@@ -276,7 +281,7 @@ class MobileRegisterReleasedDocumentsTest extends TestCase
                 'valor_taxa_beneficiario' => 0,
                 'data_utilizacao' => now()->toDateString(),
                 'faturado' => false,
-                'beneficiario_uuid' => (string) Str::uuid(),
+                'beneficiario_uuid' => $motoristaPessoaUuid ?? $this->createBeneficiarioPessoaUuid(),
                 'fatura_uuid' => null,
                 'lancamento_item_uuid' => $lancamentoItemUuid,
                 'created_at' => now(),
@@ -319,5 +324,112 @@ class MobileRegisterReleasedDocumentsTest extends TestCase
         ]);
 
         return $uuid;
+    }
+
+    private function createEmpresaUuid(): string
+    {
+        $pessoaUuid = (string) Str::uuid();
+        $empresaUuid = (string) Str::uuid();
+
+        DB::table('crm.pessoa')->insert([
+            'uuid' => $pessoaUuid,
+            'internacional' => false,
+            'ruc' => null,
+            'cpf_cnpj' => str_pad((string) random_int(1, 99999999999), 11, '0', STR_PAD_LEFT),
+            'pf_pj' => 'PJ',
+            'nome' => 'EMPRESA TESTE '.Str::upper(Str::random(6)),
+            'cliente' => false,
+            'fornecedor' => false,
+            'frota' => false,
+            'motorista' => false,
+            'transportadora' => false,
+            'posto' => false,
+            'prospect' => false,
+            'socio' => false,
+            'empresa' => true,
+            'ativo' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+            'deleted_at' => null,
+        ]);
+
+        DB::table('crm.empresa')->insert([
+            'uuid' => $empresaUuid,
+            'pessoa_uuid' => $pessoaUuid,
+            'ativo' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+            'deleted_at' => null,
+        ]);
+
+        return $empresaUuid;
+    }
+
+    private function createTransportadoraPessoaUuid(): string
+    {
+        $pessoaUuid = (string) Str::uuid();
+
+        DB::table('crm.pessoa')->insert([
+            'uuid' => $pessoaUuid,
+            'internacional' => false,
+            'ruc' => null,
+            'cpf_cnpj' => str_pad((string) random_int(1, 99999999999999), 14, '0', STR_PAD_LEFT),
+            'pf_pj' => 'PJ',
+            'nome' => 'TRANSPORTADORA TESTE '.Str::upper(Str::random(6)),
+            'cliente' => false,
+            'fornecedor' => false,
+            'frota' => false,
+            'motorista' => false,
+            'transportadora' => true,
+            'posto' => false,
+            'prospect' => false,
+            'socio' => false,
+            'empresa' => false,
+            'ativo' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+            'deleted_at' => null,
+        ]);
+
+        DB::table('crm.transportadora')->insert([
+            'uuid' => (string) Str::uuid(),
+            'pessoa_uuid' => $pessoaUuid,
+            'rntrc' => str_pad((string) random_int(1, 99999999), 8, '0', STR_PAD_LEFT),
+            'separar_fatura' => false,
+            'enviar_protocolo' => false,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return $pessoaUuid;
+    }
+
+    private function createBeneficiarioPessoaUuid(): string
+    {
+        $pessoaUuid = (string) Str::uuid();
+
+        DB::table('crm.pessoa')->insert([
+            'uuid' => $pessoaUuid,
+            'internacional' => false,
+            'ruc' => null,
+            'cpf_cnpj' => str_pad((string) random_int(1, 99999999999), 11, '0', STR_PAD_LEFT),
+            'pf_pj' => 'PF',
+            'nome' => 'BENEFICIARIO TESTE '.Str::upper(Str::random(6)),
+            'cliente' => false,
+            'fornecedor' => false,
+            'frota' => false,
+            'motorista' => true,
+            'transportadora' => false,
+            'posto' => false,
+            'prospect' => false,
+            'socio' => false,
+            'empresa' => false,
+            'ativo' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+            'deleted_at' => null,
+        ]);
+
+        return $pessoaUuid;
     }
 }

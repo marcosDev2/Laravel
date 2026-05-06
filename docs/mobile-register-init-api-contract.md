@@ -327,6 +327,47 @@ Exemplo:
 }
 ```
 
+### `GET /api/mobile-register-init/me/documentos-liberados/{lancamento_item_uuid}/parametros-consumo`
+
+Disponivel para motorista ou frotista autenticado no app.
+
+Objetivo:
+
+- devolver os parametros efetivos do parceiro autenticado para o produto daquele documento liberado
+- permitir que o app saiba a taxa, o limite diario e quantas solicitacoes ja foram feitas hoje
+- devolver o valor maximo hoje aceito para uma solicitacao daquele documento
+
+Resposta:
+
+- `taxa`
+- `qtd_maxima_solicitacoes_dia`
+- `qtd_solicitacoes_realizadas_hoje`
+- `valor_maximo_por_solicitacao`
+
+Exemplo:
+
+```json
+{
+  "data": {
+    "taxa": "0.80",
+    "qtd_maxima_solicitacoes_dia": 2,
+    "qtd_solicitacoes_realizadas_hoje": 1,
+    "valor_maximo_por_solicitacao": "35000.00"
+  }
+}
+```
+
+Regras atuais:
+
+- a rota usa sempre a `pessoa` vinculada ao usuario autenticado
+- o documento precisa estar disponivel para consumo para aquele parceiro
+- a taxa e os limites sao resolvidos pela configuracao ativa de `pessoa + produto`, com fallback no default
+- `qtd_solicitacoes_realizadas_hoje` considera os consumos do proprio parceiro no produto daquele documento, na data atual
+- `valor_maximo_por_solicitacao` respeita a regra atual do dominio:
+  - `SD`: limite de `25000.00`
+  - demais tipos: limite de `35000.00`
+  - o retorno final nao ultrapassa o valor do proprio documento liberado
+
 ### `POST /api/mobile-register-init/me/documentos-liberados/{lancamento_item_uuid}/consumir`
 
 Disponivel para motorista ou frotista autenticado no app.
@@ -338,6 +379,16 @@ Body JSON:
   "tipo_pagamento": "pix",
   "pix_uuid": "uuid-da-chave-pix-do-parceiro-logado",
   "peso_chegada": 123.45
+}
+```
+
+Ou, para adiantamento parcial em PIX:
+
+```json
+{
+  "tipo_pagamento": "pix",
+  "pix_uuid": "uuid-da-chave-pix-do-parceiro-logado",
+  "valor_consumo": 300.25
 }
 ```
 
@@ -359,10 +410,15 @@ Regras do baseline:
 - a conta bancaria informada precisa estar ativa
 - quando `tipo_pagamento = pix`, nao enviar `dado_bancario_uuid`
 - quando `tipo_pagamento = deposito_conta`, nao enviar `pix_uuid`
-- `peso_chegada` continua obrigatorio quando o documento for `SD`
+- quando o documento for `AD`, `valor_consumo` e obrigatorio
+- no `AD`, `valor_consumo` pode ser parcial, mas nao pode ser maior que o valor disponivel do documento
+- para tipos diferentes de `AD`, `valor_consumo` nao deve ser enviado
+- quando o documento for `SD`, `peso_chegada` continua obrigatorio apenas se esse valor ainda nao tiver sido informado na liberacao da transportadora
+- se o `SD` ja tiver `peso_chegada` salvo na liberacao, o app pode omitir esse campo no consumo
 - para tipos diferentes de `SD`, `peso_chegada` nao deve ser enviado
 - o endpoint nao exige anexo
 - o pagamento escolhido fica registrado em historico proprio vinculado a `operacao`
+- quando o consumo do `AD` for parcial, o backend grava o valor consumido na operacao e preserva `saldo_residual` no item
 
 ### `GET /api/mobile-register-init/cadastro-reprovado/me`
 

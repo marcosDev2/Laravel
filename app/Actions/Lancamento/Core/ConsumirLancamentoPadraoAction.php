@@ -3,6 +3,7 @@
 namespace App\Actions\Lancamento\Core;
 
 use App\Actions\Lancamento\DTOs\ConsumoLancamentoData;
+use App\Enums\LancamentoBeneficiarioStatus;
 use App\Repositories\Lancamento\OperacaoPagamentoRepository;
 use App\Services\Arquivos\ArquivoStorageService;
 use Illuminate\Support\Facades\DB;
@@ -22,13 +23,25 @@ class ConsumirLancamentoPadraoAction
     public function execute(object $item, ConsumoLancamentoData $data): array
     {
         $storedFiles = [];
+        $valorItem = round((float) ($item->valor ?? 0), 2);
+        $valorUtilizado = round((float) ($data->valorUtilizado ?? $valorItem), 2);
+        $saldoResidual = max(round($valorItem - $valorUtilizado, 2), 0);
+        $pesoChegada = $data->pesoChegada
+            ?? $item->peso_chegada_atual
+            ?? $item->peso_chegada
+            ?? null;
+        $beneficiarioStatus = $saldoResidual > 0
+            ? LancamentoBeneficiarioStatus::PARCIALMENTE_UTILIZADO->value
+            : LancamentoBeneficiarioStatus::UTILIZADO->value;
 
         try {
-            DB::transaction(function () use ($item, $data, &$storedFiles): void {
+            DB::transaction(function () use ($item, $data, $valorUtilizado, $saldoResidual, $pesoChegada, $beneficiarioStatus, &$storedFiles): void {
                 DB::table('lancamento.lancamento_item')
                     ->where('uuid', $item->uuid)
                     ->update([
-                        'peso_chegada' => $data->pesoChegada,
+                        'peso_chegada' => $pesoChegada,
+                        'saldo_residual' => $saldoResidual,
+                        'lancamento_beneficiario_status' => $beneficiarioStatus,
                         'lancamento_status' => 'L',
                         'conferido' => false,
                         'updated_at' => now(),
@@ -66,7 +79,7 @@ class ConsumirLancamentoPadraoAction
                     ['lancamento_item_uuid' => $item->uuid],
                     [
                         'uuid' => $operacaoUuid,
-                        'valor_utilizado' => $item->valor,
+                        'valor_utilizado' => $valorUtilizado,
                         'valor_taxa_beneficiario' => $data->valorTaxaBeneficiario ?? 0,
                         'taxa_percentual_snapshot' => $data->taxaPercentualSnapshot,
                         'parametro_app_consumo_pessoa_uuid' => $data->parametroAppConsumoPessoaUuid,

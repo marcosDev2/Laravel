@@ -5,8 +5,9 @@ Checklist operacional para acompanhar a implementacao do modulo de parametros do
 ## 1. Decisoes Fechadas
 
 - [x] O modulo sera de suporte operacional do app e administracao do financeiro.
-- [x] O modulo atende inicialmente `motorista` e `frotista`.
-- [x] A modelagem pode suportar `posto`, mas sem ativacao funcional inicial.
+- [x] O modulo atende `motorista` e `frotista`.
+- [x] `posto` ficou fora do escopo funcional deste modulo.
+- [x] Para `posto`, a taxa continua sendo calculada no faturamento, e nao no consumo do app.
 - [x] A taxa do parceiro que usa o app sera resolvida no consumo.
 - [x] A taxa resolvida no consumo sera congelada na `lancamento.operacoes`.
 - [x] No faturamento de consumo vindo do app nao havera recalculo da taxa.

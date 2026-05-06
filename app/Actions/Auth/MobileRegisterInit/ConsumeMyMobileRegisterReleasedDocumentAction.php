@@ -32,6 +32,7 @@ class ConsumeMyMobileRegisterReleasedDocumentAction
         User $user,
         string $lancamentoItemUuid,
         ?float $pesoChegada,
+        ?float $valorConsumo,
         TipoPagamentoConsumo $tipoPagamento,
         ?string $pixUuid,
         ?string $dadoBancarioUuid,
@@ -84,7 +85,7 @@ class ConsumeMyMobileRegisterReleasedDocumentAction
             maxConsumptionsDay: $this->resolveMaxConsumptionsDay($parametroConsumo),
         );
 
-        $valorUtilizado = round((float) ($documento->valor ?? 0), 2);
+        $valorUtilizado = $this->resolveValorUtilizado($documento, $valorConsumo);
         $taxaPercentual = $this->resolveTaxa($parametroConsumo);
         $valorTaxaBeneficiario = round($valorUtilizado * ($taxaPercentual / 100), 2);
         $parametroConsumoUuid = $parametroConsumo instanceof ParametroAppConsumoPessoa
@@ -97,6 +98,7 @@ class ConsumeMyMobileRegisterReleasedDocumentAction
                 pessoaUuid: $profile->pessoa_uuid,
                 lancamentoItemUuid: $lancamentoItemUuid,
                 pesoChegada: $pesoChegada,
+                valorUtilizado: $valorUtilizado,
                 pixUuid: $pixUuid,
                 parametroConsumoUuid: $parametroConsumoUuid,
                 taxaPercentual: $taxaPercentual,
@@ -109,6 +111,7 @@ class ConsumeMyMobileRegisterReleasedDocumentAction
                 pessoaUuid: $profile->pessoa_uuid,
                 lancamentoItemUuid: $lancamentoItemUuid,
                 pesoChegada: $pesoChegada,
+                valorUtilizado: $valorUtilizado,
                 dadoBancarioUuid: $dadoBancarioUuid,
                 parametroConsumoUuid: $parametroConsumoUuid,
                 taxaPercentual: $taxaPercentual,
@@ -129,6 +132,7 @@ class ConsumeMyMobileRegisterReleasedDocumentAction
         string $pessoaUuid,
         string $lancamentoItemUuid,
         ?float $pesoChegada,
+        float $valorUtilizado,
         ?string $pixUuid,
         ?string $parametroConsumoUuid,
         float $taxaPercentual,
@@ -149,6 +153,7 @@ class ConsumeMyMobileRegisterReleasedDocumentAction
         return $this->consumirLancamentosAction->execute(new ConsumoLancamentoData(
             lancamentoItemUuid: $lancamentoItemUuid,
             pesoChegada: $pesoChegada,
+            valorUtilizado: $valorUtilizado,
             usuarioUuid: $user->uuid,
             beneficiarioUuid: $pessoaUuid,
             parametroAppConsumoPessoaUuid: $parametroConsumoUuid,
@@ -168,6 +173,7 @@ class ConsumeMyMobileRegisterReleasedDocumentAction
         string $pessoaUuid,
         string $lancamentoItemUuid,
         ?float $pesoChegada,
+        float $valorUtilizado,
         ?string $dadoBancarioUuid,
         ?string $parametroConsumoUuid,
         float $taxaPercentual,
@@ -188,6 +194,7 @@ class ConsumeMyMobileRegisterReleasedDocumentAction
         return $this->consumirLancamentosAction->execute(new ConsumoLancamentoData(
             lancamentoItemUuid: $lancamentoItemUuid,
             pesoChegada: $pesoChegada,
+            valorUtilizado: $valorUtilizado,
             usuarioUuid: $user->uuid,
             beneficiarioUuid: $pessoaUuid,
             parametroAppConsumoPessoaUuid: $parametroConsumoUuid,
@@ -217,6 +224,39 @@ class ConsumeMyMobileRegisterReleasedDocumentAction
     private function resolveMaxConsumptionsDay(ParametroAppConsumoPessoa|ParametroAppConsumoDefault $parametro): ?int
     {
         return $parametro->max_consumos_dia !== null ? (int) $parametro->max_consumos_dia : null;
+    }
+
+    private function resolveValorUtilizado(object $documento, ?float $valorConsumo): float
+    {
+        $valorDocumento = round((float) ($documento->valor ?? 0), 2);
+        $tipoDocumentoSigla = strtoupper(trim((string) ($documento->tipo_documento_sigla ?? '')));
+        $isAdiantamento = $tipoDocumentoSigla === 'AD';
+
+        if ($isAdiantamento) {
+            if ($valorConsumo === null) {
+                throw ValidationException::withMessages([
+                    'valor_consumo' => ['O valor do consumo e obrigatorio quando o documento for adiantamento.'],
+                ]);
+            }
+
+            $valorNormalizado = round($valorConsumo, 2);
+
+            if ($valorNormalizado > $valorDocumento) {
+                throw ValidationException::withMessages([
+                    'valor_consumo' => ['O valor do consumo nao pode ser maior que o valor disponivel do documento.'],
+                ]);
+            }
+
+            return $valorNormalizado;
+        }
+
+        if ($valorConsumo !== null) {
+            throw ValidationException::withMessages([
+                'valor_consumo' => ['O valor do consumo so deve ser informado quando o documento for adiantamento.'],
+            ]);
+        }
+
+        return $valorDocumento;
     }
 
     private function assertConsumptionLimits(

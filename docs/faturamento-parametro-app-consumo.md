@@ -14,14 +14,21 @@ Ele nao substitui `faturamento.parametros_fatura`. O papel dele e definir como o
 
 ## Escopo funcional
 
-Uso inicial:
+Uso atual:
 
 - `motorista`
 - `frotista`
 
-Modelagem preparada para futuro:
+Fora de escopo deste modulo:
 
 - `posto`
+
+Regra explicita:
+
+- `posto` nao usa `faturamento.parametro_app_consumo_default`
+- `posto` nao usa `faturamento.parametro_app_consumo_pessoa`
+- `posto` nao deve congelar taxa em `lancamento.operacoes` por este modulo
+- no fluxo de `posto`, a taxa continua sendo resolvida no faturamento, pela regra financeira vigente
 
 ## Tabelas
 
@@ -44,6 +51,11 @@ Responsabilidade:
 
 - servir de configuracao base para novos parceiros aprovados no app
 - manter a regra padrao por produto sem depender de cadastro individual
+
+Observacao:
+
+- neste contexto, "parceiro" significa apenas `motorista` e `frotista`
+- `posto` nao deve receber defaults neste modulo
 
 ### `faturamento.parametro_app_consumo_pessoa`
 
@@ -73,6 +85,11 @@ Regra principal:
 - quando existir configuracao individual ativa, ela vale no consumo
 - o default so entra como fallback quando a pessoa nao tiver configuracao ativa para o produto
 
+Observacao:
+
+- este cadastro individual existe apenas para `motorista` e `frotista`
+- nao deve ser criado `parametro_app_consumo_pessoa` para `posto` por causa do consumo
+
 ### `lancamento.operacoes`
 
 Historico do consumo realizado.
@@ -91,6 +108,11 @@ Responsabilidade:
 
 - congelar a taxa realmente usada naquele consumo
 - preservar historico para faturamento posterior sem recalcule retroativo
+
+Observacao:
+
+- o uso de `taxa_percentual_snapshot`, `valor_taxa_beneficiario` e `parametro_app_consumo_pessoa_uuid` neste modulo vale para consumos de `motorista` e `frotista`
+- para `posto`, a operacao nao deve depender deste modulo para calcular taxa
 
 ### `lancamento.operacao_pagamento`
 
@@ -148,6 +170,11 @@ Implementacao principal:
 - `App\Services\Faturamento\ParametroAppConsumoService`
 - `App\Actions\Auth\MobileRegisterInit\ReviewMobileRegisterUserAction`
 
+Importante:
+
+- esta heranca automatica existe apenas no fluxo de aprovacao mobile
+- ela nao se aplica a `posto`
+
 ## Consumo no app
 
 Fluxo do consumo:
@@ -176,6 +203,11 @@ Dominio preparado para futuro:
 
 - `remessa`
 
+Observacao de dominio:
+
+- este fluxo de consumo parametrizado e especifico para o app de `motorista` e `frotista`
+- `posto` continua no fluxo em que a taxa e calculada no faturamento
+
 ## Relacao com faturamento
 
 O faturamento agora opera em modo hibrido:
@@ -188,6 +220,12 @@ O faturamento agora opera em modo hibrido:
 ### Fluxo legado ou sem snapshot
 
 - continua usando `faturamento.parametros_fatura`
+
+### Fluxo de posto
+
+- `posto` permanece fora deste modulo
+- para `posto`, a taxa nao e congelada no consumo por `parametro_app_consumo`
+- a taxa continua sendo apurada no faturamento conforme a regra financeira vigente
 
 ### Cabecalho da fatura
 

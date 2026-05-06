@@ -21,6 +21,7 @@ Route::prefix('mobile-register-init')->group(function () {
         Route::patch('/me/dados-bancarios', [MobileRegisterInitController::class, 'syncMyBankAccounts'])->defaults('skip_permission', true);
         Route::get('/me/pix', [MobileRegisterInitController::class, 'listMyPixKeys'])->defaults('skip_permission', true);
         Route::get('/me/documentos-liberados', [MobileRegisterInitController::class, 'listMyReleasedDocuments'])->defaults('skip_permission', true);
+        Route::get('/me/documentos-liberados/{lancamento_item_uuid}/parametros-consumo', [MobileRegisterInitController::class, 'showMyReleasedDocumentConsumptionParameters'])->defaults('skip_permission', true);
         Route::post('/me/documentos-liberados/{lancamento_item_uuid}/consumir', [MobileRegisterInitController::class, 'consumeMyReleasedDocument'])->defaults('skip_permission', true);
         Route::patch('/me/pix', [MobileRegisterInitController::class, 'syncMyPixKeys'])->defaults('skip_permission', true);
         Route::get('/cadastro-reprovado/me', [MobileRegisterInitController::class, 'showRejectedMe'])->defaults('skip_permission', true);

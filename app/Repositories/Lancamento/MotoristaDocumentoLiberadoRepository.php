@@ -32,6 +32,9 @@ class MotoristaDocumentoLiberadoRepository
                 'l.uuid as lancamento_uuid',
                 'l.produto_uuid',
                 'li.valor',
+                'li.peso_chegada',
+                'td.nome as tipo_documento_nome',
+                'td.sigla as tipo_documento_sigla',
             ])
             ->where('li.uuid', $lancamentoItemUuid)
             ->first();
