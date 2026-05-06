@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Faturamento\TabelaDeApoio\MotivoReprovacaoController;
+use App\Http\Controllers\Faturamento\ParametroAppConsumo\ParametroAppConsumoDefaultController;
+use App\Http\Controllers\Faturamento\ParametroAppConsumo\ParametroAppConsumoPessoaController;
 use App\Http\Controllers\Faturamento\TabelaDeApoio\TipoDocumentoController;
 use App\Http\Controllers\Faturamento\TabelaDeApoio\TipoDocumentoLiberadoController;
 use App\Http\Controllers\Faturamento\Conferencia\ConferenciaController;
@@ -14,6 +16,13 @@ Route::middleware('auth:sanctum')->prefix('faturamento')->group(function () {
             ->parameters(['tipos-documento' => 'uuid']);
         Route::apiResource('tipos-documento-liberados', TipoDocumentoLiberadoController::class)
             ->parameters(['tipos-documento-liberados' => 'uuid']);
+    });
+
+    Route::prefix('parametros-app-consumo')->group(function () {
+        Route::apiResource('defaults', ParametroAppConsumoDefaultController::class)
+            ->parameters(['defaults' => 'uuid']);
+        Route::apiResource('pessoas', ParametroAppConsumoPessoaController::class)
+            ->parameters(['pessoas' => 'uuid']);
     });
 
     Route::get('conferencia', [ConferenciaController::class, 'index']);

@@ -8,6 +8,7 @@ use App\Models\Crm\Fisica;
 use App\Models\Crm\Pessoa;
 use App\Models\Crm\PessoaPix;
 use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -17,6 +18,8 @@ use Tests\TestCase;
 
 class MobileRegisterConsumeReleasedDocumentTest extends TestCase
 {
+    use RefreshDatabase;
+
     protected function tearDown(): void
     {
         Carbon::setTestNow();
@@ -36,6 +39,7 @@ class MobileRegisterConsumeReleasedDocumentTest extends TestCase
         $user = $this->createMotoristaUserWithProfile('05519351112');
         $pix = $this->createPixKey($user->pessoa_uuid, 'cpf', '05519351112');
         $produtoUuid = $this->createProdutoFrete();
+        $this->createParametroAppConsumoDefault($produtoUuid, '0.80', 10, 2, 'pix');
         $tipoSaldoUuid = $this->createTipoDocumento('SALDO', 'SD');
         $documento = $this->createReleasedDocument(
             motoristaPessoaUuid: $user->pessoa_uuid,
@@ -62,6 +66,9 @@ class MobileRegisterConsumeReleasedDocumentTest extends TestCase
         $this->assertDatabaseHas('lancamento.operacoes', [
             'lancamento_item_uuid' => $documento['lancamento_item_uuid'],
             'valor_utilizado' => '1500.00',
+            'valor_taxa_beneficiario' => '12.00',
+            'taxa_percentual_snapshot' => '0.80',
+            'beneficiario_uuid' => $user->pessoa_uuid,
         ]);
 
         $operacaoUuid = DB::table('lancamento.operacoes')
@@ -92,6 +99,7 @@ class MobileRegisterConsumeReleasedDocumentTest extends TestCase
         $pix = $this->createPixKey($user->pessoa_uuid, 'email', 'motorista@example.com');
         $outroMotorista = $this->createMotoristaUserWithProfile('84539241026');
         $produtoUuid = $this->createProdutoFrete();
+        $this->createParametroAppConsumoDefault($produtoUuid);
         $tipoAdiantamentoUuid = $this->createTipoDocumento('ADIANTAMENTO', 'AD');
         $documento = $this->createReleasedDocument(
             motoristaPessoaUuid: $outroMotorista->pessoa_uuid,
@@ -129,6 +137,7 @@ class MobileRegisterConsumeReleasedDocumentTest extends TestCase
         $outroParceiro = $this->createMotoristaUserWithProfile('84539241026');
         $pixDoOutro = $this->createPixKey($outroParceiro->pessoa_uuid, 'telefone', '65999991111');
         $produtoUuid = $this->createProdutoFrete();
+        $this->createParametroAppConsumoDefault($produtoUuid);
         $tipoAdiantamentoUuid = $this->createTipoDocumento('ADIANTAMENTO', 'AD');
         $documento = $this->createReleasedDocument(
             motoristaPessoaUuid: $user->pessoa_uuid,
@@ -167,6 +176,7 @@ class MobileRegisterConsumeReleasedDocumentTest extends TestCase
         $user = $this->createMotoristaUserWithProfile('05519351112');
         $conta = $this->createBankAccount($user->pessoa_uuid);
         $produtoUuid = $this->createProdutoFrete();
+        $this->createParametroAppConsumoDefault($produtoUuid, '0.80', 10, 2, 'deposito_conta');
         $tipoAdiantamentoUuid = $this->createTipoDocumento('ADIANTAMENTO', 'AD');
         $documento = $this->createReleasedDocument(
             motoristaPessoaUuid: $user->pessoa_uuid,
@@ -216,6 +226,7 @@ class MobileRegisterConsumeReleasedDocumentTest extends TestCase
         $outroParceiro = $this->createMotoristaUserWithProfile('84539241026');
         $contaDoOutro = $this->createBankAccount($outroParceiro->pessoa_uuid);
         $produtoUuid = $this->createProdutoFrete();
+        $this->createParametroAppConsumoDefault($produtoUuid);
         $tipoAdiantamentoUuid = $this->createTipoDocumento('ADIANTAMENTO', 'AD');
         $documento = $this->createReleasedDocument(
             motoristaPessoaUuid: $user->pessoa_uuid,
@@ -241,6 +252,114 @@ class MobileRegisterConsumeReleasedDocumentTest extends TestCase
         $this->assertDatabaseMissing('lancamento.operacoes', [
             'lancamento_item_uuid' => $documento['lancamento_item_uuid'],
         ]);
+    }
+
+    public function test_motorista_cannot_consume_when_max_total_limit_is_reached(): void
+    {
+        if (! Schema::hasColumn('lancamento.lancamento_item', 'liberado')) {
+            $this->markTestSkipped('Ambiente de teste sem a coluna lancamento.lancamento_item.liberado.');
+        }
+
+        Carbon::setTestNow('2026-05-05 10:00:00');
+
+        $user = $this->createMotoristaUserWithProfile('05519351112');
+        $pix = $this->createPixKey($user->pessoa_uuid, 'cpf', '05519351112');
+        $produtoUuid = $this->createProdutoFrete();
+        $this->createParametroAppConsumoDefault($produtoUuid, '0.80', 1, 5, 'pix');
+        $tipoUuid = $this->createTipoDocumento('ADIANTAMENTO', 'AD');
+
+        $primeiroDocumento = $this->createReleasedDocument(
+            motoristaPessoaUuid: $user->pessoa_uuid,
+            motoristaCpf: '05519351112',
+            produtoUuid: $produtoUuid,
+            tipoDocumentoUuid: $tipoUuid,
+            numeroDoc: 'CTE-LIMITE-1',
+            valor: '500.00',
+            dataLiberacao: '2026-05-04 00:00:00',
+            liberado: true,
+            lancamentoStatus: 'L',
+        );
+
+        $this->actingAs($user, 'sanctum')
+            ->post("/api/mobile-register-init/me/documentos-liberados/{$primeiroDocumento['lancamento_item_uuid']}/consumir", [
+                'tipo_pagamento' => 'pix',
+                'pix_uuid' => $pix->uuid,
+            ])
+            ->assertCreated();
+
+        $segundoDocumento = $this->createReleasedDocument(
+            motoristaPessoaUuid: $user->pessoa_uuid,
+            motoristaCpf: '05519351112',
+            produtoUuid: $produtoUuid,
+            tipoDocumentoUuid: $tipoUuid,
+            numeroDoc: 'CTE-LIMITE-2',
+            valor: '600.00',
+            dataLiberacao: '2026-05-04 00:00:00',
+            liberado: true,
+            lancamentoStatus: 'L',
+        );
+
+        $this->actingAs($user, 'sanctum')
+            ->post("/api/mobile-register-init/me/documentos-liberados/{$segundoDocumento['lancamento_item_uuid']}/consumir", [
+                'tipo_pagamento' => 'pix',
+                'pix_uuid' => $pix->uuid,
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['lancamento_item_uuid']);
+    }
+
+    public function test_motorista_cannot_consume_when_max_daily_limit_is_reached(): void
+    {
+        if (! Schema::hasColumn('lancamento.lancamento_item', 'liberado')) {
+            $this->markTestSkipped('Ambiente de teste sem a coluna lancamento.lancamento_item.liberado.');
+        }
+
+        Carbon::setTestNow('2026-05-05 10:00:00');
+
+        $user = $this->createMotoristaUserWithProfile('05519351112');
+        $pix = $this->createPixKey($user->pessoa_uuid, 'cpf', '05519351112');
+        $produtoUuid = $this->createProdutoFrete();
+        $this->createParametroAppConsumoDefault($produtoUuid, '0.80', 10, 1, 'pix');
+        $tipoUuid = $this->createTipoDocumento('ADIANTAMENTO', 'AD');
+
+        $primeiroDocumento = $this->createReleasedDocument(
+            motoristaPessoaUuid: $user->pessoa_uuid,
+            motoristaCpf: '05519351112',
+            produtoUuid: $produtoUuid,
+            tipoDocumentoUuid: $tipoUuid,
+            numeroDoc: 'CTE-DIA-1',
+            valor: '500.00',
+            dataLiberacao: '2026-05-04 00:00:00',
+            liberado: true,
+            lancamentoStatus: 'L',
+        );
+
+        $this->actingAs($user, 'sanctum')
+            ->post("/api/mobile-register-init/me/documentos-liberados/{$primeiroDocumento['lancamento_item_uuid']}/consumir", [
+                'tipo_pagamento' => 'pix',
+                'pix_uuid' => $pix->uuid,
+            ])
+            ->assertCreated();
+
+        $segundoDocumento = $this->createReleasedDocument(
+            motoristaPessoaUuid: $user->pessoa_uuid,
+            motoristaCpf: '05519351112',
+            produtoUuid: $produtoUuid,
+            tipoDocumentoUuid: $tipoUuid,
+            numeroDoc: 'CTE-DIA-2',
+            valor: '600.00',
+            dataLiberacao: '2026-05-04 00:00:00',
+            liberado: true,
+            lancamentoStatus: 'L',
+        );
+
+        $this->actingAs($user, 'sanctum')
+            ->post("/api/mobile-register-init/me/documentos-liberados/{$segundoDocumento['lancamento_item_uuid']}/consumir", [
+                'tipo_pagamento' => 'pix',
+                'pix_uuid' => $pix->uuid,
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['lancamento_item_uuid']);
     }
 
     private function createMotoristaUserWithProfile(string $cpf): User
@@ -352,6 +471,8 @@ class MobileRegisterConsumeReleasedDocumentTest extends TestCase
     ): array {
         $lancamentoUuid = (string) Str::uuid();
         $lancamentoItemUuid = (string) Str::uuid();
+        $empresaUuid = $this->createEmpresaUuid();
+        $transportadoraPessoaUuid = $this->createTransportadoraPessoaUuid();
 
         DB::table('lancamento.lancamento')->insert([
             'uuid' => $lancamentoUuid,
@@ -378,8 +499,8 @@ class MobileRegisterConsumeReleasedDocumentTest extends TestCase
             'tipo_documento_uuid' => $tipoDocumentoUuid,
             'liberado' => $liberado,
             'complemento_uuid' => null,
-            'empresa_uuid' => (string) Str::uuid(),
-            'transportadora_uuid' => (string) Str::uuid(),
+            'empresa_uuid' => $empresaUuid,
+            'transportadora_uuid' => $transportadoraPessoaUuid,
             'faturado_transportadora' => false,
             'fatura_transportadora_uuid' => null,
             'lancamento_uuid' => $lancamentoUuid,
@@ -433,5 +554,108 @@ class MobileRegisterConsumeReleasedDocumentTest extends TestCase
         ]);
 
         return $uuid;
+    }
+
+    private function createParametroAppConsumoDefault(
+        string $produtoUuid,
+        string $taxa = '0.80',
+        ?int $maxConsumosTotal = 10,
+        ?int $maxConsumosDia = 2,
+        ?string $tipoPagamentoDefault = 'pix',
+    ): string {
+        $uuid = (string) Str::uuid();
+
+        DB::table('faturamento.parametro_app_consumo_default')->insert([
+            'uuid' => $uuid,
+            'tipo_parceiro' => 'motorista',
+            'produto_servicos_uuid' => $produtoUuid,
+            'taxa' => $taxa,
+            'max_consumos_total' => $maxConsumosTotal,
+            'max_consumos_dia' => $maxConsumosDia,
+            'tipo_pagamento_default' => $tipoPagamentoDefault,
+            'ativo' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return $uuid;
+    }
+
+    private function createEmpresaUuid(): string
+    {
+        $pessoaUuid = (string) Str::uuid();
+        $empresaUuid = (string) Str::uuid();
+
+        DB::table('crm.pessoa')->insert([
+            'uuid' => $pessoaUuid,
+            'internacional' => false,
+            'ruc' => null,
+            'cpf_cnpj' => str_pad((string) random_int(1, 99999999999), 11, '0', STR_PAD_LEFT),
+            'pf_pj' => 'PJ',
+            'nome' => 'EMPRESA TESTE '.Str::upper(Str::random(6)),
+            'cliente' => false,
+            'fornecedor' => false,
+            'frota' => false,
+            'motorista' => false,
+            'transportadora' => false,
+            'posto' => false,
+            'prospect' => false,
+            'socio' => false,
+            'empresa' => true,
+            'ativo' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+            'deleted_at' => null,
+        ]);
+
+        DB::table('crm.empresa')->insert([
+            'uuid' => $empresaUuid,
+            'pessoa_uuid' => $pessoaUuid,
+            'ativo' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+            'deleted_at' => null,
+        ]);
+
+        return $empresaUuid;
+    }
+
+    private function createTransportadoraPessoaUuid(): string
+    {
+        $pessoaUuid = (string) Str::uuid();
+
+        DB::table('crm.pessoa')->insert([
+            'uuid' => $pessoaUuid,
+            'internacional' => false,
+            'ruc' => null,
+            'cpf_cnpj' => str_pad((string) random_int(1, 99999999999999), 14, '0', STR_PAD_LEFT),
+            'pf_pj' => 'PJ',
+            'nome' => 'TRANSPORTADORA TESTE '.Str::upper(Str::random(6)),
+            'cliente' => false,
+            'fornecedor' => false,
+            'frota' => false,
+            'motorista' => false,
+            'transportadora' => true,
+            'posto' => false,
+            'prospect' => false,
+            'socio' => false,
+            'empresa' => false,
+            'ativo' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+            'deleted_at' => null,
+        ]);
+
+        DB::table('crm.transportadora')->insert([
+            'uuid' => (string) Str::uuid(),
+            'pessoa_uuid' => $pessoaUuid,
+            'rntrc' => str_pad((string) random_int(1, 99999999), 8, '0', STR_PAD_LEFT),
+            'separar_fatura' => false,
+            'enviar_protocolo' => false,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return $pessoaUuid;
     }
 }

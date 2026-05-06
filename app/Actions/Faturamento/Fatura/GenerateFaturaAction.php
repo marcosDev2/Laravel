@@ -240,6 +240,7 @@ class GenerateFaturaAction
         $sourceUuids = [];
         $periodoInicio = null;
         $periodoFim = null;
+        $headerTaxRates = [];
 
         foreach ($sources as $source) {
             $isLancamentoRule = $rule['tipo'] === 'LANCAMENTO';
@@ -247,7 +248,14 @@ class GenerateFaturaAction
             $lancamentoItemUuid = $isLancamentoRule ? ($source->lancamento_item_uuid ?? null) : null;
             $operacaoUuid = $isLancamentoRule ? null : ($source->operacao_uuid ?? null);
             $valorOrigem = (float) $source->valor_origem;
-            $valorTaxaItem = round($valorOrigem * ((float) $parametro->taxa / 100), 2);
+            $taxaSnapshot = (float) $parametro->taxa;
+            $valorTaxaItem = round($valorOrigem * ($taxaSnapshot / 100), 2);
+
+            if (! $isLancamentoRule && $source->taxa_percentual_snapshot !== null) {
+                $taxaSnapshot = (float) $source->taxa_percentual_snapshot;
+                $valorTaxaItem = round((float) ($source->valor_taxa_snapshot ?? 0), 2);
+            }
+
             $valorTotalItem = round($valorOrigem + $valorTaxaItem, 2);
             $dataOrigem = Carbon::parse($source->data_origem)->toDateString();
 
@@ -269,6 +277,8 @@ class GenerateFaturaAction
                 'metadata' => json_encode([
                     'regra_origem' => $rule['regra_origem'],
                     'tipo_faturamento_uuid' => $parametro->tipo_faturamento_uuid,
+                    'origem_taxa' => ! $isLancamentoRule && $source->taxa_percentual_snapshot !== null ? 'operacao' : 'parametro_fatura',
+                    'taxa_percentual_snapshot' => $taxaSnapshot,
                 ]),
                 'created_at' => now(),
                 'updated_at' => now(),
@@ -289,6 +299,8 @@ class GenerateFaturaAction
                 'metadata' => [
                     'regra_origem' => $rule['regra_origem'],
                     'tipo_faturamento_uuid' => $parametro->tipo_faturamento_uuid,
+                    'origem_taxa' => ! $isLancamentoRule && $source->taxa_percentual_snapshot !== null ? 'operacao' : 'parametro_fatura',
+                    'taxa_percentual_snapshot' => $taxaSnapshot,
                 ],
             ];
 
@@ -299,7 +311,15 @@ class GenerateFaturaAction
             $valorBruto += $valorOrigem;
             $valorTaxa += $valorTaxaItem;
             $valorFinal += $valorTotalItem;
+            $headerTaxRates[] = round($taxaSnapshot, 2);
         }
+
+        $headerTaxaSnapshot = $this->resolveHeaderTaxaSnapshot(
+            fallbackTaxa: (float) $parametro->taxa,
+            valorBruto: $valorBruto,
+            valorTaxa: $valorTaxa,
+            taxRates: $headerTaxRates,
+        );
 
         $faturaUuid = (string) Str::uuid();
 
@@ -342,7 +362,7 @@ class GenerateFaturaAction
             'periodo_inicio' => $periodoInicio,
             'periodo_fim' => $periodoFim,
             'data_vencimento' => null,
-            'taxa_snapshot' => $parametro->taxa,
+            'taxa_snapshot' => $headerTaxaSnapshot,
             'valor_bruto' => round($valorBruto, 2),
             'valor_taxa' => round($valorTaxa, 2),
             'valor_final' => round($valorFinal, 2),
@@ -369,7 +389,7 @@ class GenerateFaturaAction
             'status' => 'ABERTA',
             'periodo_inicio' => $periodoInicio,
             'periodo_fim' => $periodoFim,
-            'taxa_snapshot' => $this->formatDecimal($parametro->taxa),
+            'taxa_snapshot' => $this->formatDecimal($headerTaxaSnapshot),
             'valor_bruto' => $this->formatDecimal($valorBruto),
             'valor_taxa' => $this->formatDecimal($valorTaxa),
             'valor_final' => $this->formatDecimal($valorFinal),
@@ -391,6 +411,35 @@ class GenerateFaturaAction
         unset($preview['attributes'], $preview['items'], $preview['source_uuids']);
 
         return $preview;
+    }
+
+    /**
+     * @param  array<int, float>  $taxRates
+     */
+    private function resolveHeaderTaxaSnapshot(
+        float $fallbackTaxa,
+        float $valorBruto,
+        float $valorTaxa,
+        array $taxRates,
+    ): float {
+        if ($taxRates === []) {
+            return round($fallbackTaxa, 2);
+        }
+
+        $normalizedRates = array_values(array_unique(array_map(
+            fn (float $taxRate) => number_format($taxRate, 2, '.', ''),
+            $taxRates
+        )));
+
+        if (count($normalizedRates) === 1) {
+            return round((float) $normalizedRates[0], 2);
+        }
+
+        if ($valorBruto <= 0) {
+            return round($fallbackTaxa, 2);
+        }
+
+        return round(($valorTaxa / $valorBruto) * 100, 2);
     }
 
     /**

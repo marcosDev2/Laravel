@@ -490,6 +490,49 @@ class FaturaGenerationTest extends TestCase
             ->assertJsonCount(0, 'data.erros');
     }
 
+    public function test_generate_endpoint_uses_effective_header_tax_for_consumo_fatura_with_mixed_operation_snapshots(): void
+    {
+        $pessoaUuid = $this->createPessoa('PESSOA SNAPSHOT MISTO');
+        $empresaUuid = $this->createEmpresaForPessoa($pessoaUuid);
+        $produtoUuid = $this->createProdutoServico($pessoaUuid, 'PRODUTO SNAPSHOT MISTO');
+        $planoUuid = $this->createPlanoPagamento();
+        $tipoDocumentoUuid = $this->createTipoDocumento('CONSUMO APP', 'CA');
+        $tipoFaturamentoUuid = $this->createTipoFaturamentoComAgenda(
+            'SNAPSHOT MISTO',
+            [['dia' => 1, 'plano_pagamento_uuid' => $planoUuid, 'execucao_dias' => [1, 2, 3, 4, 5, 6, 7]]],
+            [['nome_origem' => 'EMISSAO', 'documentos_uuid' => [$tipoDocumentoUuid]]]
+        );
+
+        $this->createParametroFatura($pessoaUuid, $planoUuid, $produtoUuid, $tipoFaturamentoUuid, '2.50');
+
+        $lancamentoAUuid = $this->createLancamento($produtoUuid, 'DOC-SNAP-A');
+        $lancamentoAItemUuid = $this->createLancamentoItem($lancamentoAUuid, $empresaUuid, $tipoDocumentoUuid, '2026-04-06', '100.00');
+        $this->createOperacao($lancamentoAItemUuid, $pessoaUuid, '2026-04-06', '100.00', '0.80', '0.80');
+
+        $lancamentoBUuid = $this->createLancamento($produtoUuid, 'DOC-SNAP-B');
+        $lancamentoBItemUuid = $this->createLancamentoItem($lancamentoBUuid, $empresaUuid, $tipoDocumentoUuid, '2026-04-06', '100.00');
+        $this->createOperacao($lancamentoBItemUuid, $pessoaUuid, '2026-04-06', '100.00', '1.20', '1.20');
+
+        $response = $this->postJson(self::BASE_URL.'/gerar', [
+            'data_referencia' => '2026-04-06',
+            'pessoa_uuid' => $pessoaUuid,
+            'produto_servicos_uuid' => $produtoUuid,
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('data.resumo.faturas_geradas', 2);
+
+        $consumoFatura = DB::table('faturamento.fatura')
+            ->where('pessoa_uuid', $pessoaUuid)
+            ->where('tipo', 'CONSUMO')
+            ->first();
+
+        $this->assertNotNull($consumoFatura);
+        $this->assertSame('1.00', number_format((float) $consumoFatura->taxa_snapshot, 2, '.', ''));
+        $this->assertSame('2.00', number_format((float) $consumoFatura->valor_taxa, 2, '.', ''));
+        $this->assertSame('200.00', number_format((float) $consumoFatura->valor_bruto, 2, '.', ''));
+    }
+
     public function test_generate_endpoint_is_idempotent_and_list_show_expose_generated_faturas(): void
     {
         $pessoaUuid = $this->createPessoa('PESSOA LISTAGEM', 'FANTASIA LISTAGEM');
@@ -1018,7 +1061,9 @@ class FaturaGenerationTest extends TestCase
         string $lancamentoItemUuid,
         string $beneficiarioUuid,
         string $dataUtilizacao,
-        string $valorUtilizado
+        string $valorUtilizado,
+        ?string $taxaPercentualSnapshot = null,
+        ?string $valorTaxaBeneficiario = null
     ): string {
         $uuid = (string) Str::uuid();
         $now = now();
@@ -1026,7 +1071,8 @@ class FaturaGenerationTest extends TestCase
         DB::table('lancamento.operacoes')->insert([
             'uuid' => $uuid,
             'valor_utilizado' => $valorUtilizado,
-            'valor_taxa_beneficiario' => '0.00',
+            'valor_taxa_beneficiario' => $valorTaxaBeneficiario ?? '0.00',
+            'taxa_percentual_snapshot' => $taxaPercentualSnapshot,
             'data_utilizacao' => $dataUtilizacao,
             'faturado' => false,
             'beneficiario_uuid' => $beneficiarioUuid,

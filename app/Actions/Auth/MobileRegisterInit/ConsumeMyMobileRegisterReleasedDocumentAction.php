@@ -5,11 +5,15 @@ namespace App\Actions\Auth\MobileRegisterInit;
 use App\Actions\Lancamento\ConsumirLancamentosAction;
 use App\Actions\Lancamento\DTOs\ConsumoLancamentoData;
 use App\Enums\TipoPagamentoConsumo;
+use App\Models\Faturamento\ParametroAppConsumoDefault;
+use App\Models\Faturamento\ParametroAppConsumoPessoa;
 use App\Models\User;
 use App\Repositories\Auth\MobileRegisterRepository;
 use App\Repositories\Crm\DadoBancarioRepository;
 use App\Repositories\Crm\PessoaPixRepository;
 use App\Repositories\Lancamento\MotoristaDocumentoLiberadoRepository;
+use App\Services\Faturamento\ParametroAppConsumoService;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class ConsumeMyMobileRegisterReleasedDocumentAction
@@ -19,6 +23,7 @@ class ConsumeMyMobileRegisterReleasedDocumentAction
         private readonly DadoBancarioRepository $dadoBancarioRepository,
         private readonly PessoaPixRepository $pessoaPixRepository,
         private readonly MotoristaDocumentoLiberadoRepository $motoristaDocumentoLiberadoRepository,
+        private readonly ParametroAppConsumoService $parametroAppConsumoService,
         private readonly ConsumirLancamentosAction $consumirLancamentosAction,
     ) {
     }
@@ -52,6 +57,40 @@ class ConsumeMyMobileRegisterReleasedDocumentAction
             ]);
         }
 
+        $tipoParceiro = $this->parametroAppConsumoService->inferTipoParceiroFromProfile($profile);
+
+        if ($tipoParceiro === null || ! is_string($documento->produto_uuid) || $documento->produto_uuid === '') {
+            throw ValidationException::withMessages([
+                'lancamento_item_uuid' => ['Não foi possível resolver a configuração de consumo para o documento informado.'],
+            ]);
+        }
+
+        $parametroConsumo = $this->parametroAppConsumoService->resolveForPessoaProduto(
+            $profile->pessoa_uuid,
+            $tipoParceiro,
+            $documento->produto_uuid,
+        );
+
+        if ($parametroConsumo === null) {
+            throw ValidationException::withMessages([
+                'lancamento_item_uuid' => ['Não existe configuração de consumo ativa para esse parceiro e produto.'],
+            ]);
+        }
+
+        $this->assertConsumptionLimits(
+            pessoaUuid: $profile->pessoa_uuid,
+            produtoUuid: $documento->produto_uuid,
+            maxConsumptionsTotal: $this->resolveMaxConsumptionsTotal($parametroConsumo),
+            maxConsumptionsDay: $this->resolveMaxConsumptionsDay($parametroConsumo),
+        );
+
+        $valorUtilizado = round((float) ($documento->valor ?? 0), 2);
+        $taxaPercentual = $this->resolveTaxa($parametroConsumo);
+        $valorTaxaBeneficiario = round($valorUtilizado * ($taxaPercentual / 100), 2);
+        $parametroConsumoUuid = $parametroConsumo instanceof ParametroAppConsumoPessoa
+            ? $parametroConsumo->uuid
+            : null;
+
         return match ($tipoPagamento) {
             TipoPagamentoConsumo::PIX => $this->consumeWithPix(
                 user: $user,
@@ -59,6 +98,9 @@ class ConsumeMyMobileRegisterReleasedDocumentAction
                 lancamentoItemUuid: $lancamentoItemUuid,
                 pesoChegada: $pesoChegada,
                 pixUuid: $pixUuid,
+                parametroConsumoUuid: $parametroConsumoUuid,
+                taxaPercentual: $taxaPercentual,
+                valorTaxaBeneficiario: $valorTaxaBeneficiario,
                 favorecidoNome: (string) ($profile->pessoa?->nome ?? $user->nome ?? ''),
                 favorecidoDocumento: $cpf !== '' ? $cpf : null,
             ),
@@ -68,6 +110,9 @@ class ConsumeMyMobileRegisterReleasedDocumentAction
                 lancamentoItemUuid: $lancamentoItemUuid,
                 pesoChegada: $pesoChegada,
                 dadoBancarioUuid: $dadoBancarioUuid,
+                parametroConsumoUuid: $parametroConsumoUuid,
+                taxaPercentual: $taxaPercentual,
+                valorTaxaBeneficiario: $valorTaxaBeneficiario,
                 favorecidoNome: (string) ($profile->pessoa?->nome ?? $user->nome ?? ''),
                 favorecidoDocumento: $cpf !== '' ? $cpf : null,
             ),
@@ -85,6 +130,9 @@ class ConsumeMyMobileRegisterReleasedDocumentAction
         string $lancamentoItemUuid,
         ?float $pesoChegada,
         ?string $pixUuid,
+        ?string $parametroConsumoUuid,
+        float $taxaPercentual,
+        float $valorTaxaBeneficiario,
         string $favorecidoNome,
         ?string $favorecidoDocumento,
     ): array {
@@ -102,6 +150,10 @@ class ConsumeMyMobileRegisterReleasedDocumentAction
             lancamentoItemUuid: $lancamentoItemUuid,
             pesoChegada: $pesoChegada,
             usuarioUuid: $user->uuid,
+            beneficiarioUuid: $pessoaUuid,
+            parametroAppConsumoPessoaUuid: $parametroConsumoUuid,
+            taxaPercentualSnapshot: $taxaPercentual,
+            valorTaxaBeneficiario: $valorTaxaBeneficiario,
             tipoPagamento: TipoPagamentoConsumo::PIX,
             pixUuid: $pix->uuid,
             pixTipoChave: $pix->tipo_chave,
@@ -117,6 +169,9 @@ class ConsumeMyMobileRegisterReleasedDocumentAction
         string $lancamentoItemUuid,
         ?float $pesoChegada,
         ?string $dadoBancarioUuid,
+        ?string $parametroConsumoUuid,
+        float $taxaPercentual,
+        float $valorTaxaBeneficiario,
         string $favorecidoNome,
         ?string $favorecidoDocumento,
     ): array {
@@ -134,6 +189,10 @@ class ConsumeMyMobileRegisterReleasedDocumentAction
             lancamentoItemUuid: $lancamentoItemUuid,
             pesoChegada: $pesoChegada,
             usuarioUuid: $user->uuid,
+            beneficiarioUuid: $pessoaUuid,
+            parametroAppConsumoPessoaUuid: $parametroConsumoUuid,
+            taxaPercentualSnapshot: $taxaPercentual,
+            valorTaxaBeneficiario: $valorTaxaBeneficiario,
             tipoPagamento: TipoPagamentoConsumo::DEPOSITO_CONTA,
             dadoBancarioUuid: $dadoBancario->uuid,
             bancoUuid: $dadoBancario->banco_uuid,
@@ -143,5 +202,55 @@ class ConsumeMyMobileRegisterReleasedDocumentAction
             favorecidoNome: $favorecidoNome,
             favorecidoDocumento: $favorecidoDocumento,
         ));
+    }
+
+    private function resolveTaxa(ParametroAppConsumoPessoa|ParametroAppConsumoDefault $parametro): float
+    {
+        return round((float) $parametro->taxa, 2);
+    }
+
+    private function resolveMaxConsumptionsTotal(ParametroAppConsumoPessoa|ParametroAppConsumoDefault $parametro): ?int
+    {
+        return $parametro->max_consumos_total !== null ? (int) $parametro->max_consumos_total : null;
+    }
+
+    private function resolveMaxConsumptionsDay(ParametroAppConsumoPessoa|ParametroAppConsumoDefault $parametro): ?int
+    {
+        return $parametro->max_consumos_dia !== null ? (int) $parametro->max_consumos_dia : null;
+    }
+
+    private function assertConsumptionLimits(
+        string $pessoaUuid,
+        string $produtoUuid,
+        ?int $maxConsumptionsTotal,
+        ?int $maxConsumptionsDay,
+    ): void {
+        $baseQuery = DB::table('lancamento.operacoes as op')
+            ->join('lancamento.lancamento_item as li', 'li.uuid', '=', 'op.lancamento_item_uuid')
+            ->join('lancamento.lancamento as l', 'l.uuid', '=', 'li.lancamento_uuid')
+            ->where('op.beneficiario_uuid', $pessoaUuid)
+            ->where('l.produto_uuid', $produtoUuid);
+
+        if ($maxConsumptionsTotal !== null) {
+            $total = (clone $baseQuery)->count();
+
+            if ($total >= $maxConsumptionsTotal) {
+                throw ValidationException::withMessages([
+                    'lancamento_item_uuid' => ['A quantidade máxima total de consumos para esse produto já foi atingida para o parceiro autenticado.'],
+                ]);
+            }
+        }
+
+        if ($maxConsumptionsDay !== null) {
+            $totalDia = (clone $baseQuery)
+                ->whereDate('op.data_utilizacao', today()->toDateString())
+                ->count();
+
+            if ($totalDia >= $maxConsumptionsDay) {
+                throw ValidationException::withMessages([
+                    'lancamento_item_uuid' => ['A quantidade máxima diária de consumos para esse produto já foi atingida para o parceiro autenticado.'],
+                ]);
+            }
+        }
     }
 }

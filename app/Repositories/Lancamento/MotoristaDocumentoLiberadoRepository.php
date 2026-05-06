@@ -30,6 +30,8 @@ class MotoristaDocumentoLiberadoRepository
             ->select([
                 'li.uuid as lancamento_item_uuid',
                 'l.uuid as lancamento_uuid',
+                'l.produto_uuid',
+                'li.valor',
             ])
             ->where('li.uuid', $lancamentoItemUuid)
             ->first();
