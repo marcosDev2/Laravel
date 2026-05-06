@@ -78,11 +78,16 @@ class ConsumeMyMobileRegisterReleasedDocumentAction
             ]);
         }
 
+        $limiteDiario = $this->parametroAppConsumoService->resolveDailyLimitForPessoa(
+            $profile->pessoa_uuid,
+            $tipoParceiro,
+        );
+
         $this->assertConsumptionLimits(
             pessoaUuid: $profile->pessoa_uuid,
             produtoUuid: $documento->produto_uuid,
             maxConsumptionsTotal: $this->resolveMaxConsumptionsTotal($parametroConsumo),
-            maxConsumptionsDay: $this->resolveMaxConsumptionsDay($parametroConsumo),
+            maxConsumptionsDay: $this->resolveMaxConsumptionsDay($limiteDiario?->max_consumos_dia ?? null),
         );
 
         $valorUtilizado = $this->resolveValorUtilizado($documento, $valorConsumo);
@@ -221,9 +226,9 @@ class ConsumeMyMobileRegisterReleasedDocumentAction
         return $parametro->max_consumos_total !== null ? (int) $parametro->max_consumos_total : null;
     }
 
-    private function resolveMaxConsumptionsDay(ParametroAppConsumoPessoa|ParametroAppConsumoDefault $parametro): ?int
+    private function resolveMaxConsumptionsDay(?int $maxConsumptionsDay): ?int
     {
-        return $parametro->max_consumos_dia !== null ? (int) $parametro->max_consumos_dia : null;
+        return $maxConsumptionsDay !== null ? (int) $maxConsumptionsDay : null;
     }
 
     private function resolveValorUtilizado(object $documento, ?float $valorConsumo): float
@@ -265,14 +270,14 @@ class ConsumeMyMobileRegisterReleasedDocumentAction
         ?int $maxConsumptionsTotal,
         ?int $maxConsumptionsDay,
     ): void {
-        $baseQuery = DB::table('lancamento.operacoes as op')
+        $queryByProduto = DB::table('lancamento.operacoes as op')
             ->join('lancamento.lancamento_item as li', 'li.uuid', '=', 'op.lancamento_item_uuid')
             ->join('lancamento.lancamento as l', 'l.uuid', '=', 'li.lancamento_uuid')
             ->where('op.beneficiario_uuid', $pessoaUuid)
             ->where('l.produto_uuid', $produtoUuid);
 
         if ($maxConsumptionsTotal !== null) {
-            $total = (clone $baseQuery)->count();
+            $total = (clone $queryByProduto)->count();
 
             if ($total >= $maxConsumptionsTotal) {
                 throw ValidationException::withMessages([
@@ -282,13 +287,14 @@ class ConsumeMyMobileRegisterReleasedDocumentAction
         }
 
         if ($maxConsumptionsDay !== null) {
-            $totalDia = (clone $baseQuery)
+            $totalDia = DB::table('lancamento.operacoes as op')
+                ->where('op.beneficiario_uuid', $pessoaUuid)
                 ->whereDate('op.data_utilizacao', today()->toDateString())
                 ->count();
 
             if ($totalDia >= $maxConsumptionsDay) {
                 throw ValidationException::withMessages([
-                    'lancamento_item_uuid' => ['A quantidade máxima diária de consumos para esse produto já foi atingida para o parceiro autenticado.'],
+                    'lancamento_item_uuid' => ['A quantidade máxima diária de consumos já foi atingida para o parceiro autenticado.'],
                 ]);
             }
         }

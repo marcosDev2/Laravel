@@ -1107,8 +1107,16 @@ class MobileRegisterInitTest extends TestCase
             'produto_servicos_uuid' => $produtoUuid,
             'taxa' => '0.80',
             'max_consumos_total' => 10,
-            'max_consumos_dia' => 2,
             'tipo_pagamento_default' => 'pix',
+            'ativo' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        DB::table('faturamento.parametro_app_consumo_limite_diario_default')->insert([
+            'uuid' => (string) Str::uuid(),
+            'tipo_parceiro' => 'motorista',
+            'max_consumos_dia' => 2,
             'ativo' => true,
             'created_at' => now(),
             'updated_at' => now(),
@@ -1127,8 +1135,15 @@ class MobileRegisterInitTest extends TestCase
             'produto_servicos_uuid' => $produtoUuid,
             'taxa' => '0.80',
             'max_consumos_total' => 10,
-            'max_consumos_dia' => 2,
             'tipo_pagamento_default' => 'pix',
+            'origem' => 'default',
+            'ativo' => true,
+        ]);
+
+        $this->assertDatabaseHas('faturamento.parametro_app_consumo_limite_diario_pessoa', [
+            'pessoa_uuid' => $user->pessoa_uuid,
+            'tipo_parceiro' => 'motorista',
+            'max_consumos_dia' => 2,
             'origem' => 'default',
             'ativo' => true,
         ]);
@@ -1148,8 +1163,16 @@ class MobileRegisterInitTest extends TestCase
             'produto_servicos_uuid' => $produtoUuid,
             'taxa' => '1.20',
             'max_consumos_total' => 8,
-            'max_consumos_dia' => 1,
             'tipo_pagamento_default' => 'deposito_conta',
+            'ativo' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        DB::table('faturamento.parametro_app_consumo_limite_diario_default')->insert([
+            'uuid' => (string) Str::uuid(),
+            'tipo_parceiro' => 'frotista',
+            'max_consumos_dia' => 1,
             'ativo' => true,
             'created_at' => now(),
             'updated_at' => now(),
@@ -1168,8 +1191,15 @@ class MobileRegisterInitTest extends TestCase
             'produto_servicos_uuid' => $produtoUuid,
             'taxa' => '1.20',
             'max_consumos_total' => 8,
-            'max_consumos_dia' => 1,
             'tipo_pagamento_default' => 'deposito_conta',
+            'origem' => 'default',
+            'ativo' => true,
+        ]);
+
+        $this->assertDatabaseHas('faturamento.parametro_app_consumo_limite_diario_pessoa', [
+            'pessoa_uuid' => $user->pessoa_uuid,
+            'tipo_parceiro' => 'frotista',
+            'max_consumos_dia' => 1,
             'origem' => 'default',
             'ativo' => true,
         ]);
@@ -1190,8 +1220,16 @@ class MobileRegisterInitTest extends TestCase
             'produto_servicos_uuid' => $produtoUuid,
             'taxa' => '0.80',
             'max_consumos_total' => 10,
-            'max_consumos_dia' => 2,
             'tipo_pagamento_default' => 'pix',
+            'ativo' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        DB::table('faturamento.parametro_app_consumo_limite_diario_default')->insert([
+            'uuid' => (string) Str::uuid(),
+            'tipo_parceiro' => 'motorista',
+            'max_consumos_dia' => 2,
             'ativo' => true,
             'created_at' => now(),
             'updated_at' => now(),
@@ -1204,10 +1242,21 @@ class MobileRegisterInitTest extends TestCase
             'produto_servicos_uuid' => $produtoUuid,
             'taxa' => '1.50',
             'max_consumos_total' => 5,
-            'max_consumos_dia' => 1,
             'tipo_pagamento_default' => 'deposito_conta',
             'origem' => 'manual',
             'parametro_app_consumo_default_uuid' => null,
+            'ativo' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        DB::table('faturamento.parametro_app_consumo_limite_diario_pessoa')->insert([
+            'uuid' => (string) Str::uuid(),
+            'pessoa_uuid' => $user->pessoa_uuid,
+            'tipo_parceiro' => 'motorista',
+            'max_consumos_dia' => 1,
+            'origem' => 'manual',
+            'parametro_app_consumo_limite_diario_default_uuid' => null,
             'ativo' => true,
             'created_at' => now(),
             'updated_at' => now(),
@@ -1230,9 +1279,16 @@ class MobileRegisterInitTest extends TestCase
             'produto_servicos_uuid' => $produtoUuid,
             'taxa' => '1.50',
             'max_consumos_total' => 5,
-            'max_consumos_dia' => 1,
             'tipo_pagamento_default' => 'deposito_conta',
             'origem' => 'manual',
+        ]);
+
+        $this->assertDatabaseHas('faturamento.parametro_app_consumo_limite_diario_pessoa', [
+            'pessoa_uuid' => $user->pessoa_uuid,
+            'tipo_parceiro' => 'motorista',
+            'max_consumos_dia' => 1,
+            'origem' => 'manual',
+            'ativo' => true,
         ]);
     }
 

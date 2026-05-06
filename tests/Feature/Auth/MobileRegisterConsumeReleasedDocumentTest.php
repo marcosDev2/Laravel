@@ -369,6 +369,64 @@ class MobileRegisterConsumeReleasedDocumentTest extends TestCase
             ->assertJsonValidationErrors(['lancamento_item_uuid']);
     }
 
+    public function test_motorista_cannot_consume_second_product_when_global_daily_limit_is_reached(): void
+    {
+        if (! Schema::hasColumn('lancamento.lancamento_item', 'liberado')) {
+            $this->markTestSkipped('Ambiente de teste sem a coluna lancamento.lancamento_item.liberado.');
+        }
+
+        Carbon::setTestNow('2026-05-05 10:00:00');
+
+        $user = $this->createMotoristaUserWithProfile('05519351112');
+        $pix = $this->createPixKey($user->pessoa_uuid, 'cpf', '05519351112');
+        $produtoAUuid = $this->createProdutoFrete();
+        $produtoBUuid = $this->createProdutoFrete();
+        $this->createParametroAppConsumoDefault($produtoAUuid, '0.80', 10, 1, 'pix');
+        $this->createParametroAppConsumoDefault($produtoBUuid, '0.90', 10, 1, 'pix');
+        $tipoUuid = $this->createTipoDocumento('ADIANTAMENTO', 'AD');
+
+        $primeiroDocumento = $this->createReleasedDocument(
+            motoristaPessoaUuid: $user->pessoa_uuid,
+            motoristaCpf: '05519351112',
+            produtoUuid: $produtoAUuid,
+            tipoDocumentoUuid: $tipoUuid,
+            numeroDoc: 'CTE-DIA-GLOBAL-1',
+            valor: '500.00',
+            dataLiberacao: '2026-05-04 00:00:00',
+            liberado: true,
+            lancamentoStatus: 'L',
+        );
+
+        $this->actingAs($user, 'sanctum')
+            ->post("/api/mobile-register-init/me/documentos-liberados/{$primeiroDocumento['lancamento_item_uuid']}/consumir", [
+                'tipo_pagamento' => 'pix',
+                'pix_uuid' => $pix->uuid,
+                'valor_consumo' => '500.00',
+            ])
+            ->assertCreated();
+
+        $segundoDocumento = $this->createReleasedDocument(
+            motoristaPessoaUuid: $user->pessoa_uuid,
+            motoristaCpf: '05519351112',
+            produtoUuid: $produtoBUuid,
+            tipoDocumentoUuid: $tipoUuid,
+            numeroDoc: 'CTE-DIA-GLOBAL-2',
+            valor: '600.00',
+            dataLiberacao: '2026-05-04 00:00:00',
+            liberado: true,
+            lancamentoStatus: 'L',
+        );
+
+        $this->actingAs($user, 'sanctum')
+            ->post("/api/mobile-register-init/me/documentos-liberados/{$segundoDocumento['lancamento_item_uuid']}/consumir", [
+                'tipo_pagamento' => 'pix',
+                'pix_uuid' => $pix->uuid,
+                'valor_consumo' => '600.00',
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['lancamento_item_uuid']);
+    }
+
     public function test_motorista_can_consume_saldo_document_without_sending_peso_chegada_when_it_was_informed_on_release(): void
     {
         if (! Schema::hasColumn('lancamento.lancamento_item', 'liberado')) {
@@ -543,6 +601,44 @@ class MobileRegisterConsumeReleasedDocumentTest extends TestCase
             ->assertJsonPath('data.qtd_maxima_solicitacoes_dia', 2)
             ->assertJsonPath('data.qtd_solicitacoes_realizadas_hoje', 1)
             ->assertJsonPath('data.valor_maximo_por_solicitacao', '35000.00');
+    }
+
+    public function test_show_my_consumption_daily_limit_returns_limit_and_current_count(): void
+    {
+        Carbon::setTestNow('2026-05-05 10:00:00');
+
+        $user = $this->createMotoristaUserWithProfile('05519351112');
+        $pix = $this->createPixKey($user->pessoa_uuid, 'cpf', '05519351112');
+        $produtoUuid = $this->createProdutoFrete();
+        $this->createParametroAppConsumoDefault($produtoUuid, '0.80', 10, 2, 'pix');
+        $tipoAdiantamentoUuid = $this->createTipoDocumento('ADIANTAMENTO', 'AD');
+        $documento = $this->createReleasedDocument(
+            motoristaPessoaUuid: $user->pessoa_uuid,
+            motoristaCpf: '05519351112',
+            produtoUuid: $produtoUuid,
+            tipoDocumentoUuid: $tipoAdiantamentoUuid,
+            numeroDoc: 'CTE-MAX-CONSUMO-DIA',
+            valor: '900.00',
+            dataLiberacao: '2026-05-04 00:00:00',
+            liberado: true,
+            lancamentoStatus: 'L',
+        );
+
+        $this->actingAs($user, 'sanctum')
+            ->post("/api/mobile-register-init/me/documentos-liberados/{$documento['lancamento_item_uuid']}/consumir", [
+                'tipo_pagamento' => 'pix',
+                'pix_uuid' => $pix->uuid,
+                'valor_consumo' => '200.00',
+            ])
+            ->assertCreated();
+
+        $this->actingAs($user, 'sanctum')
+            ->getJson('/api/mobile-register-init/me/max-consumo-dia')
+            ->assertOk()
+            ->assertJsonPath('data.max_consumos_dia', 2)
+            ->assertJsonPath('data.qtd_solicitacoes_realizadas_hoje', 1)
+            ->assertJsonMissingPath('data.taxa')
+            ->assertJsonMissingPath('data.valor_maximo_por_solicitacao');
     }
 
     private function createMotoristaUserWithProfile(string $cpf): User
@@ -755,12 +851,24 @@ class MobileRegisterConsumeReleasedDocumentTest extends TestCase
             'produto_servicos_uuid' => $produtoUuid,
             'taxa' => $taxa,
             'max_consumos_total' => $maxConsumosTotal,
-            'max_consumos_dia' => $maxConsumosDia,
             'tipo_pagamento_default' => $tipoPagamentoDefault,
             'ativo' => true,
             'created_at' => now(),
             'updated_at' => now(),
         ]);
+
+        if ($maxConsumosDia !== null) {
+            DB::table('faturamento.parametro_app_consumo_limite_diario_default')
+                ->updateOrInsert(
+                    ['tipo_parceiro' => 'motorista', 'ativo' => true],
+                    [
+                        'uuid' => (string) Str::uuid(),
+                        'max_consumos_dia' => $maxConsumosDia,
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]
+                );
+        }
 
         return $uuid;
     }

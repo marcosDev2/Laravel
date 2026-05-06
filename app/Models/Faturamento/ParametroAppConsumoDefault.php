@@ -28,7 +28,6 @@ class ParametroAppConsumoDefault extends BaseModel
         'produto_servicos_uuid',
         'taxa',
         'max_consumos_total',
-        'max_consumos_dia',
         'tipo_pagamento_default',
         'ativo',
     ];
@@ -37,7 +36,6 @@ class ParametroAppConsumoDefault extends BaseModel
         'tipo_parceiro' => TipoParceiroAppConsumo::class,
         'taxa' => 'decimal:2',
         'max_consumos_total' => 'integer',
-        'max_consumos_dia' => 'integer',
         'tipo_pagamento_default' => TipoPagamentoConsumo::class,
         'ativo' => 'boolean',
     ];

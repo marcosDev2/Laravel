@@ -30,7 +30,6 @@ class ParametroAppConsumoCrudTest extends TestCase
                 'produto_servicos_uuid' => $produtoA,
                 'taxa' => '0.80',
                 'max_consumos_total' => 10,
-                'max_consumos_dia' => 2,
                 'tipo_pagamento_default' => 'pix',
                 'ativo' => true,
                 'created_at' => $now,
@@ -42,7 +41,6 @@ class ParametroAppConsumoCrudTest extends TestCase
                 'produto_servicos_uuid' => $produtoB,
                 'taxa' => '1.20',
                 'max_consumos_total' => 8,
-                'max_consumos_dia' => 1,
                 'tipo_pagamento_default' => 'deposito_conta',
                 'ativo' => false,
                 'created_at' => $now,
@@ -71,7 +69,6 @@ class ParametroAppConsumoCrudTest extends TestCase
             'produto_servicos_uuid' => $produtoUuid,
             'taxa' => '0.80',
             'max_consumos_total' => 10,
-            'max_consumos_dia' => 2,
             'tipo_pagamento_default' => 'pix',
             'ativo' => true,
             'created_at' => $now,
@@ -84,7 +81,6 @@ class ParametroAppConsumoCrudTest extends TestCase
                 'produto_servicos_uuid' => $produtoUuid,
                 'taxa' => 1.10,
                 'max_consumos_total' => 12,
-                'max_consumos_dia' => 3,
                 'tipo_pagamento_default' => 'deposito_conta',
             ]);
 
@@ -118,7 +114,6 @@ class ParametroAppConsumoCrudTest extends TestCase
             'produto_servicos_uuid' => $produtoUuid,
             'taxa' => '0.80',
             'max_consumos_total' => 10,
-            'max_consumos_dia' => 2,
             'tipo_pagamento_default' => 'pix',
             'ativo' => true,
             'created_at' => $now,
@@ -149,7 +144,6 @@ class ParametroAppConsumoCrudTest extends TestCase
             'produto_servicos_uuid' => $produtoUuid,
             'taxa' => '0.80',
             'max_consumos_total' => 10,
-            'max_consumos_dia' => 2,
             'tipo_pagamento_default' => 'pix',
             'ativo' => true,
             'created_at' => $now,
@@ -186,7 +180,6 @@ class ParametroAppConsumoCrudTest extends TestCase
                 'produto_servicos_uuid' => $produtoUuid,
                 'taxa' => '0.80',
                 'max_consumos_total' => 10,
-                'max_consumos_dia' => 2,
                 'tipo_pagamento_default' => 'pix',
                 'origem' => 'manual',
                 'parametro_app_consumo_default_uuid' => null,
@@ -201,7 +194,6 @@ class ParametroAppConsumoCrudTest extends TestCase
                 'produto_servicos_uuid' => $produtoUuid,
                 'taxa' => '1.20',
                 'max_consumos_total' => 8,
-                'max_consumos_dia' => 1,
                 'tipo_pagamento_default' => 'deposito_conta',
                 'origem' => 'manual',
                 'parametro_app_consumo_default_uuid' => null,
@@ -234,7 +226,6 @@ class ParametroAppConsumoCrudTest extends TestCase
             'produto_servicos_uuid' => $produtoUuid,
             'taxa' => '0.80',
             'max_consumos_total' => 10,
-            'max_consumos_dia' => 2,
             'tipo_pagamento_default' => 'pix',
             'origem' => 'default',
             'parametro_app_consumo_default_uuid' => null,
@@ -250,7 +241,6 @@ class ParametroAppConsumoCrudTest extends TestCase
                 'produto_servicos_uuid' => $produtoUuid,
                 'taxa' => 1.35,
                 'max_consumos_total' => 15,
-                'max_consumos_dia' => 4,
                 'tipo_pagamento_default' => 'deposito_conta',
                 'origem' => 'manual',
             ]);
@@ -287,7 +277,6 @@ class ParametroAppConsumoCrudTest extends TestCase
             'produto_servicos_uuid' => $produtoUuid,
             'taxa' => '0.80',
             'max_consumos_total' => 10,
-            'max_consumos_dia' => 2,
             'tipo_pagamento_default' => 'pix',
             'origem' => 'manual',
             'parametro_app_consumo_default_uuid' => null,
@@ -322,7 +311,6 @@ class ParametroAppConsumoCrudTest extends TestCase
             'produto_servicos_uuid' => $produtoUuid,
             'taxa' => '0.80',
             'max_consumos_total' => 10,
-            'max_consumos_dia' => 2,
             'tipo_pagamento_default' => 'pix',
             'origem' => 'manual',
             'parametro_app_consumo_default_uuid' => null,
@@ -334,14 +322,12 @@ class ParametroAppConsumoCrudTest extends TestCase
         $response = $this->actingAs($user, 'sanctum')
             ->putJson("/api/faturamento/parametros-app-consumo/pessoas/{$uuid}", [
                 'taxa' => 1.55,
-                'max_consumos_dia' => 5,
                 'tipo_pagamento_default' => 'deposito_conta',
             ]);
 
         $response->assertOk()
             ->assertJsonPath('data.uuid', $uuid)
             ->assertJsonPath('data.taxa', '1.55')
-            ->assertJsonPath('data.max_consumos_dia', 5)
             ->assertJsonPath('data.tipo_pagamento_default', 'deposito_conta');
     }
 

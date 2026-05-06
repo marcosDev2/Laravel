@@ -64,21 +64,23 @@ class ShowMyReleasedDocumentConsumptionParametersAction
             ]);
         }
 
+        $limiteDiario = $this->parametroAppConsumoService->resolveDailyLimitForPessoa(
+            $profile->pessoa_uuid,
+            $tipoParceiro,
+        );
+
         return [
             'taxa' => number_format((float) $parametroConsumo->taxa, 2, '.', ''),
-            'qtd_maxima_solicitacoes_dia' => $parametroConsumo->max_consumos_dia !== null ? (int) $parametroConsumo->max_consumos_dia : null,
-            'qtd_solicitacoes_realizadas_hoje' => $this->countConsumptionsToday($profile->pessoa_uuid, $documento->produto_uuid),
+            'qtd_maxima_solicitacoes_dia' => $limiteDiario?->max_consumos_dia !== null ? (int) $limiteDiario->max_consumos_dia : null,
+            'qtd_solicitacoes_realizadas_hoje' => $this->countConsumptionsToday($profile->pessoa_uuid),
             'valor_maximo_por_solicitacao' => number_format($this->resolveValorMaximoPorSolicitacao($documento), 2, '.', ''),
         ];
     }
 
-    private function countConsumptionsToday(string $pessoaUuid, string $produtoUuid): int
+    private function countConsumptionsToday(string $pessoaUuid): int
     {
         return DB::table('lancamento.operacoes as op')
-            ->join('lancamento.lancamento_item as li', 'li.uuid', '=', 'op.lancamento_item_uuid')
-            ->join('lancamento.lancamento as l', 'l.uuid', '=', 'li.lancamento_uuid')
             ->where('op.beneficiario_uuid', $pessoaUuid)
-            ->where('l.produto_uuid', $produtoUuid)
             ->whereDate('op.data_utilizacao', today()->toDateString())
             ->count();
     }

@@ -46,7 +46,6 @@ class StoreParametroAppConsumoPessoaRequest extends FormRequest
             ],
             'taxa' => ['required', 'numeric', 'min:0', 'max:999.99'],
             'max_consumos_total' => ['nullable', 'integer', 'min:1'],
-            'max_consumos_dia' => ['nullable', 'integer', 'min:1'],
             'tipo_pagamento_default' => ['nullable', Rule::in($tiposPagamento)],
             'origem' => ['nullable', Rule::in($origens)],
             'parametro_app_consumo_default_uuid' => [

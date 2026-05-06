@@ -64,6 +64,7 @@ class ReviewMobileRegisterUserAction
 
                 if ($tipoParceiro !== null) {
                     $this->parametroAppConsumoService->ensureDefaultsForPessoa($profile->pessoa_uuid, $tipoParceiro);
+                    $this->parametroAppConsumoService->ensureDailyLimitForPessoa($profile->pessoa_uuid, $tipoParceiro);
                 }
             }
         });

@@ -48,7 +48,6 @@ class UpdateParametroAppConsumoPessoaRequest extends FormRequest
             ],
             'taxa' => ['sometimes', 'required', 'numeric', 'min:0', 'max:999.99'],
             'max_consumos_total' => ['sometimes', 'nullable', 'integer', 'min:1'],
-            'max_consumos_dia' => ['sometimes', 'nullable', 'integer', 'min:1'],
             'tipo_pagamento_default' => ['sometimes', 'nullable', Rule::in($tiposPagamento)],
             'origem' => ['sometimes', 'nullable', Rule::in($origens)],
             'parametro_app_consumo_default_uuid' => [

@@ -17,6 +17,7 @@ Escopo deste arquivo:
 - `GET /api/mobile-register-init/tipos-pagamento-consumo`
 - `GET /api/mobile-register-init/me/pix`
 - `GET /api/mobile-register-init/me/dados-bancarios`
+- `GET /api/mobile-register-init/me/max-consumo-dia`
 - `GET /api/mobile-register-init/me/documentos-liberados`
 - `GET /api/mobile-register-init/me/documentos-liberados/{lancamento_item_uuid}/parametros-consumo`
 - `POST /api/mobile-register-init/me/documentos-liberados/{lancamento_item_uuid}/consumir`
@@ -26,14 +27,16 @@ Escopo deste arquivo:
 Quando o app for consumir um documento liberado:
 
 1. listar os documentos com `GET /api/mobile-register-init/me/documentos-liberados`
-2. ao entrar no detalhe de um documento, buscar:
+2. se a tela precisar apenas do limite diario global, buscar:
+   - `GET /api/mobile-register-init/me/max-consumo-dia`
+3. ao entrar no detalhe de um documento, buscar:
    - `GET /api/mobile-register-init/tipos-pagamento-consumo`
    - `GET /api/mobile-register-init/me/documentos-liberados/{lancamento_item_uuid}/parametros-consumo`
    - `GET /api/mobile-register-init/me/pix`
    - `GET /api/mobile-register-init/me/dados-bancarios`
-3. exibir os parametros retornados para o usuario
-4. montar o payload de consumo conforme o tipo do documento e o meio de pagamento escolhido
-5. enviar `POST /api/mobile-register-init/me/documentos-liberados/{lancamento_item_uuid}/consumir`
+4. exibir os parametros retornados para o usuario
+5. montar o payload de consumo conforme o tipo do documento e o meio de pagamento escolhido
+6. enviar `POST /api/mobile-register-init/me/documentos-liberados/{lancamento_item_uuid}/consumir`
 
 ## 1. Tipos de Pagamento
 
@@ -86,7 +89,40 @@ Exemplo:
 }
 ```
 
-## 3. Parametros do Consumo
+## 3. Max Consumo Dia
+
+### `GET /api/mobile-register-init/me/max-consumo-dia`
+
+Objetivo:
+
+- informar o limite diario global de consumo da pessoa autenticada
+- informar quantas solicitacoes a pessoa ja fez no dia
+
+Resposta:
+
+```json
+{
+  "data": {
+    "max_consumos_dia": 2,
+    "qtd_solicitacoes_realizadas_hoje": 1
+  }
+}
+```
+
+### Quando usar
+
+- quando a tela precisa apenas mostrar o limite diario total do usuario
+- quando ainda nao existe um documento selecionado
+
+### Regras atuais
+
+- a rota considera sempre a pessoa vinculada ao usuario autenticado
+- o valor e global por pessoa
+- `qtd_solicitacoes_realizadas_hoje` considera todos os consumos feitos pela pessoa no dia
+- o retorno nao depende de produto nem de documento liberado
+- se nao houver configuracao ativa, o backend pode retornar `null`
+
+## 4. Parametros do Consumo
 
 ### `GET /api/mobile-register-init/me/documentos-liberados/{lancamento_item_uuid}/parametros-consumo`
 
@@ -122,13 +158,15 @@ Resposta:
 
 - a rota considera sempre a pessoa vinculada ao usuario autenticado
 - o documento precisa estar disponivel para consumo para esse parceiro
-- os limites e a taxa sao resolvidos pela configuracao ativa do parceiro para o produto do documento
+- a `taxa` e o `max_consumos_total` sao resolvidos pela configuracao ativa do parceiro para o produto do documento
+- `qtd_maxima_solicitacoes_dia` e global por pessoa
+- `qtd_solicitacoes_realizadas_hoje` considera todos os consumos que a pessoa ja fez no dia, independente do produto
 - `valor_maximo_por_solicitacao` nunca ultrapassa o valor do documento
 - regra atual de teto por tipo:
   - `SD`: ate `25000.00`
   - demais tipos: ate `35000.00`
 
-## 4. Consumo do Documento
+## 5. Consumo do Documento
 
 ### `POST /api/mobile-register-init/me/documentos-liberados/{lancamento_item_uuid}/consumir`
 
@@ -142,7 +180,7 @@ O payload e sempre JSON.
 - `peso_chegada`: condicional para `SD`
 - `valor_consumo`: obrigatorio para `AD`
 
-## 5. Exemplos de Payload
+## 6. Exemplos de Payload
 
 ### 5.1. Documento `SD` com PIX
 
@@ -187,7 +225,7 @@ Use quando a transportadora ja informou `peso_chegada` na liberacao do documento
 }
 ```
 
-## 6. Regras de Validacao
+## 7. Regras de Validacao
 
 ### Meio de pagamento
 
@@ -211,7 +249,7 @@ Use quando a transportadora ja informou `peso_chegada` na liberacao do documento
 - `valor_consumo` nao pode ser maior que o valor disponivel do documento
 - para tipos diferentes de `AD`, nao enviar `valor_consumo`
 
-## 7. Efeito do Consumo
+## 8. Efeito do Consumo
 
 ### Quando o documento for `AD`
 

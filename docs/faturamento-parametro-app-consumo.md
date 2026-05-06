@@ -1,6 +1,6 @@
 # Modulo: Parametros do App para Consumo
 
-Documento tecnico do modulo que suporta o consumo mobile de documentos liberados para `motorista` e `frotista`, incluindo heranca de defaults, limites de consumo, taxa snapshot na operacao e integracao com faturamento.
+Documento tecnico do modulo que suporta o consumo mobile de documentos liberados para `motorista` e `frotista`, incluindo heranca de defaults, separacao entre regra por produto e limite diario global, taxa snapshot na operacao e integracao com faturamento.
 
 ## Objetivo
 
@@ -43,7 +43,6 @@ Campos principais:
 - `produto_servicos_uuid`
 - `taxa`
 - `max_consumos_total`
-- `max_consumos_dia`
 - `tipo_pagamento_default`
 - `ativo`
 
@@ -69,7 +68,6 @@ Campos principais:
 - `produto_servicos_uuid`
 - `taxa`
 - `max_consumos_total`
-- `max_consumos_dia`
 - `tipo_pagamento_default`
 - `origem`
 - `parametro_app_consumo_default_uuid`
@@ -89,6 +87,41 @@ Observacao:
 
 - este cadastro individual existe apenas para `motorista` e `frotista`
 - nao deve ser criado `parametro_app_consumo_pessoa` para `posto` por causa do consumo
+
+### `faturamento.parametro_app_consumo_limite_diario_default`
+
+Molde administrado pelo financeiro por `tipo_parceiro`.
+
+Campos principais:
+
+- `uuid`
+- `tipo_parceiro`
+- `max_consumos_dia`
+- `ativo`
+
+Responsabilidade:
+
+- manter o limite diario padrao por tipo de parceiro
+- separar a regra global da pessoa das configuracoes por produto
+
+### `faturamento.parametro_app_consumo_limite_diario_pessoa`
+
+Configuracao individual efetiva do limite diario por `pessoa`.
+
+Campos principais:
+
+- `uuid`
+- `pessoa_uuid`
+- `tipo_parceiro`
+- `max_consumos_dia`
+- `origem`
+- `parametro_app_consumo_limite_diario_default_uuid`
+- `ativo`
+
+Responsabilidade:
+
+- representar o limite diario global realmente aplicado para a pessoa
+- sobrescrever o default quando houver excecao individual
 
 ### `lancamento.operacoes`
 
@@ -145,6 +178,15 @@ Os parametros do app nao guardam mais:
 - `pessoa_pix_uuid_default`
 - `dado_bancario_uuid_default`
 
+Separacao de escopos adotada:
+
+- configuracao por produto:
+  - `taxa`
+  - `max_consumos_total`
+  - `tipo_pagamento_default`
+- configuracao global por pessoa:
+  - `max_consumos_dia`
+
 Decisao adotada:
 
 - o parametro pode sugerir apenas `tipo_pagamento_default`
@@ -158,10 +200,12 @@ Na aprovacao do cadastro mobile:
 - `PJ` aprovado vira `frotista`
 - o sistema consulta os defaults ativos do tipo de parceiro
 - para cada produto sem config individual ativa, cria uma linha em `parametro_app_consumo_pessoa`
+- se existir limite diario default ativo para o tipo de parceiro e a pessoa ainda nao tiver override, cria uma linha em `parametro_app_consumo_limite_diario_pessoa`
 
 Regras:
 
-- copia `taxa`, limites e `tipo_pagamento_default`
+- copia `taxa`, `max_consumos_total` e `tipo_pagamento_default` por produto
+- copia `max_consumos_dia` na estrutura global de limite diario da pessoa
 - nao copia conta bancaria nem chave PIX
 - nao sobrescreve configuracao individual ativa ja existente
 
@@ -184,10 +228,11 @@ Fluxo do consumo:
 3. resolver configuracao individual por `pessoa + produto`
 4. se nao existir config individual, usar o default ativo
 5. validar `max_consumos_total`
-6. validar `max_consumos_dia`
-7. calcular a taxa no ato do consumo
-8. gravar snapshot da taxa em `lancamento.operacoes`
-9. gravar o pagamento final em `lancamento.operacao_pagamento`
+6. resolver o limite diario global da pessoa
+7. validar `max_consumos_dia`
+8. calcular a taxa no ato do consumo
+9. gravar snapshot da taxa em `lancamento.operacoes`
+10. gravar o pagamento final em `lancamento.operacao_pagamento`
 
 Formulas atuais:
 
@@ -207,6 +252,7 @@ Observacao de dominio:
 
 - este fluxo de consumo parametrizado e especifico para o app de `motorista` e `frotista`
 - `posto` continua no fluxo em que a taxa e calculada no faturamento
+- o limite diario e global por pessoa, independente do produto consumido no dia
 
 ## Relacao com faturamento
 
@@ -254,7 +300,6 @@ Payload base:
   "produto_servicos_uuid": "uuid-do-produto",
   "taxa": 0.8,
   "max_consumos_total": 10,
-  "max_consumos_dia": 2,
   "tipo_pagamento_default": "pix"
 }
 ```
@@ -276,10 +321,43 @@ Payload base:
   "produto_servicos_uuid": "uuid-do-produto",
   "taxa": 1.2,
   "max_consumos_total": 12,
-  "max_consumos_dia": 1,
   "tipo_pagamento_default": "deposito_conta",
   "origem": "manual",
   "parametro_app_consumo_default_uuid": "uuid-opcional-do-default"
+}
+```
+
+### Limites diarios
+
+- `GET /api/faturamento/parametros-app-consumo/limites-diarios/defaults`
+- `POST /api/faturamento/parametros-app-consumo/limites-diarios/defaults`
+- `GET /api/faturamento/parametros-app-consumo/limites-diarios/defaults/{uuid}`
+- `PUT|PATCH /api/faturamento/parametros-app-consumo/limites-diarios/defaults/{uuid}`
+- `DELETE /api/faturamento/parametros-app-consumo/limites-diarios/defaults/{uuid}`
+- `GET /api/faturamento/parametros-app-consumo/limites-diarios/pessoas`
+- `POST /api/faturamento/parametros-app-consumo/limites-diarios/pessoas`
+- `GET /api/faturamento/parametros-app-consumo/limites-diarios/pessoas/{uuid}`
+- `PUT|PATCH /api/faturamento/parametros-app-consumo/limites-diarios/pessoas/{uuid}`
+- `DELETE /api/faturamento/parametros-app-consumo/limites-diarios/pessoas/{uuid}`
+
+Payload base do default diario:
+
+```json
+{
+  "tipo_parceiro": "motorista",
+  "max_consumos_dia": 2
+}
+```
+
+Payload base do override diario por pessoa:
+
+```json
+{
+  "pessoa_uuid": "uuid-da-pessoa",
+  "tipo_parceiro": "motorista",
+  "max_consumos_dia": 1,
+  "origem": "manual",
+  "parametro_app_consumo_limite_diario_default_uuid": "uuid-opcional-do-default"
 }
 ```
 
@@ -306,15 +384,40 @@ Filtros de listagem suportados hoje:
 - `ativo`
 - `per_page`
 
+### Limites diarios default
+
+- `tipo_parceiro`
+- `ativo`
+- `per_page`
+
+### Limites diarios por pessoa
+
+- `pessoa_uuid`
+- `tipo_parceiro`
+- `nome_pessoa`
+- `documento`
+- `ativo`
+- `per_page`
+
 ## Testes que cobrem o modulo
 
 - `Tests\\Feature\\Auth\\MobileRegisterInitTest`
 - `Tests\\Feature\\Auth\\MobileRegisterConsumeReleasedDocumentTest`
 - `Tests\\Feature\\Faturamento\\FaturaGenerationTest`
 - `Tests\\Feature\\Faturamento\\ParametroAppConsumoCrudTest`
+- `Tests\\Feature\\Faturamento\\ParametroAppConsumoLimiteDiarioCrudTest`
 
 ## Arquivos centrais
 
+- `database/migrations/2026_05_06_100000_split_parametro_app_consumo_daily_limit.php`
+- `app/Models/Faturamento/ParametroAppConsumoDefault.php`
+- `app/Models/Faturamento/ParametroAppConsumoPessoa.php`
+- `app/Models/Faturamento/ParametroAppConsumoLimiteDiarioDefault.php`
+- `app/Models/Faturamento/ParametroAppConsumoLimiteDiarioPessoa.php`
+- `app/Repositories/Faturamento/ParametroAppConsumoDefaultRepository.php`
+- `app/Repositories/Faturamento/ParametroAppConsumoPessoaRepository.php`
+- `app/Repositories/Faturamento/ParametroAppConsumoLimiteDiarioDefaultRepository.php`
+- `app/Repositories/Faturamento/ParametroAppConsumoLimiteDiarioPessoaRepository.php`
 - `app/Services/Faturamento/ParametroAppConsumoService.php`
 - `app/Actions/Auth/MobileRegisterInit/ReviewMobileRegisterUserAction.php`
 - `app/Actions/Auth/MobileRegisterInit/ConsumeMyMobileRegisterReleasedDocumentAction.php`

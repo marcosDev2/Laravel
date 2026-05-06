@@ -20,6 +20,7 @@ Route::prefix('mobile-register-init')->group(function () {
         Route::get('/me/dados-bancarios', [MobileRegisterInitController::class, 'listMyBankAccounts'])->defaults('skip_permission', true);
         Route::patch('/me/dados-bancarios', [MobileRegisterInitController::class, 'syncMyBankAccounts'])->defaults('skip_permission', true);
         Route::get('/me/pix', [MobileRegisterInitController::class, 'listMyPixKeys'])->defaults('skip_permission', true);
+        Route::get('/me/max-consumo-dia', [MobileRegisterInitController::class, 'showMyConsumptionDailyLimit'])->defaults('skip_permission', true);
         Route::get('/me/documentos-liberados', [MobileRegisterInitController::class, 'listMyReleasedDocuments'])->defaults('skip_permission', true);
         Route::get('/me/documentos-liberados/{lancamento_item_uuid}/parametros-consumo', [MobileRegisterInitController::class, 'showMyReleasedDocumentConsumptionParameters'])->defaults('skip_permission', true);
         Route::post('/me/documentos-liberados/{lancamento_item_uuid}/consumir', [MobileRegisterInitController::class, 'consumeMyReleasedDocument'])->defaults('skip_permission', true);

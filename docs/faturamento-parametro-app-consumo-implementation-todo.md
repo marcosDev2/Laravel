@@ -24,6 +24,8 @@ Checklist operacional para acompanhar a implementacao do modulo de parametros do
 
 - [x] Criar ou ajustar `faturamento.parametro_app_consumo_default`.
 - [x] Criar ou ajustar `faturamento.parametro_app_consumo_pessoa`.
+- [x] Criar `faturamento.parametro_app_consumo_limite_diario_default`.
+- [x] Criar `faturamento.parametro_app_consumo_limite_diario_pessoa`.
 
 Campos esperados em `parametro_app_consumo_default`:
 
@@ -32,7 +34,6 @@ Campos esperados em `parametro_app_consumo_default`:
 - [x] `produto_servicos_uuid`
 - [x] `taxa`
 - [x] `max_consumos_total`
-- [x] `max_consumos_dia`
 - [x] `tipo_pagamento_default`
 - [x] `ativo`
 - [x] `created_at`
@@ -46,10 +47,30 @@ Campos esperados em `parametro_app_consumo_pessoa`:
 - [x] `produto_servicos_uuid`
 - [x] `taxa`
 - [x] `max_consumos_total`
-- [x] `max_consumos_dia`
 - [x] `tipo_pagamento_default`
 - [x] `origem`
 - [x] `parametro_app_consumo_default_uuid`
+- [x] `ativo`
+- [x] `created_at`
+- [x] `updated_at`
+
+Campos esperados em `parametro_app_consumo_limite_diario_default`:
+
+- [x] `uuid`
+- [x] `tipo_parceiro`
+- [x] `max_consumos_dia`
+- [x] `ativo`
+- [x] `created_at`
+- [x] `updated_at`
+
+Campos esperados em `parametro_app_consumo_limite_diario_pessoa`:
+
+- [x] `uuid`
+- [x] `pessoa_uuid`
+- [x] `tipo_parceiro`
+- [x] `max_consumos_dia`
+- [x] `origem`
+- [x] `parametro_app_consumo_limite_diario_default_uuid`
 - [x] `ativo`
 - [x] `created_at`
 - [x] `updated_at`
@@ -66,14 +87,17 @@ Campos esperados em `parametro_app_consumo_pessoa`:
 - [x] Ao aprovar cadastro mobile de `motorista`, copiar defaults ativos para a configuracao da pessoa.
 - [x] Ao aprovar cadastro mobile de `frotista`, copiar defaults ativos para a configuracao da pessoa.
 - [x] A copia deve considerar `tipo_parceiro + produto`.
+- [x] A copia deve considerar tambem o limite diario global do `tipo_parceiro`.
 - [x] A copia nao deve sobrescrever configuracao individual ja existente.
-- [x] A copia deve levar taxa, limites e `tipo_pagamento_default`.
+- [x] A copia deve levar `taxa`, `max_consumos_total` e `tipo_pagamento_default` nas configuracoes por produto.
+- [x] A copia deve levar `max_consumos_dia` para a configuracao global da pessoa.
 - [x] A copia nao deve levar chave PIX especifica nem conta bancaria especifica.
 
 ## 4. Regra de Consumo do App
 
 - [x] Resolver a configuracao da pessoa por `pessoa_uuid + produto_servicos_uuid`.
 - [x] Se nao houver configuracao da pessoa, usar o default ativo como fallback.
+- [x] Resolver o limite diario global por `pessoa_uuid`.
 - [x] Validar `max_consumos_total`.
 - [x] Validar `max_consumos_dia`.
 - [x] Calcular a taxa no momento do consumo.
@@ -104,6 +128,8 @@ Campos esperados em `parametro_app_consumo_pessoa`:
 - [x] Criar cadastro de override por pessoa.
 - [x] Criar edicao de override por pessoa.
 - [x] Criar inativacao de override por pessoa.
+- [x] Criar CRUD de limites diarios default.
+- [x] Criar CRUD de limites diarios por pessoa.
 - [x] Documentar claramente que a configuracao da pessoa e a que vale no consumo.
 
 ## 7. Contratos do App
@@ -112,7 +138,7 @@ Campos esperados em `parametro_app_consumo_pessoa`:
 - [x] Permitir consumo informando `tipo_pagamento`.
 - [x] Permitir consumo com `pix_uuid` quando `tipo_pagamento = pix`.
 - [x] Permitir consumo com `dado_bancario_uuid` quando `tipo_pagamento = deposito_conta`.
-- [ ] Decidir se o app precisara consultar a configuracao operacional da pessoa por produto antes do consumo.
+- [x] Expor rota para o app consultar a configuracao operacional antes do consumo.
 - [x] Documentar que a conta ou chave usada nao vem do parametro e sim da escolha do usuario no app.
 
 ## 8. Testes
@@ -122,7 +148,7 @@ Campos esperados em `parametro_app_consumo_pessoa`:
 - [x] Testar copia de defaults na aprovacao do cadastro mobile.
 - [x] Testar que configuracao individual nao e sobrescrita na reaplicacao dos defaults.
 - [x] Testar limite total de consumos.
-- [x] Testar limite diario de consumos.
+- [x] Testar limite diario de consumos por pessoa, independente do produto.
 - [x] Testar calculo da taxa no consumo.
 - [x] Testar persistencia de `taxa_percentual_snapshot` na operacao.
 - [x] Testar persistencia de `valor_taxa_beneficiario` na operacao.
@@ -145,8 +171,12 @@ Arquivos que ja entraram no escopo e precisam ser revisitados durante a implemen
 - [x] `database/migrations/2026_05_05_130000_create_faturamento_parametro_app_consumo_tables.php`
 - [x] `app/Models/Faturamento/ParametroAppConsumoDefault.php`
 - [x] `app/Models/Faturamento/ParametroAppConsumoPessoa.php`
+- [x] `app/Models/Faturamento/ParametroAppConsumoLimiteDiarioDefault.php`
+- [x] `app/Models/Faturamento/ParametroAppConsumoLimiteDiarioPessoa.php`
 - [x] `app/Repositories/Faturamento/ParametroAppConsumoDefaultRepository.php`
 - [x] `app/Repositories/Faturamento/ParametroAppConsumoPessoaRepository.php`
+- [x] `app/Repositories/Faturamento/ParametroAppConsumoLimiteDiarioDefaultRepository.php`
+- [x] `app/Repositories/Faturamento/ParametroAppConsumoLimiteDiarioPessoaRepository.php`
 - [x] `app/Services/Faturamento/ParametroAppConsumoService.php`
 - [x] `app/Actions/Auth/MobileRegisterInit/ReviewMobileRegisterUserAction.php`
 - [x] `app/Actions/Auth/MobileRegisterInit/ConsumeMyMobileRegisterReleasedDocumentAction.php`
@@ -178,11 +208,13 @@ Arquivos que ja entraram no escopo e precisam ser revisitados durante a implemen
 
 - [x] A modelagem do parametro do app ja foi limpa para nao carregar mais PIX/conta default.
 - [x] A copia de defaults para a configuracao da pessoa ja foi ajustada para copiar apenas taxa, limites e `tipo_pagamento_default`.
+- [x] O limite diario foi separado da configuracao por produto e agora e resolvido globalmente por pessoa.
 - [x] O teste `ConsumirLancamentosActionTest` passou apos a limpeza da modelagem.
 - [x] O teste `FaturaGenerationTest` passou com a regra atual de snapshot nas operacoes e fallback no faturamento.
 - [x] As rotas `GET /api/mobile-register-init/tipos-pagamento-consumo`, `GET /api/mobile-register-init/me/documentos-liberados` e `POST /api/mobile-register-init/me/documentos-liberados/{lancamento_item_uuid}/consumir` estao registradas.
-- [x] As rotas do CRUD administrativo em `/api/faturamento/parametros-app-consumo/defaults` e `/api/faturamento/parametros-app-consumo/pessoas` estao registradas.
+- [x] As rotas do CRUD administrativo em `/api/faturamento/parametros-app-consumo/defaults`, `/api/faturamento/parametros-app-consumo/pessoas` e `/api/faturamento/parametros-app-consumo/limites-diarios/*` estao registradas.
 - [x] O teste `ParametroAppConsumoCrudTest` passou cobrindo listagem, criacao, edicao e inativacao de defaults e overrides por pessoa.
+- [x] O teste `ParametroAppConsumoLimiteDiarioCrudTest` passou cobrindo listagem, criacao, edicao e inativacao dos limites diarios.
 - [x] O teste `MobileRegisterConsumeReleasedDocumentTest` passou cobrindo consumo com PIX, deposito em conta, limites total/diario e snapshot da taxa na operacao.
 - [x] O cabecalho `taxa_snapshot` da fatura agora usa a taxa unica quando uniforme e a taxa efetiva agregada da fatura quando houver snapshots mistos por operacao.
 - [x] O teste `MobileRegisterInitTest` passou cobrindo a copia dos defaults ativos na aprovacao e a preservacao de override individual ja existente.

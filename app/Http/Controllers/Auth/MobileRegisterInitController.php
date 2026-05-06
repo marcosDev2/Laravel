@@ -9,6 +9,7 @@ use App\Actions\Auth\MobileRegisterInit\ListMyMobileRegisterReleasedDocumentsAct
 use App\Actions\Auth\MobileRegisterInit\ListConsumptionPaymentTypesAction;
 use App\Actions\Auth\MobileRegisterInit\ConsumeMyMobileRegisterReleasedDocumentAction;
 use App\Actions\Auth\MobileRegisterInit\ShowMyReleasedDocumentConsumptionParametersAction;
+use App\Actions\Auth\MobileRegisterInit\ShowMyConsumptionDailyLimitAction;
 use App\Actions\Auth\MobileRegisterInit\ListMobileRegisterUsersAction;
 use App\Actions\Auth\MobileRegisterInit\CheckMobileRegisterDocumentAction;
 use App\Actions\Auth\MobileRegisterInit\CheckMobileRegisterEmailAction;
@@ -74,6 +75,7 @@ class MobileRegisterInitController extends Controller
         private readonly ListConsumptionPaymentTypesAction $listConsumptionPaymentTypesAction,
         private readonly ConsumeMyMobileRegisterReleasedDocumentAction $consumeMyReleasedDocumentAction,
         private readonly ShowMyReleasedDocumentConsumptionParametersAction $showMyReleasedDocumentConsumptionParametersAction,
+        private readonly ShowMyConsumptionDailyLimitAction $showMyConsumptionDailyLimitAction,
         private readonly ListMobileDocumentRequirementsAction $listRequirementsAction,
         private readonly StoreMobileDocumentRequirementAction $storeRequirementAction,
         private readonly UpdateMobileDocumentRequirementAction $updateRequirementAction,
@@ -190,6 +192,14 @@ class MobileRegisterInitController extends Controller
         $user = $request->user();
 
         return DataResponse::make($this->listMyReleasedDocumentsAction->execute($user));
+    }
+
+    public function showMyConsumptionDailyLimit(Request $request)
+    {
+        /** @var \App\Models\User $user */
+        $user = $request->user();
+
+        return DataResponse::make($this->showMyConsumptionDailyLimitAction->execute($user));
     }
 
     public function consumeMyReleasedDocument(ConsumeMyReleasedDocumentRequest $request, string $lancamentoItemUuid)
