@@ -9,30 +9,33 @@ class ConsultaLancamentoRepository
 {
     public function summary(array $filters, string $postoPessoaUuid): array
     {
-        $query = $this->baseQuery($filters, $postoPessoaUuid);
+        $query = $this->baseListQuery($filters, $postoPessoaUuid);
 
-        $totals = (clone $query)
+        $totals = DB::query()
+            ->fromSub(clone $query, 'consulta_lancamentos_resumo')
             ->select([])
             ->selectRaw('COALESCE(COUNT(*), 0) as total_documentos')
-            ->selectRaw('COALESCE(SUM(li.valor), 0) as total_valor_lancado')
+            ->selectRaw('COALESCE(SUM(valor), 0) as total_valor_lancado')
             ->first();
 
-        $situacoes = (clone $query)
+        $situacoes = DB::query()
+            ->fromSub(clone $query, 'consulta_lancamentos_situacoes')
             ->select([])
-            ->selectRaw('li.lancamento_status as status')
+            ->selectRaw('lancamento_status as status')
             ->selectRaw('COUNT(*) as total_documentos')
-            ->selectRaw('COALESCE(SUM(li.valor), 0) as total_valor')
-            ->groupBy('li.lancamento_status')
+            ->selectRaw('COALESCE(SUM(valor), 0) as total_valor')
+            ->groupBy('lancamento_status')
             ->get();
 
-        $produtos = (clone $query)
+        $produtos = DB::query()
+            ->fromSub(clone $query, 'consulta_lancamentos_produtos')
             ->select([])
-            ->selectRaw('l.produto_uuid as produto_uuid')
-            ->selectRaw('COALESCE(ps.codigo, \'SEM-CODIGO\') as produto_codigo')
-            ->selectRaw('COALESCE(ps.nome, \'Sem produto\') as produto_nome')
+            ->selectRaw('produto_uuid as produto_uuid')
+            ->selectRaw('COALESCE(produto_codigo, \'SEM-CODIGO\') as produto_codigo')
+            ->selectRaw('COALESCE(produto_nome, \'Sem produto\') as produto_nome')
             ->selectRaw('COUNT(*) as quantidade_documentos')
-            ->selectRaw('COALESCE(SUM(li.valor), 0) as total_valor')
-            ->groupBy('l.produto_uuid', 'ps.codigo', 'ps.nome')
+            ->selectRaw('COALESCE(SUM(valor), 0) as total_valor')
+            ->groupBy('produto_uuid', 'produto_codigo', 'produto_nome')
             ->orderByDesc('quantidade_documentos')
             ->orderBy('produto_nome')
             ->get();
@@ -47,17 +50,6 @@ class ConsultaLancamentoRepository
     public function paginate(array $filters, string $postoPessoaUuid, int $page, int $perPage): LengthAwarePaginator
     {
         $query = $this->baseListQuery($filters, $postoPessoaUuid);
-
-        if (! empty($filters['search'])) {
-        $search = trim((string) $filters['search']);
-        if ($search !== '') {
-            $query->where(function ($inner) use ($search): void {
-                $inner->where('l.numero_doc', 'ilike', '%'.$search.'%')
-                    ->orWhere('ps.nome', 'ilike', '%'.$search.'%')
-                    ->orWhere('td.nome', 'ilike', '%'.$search.'%');
-                });
-            }
-        }
         $total = DB::query()->fromSub(clone $query, 'consulta_lancamentos')->count();
         $rows = (clone $query)
             ->orderByDesc('data_lancamento')
@@ -87,6 +79,12 @@ class ConsultaLancamentoRepository
             ->leftJoin('crm.transportadora as t', 't.pessoa_uuid', '=', 'li.transportadora_uuid')
             ->leftJoin('crm.pessoa as transp', 'transp.uuid', '=', 't.pessoa_uuid')
             ->leftJoin('comercial.produto_servicos as ps', 'ps.uuid', '=', 'l.produto_uuid')
+            ->leftJoin('lancamento.lancamento_detalhado_motorista as motorista', 'motorista.lancamento_uuid', '=', 'l.uuid')
+            ->leftJoin('lancamento.lancamento_detalhado_veiculo as detalhe_veiculo', function ($join): void {
+                $join->on('detalhe_veiculo.lancamento_uuid', '=', 'l.uuid')
+                    ->where('detalhe_veiculo.veiculo_tipo', '=', 'CAVALO');
+            })
+            ->leftJoin('lancamento.veiculo as veiculo', 'veiculo.uuid', '=', 'detalhe_veiculo.veiculo_uuid')
             ->select([
                 'l.uuid as lancamento_uuid',
                 'li.uuid as lancamento_item_uuid',
@@ -154,6 +152,22 @@ class ConsultaLancamentoRepository
             $query->where('l.numero_doc', 'ilike', '%'.$filters['numero_doc'].'%');
         }
 
+        if (! empty($filters['numero_documento'])) {
+            $query->where('l.numero_doc', 'ilike', '%'.$filters['numero_documento'].'%');
+        }
+
+        if (! empty($filters['cpf_cnpj_motorista'])) {
+            $query->where('motorista.cpf', 'ilike', '%'.$filters['cpf_cnpj_motorista'].'%');
+        }
+
+        if (! empty($filters['cpf_cnpj_transportadora'])) {
+            $query->where('transp.cpf_cnpj', 'ilike', '%'.$filters['cpf_cnpj_transportadora'].'%');
+        }
+
+        if (! empty($filters['placa'])) {
+            $query->where(DB::raw('upper(veiculo.placa)'), 'like', '%'.strtoupper((string) $filters['placa']).'%');
+        }
+
         if (! empty($filters['search'])) {
             $search = trim((string) $filters['search']);
 
@@ -180,7 +194,7 @@ class ConsultaLancamentoRepository
     private function baseListQuery(array $filters, string $postoPessoaUuid)
     {
         $isCiot = "upper(coalesce(ps.codigo, '')) = 'CIOT'";
-        $documentoUuid = "CASE WHEN {$isCiot} THEN l.uuid::text ELSE li.uuid::text END";
+        $itemUuid = 'li.uuid::text';
 
         $query = DB::table('lancamento.lancamento_item as li')
             ->join('lancamento.lancamento as l', 'l.uuid', '=', 'li.lancamento_uuid')
@@ -199,15 +213,23 @@ class ConsultaLancamentoRepository
                     ->where('detalhe_veiculo.veiculo_tipo', '=', 'CAVALO');
             })
             ->leftJoin('lancamento.veiculo as veiculo', 'veiculo.uuid', '=', 'detalhe_veiculo.veiculo_uuid')
-            ->selectRaw("{$documentoUuid} as lancamento_uuid")
+            ->leftJoinSub($this->operacoesSubquery(), 'op', function ($join): void {
+                $join->on('op.lancamento_item_uuid', '=', 'li.uuid');
+            })
+            ->selectRaw("{$itemUuid} as lancamento_uuid")
+            ->selectRaw('l.uuid::text as documento_lancamento_uuid')
+            ->selectRaw('li.uuid::text as lancamento_item_uuid')
+            ->selectRaw("'item' as uuid_tipo")
             ->selectRaw("CASE WHEN {$isCiot} AND l.numero_unico IS NOT NULL THEN concat('COD-', l.numero_unico::text) ELSE min(row_id.codigo)::text END as codigo")
-            ->selectRaw("CASE WHEN {$isCiot} THEN COALESCE(SUM(li.valor), 0) ELSE MAX(li.valor) END as valor")
+            ->selectRaw('MAX(li.valor) as valor')
+            ->selectRaw('MAX(li.peso_chegada) as peso_chegada')
             ->selectRaw('MAX(li.data) as data_lancamento')
             ->selectRaw('MAX(li.lancamento_status) as lancamento_status')
             ->selectRaw('BOOL_OR(li.faturado_transportadora) as faturado_transportadora')
             ->addSelect([
                 'l.numero_doc',
                 'l.numero_unico',
+                'l.produto_uuid',
                 'ps.nome as produto_nome',
                 'ps.codigo as produto_codigo',
                 'posto.id as posto_id',
@@ -219,7 +241,8 @@ class ConsultaLancamentoRepository
                 'transp.nome as razao_social_transportadora',
                 'transp.cpf_cnpj as cpf_cnpj_transportadora',
             ])
-            ->selectRaw("CASE WHEN {$isCiot} THEN 'CIOT' ELSE MAX(td.nome) END as tipo_documento_nome")
+            ->selectRaw('MAX(td.nome) as tipo_documento_nome')
+            ->selectRaw('MAX(td.uuid::text) as tipo_documento_uuid')
             ->selectRaw("CASE WHEN {$isCiot} THEN motorista.cpf ELSE NULL END as cpf_cnpj_motorista")
             ->selectRaw("CASE WHEN {$isCiot} THEN proprietario.nome ELSE NULL END as razao_social")
             ->selectRaw("CASE WHEN {$isCiot} THEN CASE WHEN beneficiario.tipo_beneficiario = 'M' THEN motorista.celular ELSE integracao.payload_entrada_json #>> '{contratado,celular}' END ELSE NULL END as telefone_beneficiado")
@@ -227,17 +250,19 @@ class ConsultaLancamentoRepository
             ->selectRaw("CASE WHEN {$isCiot} THEN integracao.payload_entrada_json #>> '{obs}' ELSE NULL END as observacoes")
             ->selectRaw("CASE WHEN {$isCiot} THEN posto.nome ELSE NULL END as rede")
             ->selectRaw("CASE WHEN {$isCiot} THEN TRUE ELSE FALSE END as permite_pre_lancamento")
-            ->selectRaw("CASE WHEN {$isCiot} THEN COUNT(li.uuid) ELSE 1 END as parcelas_count")
-            ->selectRaw("CASE WHEN {$isCiot} THEN BOOL_OR(upper(td.sigla) = 'SD') ELSE upper(MAX(td.sigla)) = 'SD' END as tem_saldo")
+            ->selectRaw("CASE WHEN {$isCiot} THEN (select count(*) from lancamento.lancamento_item as li2 where li2.lancamento_uuid = l.uuid) ELSE 1 END as parcelas_count")
+            ->selectRaw("CASE WHEN {$isCiot} THEN exists(select 1 from lancamento.lancamento_item as li3 join faturamento.tipo_documento as td3 on td3.uuid = li3.tipo_documento_uuid where li3.lancamento_uuid = l.uuid and upper(td3.sigla) = 'SD') ELSE upper(MAX(td.sigla)) = 'SD' END as tem_saldo")
+            ->selectRaw("CASE WHEN {$isCiot} THEN (select coalesce(sum(li4.valor), 0) from lancamento.lancamento_item as li4 where li4.lancamento_uuid = l.uuid) ELSE MAX(li.valor) END as valor_total_documento")
             ->joinSub($this->rowNumberSubquery(), 'row_id', function ($join): void {
                 $join->on('row_id.uuid', '=', 'li.uuid');
             })
             ->where('emp.pessoa_uuid', $postoPessoaUuid)
-            ->groupByRaw($documentoUuid)
+            ->groupByRaw($itemUuid)
             ->groupBy([
                 'l.uuid',
                 'l.numero_doc',
                 'l.numero_unico',
+                'l.produto_uuid',
                 'ps.nome',
                 'ps.codigo',
                 'posto.id',
@@ -254,7 +279,14 @@ class ConsultaLancamentoRepository
                 'beneficiario.tipo_beneficiario',
                 'integracao.payload_entrada_json',
                 'veiculo.placa',
-            ]);
+            ])
+            ->where(function ($query) use ($isCiot): void {
+                $query->whereRaw("not {$isCiot}")
+                    ->orWhere(function ($digital) use ($isCiot): void {
+                        $digital->whereRaw($isCiot)
+                            ->whereRaw('COALESCE(op.valor_pago, 0) > 0');
+                    });
+            });
 
         return $this->applyFilters($query, $filters);
     }
@@ -291,6 +323,22 @@ class ConsultaLancamentoRepository
             $query->where('l.numero_doc', 'ilike', '%'.$filters['numero_doc'].'%');
         }
 
+        if (! empty($filters['numero_documento'])) {
+            $query->where('l.numero_doc', 'ilike', '%'.$filters['numero_documento'].'%');
+        }
+
+        if (! empty($filters['cpf_cnpj_motorista'])) {
+            $query->where('motorista.cpf', 'ilike', '%'.$filters['cpf_cnpj_motorista'].'%');
+        }
+
+        if (! empty($filters['cpf_cnpj_transportadora'])) {
+            $query->where('transp.cpf_cnpj', 'ilike', '%'.$filters['cpf_cnpj_transportadora'].'%');
+        }
+
+        if (! empty($filters['placa'])) {
+            $query->where(DB::raw('upper(veiculo.placa)'), 'like', '%'.strtoupper((string) $filters['placa']).'%');
+        }
+
         if (! empty($filters['search'])) {
             $search = trim((string) $filters['search']);
 
@@ -314,6 +362,14 @@ class ConsultaLancamentoRepository
         return $query;
     }
 
+    private function operacoesSubquery()
+    {
+        return DB::table('lancamento.operacoes')
+            ->select('lancamento_item_uuid')
+            ->selectRaw('SUM(valor_utilizado) as valor_pago')
+            ->groupBy('lancamento_item_uuid');
+    }
+
     private function rowNumberSubquery()
     {
         return DB::table('lancamento.lancamento_item as numbered_li')
@@ -334,4 +390,5 @@ class ConsultaLancamentoRepository
             $produtoCodigos
         )));
     }
+
 }

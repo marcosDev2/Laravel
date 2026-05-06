@@ -44,18 +44,25 @@ class ListConsultaLancamentoAction
                 ];
             }
 
-            $groups[$postoKey]['transportadoras'][$transportadoraKey]['docs'][] = [
-                'codigo' => (int) $row->codigo,
-                'uuid' => $row->lancamento_item_uuid,
-                'lancamento_uuid' => $row->lancamento_uuid,
+            $isCiot = strtoupper((string) $row->produto_codigo) === 'CIOT';
+
+            $doc = [
+                'codigo' => $isCiot ? (string) $row->codigo : (int) $row->codigo,
+                'uuid' => $row->lancamento_uuid,
+                'uuid_tipo' => $row->uuid_tipo,
+                'lancamento_uuid' => $row->documento_lancamento_uuid,
                 'lancamento_item_uuid' => $row->lancamento_item_uuid,
                 'status' => $row->lancamento_status,
                 'produto' => $row->produto_nome,
                 'produto_codigo' => $row->produto_codigo,
                 'valor_pag' => (string) $row->valor,
+                'valor' => (float) $row->valor,
+                'peso_chegada' => $row->peso_chegada !== null ? (float) $row->peso_chegada : null,
                 'numero_doc' => $row->numero_doc,
                 'numero_documento' => $row->numero_doc,
                 'data_lancamento' => $this->formatDateTime($row->data_lancamento),
+                'tipo_documento_uuid' => $row->tipo_documento_uuid,
+                'tipo_documento' => $row->tipo_documento_nome,
                 'nome_tipo_documento' => $row->tipo_documento_nome,
                 'cpf_beneficiado' => null,
                 'nome_beneficiado' => null,
@@ -75,7 +82,7 @@ class ListConsultaLancamentoAction
                     'observacoes' => $row->observacoes,
                     'rede' => $row->rede,
                     'permite_pre_lancamento' => (bool) $row->permite_pre_lancamento,
-                    'valor_total' => (float) $row->valor,
+                    'valor_total' => (float) $row->valor_total_documento,
                     'parcelas_count' => (int) $row->parcelas_count,
                     'tem_saldo' => (bool) $row->tem_saldo,
                 ]);
