@@ -29,6 +29,9 @@ class OperacaoRepository extends BaseOperacaoRepository
                 'l.numero_doc as numero_documento',
                 'op.data_utilizacao as data_origem',
                 'op.valor_utilizado as valor_origem',
+                'op.valor_taxa_beneficiario as valor_taxa_snapshot',
+                'op.taxa_percentual_snapshot',
+                'op.parametro_app_consumo_pessoa_uuid',
                 'op.beneficiario_uuid',
             ])
             ->where('op.beneficiario_uuid', $context['pessoa_uuid'])

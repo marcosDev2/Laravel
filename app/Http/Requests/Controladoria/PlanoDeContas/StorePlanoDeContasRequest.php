@@ -33,7 +33,7 @@ class StorePlanoDeContasRequest extends FormRequest
             'descricao' => ['required', 'string'],
             'conta_sintetica' => ['required', 'boolean'],
             'conta_fluxo' => ['required', 'boolean'],
-            'conta_bancaria' => ['required', 'boolean'],
+            'conta_bancaria' => ['sometimes', 'boolean'],
 
             // novo: array de saldos por empresa
             'saldos_iniciais' => ['nullable', 'array'],

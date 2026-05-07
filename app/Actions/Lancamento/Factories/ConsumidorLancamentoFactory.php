@@ -21,7 +21,8 @@ class ConsumidorLancamentoFactory
             throw new RuntimeException('O produto informado nao esta ativo.');
         }
 
-        $class = LancamentoProdutoMap::consumidor($produto->codigo ?? null);
+        $class = LancamentoProdutoMap::consumidor($produto->codigo ?? null)
+            ?? LancamentoProdutoMap::consumidor($produto->nome ?? null);
 
         if (! is_string($class) || $class === '') {
             throw new RuntimeException('Fluxo de consumo ainda nao implementado.');

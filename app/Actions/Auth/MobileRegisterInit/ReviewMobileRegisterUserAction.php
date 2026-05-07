@@ -5,6 +5,7 @@ namespace App\Actions\Auth\MobileRegisterInit;
 use App\Models\User;
 use App\Models\Auth\MobileRegisterProfile;
 use App\Repositories\Auth\MobileRegisterRepository;
+use App\Services\Faturamento\ParametroAppConsumoService;
 use App\Services\MobileRegisterInit\MobileRegisterNotificationService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -13,6 +14,7 @@ class ReviewMobileRegisterUserAction
 {
     public function __construct(
         private readonly MobileRegisterRepository $repository,
+        private readonly ParametroAppConsumoService $parametroAppConsumoService,
         private readonly MobileRegisterNotificationService $notificationService,
         private readonly ShowMobileRegisterUserAction $showAction,
     ) {
@@ -56,6 +58,15 @@ class ReviewMobileRegisterUserAction
                 'observacao' => $data['observacao'] ?? null,
                 'actor_user_uuid' => $actor->uuid,
             ]);
+
+            if ($status === 'A' && is_string($profile->pessoa_uuid) && $profile->pessoa_uuid !== '') {
+                $tipoParceiro = $this->parametroAppConsumoService->inferTipoParceiroFromProfile($profile);
+
+                if ($tipoParceiro !== null) {
+                    $this->parametroAppConsumoService->ensureDefaultsForPessoa($profile->pessoa_uuid, $tipoParceiro);
+                    $this->parametroAppConsumoService->ensureDailyLimitForPessoa($profile->pessoa_uuid, $tipoParceiro);
+                }
+            }
         });
 
         $profile = $this->repository->findProfileByUuidOrFail($uuid);

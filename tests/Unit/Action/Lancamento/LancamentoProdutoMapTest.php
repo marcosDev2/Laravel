@@ -15,6 +15,14 @@ class LancamentoProdutoMapTest extends TestCase
         $this->assertSame(ConsumirLancamentoFreteAction::class, LancamentoProdutoMap::consumidor('FRETE'));
     }
 
+    public function test_resolves_gerador_and_consumidor_for_frete_aliases(): void
+    {
+        $this->assertSame(GerarLancamentoFreteAction::class, LancamentoProdutoMap::gerador('FRETE_DIGITAL'));
+        $this->assertSame(ConsumirLancamentoFreteAction::class, LancamentoProdutoMap::consumidor('FRETE_DIGITAL'));
+        $this->assertSame(GerarLancamentoFreteAction::class, LancamentoProdutoMap::gerador('DOC_FRETE'));
+        $this->assertSame(ConsumirLancamentoFreteAction::class, LancamentoProdutoMap::consumidor('DOC_FRETE'));
+    }
+
     public function test_returns_null_for_unmapped_codigo(): void
     {
         $this->assertNull(LancamentoProdutoMap::gerador('OUTRO'));

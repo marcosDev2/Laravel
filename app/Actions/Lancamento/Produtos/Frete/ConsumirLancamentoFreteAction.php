@@ -47,9 +47,10 @@ class ConsumirLancamentoFreteAction implements ConsomeLancamentoProdutoInterface
         }
 
         $isSaldo = $this->isSaldoDocument((string) $item->tipo_documento_nome, (string) $item->tipo_documento_sigla);
+        $pesoChegadaAtual = $item->peso_chegada_atual !== null ? (float) $item->peso_chegada_atual : null;
 
-        if ($isSaldo && $data->pesoChegada === null) {
-            throw new RuntimeException('O peso de chegada e obrigatorio quando o tipo do documento e saldo.');
+        if ($isSaldo && $data->pesoChegada === null && $pesoChegadaAtual === null) {
+            throw new RuntimeException('O documento saldo nao possui peso de chegada informado na liberacao da transportadora.');
         }
 
         if (! $isSaldo && $data->pesoChegada !== null) {
