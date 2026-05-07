@@ -10,6 +10,7 @@ use App\Actions\Controladoria\PlanoDeContas\UpdatePlanoDeContasAction;
 use App\Http\Requests\Controladoria\PlanoDeContas\StorePlanoDeContasRequest;
 use App\Http\Requests\Controladoria\PlanoDeContas\UpdatePlanoDeContasRequest;
 use App\Repositories\Controladoria\PlanoDeContaRepository;
+use App\Repositories\Crm\EmpresaRepository;
 use DomainException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -20,7 +21,8 @@ class PlanoDeContasController
 {
 
     public function __construct(
-        private PlanoDeContaRepository $repo
+        private PlanoDeContaRepository $repo,
+        private EmpresaRepository $empresaRepo
     ) {
     }
 
@@ -36,7 +38,7 @@ class PlanoDeContasController
 
     public function index(Request $request, ListPlanoDeContasTreeAction $action)
     {
-        $uuidPessoas = $request->query('uuid_pessoas', $request->query('uuid_pessoa'));
+        $uuidPessoas = $this->resolveUuidPessoasFilter($request);
 
         return response()->json(
             $action->execute(
@@ -65,5 +67,55 @@ class PlanoDeContasController
         $plano = PlanoDeContas::where('uuid', $uuid)->firstOrFail();
         $deleteAction->execute($plano->uuid);
         return response()->json(null, Response::HTTP_NO_CONTENT);
+    }
+
+    private function resolveUuidPessoasFilter(Request $request): array
+    {
+        $uuidPessoas = $this->normalizeQueryValues(
+            $request->query('uuid_pessoas', $request->query('uuid_pessoa'))
+        );
+
+        $empresaUuids = $this->normalizeQueryValues(
+            $request->query('empresa_uuids', $request->query('empresa_uuid'))
+        );
+
+        if ($empresaUuids === []) {
+            return $uuidPessoas;
+        }
+
+        $empresaPessoaUuids = $this->empresaRepo
+            ->getByUuids($empresaUuids)
+            ->pluck('pessoa_uuid')
+            ->filter(fn ($uuid): bool => is_string($uuid) && trim($uuid) !== '')
+            ->values()
+            ->all();
+
+        if ($empresaPessoaUuids === []) {
+            $empresaPessoaUuids = ['__empresa_uuid_sem_correspondencia__'];
+        }
+
+        return array_values(array_unique(array_merge($uuidPessoas, $empresaPessoaUuids)));
+    }
+
+    private function normalizeQueryValues(mixed $value): array
+    {
+        if ($value === null) {
+            return [];
+        }
+
+        if (is_string($value)) {
+            $value = str_contains($value, ',')
+                ? array_map('trim', explode(',', $value))
+                : [trim($value)];
+        }
+
+        if (!is_array($value)) {
+            return [];
+        }
+
+        return array_values(array_unique(array_filter(
+            $value,
+            static fn ($item): bool => is_string($item) && trim($item) !== ''
+        )));
     }
 }
