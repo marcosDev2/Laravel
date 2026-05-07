@@ -89,6 +89,20 @@ class ArquivoStorageService
         return $diskDriver->exists($path);
     }
 
+    public function move(string $disk, string $from, string $to): void
+    {
+        /** @var \Illuminate\Filesystem\FilesystemAdapter $diskDriver */
+        $diskDriver = Storage::disk($disk);
+
+        if (! $diskDriver->exists($from)) {
+            throw new StorageWriteException('Arquivo não encontrado no disco informado.');
+        }
+
+        if (! $diskDriver->move($from, $to)) {
+            throw new StorageWriteException('Não foi possível renomear o arquivo no disco informado.');
+        }
+    }
+
     public function download(string $disk, string $path, string $downloadName): StreamedResponse
     {
         /** @var \Illuminate\Filesystem\FilesystemAdapter $diskDriver */

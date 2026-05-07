@@ -158,6 +158,16 @@ class LancamentoRepository
             ->delete();
     }
 
+    public function updateAnexoPayloadByUuid(string $anexoUuid, string $payload): void
+    {
+        DB::table('lancamento.lancamento_anexos')
+            ->where('uuid', $anexoUuid)
+            ->update([
+                'anexo' => $payload,
+                'updated_at' => now(),
+            ]);
+    }
+
     /**
      * @return array<int, string>
      */

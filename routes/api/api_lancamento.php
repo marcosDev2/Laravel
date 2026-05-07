@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Lancamento\LancamentoAnexoController;
 use App\Http\Controllers\Lancamento\CalcFreteController;
+use App\Http\Controllers\Lancamento\EstornoTokenController;
 use App\Http\Controllers\Lancamento\LancamentoController;
 use App\Http\Controllers\Lancamento\LancamentoModuleController;
 use App\Http\Controllers\Lancamento\Ciot\CiotController;
@@ -24,6 +25,8 @@ Route::prefix('lancamento')->group(function () {
     Route::middleware('auth:sanctum')->group(function () {
         Route::get('health', [LancamentoModuleController::class, 'health']);
         Route::post('/', [LancamentoController::class, 'store']);
+        Route::post('estorno/token', [EstornoTokenController::class, 'store']);
+        Route::patch('estorno/confirmar', [EstornoTokenController::class, 'confirm']);
         Route::get('{uuid}/anexos', [LancamentoAnexoController::class, 'index'])->name('lancamento.anexos.index');
         Route::delete('{uuid}/anexos', [LancamentoAnexoController::class, 'destroy'])->name('lancamento.anexos.destroy');
         Route::get('{uuid}/anexos/{anexoUuid}/preview', [LancamentoAnexoController::class, 'preview'])->name('lancamento.anexos.preview');
