@@ -21,6 +21,8 @@ class ConsultaLancamentoTest extends TestCase
 
     private const PRODUTO_FRETE_UUID_ALTERNATIVO = '7d6df1c0-8d4e-4ef5-83b9-3d6b1e0f5c11';
 
+    private const PRODUTO_CIOT_UUID = '88fbf1dd-0507-4780-8432-f6259d37f4c4';
+
     protected function tearDown(): void
     {
         Carbon::setTestNow();
@@ -38,7 +40,7 @@ class ConsultaLancamentoTest extends TestCase
         $transportadora = $this->createTransportadora('TRANSPORTADORA TESTE');
         $tipoDocumentoUuid = $this->createTipoDocumento('SALDO', 'SD');
 
-        $this->createProduto(self::PRODUTO_FRETE_UUID, 'FRETE_DIGITAL', 'FRETE DIGITAL', $posto['pessoa_uuid']);
+        $this->createProduto(self::PRODUTO_FRETE_UUID, 'FRETE', 'FRETE', $posto['pessoa_uuid']);
 
         $this->createLancamentoItem(
             empresaUuid: $posto['empresa_uuid'],
@@ -94,7 +96,7 @@ class ConsultaLancamentoTest extends TestCase
             'contexto_tipo_pessoa' => 'posto',
             'contexto_pessoa_uuid' => $posto['pessoa_uuid'],
         ]), 'sanctum')->getJson(
-            '/api/posto/consulta-lancamento?numero_doc=123&status=A,L,C&produto=FRETE_DIGITAL&page=1&per_page=10'
+            '/api/posto/consulta-lancamento?numero_doc=123&status=A,L,C&produto=FRETE&page=1&per_page=10'
         );
 
         $response->assertOk()
@@ -113,6 +115,8 @@ class ConsultaLancamentoTest extends TestCase
                                     [
                                         'codigo',
                                         'uuid',
+                                        'lancamento_uuid',
+                                        'lancamento_item_uuid',
                                         'status',
                                         'produto',
                                         'produto_codigo',
@@ -140,7 +144,27 @@ class ConsultaLancamentoTest extends TestCase
             ->assertJsonPath('data.0.transportadoras.0.razao_social_transportadora', 'TRANSPORTADORA TESTE')
             ->assertJsonPath('data.0.transportadoras.0.cpf_cnpj_transportadora', $transportadora['cpf_cnpj'])
             ->assertJsonCount(3, 'data.0.transportadoras.0.docs')
-            ->assertJsonPath('data.0.transportadoras.0.docs.0.produto_codigo', 'FRETE_DIGITAL')
+            ->assertJsonPath(
+                'data.0.transportadoras.0.docs.0.lancamento_uuid',
+                DB::table('lancamento.lancamento as l')
+                    ->where('l.numero_doc', '12399')
+                    ->value('l.uuid')
+            )
+            ->assertJsonPath(
+                'data.0.transportadoras.0.docs.0.uuid',
+                DB::table('lancamento.lancamento_item as li')
+                    ->join('lancamento.lancamento as l', 'l.uuid', '=', 'li.lancamento_uuid')
+                    ->where('l.numero_doc', '12399')
+                    ->value('li.uuid')
+            )
+            ->assertJsonPath(
+                'data.0.transportadoras.0.docs.0.lancamento_item_uuid',
+                DB::table('lancamento.lancamento_item as li')
+                    ->join('lancamento.lancamento as l', 'l.uuid', '=', 'li.lancamento_uuid')
+                    ->where('l.numero_doc', '12399')
+                    ->value('li.uuid')
+            )
+            ->assertJsonPath('data.0.transportadoras.0.docs.0.produto_codigo', 'FRETE')
             ->assertJsonPath('data.0.transportadoras.0.docs.0.numero_doc', '12399')
             ->assertJsonPath('data.0.transportadoras.0.docs.0.data_lancamento', '2026-04-08 10:30:40')
             ->assertJsonPath('data.0.transportadoras.0.docs.0.fat_transp', false)
@@ -156,7 +180,7 @@ class ConsultaLancamentoTest extends TestCase
         $transportadora = $this->createTransportadora('TRANSPORTADORA TESTE');
         $tipoDocumentoUuid = $this->createTipoDocumento('SALDO', 'SD');
 
-        $this->createProduto(self::PRODUTO_FRETE_UUID, 'FRETE_DIGITAL', 'FRETE DIGITAL', $posto['pessoa_uuid']);
+        $this->createProduto(self::PRODUTO_FRETE_UUID, 'FRETE', 'FRETE', $posto['pessoa_uuid']);
         $this->createProduto(self::PRODUTO_FRETE_UUID_ALTERNATIVO, 'OUTRO_PRODUTO', 'OUTRO PRODUTO', $posto['pessoa_uuid']);
 
         $this->createLancamentoItem(
@@ -228,7 +252,7 @@ class ConsultaLancamentoTest extends TestCase
             ->assertJsonPath('total_documentos', 3)
             ->assertJsonPath('total_valor_lancado', '1802.45')
             ->assertJsonCount(2, 'produtos')
-            ->assertJsonPath('produtos.0.codigo', 'FRETE_DIGITAL')
+            ->assertJsonPath('produtos.0.codigo', 'FRETE')
             ->assertJsonPath('produtos.0.quantidade_documentos', 2)
             ->assertJsonPath('produtos.0.total_valor', '1691.34')
             ->assertJsonPath('produtos.1.codigo', 'OUTRO_PRODUTO')
@@ -240,6 +264,293 @@ class ConsultaLancamentoTest extends TestCase
             ->assertJsonPath('situacoes.lancado.total_valor', '456.78')
             ->assertJsonPath('situacoes.cancelado.total_documentos', 1)
             ->assertJsonPath('situacoes.cancelado.total_valor', '111.11');
+    }
+
+    public function test_index_lists_consumed_ciot_as_itemized_rows(): void
+    {
+        Carbon::setTestNow('2026-04-08 10:30:40');
+
+        $user = $this->createUser();
+        $posto = $this->createPosto('POSTO Lyzi');
+        $transportadora = $this->createTransportadora('TRANSPORTADORA CIOT');
+        $tipoSaldoUuid = $this->createTipoDocumento('SALDO', 'SD');
+        $tipoAdiantamentoUuid = $this->createTipoDocumento('ADIANTAMENTO', 'AD');
+
+        $this->createProduto(self::PRODUTO_CIOT_UUID, 'CIOT', 'CIOT', $posto['pessoa_uuid']);
+        $this->createCiotLancamentoConsulta(
+            empresaUuid: $posto['empresa_uuid'],
+            transportadoraUuid: $transportadora['pessoa_uuid'],
+            tipoSaldoUuid: $tipoSaldoUuid,
+            tipoAdiantamentoUuid: $tipoAdiantamentoUuid,
+            consumido: true,
+        );
+
+        $this->createAuthContextForPosto($user->uuid, $posto['pessoa_uuid']);
+
+        $query = http_build_query([
+            'cpf_cnpj_motorista' => '07446758120',
+            'cpf_cnpj_transportadora' => $transportadora['cpf_cnpj'],
+            'numero_documento' => 'DOC-98765',
+            'placa' => 'BRA2E19',
+            'produto' => 'CIOT,FRETE_DIGITAL',
+        ]);
+
+        $response = $this->actingAs($this->userWithContext($user, [
+            'contexto_tipo_pessoa' => 'posto',
+            'contexto_pessoa_uuid' => $posto['pessoa_uuid'],
+        ]), 'sanctum')->getJson('/api/posto/consulta-lancamento?'.$query);
+
+        $saldoItemUuid = (string) DB::table('lancamento.lancamento_item')
+            ->where('lancamento_uuid', '98765000-0000-4000-8000-000000000001')
+            ->where('tipo_documento_uuid', $tipoSaldoUuid)
+            ->value('uuid');
+
+        $adiantamentoItemUuid = (string) DB::table('lancamento.lancamento_item')
+            ->where('lancamento_uuid', '98765000-0000-4000-8000-000000000001')
+            ->where('tipo_documento_uuid', $tipoAdiantamentoUuid)
+            ->value('uuid');
+
+        $response->assertOk()
+            ->assertJsonCount(2, 'data.0.transportadoras.0.docs')
+            ->assertJsonFragment([
+                'uuid' => $saldoItemUuid,
+                'uuid_tipo' => 'item',
+                'lancamento_uuid' => '98765000-0000-4000-8000-000000000001',
+                'lancamento_item_uuid' => $saldoItemUuid,
+                'produto_codigo' => 'CIOT',
+                'tipo_documento' => 'SALDO',
+                'valor_pag' => '1500',
+                'valor_total' => 2000,
+                'parcelas_count' => 2,
+                'tem_saldo' => true,
+            ])
+            ->assertJsonFragment([
+                'uuid' => $adiantamentoItemUuid,
+                'uuid_tipo' => 'item',
+                'lancamento_uuid' => '98765000-0000-4000-8000-000000000001',
+                'lancamento_item_uuid' => $adiantamentoItemUuid,
+                'produto_codigo' => 'CIOT',
+                'tipo_documento' => 'ADIANTAMENTO',
+                'valor_pag' => '500',
+                'valor_total' => 2000,
+                'parcelas_count' => 2,
+                'tem_saldo' => true,
+            ]);
+    }
+
+    public function test_resumo_counts_consumed_ciot_as_items(): void
+    {
+        Carbon::setTestNow('2026-04-08 10:30:40');
+
+        $user = $this->createUser();
+        $posto = $this->createPosto('POSTO Lyzi');
+        $transportadora = $this->createTransportadora('TRANSPORTADORA CIOT');
+        $tipoSaldoUuid = $this->createTipoDocumento('SALDO', 'SD');
+        $tipoAdiantamentoUuid = $this->createTipoDocumento('ADIANTAMENTO', 'AD');
+
+        $this->createProduto(self::PRODUTO_CIOT_UUID, 'CIOT', 'CIOT', $posto['pessoa_uuid']);
+        $this->createCiotLancamentoConsulta(
+            empresaUuid: $posto['empresa_uuid'],
+            transportadoraUuid: $transportadora['pessoa_uuid'],
+            tipoSaldoUuid: $tipoSaldoUuid,
+            tipoAdiantamentoUuid: $tipoAdiantamentoUuid,
+            consumido: true,
+        );
+
+        $this->createAuthContextForPosto($user->uuid, $posto['pessoa_uuid']);
+
+        $response = $this->actingAs($this->userWithContext($user, [
+            'contexto_tipo_pessoa' => 'posto',
+            'contexto_pessoa_uuid' => $posto['pessoa_uuid'],
+        ]), 'sanctum')->getJson('/api/posto/consulta-lancamento/resumo?produto=CIOT');
+
+        $response->assertOk()
+            ->assertJsonPath('total_documentos', 2)
+            ->assertJsonPath('total_valor_lancado', '2000.00')
+            ->assertJsonPath('produtos.0.codigo', 'CIOT')
+            ->assertJsonPath('produtos.0.quantidade_documentos', 2)
+            ->assertJsonPath('produtos.0.total_valor', '2000.00')
+            ->assertJsonPath('situacoes.lancado.total_documentos', 2)
+            ->assertJsonPath('situacoes.lancado.total_valor', '2000.00');
+    }
+
+    public function test_documentos_digitais_lists_ciot_documents_flat(): void
+    {
+        Carbon::setTestNow('2026-04-08 10:30:40');
+
+        $user = $this->createUser();
+        $posto = $this->createPosto('POSTO Lyzi');
+        $transportadora = $this->createTransportadora('TRANSPORTADORA CIOT');
+        $tipoSaldoUuid = $this->createTipoDocumento('SALDO', 'SD');
+        $tipoAdiantamentoUuid = $this->createTipoDocumento('ADIANTAMENTO', 'AD');
+
+        $this->createProduto(self::PRODUTO_CIOT_UUID, 'CIOT', 'CIOT', $posto['pessoa_uuid']);
+        $this->createCiotLancamentoConsulta(
+            empresaUuid: $posto['empresa_uuid'],
+            transportadoraUuid: $transportadora['pessoa_uuid'],
+            tipoSaldoUuid: $tipoSaldoUuid,
+            tipoAdiantamentoUuid: $tipoAdiantamentoUuid,
+        );
+
+        $this->createAuthContextForPosto($user->uuid, $posto['pessoa_uuid']);
+
+        $query = http_build_query([
+            'numero_documento' => 'DOC-98765',
+            'cpf_cnpj_motorista' => '07446758120',
+            'placa' => 'BRA2E19',
+            'produto' => 'CIOT',
+        ]);
+
+        $response = $this->actingAs($this->userWithContext($user, [
+            'contexto_tipo_pessoa' => 'posto',
+            'contexto_pessoa_uuid' => $posto['pessoa_uuid'],
+        ]), 'sanctum')->getJson('/api/posto/documentos-digitais?'.$query);
+
+        $response->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.uuid', '98765000-0000-4000-8000-000000000001')
+            ->assertJsonPath('data.0.lancamento_uuid', '98765000-0000-4000-8000-000000000001')
+            ->assertJsonPath('data.0.lancamento_item_uuid', null)
+            ->assertJsonPath('data.0.codigo', 'COD-1002')
+            ->assertJsonPath('data.0.numero_documento', 'DOC-98765')
+            ->assertJsonPath('data.0.produto_codigo', 'CIOT')
+            ->assertJsonPath('data.0.valor_total', 2000)
+            ->assertJsonPath('data.0.parcelas_count', 2)
+            ->assertJsonPath('data.0.tem_saldo', true)
+            ->assertJsonPath('meta.total', 1);
+    }
+
+    public function test_index_does_not_list_ciot_without_consumo(): void
+    {
+        Carbon::setTestNow('2026-04-08 10:30:40');
+
+        $user = $this->createUser();
+        $posto = $this->createPosto('POSTO Lyzi');
+        $transportadora = $this->createTransportadora('TRANSPORTADORA CIOT');
+        $tipoSaldoUuid = $this->createTipoDocumento('SALDO', 'SD');
+        $tipoAdiantamentoUuid = $this->createTipoDocumento('ADIANTAMENTO', 'AD');
+
+        $this->createProduto(self::PRODUTO_CIOT_UUID, 'CIOT', 'CIOT', $posto['pessoa_uuid']);
+        $this->createCiotLancamentoConsulta(
+            empresaUuid: $posto['empresa_uuid'],
+            transportadoraUuid: $transportadora['pessoa_uuid'],
+            tipoSaldoUuid: $tipoSaldoUuid,
+            tipoAdiantamentoUuid: $tipoAdiantamentoUuid,
+            consumido: false,
+        );
+
+        $this->createAuthContextForPosto($user->uuid, $posto['pessoa_uuid']);
+
+        $response = $this->actingAs($this->userWithContext($user, [
+            'contexto_tipo_pessoa' => 'posto',
+            'contexto_pessoa_uuid' => $posto['pessoa_uuid'],
+        ]), 'sanctum')->getJson('/api/posto/consulta-lancamento?produto=CIOT');
+
+        $response->assertOk()
+            ->assertJsonCount(0, 'data')
+            ->assertJsonPath('meta.total', 0);
+    }
+
+    public function test_index_lists_frete_digital_only_when_consumido(): void
+    {
+        $user = $this->createUser();
+        $posto = $this->createPosto('POSTO FRETE DIGITAL');
+        $transportadora = $this->createTransportadora('TRANSPORTADORA FRETE DIGITAL');
+        $tipoDocumentoUuid = $this->createTipoDocumento('SALDO', 'SD');
+
+        $this->createProduto(self::PRODUTO_FRETE_UUID, 'FRETE_DIGITAL', 'FRETE DIGITAL', $posto['pessoa_uuid']);
+
+        $itemConsumidoUuid = $this->createLancamentoItem(
+            empresaUuid: $posto['empresa_uuid'],
+            transportadoraUuid: $transportadora['pessoa_uuid'],
+            tipoDocumentoUuid: $tipoDocumentoUuid,
+            postoCnpj: $posto['cpf_cnpj'],
+            numeroDoc: 'FD-100',
+            status: 'L',
+            valor: '100.00',
+            faturadoTransportadora: false,
+            createdAt: now()->subMinute(),
+            produtoUuid: self::PRODUTO_FRETE_UUID,
+        );
+
+        $this->createLancamentoItem(
+            empresaUuid: $posto['empresa_uuid'],
+            transportadoraUuid: $transportadora['pessoa_uuid'],
+            tipoDocumentoUuid: $tipoDocumentoUuid,
+            postoCnpj: $posto['cpf_cnpj'],
+            numeroDoc: 'FD-200',
+            status: 'D',
+            valor: '200.00',
+            faturadoTransportadora: false,
+            createdAt: now(),
+            produtoUuid: self::PRODUTO_FRETE_UUID,
+        );
+
+        DB::table('lancamento.operacoes')->insert([
+            'uuid' => (string) Str::uuid(),
+            'valor_utilizado' => '100.00',
+            'valor_taxa_beneficiario' => '0',
+            'data_utilizacao' => now()->toDateString(),
+            'faturado' => false,
+            'beneficiario_uuid' => $transportadora['pessoa_uuid'],
+            'fatura_uuid' => null,
+            'lancamento_item_uuid' => $itemConsumidoUuid,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->createAuthContextForPosto($user->uuid, $posto['pessoa_uuid']);
+
+        $response = $this->actingAs($this->userWithContext($user, [
+            'contexto_tipo_pessoa' => 'posto',
+            'contexto_pessoa_uuid' => $posto['pessoa_uuid'],
+        ]), 'sanctum')->getJson('/api/posto/consulta-lancamento?produto=FRETE_DIGITAL');
+
+        $response->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonCount(1, 'data.0.transportadoras.0.docs')
+            ->assertJsonPath('data.0.transportadoras.0.docs.0.numero_doc', 'FD-100')
+            ->assertJsonPath('data.0.transportadoras.0.docs.0.produto_codigo', 'FRETE_DIGITAL');
+    }
+
+    public function test_documentos_digitais_lists_ciot_parcelas(): void
+    {
+        Carbon::setTestNow('2026-04-08 10:30:40');
+
+        $user = $this->createUser();
+        $posto = $this->createPosto('POSTO Lyzi');
+        $transportadora = $this->createTransportadora('TRANSPORTADORA CIOT');
+        $tipoSaldoUuid = $this->createTipoDocumento('SALDO', 'SD');
+        $tipoAdiantamentoUuid = $this->createTipoDocumento('ADIANTAMENTO', 'AD');
+
+        $this->createProduto(self::PRODUTO_CIOT_UUID, 'CIOT', 'CIOT', $posto['pessoa_uuid']);
+        $this->createCiotLancamentoConsulta(
+            empresaUuid: $posto['empresa_uuid'],
+            transportadoraUuid: $transportadora['pessoa_uuid'],
+            tipoSaldoUuid: $tipoSaldoUuid,
+            tipoAdiantamentoUuid: $tipoAdiantamentoUuid,
+        );
+
+        $this->createAuthContextForPosto($user->uuid, $posto['pessoa_uuid']);
+
+        $response = $this->actingAs($this->userWithContext($user, [
+            'contexto_tipo_pessoa' => 'posto',
+            'contexto_pessoa_uuid' => $posto['pessoa_uuid'],
+        ]), 'sanctum')->getJson('/api/posto/documentos-digitais/98765000-0000-4000-8000-000000000001/parcelas');
+
+        $response->assertOk()
+            ->assertJsonCount(2, 'data')
+            ->assertJsonPath('data.0.lancamento_uuid', '98765000-0000-4000-8000-000000000001')
+            ->assertJsonPath('data.0.tipo_documento_sigla', 'AD')
+            ->assertJsonPath('data.0.tipo_documento', 'ADIANTAMENTO')
+            ->assertJsonPath('data.0.valor', 500)
+            ->assertJsonPath('data.0.valor_pago', 0)
+            ->assertJsonPath('data.0.valor_disponivel', 500)
+            ->assertJsonPath('data.0.produto_codigo', 'CIOT')
+            ->assertJsonPath('data.1.tipo_documento_sigla', 'SD')
+            ->assertJsonPath('data.1.tipo_documento', 'SALDO')
+            ->assertJsonPath('data.1.valor', 1500)
+            ->assertJsonPath('data.1.valor_disponivel', 1500);
     }
 
     public function test_index_rejects_invalid_filters(): void
@@ -262,7 +573,7 @@ class ConsultaLancamentoTest extends TestCase
         $transportadora = $this->createTransportadora('TRANSPORTADORA TESTE');
         $tipoDocumentoUuid = $this->createTipoDocumento('SALDO', 'SD');
 
-        $this->createProduto(self::PRODUTO_FRETE_UUID, 'FRETE_DIGITAL', 'FRETE DIGITAL', $posto['pessoa_uuid']);
+        $this->createProduto(self::PRODUTO_FRETE_UUID, 'FRETE', 'FRETE', $posto['pessoa_uuid']);
 
         $this->createLancamentoItem(
             empresaUuid: $posto['empresa_uuid'],
@@ -294,7 +605,7 @@ class ConsultaLancamentoTest extends TestCase
             'contexto_tipo_pessoa' => 'posto',
             'contexto_pessoa_uuid' => $posto['pessoa_uuid'],
         ]), 'sanctum')
-            ->getJson('/api/posto/consulta-lancamento?produto=FRETE_DIGITAL');
+            ->getJson('/api/posto/consulta-lancamento?produto=FRETE');
 
         $response->assertOk()
             ->assertJsonCount(1, 'data')
@@ -308,8 +619,8 @@ class ConsultaLancamentoTest extends TestCase
         $transportadora = $this->createTransportadora('TRANSPORTADORA FILTRO');
         $tipoDocumentoUuid = $this->createTipoDocumento('SALDO', 'SD');
 
-        $this->createProduto(self::PRODUTO_FRETE_UUID, 'FRETE_DIGITAL', 'FRETE DIGITAL', $posto['pessoa_uuid']);
-        $this->createProduto(self::PRODUTO_FRETE_UUID_ALTERNATIVO, 'FRETE', 'FRETE', $posto['pessoa_uuid']);
+        $this->createProduto(self::PRODUTO_FRETE_UUID, 'FRETE', 'FRETE', $posto['pessoa_uuid']);
+        $this->createProduto(self::PRODUTO_FRETE_UUID_ALTERNATIVO, 'FRETE_DIGITAL', 'FRETE DIGITAL', $posto['pessoa_uuid']);
 
         $this->createLancamentoItem(
             empresaUuid: $posto['empresa_uuid'],
@@ -342,12 +653,12 @@ class ConsultaLancamentoTest extends TestCase
         $response = $this->actingAs($this->userWithContext($user, [
             'contexto_tipo_pessoa' => 'posto',
             'contexto_pessoa_uuid' => $posto['pessoa_uuid'],
-        ]), 'sanctum')->getJson('/api/posto/consulta-lancamento?produto=FRETE_DIGITAL');
+        ]), 'sanctum')->getJson('/api/posto/consulta-lancamento?produto=FRETE');
 
         $response->assertOk()
             ->assertJsonCount(1, 'data')
             ->assertJsonCount(1, 'data.0.transportadoras.0.docs')
-            ->assertJsonPath('data.0.transportadoras.0.docs.0.produto_codigo', 'FRETE_DIGITAL')
+            ->assertJsonPath('data.0.transportadoras.0.docs.0.produto_codigo', 'FRETE')
             ->assertJsonPath('data.0.transportadoras.0.docs.0.numero_doc', '77777');
     }
 
@@ -358,7 +669,7 @@ class ConsultaLancamentoTest extends TestCase
         $transportadora = $this->createTransportadora('TRANSPORTADORA TODOS');
         $tipoDocumentoUuid = $this->createTipoDocumento('SALDO', 'SD');
 
-        $this->createProduto(self::PRODUTO_FRETE_UUID, 'FRETE_DIGITAL', 'FRETE DIGITAL', $posto['pessoa_uuid']);
+        $this->createProduto(self::PRODUTO_FRETE_UUID, 'FRETE', 'FRETE', $posto['pessoa_uuid']);
         $this->createProduto(self::PRODUTO_FRETE_UUID_ALTERNATIVO, 'OUTRO_PRODUTO', 'OUTRO PRODUTO', $posto['pessoa_uuid']);
 
         $this->createLancamentoItem(
@@ -400,7 +711,7 @@ class ConsultaLancamentoTest extends TestCase
             ->assertJsonPath('data.0.transportadoras.0.docs.0.numero_doc', '90002')
             ->assertJsonPath('data.0.transportadoras.0.docs.0.produto_codigo', 'OUTRO_PRODUTO')
             ->assertJsonPath('data.0.transportadoras.0.docs.1.numero_doc', '90001')
-            ->assertJsonPath('data.0.transportadoras.0.docs.1.produto_codigo', 'FRETE_DIGITAL');
+            ->assertJsonPath('data.0.transportadoras.0.docs.1.produto_codigo', 'FRETE');
     }
 
     public function test_logs_returns_lancamento_item_logs_for_posto_context(): void
@@ -656,7 +967,7 @@ class ConsultaLancamentoTest extends TestCase
         string $status,
         string $valor,
         bool $faturadoTransportadora,
-        \Illuminate\Support\Carbon $createdAt,
+        Carbon $createdAt,
         string $produtoUuid = self::PRODUTO_FRETE_UUID,
     ): string {
         $lancamentoUuid = (string) Str::uuid();
@@ -697,6 +1008,136 @@ class ConsultaLancamentoTest extends TestCase
         ]);
 
         return $itemUuid;
+    }
+
+    private function createCiotLancamentoConsulta(
+        string $empresaUuid,
+        string $transportadoraUuid,
+        string $tipoSaldoUuid,
+        string $tipoAdiantamentoUuid,
+        bool $consumido = false,
+    ): void {
+        $now = now();
+        $lancamentoUuid = '98765000-0000-4000-8000-000000000001';
+
+        DB::table('lancamento.lancamento')->insert([
+            'uuid' => $lancamentoUuid,
+            'numero_unico' => 1002,
+            'numero_doc' => 'DOC-98765',
+            'produto_uuid' => self::PRODUTO_CIOT_UUID,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        $items = [
+            ['uuid' => (string) Str::uuid(), 'tipo_documento_uuid' => $tipoSaldoUuid, 'valor' => '1500.00'],
+            ['uuid' => (string) Str::uuid(), 'tipo_documento_uuid' => $tipoAdiantamentoUuid, 'valor' => '500.00'],
+        ];
+
+        foreach ($items as $item) {
+            DB::table('lancamento.lancamento_item')->insert([
+                'uuid' => $item['uuid'],
+                'valor' => $item['valor'],
+                'data' => $now,
+                'lancamento_beneficiario_status' => 'L',
+                'lancamento_status' => 'L',
+                'saldo_residual' => '0',
+                'conferido' => false,
+                'valor_taxa_posto_transp' => '0',
+                'valor_taxa_transportadora' => '0',
+                'cnpj_cpf_beneficiario' => '07446758120',
+                'token' => (string) Str::uuid(),
+                'motivo_reprovacao_uuid' => null,
+                'tipo_documento_uuid' => $item['tipo_documento_uuid'],
+                'complemento_uuid' => null,
+                'empresa_uuid' => $empresaUuid,
+                'transportadora_uuid' => $transportadoraUuid,
+                'faturado_transportadora' => false,
+                'fatura_transportadora_uuid' => null,
+                'lancamento_uuid' => $lancamentoUuid,
+                'data_aprovacao' => null,
+                'peso_chegada' => null,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+        }
+
+        if ($consumido) {
+            foreach ($items as $item) {
+                DB::table('lancamento.operacoes')->insert([
+                    'uuid' => (string) Str::uuid(),
+                    'valor_utilizado' => $item['valor'],
+                    'valor_taxa_beneficiario' => '0',
+                    'data_utilizacao' => $now->toDateString(),
+                    'faturado' => false,
+                    'beneficiario_uuid' => $transportadoraUuid,
+                    'fatura_uuid' => null,
+                    'lancamento_item_uuid' => $item['uuid'],
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ]);
+            }
+        }
+
+        DB::table('lancamento.lancamento_integracao')->insert([
+            'lancamento_uuid' => $lancamentoUuid,
+            'tipo_operacao_integracao' => 'PADRAO',
+            'status_operacional' => 'EMITIDO',
+            'payload_entrada_json' => json_encode([
+                'obs' => 'Documento com parcelas disponíveis',
+                'contratado' => [
+                    'celular' => '67988888888',
+                ],
+            ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        DB::table('lancamento.lancamento_detalhado_motorista')->insert([
+            'lancamento_uuid' => $lancamentoUuid,
+            'motorista_pessoa_uuid' => null,
+            'cpf' => '07446758120',
+            'nome' => 'Motorista Lyzi',
+            'celular' => '67999999999',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        DB::table('lancamento.lancamento_detalhado_proprietario')->insert([
+            'lancamento_uuid' => $lancamentoUuid,
+            'proprietario_pessoa_uuid' => null,
+            'cpf_cnpj' => '11222333000181',
+            'nome' => 'Lyzi LTDA',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        DB::table('lancamento.lancamento_detalhado_beneficiario')->insert([
+            'lancamento_uuid' => $lancamentoUuid,
+            'tipo_beneficiario' => 'M',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        $veiculoUuid = (string) Str::uuid();
+
+        DB::table('lancamento.veiculo')->insert([
+            'uuid' => $veiculoUuid,
+            'rntrc' => '12345678',
+            'placa' => 'BRA2E19',
+            'tipo' => 'CAVALO',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        DB::table('lancamento.lancamento_detalhado_veiculo')->insert([
+            'uuid' => (string) Str::uuid(),
+            'lancamento_uuid' => $lancamentoUuid,
+            'veiculo_uuid' => $veiculoUuid,
+            'veiculo_tipo' => 'CAVALO',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
     }
 
     private function userWithContext(User $user, array $contexto): User

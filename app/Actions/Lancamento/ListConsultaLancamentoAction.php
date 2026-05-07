@@ -44,24 +44,51 @@ class ListConsultaLancamentoAction
                 ];
             }
 
-            $groups[$postoKey]['transportadoras'][$transportadoraKey]['docs'][] = [
-                'codigo' => (int) $row->codigo,
+            $isCiot = strtoupper((string) $row->produto_codigo) === 'CIOT';
+
+            $doc = [
+                'codigo' => $isCiot ? (string) $row->codigo : (int) $row->codigo,
                 'uuid' => $row->lancamento_uuid,
+                'uuid_tipo' => $row->uuid_tipo,
+                'lancamento_uuid' => $row->documento_lancamento_uuid,
+                'lancamento_item_uuid' => $row->lancamento_item_uuid,
                 'status' => $row->lancamento_status,
                 'produto' => $row->produto_nome,
                 'produto_codigo' => $row->produto_codigo,
                 'valor_pag' => (string) $row->valor,
+                'valor' => (float) $row->valor,
+                'peso_chegada' => $row->peso_chegada !== null ? (float) $row->peso_chegada : null,
                 'numero_doc' => $row->numero_doc,
+                'numero_documento' => $row->numero_doc,
                 'data_lancamento' => $this->formatDateTime($row->data_lancamento),
+                'tipo_documento_uuid' => $row->tipo_documento_uuid,
+                'tipo_documento' => $row->tipo_documento_nome,
                 'nome_tipo_documento' => $row->tipo_documento_nome,
                 'cpf_beneficiado' => null,
                 'nome_beneficiado' => null,
                 'nome_proprietario' => null,
                 'cpf_cnpj_proprietario' => null,
-                'placa' => null,
+                'placa' => $row->placa ?? null,
                 'fat_posto' => null,
                 'fat_transp' => (bool) $row->faturado_transportadora,
             ];
+
+            if ($isCiot) {
+                $doc = array_merge($doc, [
+                    'cpf_cnpj_motorista' => $row->cpf_cnpj_motorista,
+                    'razao_social' => $row->razao_social,
+                    'telefone_beneficiado' => $row->telefone_beneficiado,
+                    'produto' => $row->produto_codigo,
+                    'observacoes' => $row->observacoes,
+                    'rede' => $row->rede,
+                    'permite_pre_lancamento' => (bool) $row->permite_pre_lancamento,
+                    'valor_total' => (float) $row->valor_total_documento,
+                    'parcelas_count' => (int) $row->parcelas_count,
+                    'tem_saldo' => (bool) $row->tem_saldo,
+                ]);
+            }
+
+            $groups[$postoKey]['transportadoras'][$transportadoraKey]['docs'][] = $doc;
         }
 
         $data = array_values(array_map(function (array $posto) {

@@ -17,6 +17,7 @@ class RequireAuthContext
         'auth/me',
         'auth/contextos-disponiveis',
         'auth/contexto-ativo',
+        'shared/mobile-upload-sessions/*',
         'mobile-register-init/cadastro-reprovado/*',
         'notificacaoFirebase/*',
     ];

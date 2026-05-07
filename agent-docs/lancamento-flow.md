@@ -41,6 +41,17 @@ Padronizar a criacao e o consumo de lancamentos para que novos produtos reutiliz
 - Sucesso: `Documento lancado com sucesso!`
 - Chave de retorno: `lancamento_uuid`
 
+## Evolucao Planejada: Consulta de Lancamentos
+
+- Normalizar a consulta principal para retornar uma linha por lancamento/documento, independente do produto.
+- Evitar que o campo `uuid` represente conceitos diferentes entre produtos; expor explicitamente `lancamento_uuid` e, quando aplicavel, `lancamento_item_uuid`.
+- Manter na listagem apenas campos estaveis de tabela: produto, tipo de produto, numero do documento, data, status, valor total, quantidade de parcelas, posto e transportadora.
+- Retornar `produto_codigo`, `produto_nome` e `tipo_produto` de forma explicita para o front nao depender de sobrescritas especificas por produto.
+- Alinhar resumo e listagem para contarem a mesma unidade de negocio, preferencialmente lancamento/documento, e nao item/parcela.
+- Mover dados especificos de produto para uma consulta detalhada por lancamento.
+- Para CIOT, a consulta detalhada deve expor parcelas, motorista, veiculo, beneficiario, saldo, integracao e demais dados especificos.
+- Preservar compatibilidade do contrato atual enquanto houver consumo publicado pelo front, usando campos legados apenas como aliases quando necessario.
+
 ## Testes Minimos
 
 - Teste unitario da action do produto.
