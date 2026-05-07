@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Actions\Lancamento;
+namespace App\Actions\Lancamento\Consulta;
 
 use App\Repositories\Lancamento\ConsultaLancamentoRepository;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -25,6 +25,8 @@ class ListConsultaLancamentoAction
         foreach ($rows as $row) {
             $postoKey = $row->posto_uuid;
             $transportadoraKey = $row->transportadora_uuid ?? 'sem-transportadora';
+            $produtoCodigo = $this->formatProdutoCodigo((string) $row->produto_codigo);
+            $produtoNome = $this->formatProdutoNome((string) $row->produto_nome, $produtoCodigo);
 
             if (! isset($groups[$postoKey])) {
                 $groups[$postoKey] = [
@@ -44,7 +46,7 @@ class ListConsultaLancamentoAction
                 ];
             }
 
-            $isCiot = strtoupper((string) $row->produto_codigo) === 'CIOT';
+            $isCiot = $produtoCodigo === 'CIOT';
 
             $doc = [
                 'codigo' => $isCiot ? (string) $row->codigo : (int) $row->codigo,
@@ -53,8 +55,8 @@ class ListConsultaLancamentoAction
                 'lancamento_uuid' => $row->documento_lancamento_uuid,
                 'lancamento_item_uuid' => $row->lancamento_item_uuid,
                 'status' => $row->lancamento_status,
-                'produto' => $row->produto_nome,
-                'produto_codigo' => $row->produto_codigo,
+                'produto' => $produtoNome,
+                'produto_codigo' => $produtoCodigo,
                 'valor_pag' => (string) $row->valor,
                 'valor' => (float) $row->valor,
                 'peso_chegada' => $row->peso_chegada !== null ? (float) $row->peso_chegada : null,
@@ -78,7 +80,7 @@ class ListConsultaLancamentoAction
                     'cpf_cnpj_motorista' => $row->cpf_cnpj_motorista,
                     'razao_social' => $row->razao_social,
                     'telefone_beneficiado' => $row->telefone_beneficiado,
-                    'produto' => $row->produto_codigo,
+                    'produto' => $produtoCodigo,
                     'observacoes' => $row->observacoes,
                     'rede' => $row->rede,
                     'permite_pre_lancamento' => (bool) $row->permite_pre_lancamento,
@@ -130,5 +132,15 @@ class ListConsultaLancamentoAction
     private function formatDateTime($date): string
     {
         return Carbon::parse($date)->toDateTimeString();
+    }
+
+    private function formatProdutoCodigo(string $codigo): string
+    {
+        return strtoupper(trim($codigo)) === 'DFD' ? 'FRETE_DIGITAL' : $codigo;
+    }
+
+    private function formatProdutoNome(string $nome, string $codigo): string
+    {
+        return $codigo === 'FRETE_DIGITAL' ? 'FRETE DIGITAL' : $nome;
     }
 }

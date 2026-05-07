@@ -2,6 +2,7 @@
 
 namespace App\Actions\Lancamento;
 
+use App\Actions\Lancamento\Anexos\ResolveLancamentoAnexoFileAction;
 use App\Models\Lancamento\LancamentoAnexo;
 use App\Repositories\Lancamento\LancamentoRepository;
 use Illuminate\Support\Collection;

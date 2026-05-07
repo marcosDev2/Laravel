@@ -12,6 +12,7 @@ Route::middleware('auth:sanctum')->prefix('posto')->group(function () {
     Route::get('consulta-lancamento/{uuid}', [ConsultaLancamentoController::class, 'show']);
     Route::get('consulta-lancamento/{uuid}/logs', [ConsultaLancamentoController::class, 'logs']);
     Route::get('documentos-digitais', [DocumentoDigitalController::class, 'index']);
+    Route::get('documentos-digitais/consulta-parcelas-beneficiado', [DocumentoDigitalController::class, 'consultaParcelasBeneficiado']);
     Route::get('documentos-digitais/{uuid}/parcelas', [DocumentoDigitalController::class, 'parcelas']);
     Route::post('documentos-digitais/{uuid}/gerar-token', [DocumentoDigitalController::class, 'gerarToken']);
     Route::post('documentos-digitais/validar-token', [DocumentoDigitalController::class, 'validarToken']);

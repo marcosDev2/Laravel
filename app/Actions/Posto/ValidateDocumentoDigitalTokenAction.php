@@ -16,7 +16,7 @@ class ValidateDocumentoDigitalTokenAction
 
     public function execute(array $data, string $postoPessoaUuid): array
     {
-        $documento = $this->documentoDigitalRepository->findOrFail($data['documento_uuid'], $postoPessoaUuid);
+        $documento = $this->documentoDigitalRepository->findCiotForConsumptionOrFail($data['documento_uuid']);
         $token = $this->tokenRepository->latestActiveForLancamento((string) $documento->lancamento_uuid, $postoPessoaUuid);
 
         if (! $this->isValidToken($token, $data['token'])) {

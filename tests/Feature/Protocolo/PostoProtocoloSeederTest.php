@@ -46,5 +46,18 @@ class PostoProtocoloSeederTest extends TestCase
             'status' => 'FINALIZADO',
             'quantidade_documentos' => 1,
         ]);
+
+        $dadosAbertos = json_decode((string) DB::table('protocolo.protocolo')
+            ->where('codigo', '200001')
+            ->value('dados_envio'), true, 512, JSON_THROW_ON_ERROR);
+
+        $dadosFinalizados = json_decode((string) DB::table('protocolo.protocolo')
+            ->where('codigo', '200004')
+            ->value('dados_envio'), true, 512, JSON_THROW_ON_ERROR);
+
+        $this->assertSame('00012347', data_get($dadosAbertos, 'posto.documentos.0.numero_doc'));
+        $this->assertSame(1000, data_get($dadosAbertos, 'posto.documentos.0.valor'));
+        $this->assertSame('00012350', data_get($dadosFinalizados, 'posto.documentos.0.numero_doc'));
+        $this->assertSame(2500, data_get($dadosFinalizados, 'posto.documentos.0.valor'));
     }
 }

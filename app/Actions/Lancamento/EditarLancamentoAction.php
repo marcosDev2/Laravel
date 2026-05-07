@@ -2,6 +2,7 @@
 
 namespace App\Actions\Lancamento;
 
+use App\Actions\Lancamento\Anexos\FormatLancamentoAnexoPayload;
 use App\Actions\Lancamento\Validators\ValidarEdicaoLancamentoPadraoAction;
 use App\Enums\LancamentoStatus;
 use App\Repositories\Faturamento\ConferenciaLogRepository;
@@ -24,6 +25,7 @@ class EditarLancamentoAction
         private readonly ConferenciaLogRepository $logRepository,
         private readonly ArquivoStorageService $arquivoStorageService,
         private readonly LancamentoItemLiberadoService $lancamentoItemLiberadoService,
+        private readonly FormatLancamentoAnexoPayload $formatAnexoPayload,
     ) {
     }
 
@@ -121,7 +123,7 @@ class EditarLancamentoAction
                         'parcelamento_serial' => $payload['numero_doc'],
                         'data_anexo' => now()->toDateString(),
                         'usuario_anexo' => $usuarioUuid,
-                        'anexo' => $storedFile['stored_name'],
+                        'anexo' => $this->formatAnexoPayload->execute($storedFile),
                         'created_at' => now(),
                         'updated_at' => now(),
                     ]);

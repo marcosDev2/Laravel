@@ -20,7 +20,7 @@ class GenerateDocumentoDigitalTokenAction
 
     public function execute(string $lancamentoUuid, string $postoPessoaUuid, ?string $usuarioUuid): array
     {
-        $documento = $this->documentoDigitalRepository->findOrFail($lancamentoUuid, $postoPessoaUuid);
+        $documento = $this->documentoDigitalRepository->findCiotForConsumptionOrFail($lancamentoUuid);
         $this->ensureCiot($documento);
 
         $latest = $this->tokenRepository->latestForLancamento((string) $documento->lancamento_uuid, $postoPessoaUuid);

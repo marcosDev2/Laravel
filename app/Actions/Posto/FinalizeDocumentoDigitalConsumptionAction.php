@@ -2,6 +2,7 @@
 
 namespace App\Actions\Posto;
 
+use App\Actions\Lancamento\Anexos\FormatLancamentoAnexoPayload;
 use App\Repositories\Posto\DocumentoDigitalConsumoTokenRepository;
 use App\Repositories\Posto\DocumentoDigitalRepository;
 use App\Services\Arquivos\ArquivoStorageService;
@@ -19,6 +20,7 @@ class FinalizeDocumentoDigitalConsumptionAction
         private readonly ValidateDocumentoDigitalTokenAction $validateTokenAction,
         private readonly DocumentoDigitalConsumoTokenRepository $tokenRepository,
         private readonly ArquivoStorageService $arquivoStorageService,
+        private readonly FormatLancamentoAnexoPayload $formatAnexoPayload,
     ) {
     }
 
@@ -28,28 +30,28 @@ class FinalizeDocumentoDigitalConsumptionAction
      */
     public function execute(array $data, string $postoPessoaUuid, ?string $usuarioUuid, array $arquivos = []): array
     {
-        $documento = $this->documentoDigitalRepository->findOrFail($data['documento_uuid'], $postoPessoaUuid);
+        $documento = $this->documentoDigitalRepository->findCiotForConsumptionOrFail($data['documento_uuid']);
 
         if (strtoupper((string) $documento->produto_codigo) !== 'CIOT') {
             throw new HttpException(422, 'Finalizacao de consumo disponivel apenas para documentos CIOT.');
         }
 
         $tokenRecord = $this->validateTokenAction->ensureValidForConsumption((string) $documento->lancamento_uuid, $postoPessoaUuid, (string) $data['token']);
-        $parcelas = collect($this->documentoDigitalRepository->parcelas((string) $documento->lancamento_uuid, $postoPessoaUuid))
+        $parcelas = collect($this->documentoDigitalRepository->parcelasCiotForConsumption((string) $documento->lancamento_uuid))
             ->keyBy(fn (object $row) => (string) $row->lancamento_item_uuid);
 
         $selecionadas = $this->resolveParcelasSelecionadas($data, $parcelas);
         $storedFiles = [];
 
         try {
-            DB::transaction(function () use ($data, $usuarioUuid, $tokenRecord, $selecionadas, $arquivos, &$storedFiles): void {
+            DB::transaction(function () use ($data, $postoPessoaUuid, $usuarioUuid, $tokenRecord, $selecionadas, $arquivos, &$storedFiles): void {
                 foreach ($selecionadas as $parcela) {
                     $payload = $parcela['payload'];
                     $row = $parcela['row'];
-                    $sigla = strtoupper((string) $row->tipo_documento_sigla);
-                    $valorUtilizado = $this->resolveValorUtilizado($sigla, $row, $payload, $data);
+                    $isSaldo = $this->isSaldoDocument((string) $row->tipo_documento, (string) $row->tipo_documento_sigla);
+                    $valorUtilizado = $this->resolveValorUtilizado($isSaldo, $row, $payload, $data);
 
-                    if ($sigla === 'SD') {
+                    if ($isSaldo) {
                         $pesoChegada = $this->resolvePesoChegada($payload, $data);
 
                         DB::table('lancamento.lancamento_item')
@@ -66,9 +68,7 @@ class FinalizeDocumentoDigitalConsumptionAction
                         'valor_taxa_beneficiario' => 0,
                         'data_utilizacao' => now()->toDateString(),
                         'faturado' => false,
-                        'beneficiario_uuid' => DB::table('lancamento.lancamento_item')
-                            ->where('uuid', $row->lancamento_item_uuid)
-                            ->value('transportadora_uuid'),
+                        'beneficiario_uuid' => $postoPessoaUuid,
                         'fatura_uuid' => null,
                         'lancamento_item_uuid' => $row->lancamento_item_uuid,
                         'created_at' => now(),
@@ -90,7 +90,7 @@ class FinalizeDocumentoDigitalConsumptionAction
                             'parcelamento_serial' => $firstRow->numero_documento,
                             'data_anexo' => now()->toDateString(),
                             'usuario_anexo' => $usuarioUuid,
-                            'anexo' => $storedFile['stored_name'],
+                            'anexo' => $this->formatAnexoPayload->execute($storedFile),
                             'created_at' => now(),
                             'updated_at' => now(),
                         ]);
@@ -143,7 +143,7 @@ class FinalizeDocumentoDigitalConsumptionAction
             });
     }
 
-    private function resolveValorUtilizado(string $sigla, object $row, array $payload, array $data): float
+    private function resolveValorUtilizado(bool $isSaldo, object $row, array $payload, array $data): float
     {
         $disponivel = round((float) $row->valor_disponivel, 2);
 
@@ -151,7 +151,7 @@ class FinalizeDocumentoDigitalConsumptionAction
             throw new HttpException(422, 'A parcela informada nao possui valor disponivel para consumo.');
         }
 
-        if ($sigla === 'SD') {
+        if ($isSaldo) {
             return $disponivel;
         }
 
@@ -168,6 +168,12 @@ class FinalizeDocumentoDigitalConsumptionAction
         }
 
         return $valor;
+    }
+
+    private function isSaldoDocument(string $nome, string $sigla): bool
+    {
+        return strtoupper(trim($nome)) === 'SALDO'
+            || strtoupper(trim($sigla)) === 'SD';
     }
 
     private function resolvePesoChegada(array $payload, array $data): float

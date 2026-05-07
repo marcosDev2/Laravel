@@ -2,6 +2,7 @@
 
 namespace App\Actions\Lancamento\Core;
 
+use App\Actions\Lancamento\Anexos\FormatLancamentoAnexoPayload;
 use App\Actions\Lancamento\DTOs\ConsumoLancamentoData;
 use App\Enums\LancamentoBeneficiarioStatus;
 use App\Repositories\Lancamento\OperacaoPagamentoRepository;
@@ -61,7 +62,7 @@ class ConsumirLancamentoPadraoAction
                         'parcelamento_serial' => $item->numero_doc,
                         'data_anexo' => now()->toDateString(),
                         'usuario_anexo' => $data->usuarioUuid,
-                        'anexo' => $storedFile['stored_name'],
+                        'anexo' => $this->formatAnexoPayload->execute($storedFile),
                         'created_at' => now(),
                         'updated_at' => now(),
                     ]);

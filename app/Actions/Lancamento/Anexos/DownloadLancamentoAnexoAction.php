@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Actions\Lancamento;
+namespace App\Actions\Lancamento\Anexos;
 
 use App\Services\Arquivos\ArquivoStorageService;
 use Symfony\Component\HttpFoundation\StreamedResponse;

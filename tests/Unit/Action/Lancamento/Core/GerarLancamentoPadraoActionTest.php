@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Action\Lancamento\Core;
 
+use App\Actions\Lancamento\Anexos\FormatLancamentoAnexoPayload;
 use App\Actions\Lancamento\Core\GerarLancamentoPadraoAction;
 use App\Actions\Lancamento\DTOs\LancamentoData;
 use App\Enums\LancamentoBeneficiarioStatus;
@@ -77,6 +78,7 @@ class GerarLancamentoPadraoActionTest extends TestCase
             $logRepository,
             $storageService,
             $liberadoService,
+            new FormatLancamentoAnexoPayload,
         );
 
         $response = $action->execute(new LancamentoData(
@@ -146,6 +148,7 @@ class GerarLancamentoPadraoActionTest extends TestCase
             $logRepository,
             $storageService,
             $liberadoService,
+            new FormatLancamentoAnexoPayload,
         );
 
         $response = $action->execute(new LancamentoData(

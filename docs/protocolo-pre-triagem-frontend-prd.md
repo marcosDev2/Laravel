@@ -1,37 +1,57 @@
 # PRD Frontend - Protocolo Pre-triagem
 
-## Objetivo
+## Visao Geral
 
-Implementar a tela de Pre-triagem do modulo Protocolo para registrar, consultar e editar protocolos enviados para a APROMS antes da recepcao formal.
+Este documento define o comportamento esperado da experiencia de frontend da etapa de Pre-triagem do modulo Protocolo.
 
-Esta etapa cria protocolos com status `PRE_TRIAGEM` e gera automaticamente:
+A Pre-triagem e a etapa em que o usuario registra ou consulta protocolos enviados para a APROMS antes da recepcao formal. O backend cria protocolos com status `PRE_TRIAGEM` e gera automaticamente os identificadores operacionais usados no fluxo seguinte.
 
-- `codigo` sequencial visual no formato `000001`
-- `barcode` numerico de 13 digitos
-- `uuid` do protocolo
+## Objetivo Do Produto
 
-## Escopo
+Permitir que o usuario:
 
-### Inclui
+- liste protocolos enviados e recepcionados visiveis na etapa de pre-triagem
+- crie um novo protocolo em `PRE_TRIAGEM`
+- consulte um protocolo por `codigo`, `barcode`, `uuid` ou selecao
+- edite os dados operacionais da pre-triagem
+- visualize os anexos declarados no payload da etapa
 
-- Listagem de protocolos em Pre-triagem.
-- Criacao manual de protocolo em Pre-triagem.
-- Edicao de dados de Pre-triagem.
-- Consulta de contexto por codigo, barcode, uuid selecionado ou item selecionado.
-- Exibicao do detalhe do protocolo.
-- Exibicao de anexos declarados no payload de Pre-triagem.
+## Resultado Esperado
 
-### Nao inclui
+Ao concluir a implementacao, o frontend deve permitir operar a etapa sem depender de mocks locais para:
 
-- Upload real de arquivos binarios.
-- Recepcao APROMS.
-- Triagem documental.
-- Expedicao.
-- Finalizacao.
+- cadastro manual de protocolo
+- consulta de contexto por leitura ou digitacao de codigo
+- visualizacao de detalhe
+- manutencao dos dados da etapa
 
-## Rotas
+## Fora De Escopo
 
-Todas as rotas exigem autenticacao.
+- upload binario real de arquivos
+- recepcao APROMS
+- triagem documental
+- pre-expedicao
+- expedicao
+- finalizacao
+
+## Usuarios
+
+- operador interno que registra o envio/entrada inicial do protocolo
+- operador que consulta protocolos enviados para seguir com recepcao posterior
+
+## Regras De Negocio
+
+- todas as rotas exigem autenticacao
+- a criacao gera `uuid`, `codigo` e `barcode` automaticamente
+- `codigo` e um identificador visual sequencial com 6 digitos
+- `barcode` e uma string numerica com 13 digitos
+- `codigo` e `barcode` devem ser tratados como string no frontend
+- a listagem da pre-triagem exibe protocolos com status `PRE_TRIAGEM` e `RECEPCIONADO`
+- a edicao da pre-triagem mantem o protocolo na etapa `PRE_TRIAGEM`
+- os anexos da etapa sao apenas dados declarados em payload e hoje ficam em `dados_envio.pre_triagem.anexos`
+- a recepcao posterior usa `barcode`, nao `codigo`
+
+## Rotas Do Frontend
 
 - `GET /api/protocolo/pre-triagem`
 - `GET /api/protocolo/pre-triagem/contexto`
@@ -39,32 +59,38 @@ Todas as rotas exigem autenticacao.
 - `GET /api/protocolo/pre-triagem/{uuid}`
 - `PUT /api/protocolo/pre-triagem/{uuid}`
 
-## Listagem
+## Jornada Principal
 
-### Endpoint
+1. Usuario acessa a tela de Pre-triagem.
+2. Front carrega a listagem inicial.
+3. Usuario pode buscar um protocolo existente ou criar um novo.
+4. Ao criar, o backend retorna `codigo` e `barcode` gerados.
+5. Front exibe confirmacao e atualiza a lista.
+6. Usuario pode abrir o detalhe e editar os dados operacionais.
 
-`GET /api/protocolo/pre-triagem`
+## Requisitos Funcionais
 
-### Comportamento backend
+### 1. Listagem
 
-Lista protocolos com status:
+Endpoint: `GET /api/protocolo/pre-triagem`
 
-- `RECEPCIONADO`
-- `PRE_TRIAGEM`
+Objetivo:
 
-### Query params suportados
+- mostrar protocolos disponiveis para acompanhamento na etapa
 
-- `search`: busca por `codigo`, `barcode` ou codigo do lote.
-- `per_page`: quantidade por pagina, maximo 100.
+Query params suportados:
 
-### Uso no front
+- `search`: busca por `codigo`, `barcode` ou codigo do lote
+- `per_page`: quantidade por pagina, com maximo de 100
 
-- Exibir tabela com protocolos enviados/pendentes.
-- Permitir busca por codigo visual, barcode ou lote.
-- Diferenciar visualmente `PRE_TRIAGEM` de `RECEPCIONADO`.
-- Ao clicar em uma linha, abrir detalhe via `GET /api/protocolo/pre-triagem/{uuid}`.
+Comportamento esperado na UI:
 
-### Campos principais esperados na resposta
+- exibir tabela paginada
+- permitir busca textual
+- destacar visualmente o `status`
+- permitir abrir o detalhe ao clicar em uma linha
+
+Campos principais usados na lista:
 
 - `uuid`
 - `codigo`
@@ -74,16 +100,13 @@ Lista protocolos com status:
 - `remetente`
 - `transportadora`
 - `criado_em`
+- `identificado`
 
-## Criacao
+### 2. Criacao De Protocolo
 
-### Endpoint
+Endpoint: `POST /api/protocolo/pre-triagem`
 
-`POST /api/protocolo/pre-triagem`
-
-### Payload
-
-Todos os campos sao opcionais no backend, mas o front deve orientar o usuario a preencher os dados operacionais minimos.
+Payload suportado:
 
 ```json
 {
@@ -100,27 +123,24 @@ Todos os campos sao opcionais no backend, mas o front deve orientar o usuario a 
 }
 ```
 
-### Campos
+Campos aceitos:
 
-- `item_uuid`: uuid de item/protocolo de apoio, quando a tela estiver reaproveitando selecao externa.
-- `lote_codigo`: string ate 80 caracteres; se nao existir, o backend cria o lote.
-- `origem`: string ate 100 caracteres.
-- `entregador`: string ate 255 caracteres.
-- `data_recebimento`: data aceita pelo Laravel.
-- `envelopes_registrados`: inteiro maior ou igual a 0.
-- `anexos`: array livre; hoje e salvo em `dados_envio.pre_triagem.anexos`.
+- `item_uuid`: opcional, quando a tela reaproveitar uma selecao externa
+- `lote_codigo`: string ate 80 caracteres
+- `origem`: string ate 100 caracteres
+- `entregador`: string ate 255 caracteres
+- `data_recebimento`: data valida para o Laravel
+- `envelopes_registrados`: inteiro maior ou igual a 0
+- `anexos`: array livre
 
-### Comportamento backend
+Comportamento esperado:
 
-- Cria ou resolve o lote por `lote_codigo`.
-- Cria um protocolo com status `PRE_TRIAGEM`.
-- Gera `codigo` sequencial de 6 digitos.
-- Gera `barcode` de 13 digitos.
-- Salva o payload original em `dados_envio.pre_triagem`.
+- o frontend deve permitir criacao mesmo com payload parcial
+- o frontend deve orientar preenchimento dos dados operacionais minimos
+- apos sucesso, exibir `codigo` e `barcode` gerados
+- permitir copiar o `barcode`
 
-### Resposta de sucesso
-
-Status HTTP: `201 Created`
+Resposta de referencia:
 
 ```json
 {
@@ -141,73 +161,54 @@ Status HTTP: `201 Created`
 }
 ```
 
-## Edicao
+### 3. Edicao
 
-### Endpoint
+Endpoint: `PUT /api/protocolo/pre-triagem/{uuid}`
 
-`PUT /api/protocolo/pre-triagem/{uuid}`
+Payload:
 
-### Payload
+- mesmo contrato da criacao
 
-Mesmos campos da criacao:
+Comportamento esperado:
 
-```json
-{
-  "lote_codigo": "LOTE-ATUALIZADO",
-  "origem": "PORTAL",
-  "entregador": "ENTREGADOR ATUALIZADO",
-  "data_recebimento": "2026-04-30 11:00:00",
-  "envelopes_registrados": 3,
-  "anexos": []
-}
-```
+- carregar o detalhe atual antes da edicao
+- permitir alterar os campos operacionais da etapa
+- manter `codigo` e `barcode` somente leitura
+- atualizar a UI com o retorno do backend
 
-### Comportamento backend
+### 4. Detalhe
 
-- Atualiza o protocolo informado.
-- Mantem o status da etapa como `PRE_TRIAGEM`.
-- Mescla o payload em `dados_envio.pre_triagem`.
-- Nao altera o `codigo` nem o `barcode`.
+Endpoint: `GET /api/protocolo/pre-triagem/{uuid}`
 
-## Detalhe
+Comportamento esperado:
 
-### Endpoint
+- exibir identificadores principais em destaque
+- exibir `status`
+- exibir `dados_envio.pre_triagem`
+- exibir anexos declarados quando existirem
+- exibir dados complementares retornados, como `recepcao_protocolo` ou `protocolo_lancamentos`, sem tornar esses blocos obrigatorios para a primeira entrega
 
-`GET /api/protocolo/pre-triagem/{uuid}`
+### 5. Consulta De Contexto
 
-### Uso no front
+Endpoint: `GET /api/protocolo/pre-triagem/contexto`
 
-- Exibir dados principais do protocolo.
-- Exibir `codigo` e `barcode` em destaque para leitura/conferencia.
-- Exibir bloco `dados_envio.pre_triagem`.
-- Exibir anexos declarados, quando existirem.
+Filtros suportados:
 
-## Contexto
+- `codigo`: consulta por `codigo` visual ou `barcode`
+- `item_uuid`: busca um item especifico por `uuid`
+- `selected_ids`: retorna uma lista pelos uuids selecionados
 
-### Endpoint
+Regras de resposta:
 
-`GET /api/protocolo/pre-triagem/contexto`
+- com `codigo`, o backend retorna um objeto em `data` ou `null`
+- com `item_uuid`, `selected_ids` ou sem filtro, o backend retorna uma lista em `data`
+- sem filtros, o backend retorna ate 50 protocolos
 
-### Query params suportados
-
-- `codigo`: codigo visual ou barcode.
-- `item_uuid`: uuid de um protocolo especifico.
-- `selected_ids`: lista de uuids selecionados.
-
-### Regras
-
-- Se `item_uuid` for enviado, o backend busca por `uuid`.
-- Se `selected_ids` for enviado, o backend retorna a lista desses uuids.
-- Se `codigo` for enviado, o backend busca por `codigo` ou `barcode`.
-- Sem filtros, retorna ate 50 protocolos.
-
-### Exemplo por barcode
+Exemplo:
 
 `GET /api/protocolo/pre-triagem/contexto?codigo=0000000000017`
 
-### Resposta
-
-Com `codigo`, a resposta e um objeto ou `null`:
+Resposta com `codigo`:
 
 ```json
 {
@@ -220,7 +221,7 @@ Com `codigo`, a resposta e um objeto ou `null`:
 }
 ```
 
-Com `selected_ids`, `item_uuid` ou sem filtro, a resposta e uma lista:
+Resposta com lista:
 
 ```json
 {
@@ -235,29 +236,37 @@ Com `selected_ids`, `item_uuid` ou sem filtro, a resposta e uma lista:
 }
 ```
 
-## Estados De UI
+## Requisitos De UX
 
-### Estado inicial
+- mostrar loading na carga inicial e nas acoes principais
+- preservar busca e pagina atual quando fizer sentido apos fechar modal/detalhe
+- evidenciar `codigo` e `barcode` no detalhe e no retorno de criacao
+- permitir busca por leitura de codigo de barras ou digitacao manual
+- diferenciar visualmente `PRE_TRIAGEM` e `RECEPCIONADO`
+- exibir feedback de sucesso apos criar ou salvar
 
-- Carregar listagem de `GET /api/protocolo/pre-triagem`.
-- Mostrar loading enquanto a requisicao estiver em andamento.
+## Estados De Tela
 
-### Estado vazio
+### Estado Inicial
 
-- Mostrar mensagem: `Nenhum protocolo em pre-triagem encontrado.`
-- Exibir acao primaria para criar novo protocolo.
+- carregar `GET /api/protocolo/pre-triagem`
+- mostrar indicador de carregamento
 
-### Criacao concluida
+### Estado Vazio
 
-- Mostrar feedback de sucesso.
-- Exibir `codigo` e `barcode` gerados.
-- Permitir copiar `barcode`.
-- Atualizar listagem.
+- mostrar mensagem `Nenhum protocolo em pre-triagem encontrado.`
+- exibir acao primaria para criar novo protocolo
 
-### Erro 422
+### Estado De Sucesso Na Criacao
 
-- Exibir mensagens por campo retornadas pelo backend.
-- Campos mais provaveis:
+- mostrar confirmacao visual
+- exibir `codigo` e `barcode`
+- atualizar a listagem
+
+### Estado De Erro 422
+
+- exibir mensagens por campo retornadas pelo backend
+- mapear principalmente:
   - `item_uuid`
   - `lote_codigo`
   - `origem`
@@ -266,37 +275,30 @@ Com `selected_ids`, `item_uuid` ou sem filtro, a resposta e uma lista:
   - `envelopes_registrados`
   - `anexos`
 
-## Validações Frontend Recomendadas
+## Validacoes Recomendadas No Frontend
 
-- `lote_codigo`: maximo 80 caracteres.
-- `origem`: maximo 100 caracteres.
-- `entregador`: maximo 255 caracteres.
-- `data_recebimento`: data valida.
-- `envelopes_registrados`: numero inteiro maior ou igual a 0.
-- `anexos`: array de objetos; para o contrato atual, no minimo preservar `nome` quando existir.
+- `lote_codigo`: maximo de 80 caracteres
+- `origem`: maximo de 100 caracteres
+- `entregador`: maximo de 255 caracteres
+- `data_recebimento`: data valida
+- `envelopes_registrados`: inteiro maior ou igual a 0
+- `anexos`: array de objetos; no contrato atual, preservar ao menos `nome` quando existir
 
-## Fluxo Principal
+## Criterios De Aceite
 
-1. Usuario acessa a tela de Pre-triagem.
-2. Front carrega `GET /api/protocolo/pre-triagem`.
-3. Usuario clica em `Novo protocolo`.
-4. Front exibe formulario de Pre-triagem.
-5. Usuario informa dados operacionais.
-6. Front envia `POST /api/protocolo/pre-triagem`.
-7. Backend retorna protocolo criado com `codigo` e `barcode`.
-8. Front mostra sucesso e atualiza listagem.
+1. O frontend consegue listar protocolos da etapa via `GET /api/protocolo/pre-triagem`.
+2. O frontend consegue buscar por `codigo`, `barcode` e lote na listagem.
+3. O frontend consegue criar um protocolo em `PRE_TRIAGEM` via `POST /api/protocolo/pre-triagem`.
+4. O frontend exibe `codigo` e `barcode` retornados sem converter esses valores para numero.
+5. O frontend consegue abrir o detalhe via `GET /api/protocolo/pre-triagem/{uuid}`.
+6. O frontend consegue editar dados da etapa via `PUT /api/protocolo/pre-triagem/{uuid}`.
+7. O frontend consegue consultar contexto por `codigo`, `item_uuid` e `selected_ids`.
+8. O frontend trata corretamente o caso em que `contexto` retorna objeto, lista ou `null`.
+9. O frontend exibe mensagens de validacao de erro `422` por campo.
 
-## Fluxo De Consulta Por Codigo Ou Barcode
+## Observacoes Tecnicas
 
-1. Usuario informa ou escaneia codigo/barcode.
-2. Front chama `GET /api/protocolo/pre-triagem/contexto?codigo=<valor>`.
-3. Se `data` vier preenchido, front abre o detalhe do protocolo.
-4. Se `data` vier `null`, front mostra mensagem de nao encontrado.
-
-## Observações Importantes
-
-- O `codigo` e sequencial visual de 6 digitos e nao deve ser convertido para inteiro.
-- O `barcode` e string numerica de 13 digitos e tambem nao deve ser convertido para inteiro.
-- A tela de Pre-triagem nao recepciona protocolo; recepcao usa outro endpoint.
-- Para recepcao posterior, o front deve usar `barcode`, nao `codigo`.
-- `anexos` nesta etapa sao apenas dados enviados no payload; nao ha contrato de upload binario neste endpoint.
+- o contrato atual nao define upload binario nesta etapa
+- `anexos` e persistido como parte de `dados_envio.pre_triagem`
+- a listagem e o detalhe podem trazer protocolos ja `RECEPCIONADO` dentro do contexto da tela
+- para a etapa posterior de recepcao, o frontend deve usar `barcode` com 13 digitos

@@ -24,12 +24,11 @@ class ListDocumentoDigitalParcelasAction
                 'tipo_documento' => $row->tipo_documento,
                 'tipo_documento_sigla' => $row->tipo_documento_sigla,
                 'valor' => (float) $row->valor,
-                'valor_pag' => (float) $row->valor,
                 'valor_pago' => (float) $row->valor_pago,
                 'valor_disponivel' => (float) $row->valor_disponivel,
                 'data_liberacao' => $row->data_liberacao ? Carbon::parse($row->data_liberacao)->toDateTimeString() : null,
-                'produto' => $row->produto_codigo,
-                'produto_codigo' => $row->produto_codigo,
+                'produto' => $this->formatProdutoCodigo((string) $row->produto_codigo),
+                'produto_codigo' => $this->formatProdutoCodigo((string) $row->produto_codigo),
                 'cpf_cnpj_motorista' => $row->cpf_cnpj_motorista,
                 'razao_social' => $row->razao_social,
                 'telefone_beneficiado' => $row->telefone_beneficiado,
@@ -42,5 +41,10 @@ class ListDocumentoDigitalParcelasAction
             ])
             ->values()
             ->all();
+    }
+
+    private function formatProdutoCodigo(string $codigo): string
+    {
+        return strtoupper(trim($codigo)) === 'DFD' ? 'FRETE_DIGITAL' : $codigo;
     }
 }

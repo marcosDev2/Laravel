@@ -5,6 +5,7 @@ namespace Database\Seeders\Crm;
 use App\Models\Autorizacao\Permissao;
 use App\Models\Autorizacao\PermissaoGrupo;
 use App\Models\User;
+use Database\Seeders\Faturamento\ConferenciaSeedHelper;
 use Database\Seeders\Faturamento\CiotSeeder;
 use Database\Seeders\Faturamento\CiotSeedHelper;
 use Illuminate\Database\Seeder;
@@ -25,6 +26,8 @@ class PostoConsultaLancamentoSeeder extends Seeder
     private const POSTO_PESSOA_UUID = '8608f1c4-056d-40d6-9c66-dda7ed241407';
 
     private const POSTO_EMPRESA_UUID = 'b5e7b7c4-9a4a-4a7f-8c3a-1b7b3b7a2b9f';
+
+    private const TRANSPORTADORA_EMPRESA_UUID = '3a7d6c41-d571-49d3-8db5-8e1045f3d1e7';
 
     private const POSTO_CNPJ = '95711768518386';
 
@@ -52,11 +55,23 @@ class PostoConsultaLancamentoSeeder extends Seeder
 
     private const LANCAMENTO_ITEM_UUID_CANCELADO = '6f38cb5e-59d0-4e75-bb2d-bd8d5a9c3333';
 
-    private const CIOT_NUMERO_DOCUMENTO = 'NF-998877';
+    private const CIOT_NUMERO_DOCUMENTO_CONSUMIDO = 'NF-998877';
 
-    private const CIOT_MOTORISTA_CPF = '07446758120';
+    private const CIOT_NUMERO_DOCUMENTO_PARCIAL = 'NF-998878';
 
-    private const CIOT_PLACA = 'BRA2E19';
+    private const CIOT_NUMERO_DOCUMENTO_ABERTO = 'NF-998879';
+
+    private const CIOT_MOTORISTA_CPF_CONSUMIDO = '07446758120';
+
+    private const CIOT_MOTORISTA_CPF_PARCIAL = '07446758121';
+
+    private const CIOT_MOTORISTA_CPF_ABERTO = '07446758122';
+
+    private const CIOT_PLACA_CONSUMIDO = 'BRA2E19';
+
+    private const CIOT_PLACA_PARCIAL = 'BRA2E20';
+
+    private const CIOT_PLACA_ABERTO = 'BRA2E21';
 
     private const GRUPO_PERMISSAO_NOME = 'POSTO SEED';
 
@@ -64,6 +79,7 @@ class PostoConsultaLancamentoSeeder extends Seeder
         ['base' => 'POSTO/CONSULTA-LANCAMENTO', 'metodo' => 'GET'],
         ['base' => 'POSTO/CONSULTA-LANCAMENTO/RESUMO', 'metodo' => 'GET'],
         ['base' => 'POSTO/CONSULTA-LANCAMENTO/LOGS', 'metodo' => 'GET'],
+        ['base' => 'POSTO/DOCUMENTOS-DIGITAIS/CONSULTA-PARCELAS-BENEFICIADO', 'metodo' => 'GET'],
         ['base' => 'POSTO/TRANSPORTADORAS', 'metodo' => 'GET'],
         ['base' => 'POSTO/PROTOCOLOS', 'metodo' => 'GET'],
         ['base' => 'POSTO/PROTOCOLOS/RESUMO', 'metodo' => 'GET'],
@@ -163,6 +179,14 @@ class PostoConsultaLancamentoSeeder extends Seeder
             [
                 'uuid' => self::POSTO_EMPRESA_UUID,
                 'pessoa_uuid' => self::POSTO_PESSOA_UUID,
+                'ativo' => true,
+                'created_at' => $now,
+                'updated_at' => $now,
+                'deleted_at' => null,
+            ],
+            [
+                'uuid' => self::TRANSPORTADORA_EMPRESA_UUID,
+                'pessoa_uuid' => self::TRANSPORTADORA_PESSOA_UUID,
                 'ativo' => true,
                 'created_at' => $now,
                 'updated_at' => $now,
@@ -355,7 +379,7 @@ class PostoConsultaLancamentoSeeder extends Seeder
         DB::table('lancamento.lancamento_item')->upsert([
             [
                 'uuid' => self::LANCAMENTO_ITEM_UUID,
-                'valor' => 878.96,
+                'valor' => 1000,
                 'data' => $now->toDateString(),
                 'lancamento_beneficiario_status' => 'A',
                 'lancamento_status' => 'A',
@@ -380,7 +404,7 @@ class PostoConsultaLancamentoSeeder extends Seeder
             ],
             [
                 'uuid' => self::LANCAMENTO_ITEM_UUID_LANCADO,
-                'valor' => 512.34,
+                'valor' => 1500,
                 'data' => $now->toDateString(),
                 'lancamento_beneficiario_status' => 'L',
                 'lancamento_status' => 'L',
@@ -405,7 +429,7 @@ class PostoConsultaLancamentoSeeder extends Seeder
             ],
             [
                 'uuid' => self::LANCAMENTO_ITEM_UUID_CANCELADO,
-                'valor' => 213.21,
+                'valor' => 2000,
                 'data' => $now->toDateString(),
                 'lancamento_beneficiario_status' => 'C',
                 'lancamento_status' => 'C',
@@ -460,23 +484,22 @@ class PostoConsultaLancamentoSeeder extends Seeder
         DB::table('lancamento.lancamento')
             ->where('uuid', CiotSeedHelper::LANCAMENTO_UUID)
             ->update([
-                'numero_doc' => self::CIOT_NUMERO_DOCUMENTO,
+                'numero_doc' => self::CIOT_NUMERO_DOCUMENTO_CONSUMIDO,
                 'updated_at' => now(),
             ]);
 
         DB::table('lancamento.lancamento_item')
             ->where('lancamento_uuid', CiotSeedHelper::LANCAMENTO_UUID)
             ->update([
-                'empresa_uuid' => self::POSTO_EMPRESA_UUID,
+                'empresa_uuid' => self::TRANSPORTADORA_EMPRESA_UUID,
                 'transportadora_uuid' => self::TRANSPORTADORA_PESSOA_UUID,
-                'cnpj_cpf_beneficiario' => self::POSTO_CNPJ,
                 'updated_at' => now(),
             ]);
 
         DB::table('lancamento.lancamento_detalhado_motorista')
             ->where('lancamento_uuid', CiotSeedHelper::LANCAMENTO_UUID)
             ->update([
-                'cpf' => self::CIOT_MOTORISTA_CPF,
+                'cpf' => self::CIOT_MOTORISTA_CPF_CONSUMIDO,
                 'updated_at' => now(),
             ]);
 
@@ -486,7 +509,7 @@ class PostoConsultaLancamentoSeeder extends Seeder
                 ->where('veiculo_tipo', 'CAVALO')
                 ->select('veiculo_uuid'))
             ->update([
-                'placa' => self::CIOT_PLACA,
+                'placa' => self::CIOT_PLACA_CONSUMIDO,
                 'updated_at' => now(),
             ]);
 
@@ -503,13 +526,219 @@ class PostoConsultaLancamentoSeeder extends Seeder
                     'valor_taxa_beneficiario' => 0,
                     'data_utilizacao' => now()->toDateString(),
                     'faturado' => false,
-                    'beneficiario_uuid' => self::TRANSPORTADORA_PESSOA_UUID,
+                    'beneficiario_uuid' => self::POSTO_PESSOA_UUID,
                     'fatura_uuid' => null,
                     'created_at' => now(),
                     'updated_at' => now(),
                 ]
             );
         }
+
+        $this->seedCustomCiotLaunchForPosto(
+            seedPrefix: 'posto.ciot.parcial',
+            numeroUnico: 998878,
+            numeroDocumento: self::CIOT_NUMERO_DOCUMENTO_PARCIAL,
+            motoristaCpf: self::CIOT_MOTORISTA_CPF_PARCIAL,
+            placa: self::CIOT_PLACA_PARCIAL,
+            consumos: ['AD' => 1000],
+        );
+
+        $this->seedCustomCiotLaunchForPosto(
+            seedPrefix: 'posto.ciot.aberto',
+            numeroUnico: 998879,
+            numeroDocumento: self::CIOT_NUMERO_DOCUMENTO_ABERTO,
+            motoristaCpf: self::CIOT_MOTORISTA_CPF_ABERTO,
+            placa: self::CIOT_PLACA_ABERTO,
+            consumos: [],
+        );
+    }
+
+    private function seedCustomCiotLaunchForPosto(
+        string $seedPrefix,
+        int $numeroUnico,
+        string $numeroDocumento,
+        string $motoristaCpf,
+        string $placa,
+        array $consumos,
+    ): void {
+        $now = now();
+        $lancamentoUuid = self::uuid($seedPrefix . '.lancamento');
+        $itemUuids = [
+            'SD' => self::uuid($seedPrefix . '.item.sd'),
+            'AD' => self::uuid($seedPrefix . '.item.ad'),
+            'AD1' => self::uuid($seedPrefix . '.item.ad1'),
+        ];
+        $veiculoUuid = self::uuid($seedPrefix . '.veiculo.cavalo');
+        $detalheVeiculoUuid = self::uuid($seedPrefix . '.detalhe-veiculo.cavalo');
+        $integracaoUuid = self::uuid($seedPrefix . '.integracao');
+        $payloadEntrada = CiotSeedHelper::payloadEntrada();
+        $payloadResposta = CiotSeedHelper::payloadResposta();
+
+        $payloadEntrada['obs'] = 'Documento seed posto ' . $numeroDocumento;
+        $payloadEntrada['documento']['numero'] = $numeroDocumento;
+        $payloadEntrada['cte']['numero'] = $numeroDocumento;
+        $payloadEntrada['nfe']['numero'] = $numeroDocumento;
+        $payloadEntrada['motorista']['cpf'] = $motoristaCpf;
+        $payloadEntrada['motorista']['nome'] = 'Motorista Seed ' . $numeroDocumento;
+        $payloadEntrada['veiculo']['placa'] = $placa;
+        $payloadResposta['NumeroCIOT'] = '441' . str_pad((string) $numeroUnico, 9, '0', STR_PAD_LEFT);
+        $payloadResposta['Protocolo'] = 'PROTOCOLO-CIOT-SEED-' . $numeroUnico;
+
+        DB::table('lancamento.lancamento')->upsert([
+            [
+                'uuid' => $lancamentoUuid,
+                'numero_unico' => $numeroUnico,
+                'numero_doc' => $numeroDocumento,
+                'produto_uuid' => ConferenciaSeedHelper::PRODUTO_CIOT,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ],
+        ], ['uuid'], ['numero_unico', 'numero_doc', 'produto_uuid', 'updated_at']);
+
+        DB::table('lancamento.lancamento_item')->upsert([
+            $this->ciotItemPayload($itemUuids['SD'], $lancamentoUuid, ConferenciaSeedHelper::TIPO_SD, 5600, $now, 'seed-' . $seedPrefix . '-sd'),
+            $this->ciotItemPayload($itemUuids['AD'], $lancamentoUuid, ConferenciaSeedHelper::TIPO_AD, 2000, $now, 'seed-' . $seedPrefix . '-ad'),
+            $this->ciotItemPayload($itemUuids['AD1'], $lancamentoUuid, ConferenciaSeedHelper::TIPO_AD1, 563.7, $now, 'seed-' . $seedPrefix . '-ad1'),
+        ], ['uuid'], [
+            'valor', 'data', 'lancamento_beneficiario_status', 'lancamento_status', 'saldo_residual', 'conferido',
+            'valor_taxa_posto_transp', 'valor_taxa_transportadora', 'cnpj_cpf_beneficiario', 'token',
+            'motivo_reprovacao_uuid', 'tipo_documento_uuid', 'complemento_uuid', 'empresa_uuid',
+            'transportadora_uuid', 'faturado_transportadora', 'fatura_transportadora_uuid', 'lancamento_uuid',
+            'data_aprovacao', 'peso_chegada', 'updated_at',
+        ]);
+
+        DB::table('lancamento.lancamento_detalhado_beneficiario')->upsert([
+            [
+                'lancamento_uuid' => $lancamentoUuid,
+                'tipo_beneficiario' => 'M',
+                'created_at' => $now,
+                'updated_at' => $now,
+            ],
+        ], ['lancamento_uuid'], ['tipo_beneficiario', 'updated_at']);
+
+        DB::table('lancamento.lancamento_detalhado_motorista')->upsert([
+            [
+                'lancamento_uuid' => $lancamentoUuid,
+                'motorista_pessoa_uuid' => null,
+                'cpf' => $motoristaCpf,
+                'nome' => 'Motorista Seed ' . $numeroDocumento,
+                'celular' => CiotSeedHelper::MOTORISTA_CELULAR,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ],
+        ], ['lancamento_uuid'], ['cpf', 'nome', 'celular', 'updated_at']);
+
+        DB::table('lancamento.lancamento_detalhado_proprietario')->upsert([
+            [
+                'lancamento_uuid' => $lancamentoUuid,
+                'proprietario_pessoa_uuid' => null,
+                'cpf_cnpj' => self::TRANSPORTADORA_CNPJ,
+                'nome' => 'Transportadora Seed',
+                'created_at' => $now,
+                'updated_at' => $now,
+            ],
+        ], ['lancamento_uuid'], ['cpf_cnpj', 'nome', 'updated_at']);
+
+        DB::table('lancamento.veiculo')->upsert([
+            [
+                'uuid' => $veiculoUuid,
+                'rntrc' => '12345678',
+                'placa' => $placa,
+                'tipo' => 'CAVALO',
+                'created_at' => $now,
+                'updated_at' => $now,
+            ],
+        ], ['uuid'], ['rntrc', 'placa', 'tipo', 'updated_at']);
+
+        DB::table('lancamento.lancamento_detalhado_veiculo')->upsert([
+            [
+                'uuid' => $detalheVeiculoUuid,
+                'lancamento_uuid' => $lancamentoUuid,
+                'veiculo_uuid' => $veiculoUuid,
+                'veiculo_tipo' => 'CAVALO',
+                'created_at' => $now,
+                'updated_at' => $now,
+            ],
+        ], ['lancamento_uuid', 'veiculo_tipo'], ['uuid', 'veiculo_uuid', 'updated_at']);
+
+        DB::table('lancamento.lancamento_integracao')->upsert([
+            [
+                'uuid' => $integracaoUuid,
+                'lancamento_uuid' => $lancamentoUuid,
+                'integracao_token_uuid' => null,
+                'protocolo_integracao' => $payloadResposta['Protocolo'],
+                'tipo_operacao_integracao' => CiotSeedHelper::TIPO_OPERACAO,
+                'payload_entrada_json' => json_encode($payloadEntrada, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                'payload_resposta_json' => json_encode($payloadResposta, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                'status_operacional' => 'EMITIDO',
+                'motivo_cancelamento' => null,
+                'protocolo_antt_cancelamento' => null,
+                'resposta_antt_cancelamento' => null,
+                'cancelado_em' => null,
+                'protocolo_antt_encerramento' => null,
+                'dados_encerramento' => null,
+                'resposta_antt_encerramento' => null,
+                'encerrado_em' => null,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ],
+        ], ['lancamento_uuid'], ['uuid', 'protocolo_integracao', 'tipo_operacao_integracao', 'payload_entrada_json', 'payload_resposta_json', 'status_operacional', 'updated_at']);
+
+        DB::table('lancamento.operacoes')
+            ->whereIn('lancamento_item_uuid', array_values($itemUuids))
+            ->delete();
+
+        foreach ($consumos as $tipo => $valorUtilizado) {
+            $itemUuid = $itemUuids[$tipo] ?? null;
+
+            if ($itemUuid === null) {
+                continue;
+            }
+
+            DB::table('lancamento.operacoes')->updateOrInsert(
+                ['lancamento_item_uuid' => $itemUuid],
+                [
+                    'uuid' => self::uuid($seedPrefix . '.operacao.' . strtolower($tipo)),
+                    'valor_utilizado' => $valorUtilizado,
+                    'valor_taxa_beneficiario' => 0,
+                    'data_utilizacao' => $now->toDateString(),
+                    'faturado' => false,
+                    'beneficiario_uuid' => self::POSTO_PESSOA_UUID,
+                    'fatura_uuid' => null,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ]
+            );
+        }
+    }
+
+    private function ciotItemPayload(string $uuid, string $lancamentoUuid, string $tipoDocumentoUuid, float $valor, mixed $timestamp, string $token): array
+    {
+        return [
+            'uuid' => $uuid,
+            'valor' => $valor,
+            'data' => $timestamp->toDateString(),
+            'lancamento_beneficiario_status' => 'D',
+            'lancamento_status' => 'L',
+            'data_aprovacao' => null,
+            'saldo_residual' => 0,
+            'conferido' => false,
+            'valor_taxa_posto_transp' => 0,
+            'valor_taxa_transportadora' => 0,
+            'cnpj_cpf_beneficiario' => self::POSTO_CNPJ,
+            'token' => $token,
+            'motivo_reprovacao_uuid' => null,
+            'tipo_documento_uuid' => $tipoDocumentoUuid,
+            'complemento_uuid' => null,
+            'empresa_uuid' => self::TRANSPORTADORA_EMPRESA_UUID,
+            'transportadora_uuid' => self::TRANSPORTADORA_PESSOA_UUID,
+            'faturado_transportadora' => false,
+            'fatura_transportadora_uuid' => null,
+            'lancamento_uuid' => $lancamentoUuid,
+            'peso_chegada' => null,
+            'created_at' => $timestamp,
+            'updated_at' => $timestamp,
+        ];
     }
 
     private function ensureTipoPessoaPosto(): string

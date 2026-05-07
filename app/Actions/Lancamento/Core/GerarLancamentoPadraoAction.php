@@ -2,6 +2,7 @@
 
 namespace App\Actions\Lancamento\Core;
 
+use App\Actions\Lancamento\Anexos\FormatLancamentoAnexoPayload;
 use App\Actions\Lancamento\DTOs\LancamentoData;
 use App\Enums\LancamentoBeneficiarioStatus;
 use App\Enums\LancamentoStatus;
@@ -21,6 +22,7 @@ class GerarLancamentoPadraoAction
         private readonly ConferenciaLogRepository $logRepository,
         private readonly ArquivoStorageService $arquivoStorageService,
         private readonly LancamentoItemLiberadoService $lancamentoItemLiberadoService,
+        private readonly FormatLancamentoAnexoPayload $formatAnexoPayload,
     ) {}
 
     public function execute(LancamentoData $data): array
@@ -65,7 +67,7 @@ class GerarLancamentoPadraoAction
                         'parcelamento_serial' => $data->numeroDoc,
                         'data_anexo' => $now->toDateString(),
                         'usuario_anexo' => $data->usuarioUuid,
-                        'anexo' => $arquivo['stored_name'],
+                        'anexo' => $this->formatAnexoPayload->execute($arquivo),
                         'created_at' => $now,
                         'updated_at' => $now,
                     ]);

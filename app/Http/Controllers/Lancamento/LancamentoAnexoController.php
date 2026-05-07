@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers\Lancamento;
 
-use App\Actions\Lancamento\DownloadLancamentoAnexoAction;
-use App\Actions\Lancamento\DeleteLancamentoAnexosAction;
-use App\Actions\Lancamento\ListLancamentoAnexosAction;
-use App\Actions\Lancamento\PreviewLancamentoAnexoAction;
+use App\Actions\Lancamento\Anexos\DeleteLancamentoAnexosAction;
+use App\Actions\Lancamento\Anexos\DownloadLancamentoAnexoAction;
+use App\Actions\Lancamento\Anexos\ListLancamentoAnexosAction;
+use App\Actions\Lancamento\Anexos\PreviewLancamentoAnexoAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Lancamento\DeleteLancamentoAnexosRequest;
 use App\Http\Responses\DataResponse;

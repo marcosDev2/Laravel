@@ -5,10 +5,12 @@ namespace App\Http\Controllers\Posto;
 use App\Actions\Posto\ListDocumentoDigitalParcelasAction;
 use App\Actions\Posto\ListDocumentosDigitaisAction;
 use App\Actions\Posto\ShowDocumentoDigitalAction;
+use App\Actions\Posto\ConsultaParcelasBeneficiadoAction;
 use App\Actions\Posto\GenerateDocumentoDigitalTokenAction;
 use App\Actions\Posto\ValidateDocumentoDigitalTokenAction;
 use App\Actions\Posto\FinalizeDocumentoDigitalConsumptionAction;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Posto\ConsultaParcelasBeneficiadoRequest;
 use App\Http\Requests\Posto\DocumentoDigitalRequest;
 use App\Http\Requests\Posto\GenerateDocumentoDigitalTokenRequest;
 use App\Http\Requests\Posto\ValidateDocumentoDigitalTokenRequest;
@@ -25,6 +27,7 @@ class DocumentoDigitalController extends Controller
         private readonly ListDocumentosDigitaisAction $listAction,
         private readonly ShowDocumentoDigitalAction $showAction,
         private readonly ListDocumentoDigitalParcelasAction $parcelasAction,
+        private readonly ConsultaParcelasBeneficiadoAction $consultaParcelasBeneficiadoAction,
         private readonly GenerateDocumentoDigitalTokenAction $generateTokenAction,
         private readonly ValidateDocumentoDigitalTokenAction $validateTokenAction,
         private readonly FinalizeDocumentoDigitalConsumptionAction $finalizeConsumptionAction,
@@ -48,6 +51,14 @@ class DocumentoDigitalController extends Controller
     public function parcelas(Request $request, string $uuid): JsonResponse
     {
         return DataResponse::make($this->parcelasAction->execute($uuid, $this->resolvePostoContext($request)));
+    }
+
+    public function consultaParcelasBeneficiado(ConsultaParcelasBeneficiadoRequest $request): JsonResponse
+    {
+        return DataResponse::make($this->consultaParcelasBeneficiadoAction->execute(
+            $this->resolvePostoContext($request),
+            $request->validated(),
+        ));
     }
 
     public function gerarToken(GenerateDocumentoDigitalTokenRequest $request, string $uuid): JsonResponse
