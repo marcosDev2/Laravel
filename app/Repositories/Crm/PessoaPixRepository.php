@@ -23,6 +23,15 @@ class PessoaPixRepository
             ->first();
     }
 
+    public function findActiveByUuidAndPessoaUuid(string $uuid, string $pessoaUuid): ?PessoaPix
+    {
+        return PessoaPix::query()
+            ->where('uuid', $uuid)
+            ->where('pessoa_uuid', $pessoaUuid)
+            ->where('ativo', true)
+            ->first();
+    }
+
     public function create(array $payload): PessoaPix
     {
         return PessoaPix::query()->create($payload);

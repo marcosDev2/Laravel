@@ -29,6 +29,15 @@ class DadoBancarioRepository
             ->first();
     }
 
+    public function findActiveByUuidAndPessoaUuid(string $uuid, string $pessoaUuid): ?DadoBancario
+    {
+        return DadoBancario::query()
+            ->where('uuid', $uuid)
+            ->where('pessoa_uuid', $pessoaUuid)
+            ->where('ativo', true)
+            ->first();
+    }
+
     public function findByUuidOrFail(string $uuid): DadoBancario
     {
         return DadoBancario::where('uuid', $uuid)->firstOrFail();

@@ -25,6 +25,7 @@ class CiotSeeder extends Seeder
 
         $this->ensureCitiesAreSeeded();
         $contratante = $this->ensureContratanteContext();
+        $this->ensureTiposDocumentoLiberados();
 
         $origemUuid = $this->cidadeUuidByIbge(CiotSeedHelper::ORIGEM_IBGE);
         $destinoUuid = $this->cidadeUuidByIbge(CiotSeedHelper::DESTINO_IBGE);
@@ -63,6 +64,7 @@ class CiotSeeder extends Seeder
                     'token' => 'ciot-seed-sd',
                     'motivo_reprovacao_uuid' => null,
                     'tipo_documento_uuid' => ConferenciaSeedHelper::TIPO_SD,
+                    'liberado' => true,
                     'complemento_uuid' => null,
                     'empresa_uuid' => $contratante['empresa_uuid'],
                     'transportadora_uuid' => $contratante['pessoa_uuid'],
@@ -88,6 +90,7 @@ class CiotSeeder extends Seeder
                     'token' => 'ciot-seed-ad',
                     'motivo_reprovacao_uuid' => null,
                     'tipo_documento_uuid' => ConferenciaSeedHelper::TIPO_AD,
+                    'liberado' => true,
                     'complemento_uuid' => null,
                     'empresa_uuid' => $contratante['empresa_uuid'],
                     'transportadora_uuid' => $contratante['pessoa_uuid'],
@@ -113,6 +116,7 @@ class CiotSeeder extends Seeder
                     'token' => 'ciot-seed-ad1',
                     'motivo_reprovacao_uuid' => null,
                     'tipo_documento_uuid' => ConferenciaSeedHelper::TIPO_AD1,
+                    'liberado' => true,
                     'complemento_uuid' => null,
                     'empresa_uuid' => $contratante['empresa_uuid'],
                     'transportadora_uuid' => $contratante['pessoa_uuid'],
@@ -139,6 +143,7 @@ class CiotSeeder extends Seeder
                 'token',
                 'motivo_reprovacao_uuid',
                 'tipo_documento_uuid',
+                'liberado',
                 'complemento_uuid',
                 'empresa_uuid',
                 'transportadora_uuid',
@@ -376,6 +381,36 @@ class CiotSeeder extends Seeder
         );
 
         $this->syncNumeroUnicoSequence();
+    }
+
+    private function ensureTiposDocumentoLiberados(): void
+    {
+        $timestamp = CiotSeedHelper::UPDATED_AT;
+
+        DB::table('faturamento.tipo_documento_liberado')->upsert(
+            [
+                [
+                    'uuid' => ConferenciaSeedHelper::uuid('ciot-seed-tipo-liberado-sd'),
+                    'tipo_documento_uuid' => ConferenciaSeedHelper::TIPO_SD,
+                    'created_at' => CiotSeedHelper::CREATED_AT,
+                    'updated_at' => $timestamp,
+                ],
+                [
+                    'uuid' => ConferenciaSeedHelper::uuid('ciot-seed-tipo-liberado-ad'),
+                    'tipo_documento_uuid' => ConferenciaSeedHelper::TIPO_AD,
+                    'created_at' => CiotSeedHelper::CREATED_AT,
+                    'updated_at' => $timestamp,
+                ],
+                [
+                    'uuid' => ConferenciaSeedHelper::uuid('ciot-seed-tipo-liberado-ad1'),
+                    'tipo_documento_uuid' => ConferenciaSeedHelper::TIPO_AD1,
+                    'created_at' => CiotSeedHelper::CREATED_AT,
+                    'updated_at' => $timestamp,
+                ],
+            ],
+            ['tipo_documento_uuid'],
+            ['uuid', 'updated_at']
+        );
     }
 
     private function cidadeUuidByIbge(int $codigo): string

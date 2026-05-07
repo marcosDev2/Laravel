@@ -18,6 +18,7 @@ use App\Models\Crm\Telefone;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Route;
@@ -1092,6 +1093,205 @@ class MobileRegisterInitTest extends TestCase
         ]);
     }
 
+    public function test_review_user_approval_copies_active_defaults_for_motorista(): void
+    {
+        $this->fakeReviewNotifications();
+
+        $admin = $this->makeAdminUser();
+        $user = $this->makePendingUser('PF', 'Motorista Parametro', 'motorista.param@example.com', '33344455560');
+        $produtoUuid = $this->createProdutoServicoForParametro('PRODUTO MOTORISTA PARAM');
+
+        DB::table('faturamento.parametro_app_consumo_default')->insert([
+            'uuid' => (string) Str::uuid(),
+            'tipo_parceiro' => 'motorista',
+            'produto_servicos_uuid' => $produtoUuid,
+            'taxa' => '0.80',
+            'max_consumos_total' => 10,
+            'tipo_pagamento_default' => 'pix',
+            'ativo' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        DB::table('faturamento.parametro_app_consumo_limite_diario_default')->insert([
+            'uuid' => (string) Str::uuid(),
+            'tipo_parceiro' => 'motorista',
+            'max_consumos_dia' => 2,
+            'ativo' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->actingAs($admin, 'sanctum')
+            ->patchJson("/api/mobile-register-init/usuarios/{$user->mobileRegisterProfile->uuid}/analise", [
+                'status' => 'A',
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.status', 'A');
+
+        $this->assertDatabaseHas('faturamento.parametro_app_consumo_pessoa', [
+            'pessoa_uuid' => $user->pessoa_uuid,
+            'tipo_parceiro' => 'motorista',
+            'produto_servicos_uuid' => $produtoUuid,
+            'taxa' => '0.80',
+            'max_consumos_total' => 10,
+            'tipo_pagamento_default' => 'pix',
+            'origem' => 'default',
+            'ativo' => true,
+        ]);
+
+        $this->assertDatabaseHas('faturamento.parametro_app_consumo_limite_diario_pessoa', [
+            'pessoa_uuid' => $user->pessoa_uuid,
+            'tipo_parceiro' => 'motorista',
+            'max_consumos_dia' => 2,
+            'origem' => 'default',
+            'ativo' => true,
+        ]);
+    }
+
+    public function test_review_user_approval_copies_active_defaults_for_frotista(): void
+    {
+        $this->fakeReviewNotifications();
+
+        $admin = $this->makeAdminUser();
+        $user = $this->makePendingUser('PJ', 'Frotista Parametro', 'frotista.param@example.com', '04369329000185');
+        $produtoUuid = $this->createProdutoServicoForParametro('PRODUTO FROTISTA PARAM');
+
+        DB::table('faturamento.parametro_app_consumo_default')->insert([
+            'uuid' => (string) Str::uuid(),
+            'tipo_parceiro' => 'frotista',
+            'produto_servicos_uuid' => $produtoUuid,
+            'taxa' => '1.20',
+            'max_consumos_total' => 8,
+            'tipo_pagamento_default' => 'deposito_conta',
+            'ativo' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        DB::table('faturamento.parametro_app_consumo_limite_diario_default')->insert([
+            'uuid' => (string) Str::uuid(),
+            'tipo_parceiro' => 'frotista',
+            'max_consumos_dia' => 1,
+            'ativo' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->actingAs($admin, 'sanctum')
+            ->patchJson("/api/mobile-register-init/usuarios/{$user->mobileRegisterProfile->uuid}/analise", [
+                'status' => 'A',
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.status', 'A');
+
+        $this->assertDatabaseHas('faturamento.parametro_app_consumo_pessoa', [
+            'pessoa_uuid' => $user->pessoa_uuid,
+            'tipo_parceiro' => 'frotista',
+            'produto_servicos_uuid' => $produtoUuid,
+            'taxa' => '1.20',
+            'max_consumos_total' => 8,
+            'tipo_pagamento_default' => 'deposito_conta',
+            'origem' => 'default',
+            'ativo' => true,
+        ]);
+
+        $this->assertDatabaseHas('faturamento.parametro_app_consumo_limite_diario_pessoa', [
+            'pessoa_uuid' => $user->pessoa_uuid,
+            'tipo_parceiro' => 'frotista',
+            'max_consumos_dia' => 1,
+            'origem' => 'default',
+            'ativo' => true,
+        ]);
+    }
+
+    public function test_review_user_approval_does_not_overwrite_existing_parametro_app_consumo_pessoa(): void
+    {
+        $this->fakeReviewNotifications();
+
+        $admin = $this->makeAdminUser();
+        $user = $this->makePendingUser('PF', 'Motorista Override', 'motorista.override@example.com', '33344455561');
+        $produtoUuid = $this->createProdutoServicoForParametro('PRODUTO OVERRIDE PARAM');
+        $defaultUuid = (string) Str::uuid();
+
+        DB::table('faturamento.parametro_app_consumo_default')->insert([
+            'uuid' => $defaultUuid,
+            'tipo_parceiro' => 'motorista',
+            'produto_servicos_uuid' => $produtoUuid,
+            'taxa' => '0.80',
+            'max_consumos_total' => 10,
+            'tipo_pagamento_default' => 'pix',
+            'ativo' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        DB::table('faturamento.parametro_app_consumo_limite_diario_default')->insert([
+            'uuid' => (string) Str::uuid(),
+            'tipo_parceiro' => 'motorista',
+            'max_consumos_dia' => 2,
+            'ativo' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        DB::table('faturamento.parametro_app_consumo_pessoa')->insert([
+            'uuid' => (string) Str::uuid(),
+            'pessoa_uuid' => $user->pessoa_uuid,
+            'tipo_parceiro' => 'motorista',
+            'produto_servicos_uuid' => $produtoUuid,
+            'taxa' => '1.50',
+            'max_consumos_total' => 5,
+            'tipo_pagamento_default' => 'deposito_conta',
+            'origem' => 'manual',
+            'parametro_app_consumo_default_uuid' => null,
+            'ativo' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        DB::table('faturamento.parametro_app_consumo_limite_diario_pessoa')->insert([
+            'uuid' => (string) Str::uuid(),
+            'pessoa_uuid' => $user->pessoa_uuid,
+            'tipo_parceiro' => 'motorista',
+            'max_consumos_dia' => 1,
+            'origem' => 'manual',
+            'parametro_app_consumo_limite_diario_default_uuid' => null,
+            'ativo' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->actingAs($admin, 'sanctum')
+            ->patchJson("/api/mobile-register-init/usuarios/{$user->mobileRegisterProfile->uuid}/analise", [
+                'status' => 'A',
+            ])
+            ->assertOk();
+
+        $this->assertSame(1, DB::table('faturamento.parametro_app_consumo_pessoa')
+            ->where('pessoa_uuid', $user->pessoa_uuid)
+            ->where('produto_servicos_uuid', $produtoUuid)
+            ->where('ativo', true)
+            ->count());
+
+        $this->assertDatabaseHas('faturamento.parametro_app_consumo_pessoa', [
+            'pessoa_uuid' => $user->pessoa_uuid,
+            'produto_servicos_uuid' => $produtoUuid,
+            'taxa' => '1.50',
+            'max_consumos_total' => 5,
+            'tipo_pagamento_default' => 'deposito_conta',
+            'origem' => 'manual',
+        ]);
+
+        $this->assertDatabaseHas('faturamento.parametro_app_consumo_limite_diario_pessoa', [
+            'pessoa_uuid' => $user->pessoa_uuid,
+            'tipo_parceiro' => 'motorista',
+            'max_consumos_dia' => 1,
+            'origem' => 'manual',
+            'ativo' => true,
+        ]);
+    }
+
     public function test_review_user_approval_uses_fallback_phone_and_profile_push_token(): void
     {
         $this->fakeReviewNotifications();
@@ -1612,5 +1812,23 @@ class MobileRegisterInitTest extends TestCase
         ]);
 
         Mail::fake();
+    }
+
+    private function createProdutoServicoForParametro(string $nome): string
+    {
+        $uuid = (string) Str::uuid();
+
+        DB::table('comercial.produto_servicos')->insert([
+            'uuid' => $uuid,
+            'nome' => $nome,
+            'codigo' => Str::upper(Str::slug($nome, '_')),
+            'ativo' => true,
+            'categoria_produto_servicos_uuid' => null,
+            'created_at' => now(),
+            'updated_at' => now(),
+            'deleted_at' => null,
+        ]);
+
+        return $uuid;
     }
 }

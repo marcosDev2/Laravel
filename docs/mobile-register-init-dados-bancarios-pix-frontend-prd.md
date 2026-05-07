@@ -304,6 +304,29 @@ Para esta implementacao:
 - nao orientar o usuario a escolher item principal no cadastro da lista
 - quando houver necessidade de escolher conta ou chave em fluxo posterior, essa escolha deve acontecer naquele fluxo especifico, nao aqui
 
+### RP-04A: Consumo de documento liberado usa o meio de pagamento escolhido no fluxo posterior
+
+Quando o app consumir um documento liberado do parceiro autenticado:
+
+- deve consultar os meios aceitos com `GET /api/mobile-register-init/tipos-pagamento-consumo`
+- deve consultar os parametros efetivos do documento com `GET /api/mobile-register-init/me/documentos-liberados/{lancamento_item_uuid}/parametros-consumo`
+- deve listar as chaves disponiveis com `GET /api/mobile-register-init/me/pix`
+- deve listar as contas disponiveis com `GET /api/mobile-register-init/me/dados-bancarios`
+- deve enviar a chave escolhida em `POST /api/mobile-register-init/me/documentos-liberados/{lancamento_item_uuid}/consumir`
+- o payload desse POST e JSON, sem anexo
+- campo obrigatorio: `tipo_pagamento`
+- quando `tipo_pagamento = pix`, enviar `pix_uuid`
+- quando `tipo_pagamento = deposito_conta`, enviar `dado_bancario_uuid`
+- quando o documento for `AD`, enviar obrigatoriamente `valor_consumo`
+- no `AD`, `valor_consumo` pode ser parcial
+- o app nao envia `peso_chegada`
+- quando o documento for `SD`, o backend usa o `peso_chegada` ja salvo na liberacao da transportadora
+- o app deve usar a rota de parametros para exibir:
+  - taxa do usuario
+  - quantidade maxima diaria de solicitacoes
+  - quantidade ja realizada no dia
+  - valor maximo por solicitacao
+
 ### RP-05: O backend aceita sincronizacao parcial
 
 O `PATCH` nao exige envio da colecao inteira.

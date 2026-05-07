@@ -66,4 +66,24 @@ class GeradorLancamentoFactoryTest extends TestCase
 
         $factory->make('produto-uuid');
     }
+
+    public function test_make_resolves_gerador_by_product_name_when_codigo_is_legacy(): void
+    {
+        $repository = $this->createMock(LancamentoRepository::class);
+        $repository->expects($this->once())
+            ->method('findProdutoServicoByUuid')
+            ->with('produto-uuid')
+            ->willReturn((object) [
+                'codigo' => 'SEM_MAPA',
+                'nome' => 'FRETE DIGITAL',
+                'ativo' => true,
+            ]);
+
+        $resolvedAction = $this->createMock(GerarLancamentoFreteAction::class);
+        app()->instance(GerarLancamentoFreteAction::class, $resolvedAction);
+
+        $factory = new GeradorLancamentoFactory($repository);
+
+        $this->assertSame($resolvedAction, $factory->make('produto-uuid'));
+    }
 }
