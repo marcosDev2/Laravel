@@ -412,8 +412,7 @@ Body JSON:
 ```json
 {
   "tipo_pagamento": "pix",
-  "pix_uuid": "uuid-da-chave-pix-do-parceiro-logado",
-  "peso_chegada": 123.45
+  "pix_uuid": "uuid-da-chave-pix-do-parceiro-logado"
 }
 ```
 
@@ -448,9 +447,9 @@ Regras do baseline:
 - quando o documento for `AD`, `valor_consumo` e obrigatorio
 - no `AD`, `valor_consumo` pode ser parcial, mas nao pode ser maior que o valor disponivel do documento
 - para tipos diferentes de `AD`, `valor_consumo` nao deve ser enviado
-- quando o documento for `SD`, `peso_chegada` continua obrigatorio apenas se esse valor ainda nao tiver sido informado na liberacao da transportadora
-- se o `SD` ja tiver `peso_chegada` salvo na liberacao, o app pode omitir esse campo no consumo
-- para tipos diferentes de `SD`, `peso_chegada` nao deve ser enviado
+- o app nao deve enviar `peso_chegada`
+- quando o documento for `SD`, o backend usa o `peso_chegada` ja salvo na liberacao da transportadora
+- se um `SD` chegar ao consumo sem `peso_chegada` salvo, o backend retorna erro de inconsistencia operacional
 - o endpoint nao exige anexo
 - o pagamento escolhido fica registrado em historico proprio vinculado a `operacao`
 - quando o consumo do `AD` for parcial, o backend grava o valor consumido na operacao e preserva `saldo_residual` no item

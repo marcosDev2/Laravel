@@ -210,7 +210,6 @@ class MobileRegisterInitController extends Controller
         return DataResponse::make($this->consumeMyReleasedDocumentAction->execute(
             $user,
             $lancamentoItemUuid,
-            $request->validated('peso_chegada'),
             $request->validated('valor_consumo'),
             TipoPagamentoConsumo::from((string) $request->validated('tipo_pagamento')),
             $request->validated('pix_uuid'),

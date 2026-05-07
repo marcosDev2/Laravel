@@ -16,10 +16,6 @@ class ConsumeMyReleasedDocumentRequest extends FormRequest
             $this->merge(['lancamento_item_uuid' => $lancamentoItemUuid]);
         }
 
-        if ($this->has('peso_chegada') && is_string($this->input('peso_chegada')) && trim((string) $this->input('peso_chegada')) === '') {
-            $this->merge(['peso_chegada' => null]);
-        }
-
         if ($this->has('valor_consumo') && is_string($this->input('valor_consumo')) && trim((string) $this->input('valor_consumo')) === '') {
             $this->merge(['valor_consumo' => null]);
         }
@@ -46,7 +42,7 @@ class ConsumeMyReleasedDocumentRequest extends FormRequest
     {
         return [
             'lancamento_item_uuid' => ['required', 'uuid'],
-            'peso_chegada' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:99999'],
+            'peso_chegada' => ['prohibited'],
             'valor_consumo' => ['sometimes', 'nullable', 'numeric', 'gt:0', 'max:99999.99'],
             'tipo_pagamento' => ['required', Rule::in(collect(TipoPagamentoConsumo::cases())->map(fn (TipoPagamentoConsumo $case) => $case->value)->all())],
             'pix_uuid' => ['nullable', 'uuid', 'required_if:tipo_pagamento,'.TipoPagamentoConsumo::PIX->value],

@@ -177,26 +177,11 @@ O payload e sempre JSON.
 - `tipo_pagamento`: obrigatorio
 - `pix_uuid`: obrigatorio quando `tipo_pagamento = pix`
 - `dado_bancario_uuid`: obrigatorio quando `tipo_pagamento = deposito_conta`
-- `peso_chegada`: condicional para `SD`
 - `valor_consumo`: obrigatorio para `AD`
 
 ## 6. Exemplos de Payload
 
 ### 5.1. Documento `SD` com PIX
-
-Use quando o documento for saldo e o app precisar informar o peso de chegada no consumo.
-
-```json
-{
-  "tipo_pagamento": "pix",
-  "pix_uuid": "uuid-da-chave-pix",
-  "peso_chegada": 123.45
-}
-```
-
-### 5.2. Documento `SD` com PIX sem reenviar peso
-
-Use quando a transportadora ja informou `peso_chegada` na liberacao do documento.
 
 ```json
 {
@@ -205,7 +190,7 @@ Use quando a transportadora ja informou `peso_chegada` na liberacao do documento
 }
 ```
 
-### 5.3. Documento `AD` com PIX e consumo parcial
+### 5.2. Documento `AD` com PIX e consumo parcial
 
 ```json
 {
@@ -215,7 +200,7 @@ Use quando a transportadora ja informou `peso_chegada` na liberacao do documento
 }
 ```
 
-### 5.4. Documento `AD` com deposito em conta
+### 5.3. Documento `AD` com deposito em conta
 
 ```json
 {
@@ -238,9 +223,9 @@ Use quando a transportadora ja informou `peso_chegada` na liberacao do documento
 
 ### Regra para `SD`
 
-- `peso_chegada` so faz sentido para documento `SD`
-- se o documento `SD` ainda nao tiver `peso_chegada` salvo, o campo e obrigatorio no consumo
-- se o documento `SD` ja tiver `peso_chegada` informado na liberacao da transportadora, o app pode omitir esse campo
+- o app nao envia `peso_chegada`
+- o backend usa o `peso_chegada` ja salvo na liberacao da transportadora
+- se um `SD` chegar ao consumo sem esse valor salvo, isso deve ser tratado como inconsistencia operacional da liberacao
 
 ### Regra para `AD`
 
@@ -260,7 +245,7 @@ Use quando a transportadora ja informou `peso_chegada` na liberacao do documento
 ### Quando o documento for `SD`
 
 - o backend registra o consumo usando o valor total do documento
-- o campo relevante adicional e `peso_chegada`
+- o backend usa o `peso_chegada` ja salvo no documento liberado
 
 ## 8. Resposta de Sucesso do Consumo
 
@@ -277,7 +262,6 @@ Use quando a transportadora ja informou `peso_chegada` na liberacao do documento
 - sempre buscar os parametros do documento antes de consumir
 - sempre listar PIX e contas do proprio usuario autenticado
 - em `AD`, sempre enviar `valor_consumo`
-- em `SD`, enviar `peso_chegada` apenas quando ele ainda nao existir no documento
 - exibir para o usuario:
   - taxa
   - quantidade maxima diaria

@@ -319,8 +319,8 @@ Quando o app consumir um documento liberado do parceiro autenticado:
 - quando `tipo_pagamento = deposito_conta`, enviar `dado_bancario_uuid`
 - quando o documento for `AD`, enviar obrigatoriamente `valor_consumo`
 - no `AD`, `valor_consumo` pode ser parcial
-- campo condicional: `peso_chegada`, apenas para documento `SD`
-- se o documento `SD` ja tiver `peso_chegada` informado na liberacao da transportadora, o app pode omitir esse campo no consumo
+- o app nao envia `peso_chegada`
+- quando o documento for `SD`, o backend usa o `peso_chegada` ja salvo na liberacao da transportadora
 - o app deve usar a rota de parametros para exibir:
   - taxa do usuario
   - quantidade maxima diaria de solicitacoes

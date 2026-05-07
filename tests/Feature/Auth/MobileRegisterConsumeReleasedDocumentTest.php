@@ -51,12 +51,12 @@ class MobileRegisterConsumeReleasedDocumentTest extends TestCase
             dataLiberacao: '2026-05-04 00:00:00',
             liberado: true,
             lancamentoStatus: 'L',
+            pesoChegada: '123.450',
         );
 
         $response = $this->actingAs($user, 'sanctum')
             ->post("/api/mobile-register-init/me/documentos-liberados/{$documento['lancamento_item_uuid']}/consumir", [
                 'tipo_pagamento' => 'pix',
-                'peso_chegada' => '123.450',
                 'pix_uuid' => $pix->uuid,
             ]);
 
@@ -427,7 +427,7 @@ class MobileRegisterConsumeReleasedDocumentTest extends TestCase
             ->assertJsonValidationErrors(['lancamento_item_uuid']);
     }
 
-    public function test_motorista_can_consume_saldo_document_without_sending_peso_chegada_when_it_was_informed_on_release(): void
+    public function test_motorista_can_consume_saldo_document_using_peso_chegada_from_release(): void
     {
         if (! Schema::hasColumn('lancamento.lancamento_item', 'liberado')) {
             $this->markTestSkipped('Ambiente de teste sem a coluna lancamento.lancamento_item.liberado.');
@@ -465,6 +465,42 @@ class MobileRegisterConsumeReleasedDocumentTest extends TestCase
             'uuid' => $documento['lancamento_item_uuid'],
             'peso_chegada' => '321.123',
         ]);
+    }
+
+    public function test_motorista_cannot_send_peso_chegada_in_mobile_consumption(): void
+    {
+        if (! Schema::hasColumn('lancamento.lancamento_item', 'liberado')) {
+            $this->markTestSkipped('Ambiente de teste sem a coluna lancamento.lancamento_item.liberado.');
+        }
+
+        Carbon::setTestNow('2026-05-05 10:00:00');
+
+        $user = $this->createMotoristaUserWithProfile('05519351112');
+        $pix = $this->createPixKey($user->pessoa_uuid, 'cpf', '05519351112');
+        $produtoUuid = $this->createProdutoFrete();
+        $this->createParametroAppConsumoDefault($produtoUuid, '0.80', 10, 2, 'pix');
+        $tipoSaldoUuid = $this->createTipoDocumento('SALDO', 'SD');
+        $documento = $this->createReleasedDocument(
+            motoristaPessoaUuid: $user->pessoa_uuid,
+            motoristaCpf: '05519351112',
+            produtoUuid: $produtoUuid,
+            tipoDocumentoUuid: $tipoSaldoUuid,
+            numeroDoc: 'CTE-SALDO-CAMPO-PESO',
+            valor: '1500.00',
+            dataLiberacao: '2026-05-04 00:00:00',
+            liberado: true,
+            lancamentoStatus: 'L',
+            pesoChegada: '321.123',
+        );
+
+        $this->actingAs($user, 'sanctum')
+            ->post("/api/mobile-register-init/me/documentos-liberados/{$documento['lancamento_item_uuid']}/consumir", [
+                'tipo_pagamento' => 'pix',
+                'pix_uuid' => $pix->uuid,
+                'peso_chegada' => '999.999',
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['peso_chegada']);
     }
 
     public function test_motorista_must_inform_valor_consumo_when_consuming_adiantamento(): void

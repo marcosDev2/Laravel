@@ -21,7 +21,8 @@ class GeradorLancamentoFactory
             throw new RuntimeException('O produto informado nao esta ativo.');
         }
 
-        $class = LancamentoProdutoMap::gerador($produto->codigo ?? null);
+        $class = LancamentoProdutoMap::gerador($produto->codigo ?? null)
+            ?? LancamentoProdutoMap::gerador($produto->nome ?? null);
 
         if (! is_string($class) || $class === '') {
             throw new RuntimeException('Nao existe gerador cadastrado para o produto informado.');

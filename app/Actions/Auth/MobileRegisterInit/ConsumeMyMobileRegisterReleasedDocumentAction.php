@@ -31,7 +31,6 @@ class ConsumeMyMobileRegisterReleasedDocumentAction
     public function execute(
         User $user,
         string $lancamentoItemUuid,
-        ?float $pesoChegada,
         ?float $valorConsumo,
         TipoPagamentoConsumo $tipoPagamento,
         ?string $pixUuid,
@@ -102,7 +101,6 @@ class ConsumeMyMobileRegisterReleasedDocumentAction
                 user: $user,
                 pessoaUuid: $profile->pessoa_uuid,
                 lancamentoItemUuid: $lancamentoItemUuid,
-                pesoChegada: $pesoChegada,
                 valorUtilizado: $valorUtilizado,
                 pixUuid: $pixUuid,
                 parametroConsumoUuid: $parametroConsumoUuid,
@@ -115,7 +113,6 @@ class ConsumeMyMobileRegisterReleasedDocumentAction
                 user: $user,
                 pessoaUuid: $profile->pessoa_uuid,
                 lancamentoItemUuid: $lancamentoItemUuid,
-                pesoChegada: $pesoChegada,
                 valorUtilizado: $valorUtilizado,
                 dadoBancarioUuid: $dadoBancarioUuid,
                 parametroConsumoUuid: $parametroConsumoUuid,
@@ -136,7 +133,6 @@ class ConsumeMyMobileRegisterReleasedDocumentAction
         User $user,
         string $pessoaUuid,
         string $lancamentoItemUuid,
-        ?float $pesoChegada,
         float $valorUtilizado,
         ?string $pixUuid,
         ?string $parametroConsumoUuid,
@@ -157,7 +153,6 @@ class ConsumeMyMobileRegisterReleasedDocumentAction
 
         return $this->consumirLancamentosAction->execute(new ConsumoLancamentoData(
             lancamentoItemUuid: $lancamentoItemUuid,
-            pesoChegada: $pesoChegada,
             valorUtilizado: $valorUtilizado,
             usuarioUuid: $user->uuid,
             beneficiarioUuid: $pessoaUuid,
@@ -177,7 +172,6 @@ class ConsumeMyMobileRegisterReleasedDocumentAction
         User $user,
         string $pessoaUuid,
         string $lancamentoItemUuid,
-        ?float $pesoChegada,
         float $valorUtilizado,
         ?string $dadoBancarioUuid,
         ?string $parametroConsumoUuid,
@@ -198,7 +192,6 @@ class ConsumeMyMobileRegisterReleasedDocumentAction
 
         return $this->consumirLancamentosAction->execute(new ConsumoLancamentoData(
             lancamentoItemUuid: $lancamentoItemUuid,
-            pesoChegada: $pesoChegada,
             valorUtilizado: $valorUtilizado,
             usuarioUuid: $user->uuid,
             beneficiarioUuid: $pessoaUuid,
