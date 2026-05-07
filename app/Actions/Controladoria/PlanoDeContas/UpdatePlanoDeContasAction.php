@@ -101,6 +101,10 @@ class UpdatePlanoDeContasAction
                 $this->saldoRepo->deleteByEmpresaPlanoDeContasUuids($removedVinculos);
             }
 
+            $contaBancaria = array_key_exists('conta_bancaria', $data)
+                ? (bool) $data['conta_bancaria']
+                : (bool) $plano->conta_bancaria;
+
             // atualiza dados do plano
             $plano->update([
                 'indice' => $data['indice'],
@@ -110,11 +114,11 @@ class UpdatePlanoDeContasAction
                 'natureza_da_conta' => $data['natureza_da_conta'] ?? $plano->natureza_da_conta,
                 'conta_sintetica' => $data['conta_sintetica'] ?? $plano->conta_sintetica,
                 'conta_fluxo' => $data['conta_fluxo'] ?? $plano->conta_fluxo,
-                'conta_bancaria' => $data['conta_bancaria'] ?? $plano->conta_bancaria,
+                'conta_bancaria' => $contaBancaria,
                 'ativo' => $data['ativo'] ?? $plano->ativo,
             ]);
 
-            $this->syncDadosBancarios($plano->uuid, $data);
+            $this->syncDadosBancarios($plano->uuid, $data, $contaBancaria);
 
             if (!empty($oldIndice) && $oldIndice !== $data['indice']) {
                 $this->planoRepo->rebaseIndice($oldIndice, $data['indice']);
@@ -170,10 +174,8 @@ class UpdatePlanoDeContasAction
         }
     }
 
-    private function syncDadosBancarios(string $planoUuid, array $data): void
+    private function syncDadosBancarios(string $planoUuid, array $data, bool $isContaBancaria): void
     {
-        $isContaBancaria = (bool) ($data['conta_bancaria'] ?? false);
-
         if (!$isContaBancaria) {
             $this->dadosBancariosRepo->deleteByPlanoUuid($planoUuid);
             return;
