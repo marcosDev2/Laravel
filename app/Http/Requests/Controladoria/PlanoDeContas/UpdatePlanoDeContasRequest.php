@@ -35,7 +35,7 @@ class UpdatePlanoDeContasRequest extends FormRequest
             'descricao' => ['required', 'string'],
             'conta_sintetica' => ['required', 'boolean'],
             'conta_fluxo' => ['required', 'boolean'],
-            'conta_bancaria' => ['required', 'boolean'],
+            'conta_bancaria' => ['sometimes', 'boolean'],
             'saldo_inicial' => ['nullable', 'numeric'],
             'data_saldo_inicial' => ['nullable', 'date'],
 

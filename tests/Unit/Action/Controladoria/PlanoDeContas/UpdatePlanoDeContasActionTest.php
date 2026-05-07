@@ -7,6 +7,9 @@ use Tests\TestCase;
 use App\Actions\Controladoria\PlanoDeContas\UpdatePlanoDeContasAction;
 use App\Repositories\Controladoria\PlanoDeContaRepository;
 use App\Repositories\Controladoria\EmpresaPlanoDeContasRepository;
+use App\Repositories\Controladoria\HistoricoRepository;
+use App\Repositories\Controladoria\OperacaoPadraoEmpresaRepository;
+use App\Repositories\Controladoria\ParametroPorEmpresaRepository;
 use App\Repositories\Controladoria\SaldoInicialContaRepository;
 use App\Repositories\Controladoria\PlanoDeContasDadosBancariosRepository;
 use App\Repositories\Crm\EmpresaRepository;
@@ -184,6 +187,9 @@ class UpdatePlanoDeContasActionTest extends TestCase
         $planoRepo = $this->createMock(PlanoDeContaRepository::class);
         $empresaRepo = $this->createMock(EmpresaRepository::class);
         $vinculoRepo = $this->createMock(EmpresaPlanoDeContasRepository::class);
+        $historicoRepo = $this->createMock(HistoricoRepository::class);
+        $operacaoPadraoEmpresaRepo = $this->createMock(OperacaoPadraoEmpresaRepository::class);
+        $parametroPorEmpresaRepo = $this->createMock(ParametroPorEmpresaRepository::class);
         $saldoRepo = $this->createMock(SaldoInicialContaRepository::class);
         $dadosRepo = $this->createMock(PlanoDeContasDadosBancariosRepository::class);
 
@@ -193,7 +199,16 @@ class UpdatePlanoDeContasActionTest extends TestCase
             ->method('rebaseIndice')
             ->with('3.3', '4.4');
 
-        $action = new UpdatePlanoDeContasAction($planoRepo, $vinculoRepo, $saldoRepo, $empresaRepo, $dadosRepo);
+        $action = new UpdatePlanoDeContasAction(
+            $planoRepo,
+            $vinculoRepo,
+            $historicoRepo,
+            $operacaoPadraoEmpresaRepo,
+            $parametroPorEmpresaRepo,
+            $saldoRepo,
+            $empresaRepo,
+            $dadosRepo
+        );
 
         $action->execute('uuid-rebase', [
             'indice' => '4.4',
@@ -358,6 +373,9 @@ class UpdatePlanoDeContasActionTest extends TestCase
         $planoRepo = $this->createMock(PlanoDeContaRepository::class);
         $empresaRepo = $this->createMock(EmpresaRepository::class);
         $vinculoRepo = $this->createMock(EmpresaPlanoDeContasRepository::class);
+        $historicoRepo = $this->createMock(HistoricoRepository::class);
+        $operacaoPadraoEmpresaRepo = $this->createMock(OperacaoPadraoEmpresaRepository::class);
+        $parametroPorEmpresaRepo = $this->createMock(ParametroPorEmpresaRepository::class);
         $saldoRepo = $this->createMock(SaldoInicialContaRepository::class);
         $dadosRepo = $this->createMock(PlanoDeContasDadosBancariosRepository::class);
 
@@ -376,7 +394,16 @@ class UpdatePlanoDeContasActionTest extends TestCase
                 'saldo_inicial' => 55.5,
             ]], ['del-1']);
 
-        $action = new UpdatePlanoDeContasAction($planoRepo, $vinculoRepo, $saldoRepo, $empresaRepo, $dadosRepo);
+        $action = new UpdatePlanoDeContasAction(
+            $planoRepo,
+            $vinculoRepo,
+            $historicoRepo,
+            $operacaoPadraoEmpresaRepo,
+            $parametroPorEmpresaRepo,
+            $saldoRepo,
+            $empresaRepo,
+            $dadosRepo
+        );
 
         $action->execute('uuid', [
             'indice' => 'same',
@@ -400,6 +427,9 @@ class UpdatePlanoDeContasActionTest extends TestCase
         $planoRepo = $this->createMock(PlanoDeContaRepository::class);
         $empresaRepo = $this->createMock(EmpresaRepository::class);
         $vinculoRepo = $this->createMock(EmpresaPlanoDeContasRepository::class);
+        $historicoRepo = $this->createMock(HistoricoRepository::class);
+        $operacaoPadraoEmpresaRepo = $this->createMock(OperacaoPadraoEmpresaRepository::class);
+        $parametroPorEmpresaRepo = $this->createMock(ParametroPorEmpresaRepository::class);
         $saldoRepo = $this->createMock(SaldoInicialContaRepository::class);
         $dadosRepo = $this->createMock(PlanoDeContasDadosBancariosRepository::class);
 
@@ -409,11 +439,60 @@ class UpdatePlanoDeContasActionTest extends TestCase
             ->method('deleteByPlanoUuid')
             ->with($plano->uuid);
 
-        $action = new UpdatePlanoDeContasAction($planoRepo, $vinculoRepo, $saldoRepo, $empresaRepo, $dadosRepo);
+        $action = new UpdatePlanoDeContasAction(
+            $planoRepo,
+            $vinculoRepo,
+            $historicoRepo,
+            $operacaoPadraoEmpresaRepo,
+            $parametroPorEmpresaRepo,
+            $saldoRepo,
+            $empresaRepo,
+            $dadosRepo
+        );
 
         $action->execute('uuid', [
             'indice' => 'same',
             'conta_bancaria' => false,
         ]);
+    }
+
+    public function test_it_preserves_existing_dados_bancarios_when_conta_bancaria_is_omitted()
+    {
+        $plano = $this->makePlanoObject([
+            'id' => 57,
+            'uuid' => 'plano-banco-ativo',
+            'conta_bancaria' => true,
+        ]);
+
+        $planoRepo = $this->createMock(PlanoDeContaRepository::class);
+        $empresaRepo = $this->createMock(EmpresaRepository::class);
+        $vinculoRepo = $this->createMock(EmpresaPlanoDeContasRepository::class);
+        $historicoRepo = $this->createMock(HistoricoRepository::class);
+        $operacaoPadraoEmpresaRepo = $this->createMock(OperacaoPadraoEmpresaRepository::class);
+        $parametroPorEmpresaRepo = $this->createMock(ParametroPorEmpresaRepository::class);
+        $saldoRepo = $this->createMock(SaldoInicialContaRepository::class);
+        $dadosRepo = $this->createMock(PlanoDeContasDadosBancariosRepository::class);
+
+        $planoRepo->method('findByUuid')->willReturn($plano);
+
+        $dadosRepo->expects($this->never())->method('deleteByPlanoUuid');
+        $dadosRepo->expects($this->never())->method('sync');
+
+        $action = new UpdatePlanoDeContasAction(
+            $planoRepo,
+            $vinculoRepo,
+            $historicoRepo,
+            $operacaoPadraoEmpresaRepo,
+            $parametroPorEmpresaRepo,
+            $saldoRepo,
+            $empresaRepo,
+            $dadosRepo
+        );
+
+        $action->execute('uuid', [
+            'indice' => 'same',
+        ]);
+
+        $this->assertTrue($plano->conta_bancaria);
     }
 }
