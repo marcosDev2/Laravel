@@ -124,6 +124,49 @@ class DocumentoDigitalConsumptionTokenTest extends TestCase
             ->assertJsonPath('message', 'Token validado com sucesso.');
     }
 
+    public function test_gerar_token_ciot_lancado_em_outra_empresa_ainda_funciona_para_o_posto(): void
+    {
+        Carbon::setTestNow('2026-05-05 10:30:40');
+        config()->set('lancamento.documentos_digitais.consumo_token.return_token_in_response', true);
+        config()->set('services.meta_webhook.base_url', 'https://whats.example.com/api');
+        config()->set('services.meta_webhook.jwt_key', 'segredo-teste');
+
+        Http::fake([
+            'https://whats.example.com/api/sendRegisterTokenMotorista' => Http::response(['ok' => true], 200),
+        ]);
+
+        $user = $this->createUser();
+        $posto = $this->createPosto('POSTO TOKEN');
+        $transportadora = $this->createTransportadora('TRANSPORTADORA TOKEN');
+        $tipoSaldoUuid = $this->createTipoDocumento('SALDO', 'SD');
+        $tipoAdiantamentoUuid = $this->createTipoDocumento('ADIANTAMENTO', 'AD');
+        $transportadoraEmpresaUuid = (string) Str::uuid();
+
+        Empresa::create([
+            'uuid' => $transportadoraEmpresaUuid,
+            'pessoa_uuid' => $transportadora['pessoa_uuid'],
+            'ativo' => true,
+        ]);
+
+        $this->createProduto(self::PRODUTO_CIOT_UUID, 'CIOT', 'CIOT', $posto['pessoa_uuid']);
+        $this->createCiotLancamentoConsulta(
+            empresaUuid: $transportadoraEmpresaUuid,
+            transportadoraUuid: $transportadora['pessoa_uuid'],
+            tipoSaldoUuid: $tipoSaldoUuid,
+            tipoAdiantamentoUuid: $tipoAdiantamentoUuid,
+        );
+
+        $this->createAuthContextForPosto($user->uuid, $posto['pessoa_uuid']);
+
+        $response = $this->actingAs($this->userWithContext($user, [
+            'contexto_tipo_pessoa' => 'posto',
+            'contexto_pessoa_uuid' => $posto['pessoa_uuid'],
+        ]), 'sanctum')->postJson('/api/posto/documentos-digitais/98765000-0000-4000-8000-000000000001/gerar-token');
+
+        $response->assertOk()
+            ->assertJsonPath('data.message', 'Token enviado com sucesso.');
+    }
+
     public function test_finalizar_consumo_ciot_consome_token_e_cria_operacoes(): void
     {
         Carbon::setTestNow('2026-05-05 10:30:40');
@@ -214,6 +257,243 @@ class DocumentoDigitalConsumptionTokenTest extends TestCase
             ->assertJsonCount(1, 'data')
             ->assertJsonMissing(['lancamento_item_uuid' => $saldoUuid])
             ->assertJsonPath('data.0.lancamento_item_uuid', $adiantamentoUuid);
+
+        $consultaResponse = $this->actingAs($user, 'sanctum')->getJson('/api/posto/consulta-lancamento?produto=CIOT&numero_documento=DOC-98765&cpf_cnpj_motorista=07446758120&placa=BRA2E19');
+
+        $consultaResponse->assertOk()
+            ->assertJsonPath('meta.total', 2);
+    }
+
+    public function test_finalizar_consumo_saldo_consume_valor_total_mesmo_com_valor_informado(): void
+    {
+        Carbon::setTestNow('2026-05-05 10:30:40');
+        config()->set('lancamento.documentos_digitais.consumo_token.return_token_in_response', true);
+        config()->set('services.meta_webhook.base_url', 'https://whats.example.com/api');
+        config()->set('services.meta_webhook.jwt_key', 'segredo-teste');
+
+        Http::fake([
+            'https://whats.example.com/api/sendRegisterTokenMotorista' => Http::response(['ok' => true], 200),
+        ]);
+
+        $user = $this->createUser();
+        $posto = $this->createPosto('POSTO TOKEN');
+        $transportadora = $this->createTransportadora('TRANSPORTADORA TOKEN');
+        $tipoSaldoUuid = $this->createTipoDocumento('SALDO', 'SAL');
+        $tipoAdiantamentoUuid = $this->createTipoDocumento('ADIANTAMENTO', 'AD');
+
+        $this->createProduto(self::PRODUTO_CIOT_UUID, 'CIOT', 'CIOT', $posto['pessoa_uuid']);
+        [$saldoUuid, $adiantamentoUuid] = $this->createCiotLancamentoConsulta(
+            empresaUuid: $posto['empresa_uuid'],
+            transportadoraUuid: $transportadora['pessoa_uuid'],
+            tipoSaldoUuid: $tipoSaldoUuid,
+            tipoAdiantamentoUuid: $tipoAdiantamentoUuid,
+        );
+
+        $this->createAuthContextForPosto($user->uuid, $posto['pessoa_uuid']);
+
+        $user = $this->userWithContext($user, [
+            'contexto_tipo_pessoa' => 'posto',
+            'contexto_pessoa_uuid' => $posto['pessoa_uuid'],
+        ]);
+
+        $tokenResponse = $this->actingAs($user, 'sanctum')
+            ->postJson('/api/posto/documentos-digitais/98765000-0000-4000-8000-000000000001/gerar-token');
+
+        $token = $tokenResponse->json('data.token');
+
+        $response = $this->actingAs($user, 'sanctum')->postJson('/api/posto/documentos-digitais/finalizar', [
+            'documento_uuid' => '98765000-0000-4000-8000-000000000001',
+            'token' => $token,
+            'documentos_uuid' => [$saldoUuid],
+            'valor' => 1000,
+            'peso_chegada' => 32000,
+            'parcelas_consumo' => [
+                [
+                    'documento_uuid' => $saldoUuid,
+                    'tipo_documento' => 'SALDO',
+                    'peso_chegada' => 32000,
+                    'valor' => 1000,
+                ],
+            ],
+        ]);
+
+        $response->assertOk();
+
+        $this->assertDatabaseHas('lancamento.operacoes', [
+            'lancamento_item_uuid' => $saldoUuid,
+            'valor_utilizado' => '1500.00',
+        ]);
+
+        $parcelasResponse = $this->actingAs($user, 'sanctum')
+            ->getJson('/api/posto/documentos-digitais/98765000-0000-4000-8000-000000000001/parcelas');
+
+        $parcelasResponse->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonMissing(['lancamento_item_uuid' => $saldoUuid])
+            ->assertJsonPath('data.0.lancamento_item_uuid', $adiantamentoUuid);
+    }
+
+    public function test_finalizar_consumo_adiantamento_mantem_saldo_restante_apos_consumo_parcial(): void
+    {
+        Carbon::setTestNow('2026-05-05 10:30:40');
+        config()->set('lancamento.documentos_digitais.consumo_token.return_token_in_response', true);
+        config()->set('services.meta_webhook.base_url', 'https://whats.example.com/api');
+        config()->set('services.meta_webhook.jwt_key', 'segredo-teste');
+
+        Http::fake([
+            'https://whats.example.com/api/sendRegisterTokenMotorista' => Http::response(['ok' => true], 200),
+        ]);
+
+        $user = $this->createUser();
+        $posto = $this->createPosto('POSTO TOKEN');
+        $transportadora = $this->createTransportadora('TRANSPORTADORA TOKEN');
+        $tipoSaldoUuid = $this->createTipoDocumento('SALDO', 'SD');
+        $tipoAdiantamentoUuid = $this->createTipoDocumento('ADIANTAMENTO', 'AD');
+
+        $this->createProduto(self::PRODUTO_CIOT_UUID, 'CIOT', 'CIOT', $posto['pessoa_uuid']);
+        [$saldoUuid, $adiantamentoUuid] = $this->createCiotLancamentoConsulta(
+            empresaUuid: $posto['empresa_uuid'],
+            transportadoraUuid: $transportadora['pessoa_uuid'],
+            tipoSaldoUuid: $tipoSaldoUuid,
+            tipoAdiantamentoUuid: $tipoAdiantamentoUuid,
+        );
+
+        $this->createAuthContextForPosto($user->uuid, $posto['pessoa_uuid']);
+
+        $user = $this->userWithContext($user, [
+            'contexto_tipo_pessoa' => 'posto',
+            'contexto_pessoa_uuid' => $posto['pessoa_uuid'],
+        ]);
+
+        $tokenResponse = $this->actingAs($user, 'sanctum')
+            ->postJson('/api/posto/documentos-digitais/98765000-0000-4000-8000-000000000001/gerar-token');
+
+        $token = $tokenResponse->json('data.token');
+
+        $response = $this->actingAs($user, 'sanctum')->postJson('/api/posto/documentos-digitais/finalizar', [
+            'documento_uuid' => '98765000-0000-4000-8000-000000000001',
+            'token' => $token,
+            'documentos_uuid' => [$adiantamentoUuid],
+            'valor' => 200,
+            'parcelas_consumo' => [
+                [
+                    'documento_uuid' => $adiantamentoUuid,
+                    'tipo_documento' => 'ADIANTAMENTO',
+                    'valor' => 200,
+                ],
+            ],
+        ]);
+
+        $response->assertOk();
+
+        $this->assertDatabaseHas('lancamento.operacoes', [
+            'lancamento_item_uuid' => $adiantamentoUuid,
+            'valor_utilizado' => '200.00',
+        ]);
+
+        $parcelasResponse = $this->actingAs($user, 'sanctum')
+            ->getJson('/api/posto/documentos-digitais/98765000-0000-4000-8000-000000000001/parcelas');
+
+        $parcelasResponse->assertOk()
+            ->assertJsonCount(2, 'data')
+            ->assertJsonPath('data.0.lancamento_item_uuid', $adiantamentoUuid)
+            ->assertJsonPath('data.0.valor_pago', 200)
+            ->assertJsonPath('data.0.valor_disponivel', 300)
+            ->assertJsonPath('data.1.lancamento_item_uuid', $saldoUuid);
+
+        $consultaResponse = $this->actingAs($user, 'sanctum')->getJson('/api/posto/consulta-lancamento?produto=CIOT&numero_documento=DOC-98765&cpf_cnpj_motorista=07446758120&placa=BRA2E19');
+
+        $consultaResponse->assertOk()
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.transportadoras.0.docs.0.lancamento_item_uuid', $adiantamentoUuid)
+            ->assertJsonPath('data.0.transportadoras.0.docs.0.valor', 200)
+            ->assertJsonPath('data.0.transportadoras.0.docs.0.valor_pag', '200.00');
+    }
+
+    public function test_listagem_documentos_digitais_retorna_apenas_parcelas_ainda_disponiveis_apos_consumo(): void
+    {
+        Carbon::setTestNow('2026-05-05 10:30:40');
+        config()->set('lancamento.documentos_digitais.consumo_token.return_token_in_response', true);
+        config()->set('services.meta_webhook.base_url', 'https://whats.example.com/api');
+        config()->set('services.meta_webhook.jwt_key', 'segredo-teste');
+
+        Http::fake([
+            'https://whats.example.com/api/sendRegisterTokenMotorista' => Http::response(['ok' => true], 200),
+        ]);
+
+        $user = $this->createUser();
+        $posto = $this->createPosto('POSTO TOKEN');
+        $transportadora = $this->createTransportadora('TRANSPORTADORA TOKEN');
+        $tipoSaldoUuid = $this->createTipoDocumento('SALDO', 'SD');
+        $tipoAdiantamentoUuid = $this->createTipoDocumento('ADIANTAMENTO', 'AD');
+        $tipoAdiantamento1Uuid = $this->createTipoDocumento('ADIANTAMENTO 1', 'AD1');
+
+        $this->createProduto(self::PRODUTO_CIOT_UUID, 'CIOT', 'CIOT', $posto['pessoa_uuid']);
+        [$saldoUuid, $adiantamentoUuid, $adiantamento1Uuid] = $this->createCiotLancamentoConsultaComTresParcelas(
+            empresaUuid: $posto['empresa_uuid'],
+            transportadoraUuid: $transportadora['pessoa_uuid'],
+            tipoSaldoUuid: $tipoSaldoUuid,
+            tipoAdiantamentoUuid: $tipoAdiantamentoUuid,
+            tipoAdiantamento1Uuid: $tipoAdiantamento1Uuid,
+        );
+
+        $this->createAuthContextForPosto($user->uuid, $posto['pessoa_uuid']);
+
+        $user = $this->userWithContext($user, [
+            'contexto_tipo_pessoa' => 'posto',
+            'contexto_pessoa_uuid' => $posto['pessoa_uuid'],
+        ]);
+
+        $tokenResponse = $this->actingAs($user, 'sanctum')
+            ->postJson('/api/posto/documentos-digitais/98765000-0000-4000-8000-000000000001/gerar-token');
+
+        $token = $tokenResponse->json('data.token');
+
+        $this->actingAs($user, 'sanctum')->postJson('/api/posto/documentos-digitais/finalizar', [
+            'documento_uuid' => '98765000-0000-4000-8000-000000000001',
+            'token' => $token,
+            'documentos_uuid' => [$saldoUuid, $adiantamentoUuid, $adiantamento1Uuid],
+            'peso_chegada' => 32000,
+            'parcelas_consumo' => [
+                [
+                    'documento_uuid' => $saldoUuid,
+                    'tipo_documento' => 'SALDO',
+                    'peso_chegada' => 32000,
+                ],
+                [
+                    'documento_uuid' => $adiantamentoUuid,
+                    'tipo_documento' => 'ADIANTAMENTO',
+                    'valor' => 500,
+                ],
+                [
+                    'documento_uuid' => $adiantamento1Uuid,
+                    'tipo_documento' => 'ADIANTAMENTO 1',
+                    'valor' => 200,
+                ],
+            ],
+        ])->assertOk();
+
+        $query = http_build_query([
+            'cpf_cnpj_motorista' => '07446758120',
+            'cpf_cnpj_transportadora' => $transportadora['cpf_cnpj'],
+            'numero_documento' => 'DOC-98765',
+            'placa' => 'BRA2E19',
+            'produto' => 'CIOT,FRETE_DIGITAL',
+        ]);
+
+        $listResponse = $this->actingAs($user, 'sanctum')
+            ->getJson('/api/posto/documentos-digitais?'.$query);
+
+        $listResponse->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.uuid', '98765000-0000-4000-8000-000000000001')
+            ->assertJsonPath('data.0.parcelas_count', 1)
+            ->assertJsonPath('data.0.tem_saldo', false)
+            ->assertJsonPath('data.0.valor', 363.7)
+            ->assertJsonPath('data.0.valor_disponivel', 363.7)
+            ->assertJsonPath('data.0.valor_pago', 200)
+            ->assertJsonPath('data.0.valor_total', 363.7);
     }
 
     public function test_documento_digital_some_da_listagem_quando_todo_valor_foi_consumido(): void

@@ -2,6 +2,7 @@
 
 namespace App\Actions\Lancamento\Core;
 
+use App\Actions\Lancamento\Anexos\FormatLancamentoAnexoPayload;
 use App\Actions\Lancamento\DTOs\ConsumoLancamentoData;
 use App\Services\Arquivos\ArquivoStorageService;
 use Illuminate\Support\Facades\DB;
@@ -12,6 +13,7 @@ class ConsumirLancamentoPadraoAction
 {
     public function __construct(
         private readonly ArquivoStorageService $arquivoStorageService,
+        private readonly FormatLancamentoAnexoPayload $formatAnexoPayload,
     ) {}
 
     /**
@@ -44,7 +46,7 @@ class ConsumirLancamentoPadraoAction
                         'parcelamento_serial' => $item->numero_doc,
                         'data_anexo' => now()->toDateString(),
                         'usuario_anexo' => $data->usuarioUuid,
-                        'anexo' => $storedFile['stored_name'],
+                        'anexo' => $this->formatAnexoPayload->execute($storedFile),
                         'created_at' => now(),
                         'updated_at' => now(),
                     ]);

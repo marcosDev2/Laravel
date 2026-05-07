@@ -306,7 +306,7 @@ class CiotSeeder extends Seeder
                     'updated_at' => $timestamp,
                 ],
             ],
-            ['placa', 'rntrc', 'tipo'],
+            ['uuid'],
             ['uuid', 'updated_at']
         );
 

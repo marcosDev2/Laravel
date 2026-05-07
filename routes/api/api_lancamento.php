@@ -1,11 +1,14 @@
 <?php
 
 use App\Http\Controllers\Lancamento\LancamentoAnexoController;
+use App\Http\Controllers\Lancamento\CalcFreteController;
 use App\Http\Controllers\Lancamento\LancamentoController;
 use App\Http\Controllers\Lancamento\LancamentoModuleController;
 use App\Http\Controllers\Lancamento\Ciot\CiotController;
 use App\Http\Controllers\Lancamento\IntegracaoTokenController;
 use Illuminate\Support\Facades\Route;
+
+Route::middleware('auth:sanctum')->post('calculo-frete', [CalcFreteController::class, 'store']);
 
 
 Route::prefix('lancamento')->group(function () {

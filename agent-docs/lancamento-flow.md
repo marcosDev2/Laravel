@@ -10,6 +10,11 @@ Padronizar a criacao e o consumo de lancamentos para que novos produtos reutiliz
   - recebe a requisicao e chama a action principal.
 - `FormRequest`
   - valida o contrato de entrada.
+- `Anexos/*`
+  - concentra listagem, preview, download, remocao e resolucao de anexos do modulo.
+  - usa `ArquivoStorageService` apenas como infraestrutura de disco.
+- `Consulta/*`
+  - concentra a montagem da consulta publica de lancamentos consumida por outros modulos.
 - `GerarLancamentosAction`
   - coordena validacao padrao e resolve a action do produto.
 - `ValidarLancamentoPadraoAction`
@@ -19,6 +24,25 @@ Padronizar a criacao e o consumo de lancamentos para que novos produtos reutiliz
   - nao deve conter a persistencia completa do lancamento.
 - `Core/GerarLancamentoPadraoAction`
   - centraliza persistencia de lancamento, item, anexos e log.
+
+## Organizacao Atual Recomendada
+
+- raiz de `Actions/Lancamento`
+  - manter apenas actions orquestradoras do fluxo principal, `DTOs`, `Factories`, `Support`, `Validators` e `Contratos`.
+- `Anexos`
+  - manter regras de dominio para localizar e servir anexos vinculados a `lancamento_item`.
+- `Consulta`
+  - manter a montagem da listagem/resumo de consulta.
+- `Produtos/<Produto>`
+  - manter regras especificas de cada produto.
+- `Core`
+  - manter persistencia compartilhada do fluxo.
+
+## Regra Para Anexos
+
+- O modulo deve persistir em `lancamento.lancamento_anexos` os metadados retornados pelo `ArquivoStorageService`, nao apenas o nome fisico do arquivo.
+- O resolvedor de anexos deve continuar aceitando payload legado para manter compatibilidade com registros antigos.
+- Regra de pertencimento do anexo ao item continua no modulo de `Lancamento`, nao no `ArquivoStorageService`.
 
 ## Sequencia Recomendada
 

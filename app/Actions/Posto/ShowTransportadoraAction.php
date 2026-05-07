@@ -40,7 +40,7 @@ class ShowTransportadoraAction
             'internacional' => (bool) $pessoa->internacional,
             'status_atividade' => $pessoa->ativo ? 'A' : 'I',
             //TODO: validacao quando o limite estiver disponivel
-            'limite' => null,
+            'limite' => 1,
             'validacao' => null,
             'saldo' => null,
         ];

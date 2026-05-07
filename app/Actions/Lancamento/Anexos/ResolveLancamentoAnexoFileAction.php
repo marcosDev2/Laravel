@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Actions\Lancamento;
+namespace App\Actions\Lancamento\Anexos;
 
 use App\Models\Lancamento\LancamentoAnexo;
 use App\Repositories\Lancamento\LancamentoRepository;
@@ -33,13 +33,15 @@ class ResolveLancamentoAnexoFileAction
     {
         $metadata = $this->decodeMetadata($anexo->anexo);
         $itemUuid = (string) $item->lancamento_item_uuid;
+        $disk = $this->resolveMetadataString($metadata, ['disk', 'd']);
+        $path = $this->resolveMetadataString($metadata, ['path', 'p']);
 
-        if (isset($metadata['disk'], $metadata['path']) && is_string($metadata['disk']) && is_string($metadata['path'])) {
-            if (! $this->pathBelongsToItem($metadata['path'], $itemUuid)) {
+        if ($disk !== null && $path !== null) {
+            if (! $this->pathBelongsToItem($path, $itemUuid)) {
                 throw new NotFoundHttpException('Anexo nao encontrado para este item.');
             }
 
-            if (! $this->arquivoStorageService->exists($metadata['disk'], $metadata['path'])) {
+            if (! $this->arquivoStorageService->exists($disk, $path)) {
                 throw new NotFoundHttpException('Arquivo do anexo nao encontrado.');
             }
 
@@ -47,9 +49,9 @@ class ResolveLancamentoAnexoFileAction
                 'lancamento_item_uuid' => $itemUuid,
                 'lancamento_uuid' => (string) $item->lancamento_uuid,
                 'anexo_uuid' => (string) $anexo->uuid,
-                'disk' => $metadata['disk'],
-                'path' => $metadata['path'],
-                'download_name' => $this->resolveDownloadName($anexo, $metadata['path'], $metadata),
+                'disk' => $disk,
+                'path' => $path,
+                'download_name' => $this->resolveDownloadName($anexo, $path, $metadata),
                 'mime_type' => $this->resolveMimeType($metadata),
                 'size' => $this->resolveSize($metadata),
             ];
@@ -78,9 +80,10 @@ class ResolveLancamentoAnexoFileAction
     {
         $metadata = $this->decodeMetadata($anexo->anexo);
         $itemUuid = (string) $item->lancamento_item_uuid;
+        $path = $this->resolveMetadataString($metadata, ['path', 'p']);
 
-        if (isset($metadata['path']) && is_string($metadata['path'])) {
-            return $this->pathBelongsToItem($metadata['path'], $itemUuid);
+        if ($path !== null) {
+            return $this->pathBelongsToItem($path, $itemUuid);
         }
 
         if (! is_string($anexo->anexo) || trim($anexo->anexo) === '') {
@@ -117,7 +120,7 @@ class ResolveLancamentoAnexoFileAction
      */
     private function resolveDownloadName(LancamentoAnexo $anexo, string $path, array $metadata): string
     {
-        foreach (['nome_original', 'original_name', 'nome'] as $key) {
+        foreach (['nome_original', 'original_name', 'nome', 'n'] as $key) {
             if (isset($metadata[$key]) && is_string($metadata[$key]) && $metadata[$key] !== '') {
                 return $this->sanitizeDownloadName($metadata[$key]);
             }
@@ -131,7 +134,7 @@ class ResolveLancamentoAnexoFileAction
      */
     private function resolveMimeType(array $metadata): ?string
     {
-        foreach (['mime', 'mime_type'] as $key) {
+        foreach (['mime', 'mime_type', 'm'] as $key) {
             if (isset($metadata[$key]) && is_string($metadata[$key]) && $metadata[$key] !== '') {
                 return $metadata[$key];
             }
@@ -145,7 +148,7 @@ class ResolveLancamentoAnexoFileAction
      */
     private function resolveSize(array $metadata): ?int
     {
-        foreach (['size', 'tamanho'] as $key) {
+        foreach (['size', 'tamanho', 's'] as $key) {
             if (isset($metadata[$key]) && is_numeric($metadata[$key])) {
                 return (int) $metadata[$key];
             }
@@ -195,5 +198,20 @@ class ResolveLancamentoAnexoFileAction
         $name = str_replace(['/', '\\'], '-', $name);
 
         return $name !== '' ? $name : 'anexo';
+    }
+
+    /**
+     * @param  array<string, mixed>  $metadata
+     * @param  array<int, string>  $keys
+     */
+    private function resolveMetadataString(array $metadata, array $keys): ?string
+    {
+        foreach ($keys as $key) {
+            if (isset($metadata[$key]) && is_string($metadata[$key]) && $metadata[$key] !== '') {
+                return $metadata[$key];
+            }
+        }
+
+        return null;
     }
 }

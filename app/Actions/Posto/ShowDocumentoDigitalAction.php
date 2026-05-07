@@ -14,6 +14,7 @@ class ShowDocumentoDigitalAction
     public function execute(string $uuid, string $postoPessoaUuid): array
     {
         $row = $this->repository->findOrFail($uuid, $postoPessoaUuid);
+        $produtoCodigo = $this->formatProdutoCodigo((string) $row->produto_codigo);
 
         return [
             'uuid' => (string) $row->uuid,
@@ -24,13 +25,13 @@ class ShowDocumentoDigitalAction
             'numero_doc' => $row->numero_documento,
             'tipo_documento' => $row->tipo_documento,
             'valor' => (float) $row->valor,
-            'valor_pag' => (float) $row->valor_pag,
+            'valor_disponivel' => (float) $row->valor_pag,
             'valor_pago' => (float) $row->valor_pago,
             'cpf_cnpj_motorista' => $row->cpf_cnpj_motorista,
             'razao_social' => $row->razao_social,
             'telefone_beneficiado' => $row->telefone_beneficiado,
-            'produto' => $row->produto_codigo,
-            'produto_codigo' => $row->produto_codigo,
+            'produto' => $produtoCodigo,
+            'produto_codigo' => $produtoCodigo,
             'placa' => $row->placa,
             'observacoes' => $row->observacoes,
             'rede' => $row->rede,
@@ -41,5 +42,10 @@ class ShowDocumentoDigitalAction
             'status' => $row->lancamento_status,
             'data_lancamento' => $row->data_lancamento ? Carbon::parse($row->data_lancamento)->toDateTimeString() : null,
         ];
+    }
+
+    private function formatProdutoCodigo(string $codigo): string
+    {
+        return strtoupper(trim($codigo)) === 'DFD' ? 'FRETE_DIGITAL' : $codigo;
     }
 }
