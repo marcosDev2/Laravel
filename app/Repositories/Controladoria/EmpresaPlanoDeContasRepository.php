@@ -29,28 +29,38 @@ class EmpresaPlanoDeContasRepository
         return EmpresaPlanoDeContas::query()->firstOrCreate($where, $payload);
     }
 
-    // new: obter vínculos por plano
-    public function getByPlanoUuid(string $planoUuid): Collection
+    public function getByPlanoUuid(string $planoUuid, bool $withTrashed = false): Collection
     {
-        return EmpresaPlanoDeContas::query()
+        $query = EmpresaPlanoDeContas::query();
+
+        if ($withTrashed) {
+            $query->withTrashed();
+        }
+
+        return $query
             ->where('plano_de_contas_uuid', $planoUuid)
             ->get();
     }
 
-    // new: sincroniza vínculos (mantém apenas os informados). Retorna UUIDs removidos.
     public function syncByPlanoUuid(string $planoUuid, array $empresaMap): array
     {
-        $existing = $this->getByPlanoUuid($planoUuid);
-        $existingEmpresaUuids = $existing->pluck('empresa_uuid')->all();
+        $existing = $this->getByPlanoUuid($planoUuid, true);
+        $existingEmpresaUuids = array_values(array_unique($existing->pluck('empresa_uuid')->filter()->all()));
         $empresaUuids = array_keys($empresaMap);
 
         $removedUuids = [];
 
         foreach ($existing as $v) {
             if (!in_array($v->empresa_uuid, $empresaUuids, true)) {
-                $removedUuids[] = $v->uuid;
-                $v->delete();
+                if (!$v->trashed()) {
+                    $removedUuids[] = $v->uuid;
+                    $v->delete();
+                }
                 continue;
+            }
+
+            if ($v->trashed()) {
+                $v->restore();
             }
 
             if (!$v->ativo) {
@@ -81,24 +91,40 @@ class EmpresaPlanoDeContasRepository
         return $removedUuids;
     }
 
-    // new: garante e retorna o vínculo (firstOrCreate)
     public function firstOrCreateByEmpresaAndPlano(
         string $empresaUuid,
         string $planoUuid,
         ?string $uuidPessoa = null
     ): EmpresaPlanoDeContas
     {
-        $vinculo = EmpresaPlanoDeContas::query()->firstOrCreate(
-            ['empresa_uuid' => $empresaUuid, 'plano_de_contas_uuid' => $planoUuid],
-            [
+        $vinculo = EmpresaPlanoDeContas::withTrashed()
+            ->where('empresa_uuid', $empresaUuid)
+            ->where('plano_de_contas_uuid', $planoUuid)
+            ->first();
+
+        if (!$vinculo) {
+            return EmpresaPlanoDeContas::create([
                 'uuid' => (string) Str::uuid(),
+                'empresa_uuid' => $empresaUuid,
                 'uuid_pessoa' => $uuidPessoa,
+                'plano_de_contas_uuid' => $planoUuid,
                 'ativo' => true,
-            ]
-        );
+            ]);
+        }
+
+        if ($vinculo->trashed()) {
+            $vinculo->restore();
+        }
+
+        if (!$vinculo->ativo) {
+            $vinculo->ativo = true;
+        }
 
         if ($uuidPessoa !== null && $vinculo->uuid_pessoa !== $uuidPessoa) {
             $vinculo->uuid_pessoa = $uuidPessoa;
+        }
+
+        if ($vinculo->isDirty()) {
             $vinculo->save();
         }
 
